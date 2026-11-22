@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CiteLode — Session Trace & Local Graph Growth Inspector</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #263348;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --exp: #3b82f6;
+      --ver: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      padding: 10px 18px;
+      background: #0b1120;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    header .sub { color: var(--muted); font-size: 12px; margin-left: 8px; }
+    .file-upload {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .btn {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr 360px;
+      min-height: 0;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    .col:last-child { border-right: none; }
+    .col-header {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+    .trace-card {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .trace-card:hover, .trace-card.active { border-color: var(--accent); background: var(--panel-alt); }
+    .trace-title { font-size: 13px; font-weight: 600; word-break: break-all; }
+    .trace-meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      background: #334155;
+      color: #e2e8f0;
+    }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge.exp { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .badge.ver { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .center-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: radial-gradient(circle at center, #162033 0%, #0f172a 100%);
+    }
+    .timeline-bar {
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .step-pill {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .step-pill.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+      font-weight: 600;
+    }
+    #graph-svg {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      min-height: 320px;
+    }
+    .legend {
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #0b1120;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .kv-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .kv-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .bar-track {
+      height: 8px;
+      background: #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      margin: 6px 0;
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 11px;
+      color: #cbd5e1;
+      background: #0f172a;
+      padding: 8px;
+      border-radius: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CiteLode Inspector <span class="sub">Stateless MCP Session Trace &amp; Local Citation/Coupling Graph Replay</span></h1>
+    </div>
+    <div class="file-upload">
+      <button class="btn" id="refresh-btn">Refresh Server Logs</button>
+      <label class="btn" for="jsonl-file">Load Local trace_*.jsonl</label>
+      <input type="file" id="jsonl-file" accept=".jsonl" style="display:none" />
+    </div>
+  </header>
+
+  <main>
+    <section class="col">
+      <div class="col-header">Session Traces</div>
+      <div class="scroll-body" id="trace-list">
+        <div style="color:var(--muted);font-size:12px;">Loading traces from server or pick a local <code>trace_*.jsonl</code> file...</div>
+      </div>
+    </section>
+
+    <section class="col center-pane">
+      <div class="timeline-bar" id="step-bar">
+        <span style="font-size:12px;color:var(--muted);">Select a trace session to replay graph growth.</span>
+      </div>
+      <svg id="graph-svg" viewBox="0 0 800 560"></svg>
+      <div class="legend">
+        <span>● <b>Double Ring</b>: Cluster Anchor / Seed</span>
+        <span>◆ <b>Gold Stroke</b>: Multi-Seed Coupling Bridge</span>
+        <span>─── <b>Solid Edge</b>: Direct Citation</span>
+        <span>- - - <b>Dashed Purple</b>: Two-Hop Bib Coupling</span>
+        <span>··· <b>Dotted</b>: Hybrid Sim</span>
+      </div>
+    </section>
+
+    <section class="col">
+      <div class="col-header">Step &amp; Node Telemetry</div>
+      <div class="scroll-body" id="detail-pane">
+        <div class="kv-box">
+          <h3>Dual-Phase Payload Tokens</h3>
+          <div id="token-summary" style="color:var(--muted);">No session loaded.</div>
+        </div>
+        <div class="kv-box">
+          <h3>Selected Node</h3>
+          <div id="node-detail" style="color:var(--muted);">Click any node in the graph to inspect metadata.</div>
+        </div>
+        <div class="kv-box">
+          <h3>Current Step Diagnostics</h3>
+          <div id="step-detail" style="color:var(--muted);">No step selected.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CLUSTER_COLORS = ["#38bdf8", "#a78bfa", "#34d399", "#fb923c", "#f472b6", "#facc15", "#94a3b8"];
+    let currentDetail = null;
+    let activeStepIdx = 0;
+
+    async function fetchServerTraces() {
+      const listEl = document.getElementById("trace-list");
+      try {
+        const res = await fetch("/api/traces");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        renderTraceList(data.traces || []);
+        if (data.traces && data.traces.length > 0 && !currentDetail) {
+          loadServerTrace(data.traces[0].filename);
+        }
+      } catch (_err) {
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:12px;">
+          Running in standalone file mode (or no logs yet). Use <b>Load Local trace_*.jsonl</b> above to inspect any trace file.
+        </div>`;
+      }
+    }
+
+    function renderTraceList(traces) {
+      const listEl = document.getElementById("trace-list");
+      if (!traces.length) {
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:12px;">No <code>trace_*.jsonl</code> files in <code>logs/</code> yet.</div>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      traces.forEach((t) => {
+        const div = document.createElement("div");
+        div.className = "trace-card" + (currentDetail && currentDetail.filename === t.filename ? " active" : "");
+        div.innerHTML = `
+          <div class="trace-title">${escapeHtml(t.session_id)}</div>
+          <div class="trace-meta">
+            <span class="badge">${escapeHtml(t.backend_name)}</span>
+            <span class="badge exp">Exp: ${t.exploration_tokens} tok</span>
+            <span class="badge ver">Ver: ${t.verification_tokens} tok</span>
+            ${t.has_truncation ? '<span class="badge warn">Truncated</span>' : ''}
+          </div>
+          <div class="trace-meta">${t.step_count} steps · ${t.unique_node_count} nodes · ${t.total_elapsed_ms} ms</div>
+        `;
+        div.onclick = () => loadServerTrace(t.filename);
+        listEl.appendChild(div);
+      });
+    }
+
+    async function loadServerTrace(filename) {
+      const res = await fetch("/api/traces/" + encodeURIComponent(filename));
+      if (!res.ok) return;
+      currentDetail = await res.json();
+      activeStepIdx = Math.max(0, currentDetail.events.length - 1);
+      renderSession();
+      fetchServerTraces();
+    }
+
+    function buildCumulativeFromEvents(filename, events) {
+      const cumNodes = {};
+      const cumEdges = {};
+      const graphs = [];
+      const prio = { seed: 5, bridge: 4, cluster_anchor: 3, direct_hit: 2, candidate: 1 };
+      events.forEach((ev) => {
+        const sIdx = ev.step_index || 0;
+        (ev.nodes || []).forEach((n) => {
+          if (!n.paper_id) return;
+          if (!cumNodes[n.paper_id]) {
+            cumNodes[n.paper_id] = Object.assign({}, n, { first_seen_step: sIdx });
+          } else {
+            const prev = cumNodes[n.paper_id];
+            if ((prio[n.role] || 0) >= (prio[prev.role] || 0)) prev.role = n.role;
+            if (n.cluster_id != null) prev.cluster_id = n.cluster_id;
+            if (n.score) prev.score = n.score;
+          }
+        });
+        (ev.edges || []).forEach((ed) => {
+          const key = `${ed.source}->${ed.target}:${ed.edge_type}`;
+          cumEdges[key] = Object.assign({}, ed);
+        });
+        graphs.push({
+          step_index: sIdx,
+          nodes: Object.values(cumNodes).map((x) => Object.assign({}, x)),
+          edges: Object.values(cumEdges).map((x) => Object.assign({}, x)),
+        });
+      });
+      return { filename, events, cumulative_graphs: graphs };
+    }
+
+    document.getElementById("jsonl-file").addEventListener("change", (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const events = String(reader.result)
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((l) => JSON.parse(l));
+        currentDetail = buildCumulativeFromEvents(file.name, events);
+        activeStepIdx = Math.max(0, events.length - 1);
+        renderSession();
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("refresh-btn").onclick = fetchServerTraces;
+
+    function renderSession() {
+      if (!currentDetail || !currentDetail.events.length) return;
+      const events = currentDetail.events;
+      const stepBar = document.getElementById("step-bar");
+      stepBar.innerHTML = "";
+
+      events.forEach((ev, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "step-pill" + (idx === activeStepIdx ? " active" : "");
+        btn.textContent = `Step ${ev.step_index}: ${ev.tool_name} (${ev.payload_tokens} tok)`;
+        btn.onclick = () => {
+          activeStepIdx = idx;
+          renderSession();
+        };
+        stepBar.appendChild(btn);
+      });
+
+      const expTok = events.filter((e) => e.phase === "exploration").reduce((a, b) => a + (b.payload_tokens || 0), 0);
+      const verTok = events.filter((e) => e.phase === "verification").reduce((a, b) => a + (b.payload_tokens || 0), 0);
+      const totTok = Math.max(1, expTok + verTok);
+      const expPct = Math.round((expTok / totTok) * 100);
+      const verPct = 100 - expPct;
+
+      document.getElementById("token-summary").innerHTML = `
+        <div>Total Payload: <b>${expTok + verTok}</b> tokens across <b>${events.length}</b> calls</div>
+        <div class="bar-track">
+          <div style="width:${expPct}%;background:var(--exp);"></div>
+          <div style="width:${verPct}%;background:var(--ver);"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px;">
+          <span>Exploration: ${expTok} (${expPct}%)</span>
+          <span>Verification: ${verTok} (${verPct}%)</span>
+        </div>
+      `;
+
+      const ev = events[activeStepIdx];
+      let clusterHtml = "";
+      if (ev.clusters && ev.clusters.length) {
+        clusterHtml = `<div style="margin-top:8px;"><b>Clusters (${ev.clusters.length}):</b>` +
+          ev.clusters.map((c) =>
+            `<div style="font-size:11px;color:var(--muted);margin-top:2px;">• C${c.cluster_id} (n=${c.size}, φ=${c.conductance}): ${(c.lift_phrases || []).join(", ")}</div>`
+          ).join("") + `</div>`;
+      }
+      let statusHtml = "";
+      if (ev.status_summary && Object.keys(ev.status_summary).length) {
+        statusHtml = `<div style="margin-top:8px;"><b>Evidence Statuses:</b> ` +
+          Object.entries(ev.status_summary).map(([k, v]) => `<span class="badge">${escapeHtml(k)}: ${v}</span>`).join(" ") +
+          `</div>`;
+      }
+      let truncHtml = "";
+      if (ev.truncated) {
+        truncHtml = `<div style="margin-top:8px;color:#fbbf24;font-size:11px;"><b>Truncated:</b> ${escapeHtml((ev.truncation_notes || []).join("; ") || "true")}</div>`;
+      }
+
+      document.getElementById("step-detail").innerHTML = `
+        <div><b>Tool:</b> <code>${escapeHtml(ev.tool_name)}</code> <span class="badge ${ev.phase === 'verification' ? 'ver' : 'exp'}">${escapeHtml(ev.phase)}</span></div>
+        <div style="margin-top:4px;color:var(--muted);">Latency: ${ev.elapsed_ms} ms · Step Tokens: ${ev.payload_tokens} · Cumul: ${ev.cumulative_payload_tokens}</div>
+        ${truncHtml}
+        ${statusHtml}
+        ${clusterHtml}
+        <div style="margin-top:8px;margin-bottom:4px;"><b>Inputs:</b></div>
+        <pre>${escapeHtml(JSON.stringify(ev.inputs, null, 2))}</pre>
+      `;
+
+      const graphSnap = currentDetail.cumulative_graphs[activeStepIdx] || { nodes: [], edges: [] };
+      renderGraphSvg(graphSnap.nodes, graphSnap.edges);
+    }
+
+    function renderGraphSvg(nodes, edges) {
+      const svg = document.getElementById("graph-svg");
+      svg.innerHTML = "";
+      const W = 800, H = 560;
+      if (!nodes.length) return;
+
+      // Deterministic cluster-grouped + spring layout
+      const pos = {};
+      const n = nodes.length;
+      nodes.forEach((nd, i) => {
+        const cid = nd.cluster_id != null ? nd.cluster_id : 0;
+        const groupAngle = ((cid * 2.1) % (2 * Math.PI));
+        const cx = W / 2 + (cid ? 150 * Math.cos(groupAngle) : 0);
+        const cy = H / 2 + (cid ? 120 * Math.sin(groupAngle) : 0);
+        const localAngle = (2 * Math.PI * i) / Math.max(1, n);
+        const rad = 65 + (i % 4) * 26;
+        pos[nd.paper_id] = {
+          x: Math.max(55, Math.min(W - 55, cx + rad * Math.cos(localAngle))),
+          y: Math.max(45, Math.min(H - 45, cy + rad * Math.sin(localAngle))),
+        };
+      });
+
+      // Light spring relaxation (35 iterations)
+      for (let it = 0; it < 35; it++) {
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const a = pos[nodes[i].paper_id], b = pos[nodes[j].paper_id];
+            let dx = a.x - b.x, dy = a.y - b.y;
+            const distSq = dx * dx + dy * dy + 1;
+            if (distSq < 9000) {
+              const rep = 190 / Math.sqrt(distSq);
+              a.x += (dx / Math.sqrt(distSq)) * rep * 0.15;
+              a.y += (dy / Math.sqrt(distSq)) * rep * 0.15;
+              b.x -= (dx / Math.sqrt(distSq)) * rep * 0.15;
+              b.y -= (dy / Math.sqrt(distSq)) * rep * 0.15;
+            }
+          }
+        }
+        edges.forEach((ed) => {
+          const a = pos[ed.source], b = pos[ed.target];
+          if (!a || !b) return;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) + 0.1;
+          const pull = (dist - 115) * 0.03;
+          a.x += (dx / dist) * pull;
+          a.y += (dy / dist) * pull;
+          b.x -= (dx / dist) * pull;
+          b.y -= (dy / dist) * pull;
+        });
+        nodes.forEach((nd) => {
+          const p = pos[nd.paper_id];
+          p.x = Math.max(50, Math.min(W - 50, p.x));
+          p.y = Math.max(40, Math.min(H - 40, p.y));
+        });
+      }
+
+      const ns = "http://www.w3.org/2000/svg";
+      edges.forEach((ed) => {
+        const a = pos[ed.source], b = pos[ed.target];
+        if (!a || !b) return;
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", a.x);
+        line.setAttribute("y1", a.y);
+        line.setAttribute("x2", b.x);
+        line.setAttribute("y2", b.y);
+        if (ed.edge_type === "bib_coupling") {
+          line.setAttribute("stroke", "#c084fc");
+          line.setAttribute("stroke-dasharray", "6,4");
+          line.setAttribute("stroke-width", "2");
+        } else if (ed.edge_type === "hybrid_sim") {
+          line.setAttribute("stroke", "#475569");
+          line.setAttribute("stroke-dasharray", "2,3");
+          line.setAttribute("stroke-width", "1.3");
+        } else {
+          line.setAttribute("stroke", "#64748b");
+          line.setAttribute("stroke-width", "1.6");
+        }
+        if (ed.shared_via) {
+          const title = document.createElementNS(ns, "title");
+          title.textContent = `${ed.edge_type} via ${ed.shared_via}`;
+          line.appendChild(title);
+        }
+        svg.appendChild(line);
+      });
+
+      nodes.forEach((nd) => {
+        const p = pos[nd.paper_id];
+        const g = document.createElementNS(ns, "g");
+        g.style.cursor = "pointer";
+        const color = nd.cluster_id != null
+          ? CLUSTER_COLORS[(nd.cluster_id - 1) % CLUSTER_COLORS.length]
+          : (nd.role === "bridge" ? "#facc15" : "#38bdf8");
+
+        if (nd.role === "cluster_anchor" || nd.role === "seed") {
+          const ring = document.createElementNS(ns, "circle");
+          ring.setAttribute("cx", p.x);
+          ring.setAttribute("cy", p.y);
+          ring.setAttribute("r", 15);
+          ring.setAttribute("fill", "none");
+          ring.setAttribute("stroke", color);
+          ring.setAttribute("stroke-width", "1.8");
+          g.appendChild(ring);
+        }
+
+        const c = document.createElementNS(ns, "circle");
+        c.setAttribute("cx", p.x);
+        c.setAttribute("cy", p.y);
+        c.setAttribute("r", nd.role === "bridge" ? 11 : 9);
+        c.setAttribute("fill", color);
+        c.setAttribute("stroke", nd.role === "bridge" ? "#fef08a" : "#0f172a");
+        c.setAttribute("stroke-width", nd.role === "bridge" ? "2.5" : "1.5");
+        g.appendChild(c);
+
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("x", p.x);
+        label.setAttribute("y", p.y + 22);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("fill", "#e2e8f0");
+        label.setAttribute("font-size", "10");
+        const shortId = nd.paper_id.length > 18 ? nd.paper_id.slice(0, 17) + "…" : nd.paper_id;
+        label.textContent = shortId;
+        g.appendChild(label);
+
+        g.onclick = () => {
+          document.getElementById("node-detail").innerHTML = `
+            <div><b>ID:</b> <code>${escapeHtml(nd.paper_id)}</code></div>
+            <div style="margin-top:4px;"><b>Title:</b> ${escapeHtml(nd.title || "")}</div>
+            <div style="margin-top:4px;color:var(--muted);">
+              Year: ${nd.year || "n.d."} · Cited: ${nd.cited_by_count || 0} · Role: <b>${escapeHtml(nd.role || "")}</b>
+              ${nd.cluster_id != null ? ` · Cluster #${nd.cluster_id}` : ""}
+            </div>
+            <div style="margin-top:4px;color:var(--muted);">Score: ${nd.score || 0} · Origin: ${escapeHtml(nd.source_origin || "")}</div>
+          `;
+        };
+        svg.appendChild(g);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    fetchServerTraces();
+  </script>
+</body>
+</html>
