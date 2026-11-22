@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "citelode"
+version = "0.1.0"
+description = "Low-overhead literature exploration, citation coupling, and evidence localization MCP tools for coding & research agents."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.0.0",
+    "tiktoken>=0.7.0",
+    "beautifulsoup4>=4.12.0",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+bench = [
+    "datasets>=2.19.0",
+    "sentence-transformers>=3.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "eval*"]

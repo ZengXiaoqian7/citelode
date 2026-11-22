@@ -1,0 +1,27 @@
+# CiteLode
+
+面向科研对话智能体的低开销文献探索与图挖掘辅助 MCP 工具集（AI3602 数据挖掘期末项目）。
+
+完整架构设计与双线并行规范见 [`docs/ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)。
+
+## 目录与双线分工边界
+
+- `src/contracts.py`：**开局冻结契约**（ID 命名空间、合并规则、`PaperNode`、`SectionPassage`、`PagedResult`、三态证据枚举与 `CorpusBackend` 抽象基类）。
+- `src/trace_logger.py`：**开局冻结轨迹记录器**（按会话输出 `logs/trace_<session>.jsonl`，供评测统计与 `inspector_ui` 共用）。
+- `src/backends/fixture_backend.py`：**开局冻结测试桩**（覆盖 7 类边界场景，零外部依赖）。
+- **Track A 负责**：
+  - `src/backends/bench_backend.py`（`LitSearch` 混合索引与 S2ORC 段落规范化、`DORIS-MAE` 官方候选池加载）
+  - `src/backends/live_backend.py`（`OpenAlex + export.arxiv + ar5iv` 获取与段落规范化、SQLite 缓存及分页截断记录）
+  - `src/algorithms/coupling_ppr.py`（工具 2 `expand_by_coupling`）
+  - `eval/run_deterministic.py`（第一级确定性评测与模块消融）
+- **Track B 负责**：
+  - `src/algorithms/search_cluster.py`（工具 1 `search_and_cluster`：LSH 候选+版本号复核去重、固定种子 Louvain 与导电率诊断、Lift 短语、双通道输出）
+  - `src/algorithms/section_locator.py`（工具 3 `locate_evidence`：章节角色加权、BM25、Shingle 去重与三态返回）
+  - `src/servers/baseline_mcp.py` & `src/servers/ours_mcp.py`
+  - `eval/run_agentic.py` & `inspector_ui/`
+
+## 快速自检（零外部依赖）
+
+```bash
+python3 -m unittest discover -s tests -v
+```
