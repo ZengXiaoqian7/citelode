@@ -1,0 +1,39 @@
+{
+  "schema_version": "0.1",
+  "snapshot_date": "2026-11-22",
+  "timezone": "Asia/Shanghai",
+  "files": [
+    {
+      "source_path": "D:\\资料\\大三上\\数据挖掘\\HW\\Final\\AI3602 数据挖掘 2026-2027 秋季学期 课程项目安排.md",
+      "snapshot_path": "docs/references/course_project.md",
+      "role": "course_requirements",
+      "bytes": 10035,
+      "lines": 169,
+      "sha256": "1fdb98fe488a49e529c82243da39b9fd174a6c786061537c08b9b102ca2a6909"
+    },
+    {
+      "source_path": "D:\\资料\\大三上\\数据挖掘\\HW\\Pilot Project\\pilot_project.md",
+      "snapshot_path": "docs/references/pilot_project.md",
+      "role": "pilot_background",
+      "bytes": 28072,
+      "lines": 362,
+      "sha256": "f680ef6198cfb05444b4fcca808a6cbf898c8c48b67471fb25da7a88643178da"
+    },
+    {
+      "source_path": "D:\\资料\\大三上\\数据挖掘\\HW\\Final\\系统架构设计与双人分工计划(2).md",
+      "snapshot_path": "docs/references/execution_plan_v2.md",
+      "role": "architecture_baseline",
+      "bytes": 17136,
+      "lines": 155,
+      "sha256": "53f5332b64d5774336ea8573fe1c2bebd968011f06562870292646bd974584a9"
+    },
+    {
+      "source_path": "C:\\Users\\周沁雨\\.codex\\attachments\\2c8851dc-5536-4d9f-bb3a-014b006b7205\\已粘贴的文本.txt",
+      "snapshot_path": "docs/references/previous_discussion.txt",
+      "role": "historical_discussion",
+      "bytes": 125710,
+      "lines": 1541,
+      "sha256": "7481d4b830c946e76cc8bfe1764887f0029b8efed941be58b61543e26e5eb78a"
+    }
+  ]
+}

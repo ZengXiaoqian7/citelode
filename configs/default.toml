@@ -1,0 +1,66 @@
+# Architecture-stage template; no configuration loader is implemented yet.
+schema_version = "0.1"
+random_seed = 42
+
+[backend]
+mode = "fixture"
+data_dir = "data"
+cache_path = "data/cache/live.sqlite3"
+# Injected by the runner/backend factory, never a model-supplied graph_id.
+snapshot_policy = "pin_per_run"
+
+[retrieval]
+query_encoder = "BAAI/bge-small-en-v1.5"
+vector_storage_dtype = "float16"
+# Freeze the model revision and query preprocessing together with the corpus index.
+model_revision = "UNVERIFIED"
+
+[search]
+top_n_per_cluster = 5
+direct_hits = 6
+labels_per_cluster = 3
+anchors_per_cluster = 2
+# Initial proposal; tune on the development split only.
+rrf_k = 60
+
+[dedup]
+shingle_size = 4
+minhash_permutations = 64
+lsh_bands = 16
+lsh_rows = 4
+title_jaccard_threshold = 0.80
+verify_numeric_and_part_suffixes = true
+preserve_arxiv_document_versions = true
+
+[clustering]
+method = "louvain"
+conductance_mode = "diagnostic_only"
+auto_prune = false
+auto_merge = false
+
+[coupling]
+bridge_reference_limit = 15
+exclude_above_cited_by_count = 10000
+ppr_continuation_probability = 0.75
+aggregation = "sqrt_sum_squared"
+degree_source = "global_cited_by_count"
+missing_degree_policy = "observed_local_with_flag"
+default_limit = 12
+require_ranking_snapshot_for_offset = true
+
+[evidence]
+section_weighting = true
+method_weight = 1.2
+experiments_weight = 1.2
+related_work_weight = 0.6
+other_weight = 1.0
+max_snippets_per_condition = 2
+shingle_size = 4
+
+[tracing]
+directory = "logs"
+include_graph_observations = true
+unknown_token_count = "null"
+
+[server]
+transport = "stdio"

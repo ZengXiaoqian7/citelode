@@ -1,13 +1,31 @@
+# Python and local environments
 __pycache__/
 *.py[cod]
-*.egg-info/
 .venv/
+venv/
 .pytest_cache/
-data/*.sqlite*
-data/*.npy
-data/*.npz
-data/*.pkl
-data/litsearch_cache/
-data/doris_cache/
-logs/*.jsonl
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
+
+# Credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+configs/local*.toml
+.idea/
+.vscode/
 .DS_Store
+Thumbs.db
+
+# Runtime data; each directory keeps its tracked documentation
+/data/*
+!/data/README.md
+/logs/*
+!/logs/README.md
+/outputs/*
+!/outputs/README.md

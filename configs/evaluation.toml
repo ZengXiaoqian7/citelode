@@ -1,0 +1,63 @@
+# Planned experimental design, not an executable experiment configuration yet.
+schema_version = "0.1"
+
+[controls]
+shared_backend = true
+shared_retriever = true
+shared_cache_policy = true
+shared_normalized_passages = true
+fixed_model_and_prompt = true
+fresh_conversation_per_run = true
+artificial_token_cap = false
+
+[groups.b0]
+tools = ["raw_search", "raw_citations", "raw_fulltext"]
+graph_enhancement = false
+evidence_mode = "raw_fulltext"
+section_weighting = false
+
+[groups.b1]
+tools = ["raw_search", "raw_citations", "plain_bm25_snippets"]
+graph_enhancement = false
+evidence_mode = "bm25"
+section_weighting = false
+
+[groups.ours_no_sec_weight]
+tools = ["search_and_cluster", "expand_by_coupling", "locate_evidence"]
+graph_enhancement = true
+evidence_mode = "bm25"
+section_weighting = false
+
+[groups.ours_full]
+tools = ["search_and_cluster", "expand_by_coupling", "locate_evidence"]
+graph_enhancement = true
+evidence_mode = "bm25"
+section_weighting = true
+
+[datasets.litsearch]
+scope = "full_corpus"
+inline_usage = "document_reranking_not_evidence_ground_truth"
+
+[datasets.doris_mae]
+scope = "official_labeled_candidate_pool_per_query"
+treat_unjudged_as_negative = false
+coverage_label = "requirement_aspect"
+
+[deterministic]
+expansion_variants = [
+  "no_expansion",
+  "one_hop",
+  "coupling_no_degree_penalty_ppr_sum",
+  "coupling_degree_penalty_ppr_sum",
+  "coupling_degree_penalty_sqrt_sum_squared",
+]
+section_weight_variants = ["off", "on"]
+
+[agentic]
+# Proposed scales; freeze only after a small cost/latency pilot.
+litsearch_initial_questions = 25
+litsearch_target_max = 30
+live_initial_questions = 8
+live_target_max = 10
+early_live_integration_questions = 5
+audit_policy = "full_core_run_then_predeclared_stratified_sampling_if_needed"
