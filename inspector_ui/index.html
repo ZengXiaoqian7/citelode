@@ -12,7 +12,7 @@
        Vercel Geist Design System Tokens (per DESIGN-vercel.md)
        ========================================================================== */
     :root {
-      /* Brand & Ink Ladder (Never pure #000000) */
+      /* Brand & Ink Ladder */
       --primary: #171717;
       --on-primary: #ffffff;
       --ink: #171717;
@@ -50,8 +50,8 @@
       --grad-ship-start: #ff4d4d;
       --grad-ship-end: #f9cb28;
 
-      /* Typography Families */
-      --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+      /* Typography Families (Geist for Latin/Mono + Crisp System CJK Sans) */
+      --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
       --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
       /* Bimodal Shape Scale */
@@ -96,6 +96,15 @@
 
     /* Binary font-weight discipline: 400 / 500 / 600 only, zero italics */
     em, i { font-style: normal; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--hairline-soft);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
 
     /* ==========================================================================
        Top Navigation Bar (`nav-bar` + `button-primary-sm` / `button-ghost-sm`)
@@ -183,11 +192,43 @@
       flex-wrap: wrap;
     }
 
+    /* Segmented EN / 中文 Switcher in 6px Geist App Chrome */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--hairline-soft);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      padding: 2px;
+      height: 32px;
+    }
+
+    .lang-opt {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 26px;
+      height: 26px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--mute);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .lang-opt.active {
+      background: var(--canvas-elevated);
+      color: var(--ink);
+      box-shadow: var(--shadow-whisper);
+    }
+
     /* App / Nav Chrome Buttons: Strict 6px Square (`rounded.sm`) */
     .btn-app-ghost,
     .btn-app-primary {
       font-family: var(--font-sans);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
       line-height: 32px;
       height: 32px;
@@ -210,6 +251,11 @@
 
     .btn-app-ghost:hover {
       border-color: var(--faint);
+      background: var(--hairline-soft);
+    }
+
+    .btn-app-ghost.is-active {
+      border-color: var(--ink);
       background: var(--hairline-soft);
     }
 
@@ -349,12 +395,16 @@
       letter-spacing: -1.28px;
     }
 
+    .hero-heading.is-cjk {
+      letter-spacing: -0.5px;
+    }
+
     .hero-subcopy {
       margin: 6px 0 0;
       color: var(--body);
       font-size: 14px;
-      line-height: 20px;
-      max-width: 680px;
+      line-height: 22px;
+      max-width: 720px;
     }
 
     .hero-cta-group {
@@ -758,7 +808,7 @@
 
     .meta-dl {
       display: grid;
-      grid-template-columns: 104px minmax(0, 1fr);
+      grid-template-columns: 106px minmax(0, 1fr);
       gap: 6px 10px;
       margin: 0;
       font-size: 13px;
@@ -946,8 +996,8 @@
 <body>
   <!-- Drag & Drop Overlay -->
   <div class="drop-overlay" id="drop-overlay">
-    <span class="mono-eyebrow">TRACE INGESTION</span>
-    <div style="font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-0.4px;">Drop trace_*.jsonl to inspect</div>
+    <span class="mono-eyebrow" id="drop-eyebrow">TRACE INGESTION</span>
+    <div id="drop-title" style="font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-0.4px;">Drop trace_*.jsonl to inspect</div>
   </div>
 
   <!-- Top Navigation (`nav-bar`) -->
@@ -965,13 +1015,19 @@
       </div>
 
       <div class="nav-actions">
-        <button class="btn-app-ghost" id="demo-btn" type="button" title="Load built-in 3-step KV Cache & LSH trace">
+        <!-- Bilingual Switcher (EN / 中文) -->
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button class="lang-opt active" id="lang-en-btn" type="button">EN</button>
+          <button class="lang-opt" id="lang-zh-btn" type="button">中文</button>
+        </div>
+
+        <button class="btn-app-ghost" id="demo-btn" type="button">
           Load Demo Trace
         </button>
         <button class="btn-app-ghost" id="refresh-btn" type="button">
           Refresh Logs
         </button>
-        <label class="btn-app-primary" for="jsonl-file">
+        <label class="btn-app-primary" for="jsonl-file" id="import-label">
           Import .jsonl
         </label>
         <input type="file" id="jsonl-file" accept=".jsonl" style="display:none" />
@@ -985,10 +1041,10 @@
     <div class="hero-inner">
       <div class="hero-top-row">
         <div>
-          <span class="mono-eyebrow">MCP SESSION OBSERVABILITY · STATELESS GRAPH REPLAY</span>
+          <span class="mono-eyebrow" id="hero-eyebrow">MCP SESSION OBSERVABILITY · STATELESS GRAPH REPLAY</span>
           <h1 class="hero-heading" id="hero-title">Local Citation &amp; Coupling Topology</h1>
           <p class="hero-subcopy" id="hero-subtitle">
-            Reconstructs how <code>search_and_cluster</code>, <code>expand_by_coupling</code>, and <code>locate_evidence</code> grow and verify a local scholarly subgraph without stateful <code>graph_id</code> overhead.
+            Reconstructs how an Agent orchestrates <code>search_and_cluster</code>, <code>expand_by_coupling</code>, and <code>locate_evidence</code> to grow and verify a local scholarly subgraph without stateful <code>graph_id</code> overhead.
           </p>
         </div>
         <div class="hero-cta-group">
@@ -1004,15 +1060,15 @@
       <!-- 4-Up Hairline KPI Strip -->
       <div class="kpi-grid">
         <div class="kpi-tile">
-          <span class="mono-eyebrow" style="margin:0;">PAYLOAD TOKENS</span>
+          <span class="mono-eyebrow" id="kpi-label-tokens" style="margin:0;">PAYLOAD TOKENS</span>
           <div class="kpi-value">
             <span id="kpi-total-tokens">0</span>
             <span class="kpi-unit">tok</span>
           </div>
           <div>
             <div class="kpi-foot">
-              <span>Exp <b id="kpi-exp-pct" style="color:var(--ink);font-weight:500;">0%</b></span>
-              <span>Ver <b id="kpi-ver-pct" style="color:var(--link);font-weight:500;">0%</b></span>
+              <span><span id="kpi-exp-label">Exp</span> <b id="kpi-exp-pct" style="color:var(--ink);font-weight:500;">0%</b></span>
+              <span><span id="kpi-ver-label">Ver</span> <b id="kpi-ver-pct" style="color:var(--link);font-weight:500;">0%</b></span>
             </div>
             <div class="ratio-track">
               <div class="ratio-seg-ink" id="bar-exp" style="width:50%;"></div>
@@ -1022,7 +1078,7 @@
         </div>
 
         <div class="kpi-tile">
-          <span class="mono-eyebrow" style="margin:0;">SUBGRAPH SCALE</span>
+          <span class="mono-eyebrow" id="kpi-label-subgraph" style="margin:0;">SUBGRAPH SCALE</span>
           <div class="kpi-value">
             <span id="kpi-node-count">0</span>
             <span class="kpi-unit" id="kpi-edge-unit">nodes · 0 edges</span>
@@ -1031,7 +1087,7 @@
         </div>
 
         <div class="kpi-tile">
-          <span class="mono-eyebrow" style="margin:0;">TOOL LATENCY</span>
+          <span class="mono-eyebrow" id="kpi-label-latency" style="margin:0;">TOOL LATENCY</span>
           <div class="kpi-value">
             <span id="kpi-latency">0.0</span>
             <span class="kpi-unit">ms</span>
@@ -1040,7 +1096,7 @@
         </div>
 
         <div class="kpi-tile">
-          <span class="mono-eyebrow" style="margin:0;">BOUNDARY &amp; EVIDENCE</span>
+          <span class="mono-eyebrow" id="kpi-label-boundary" style="margin:0;">BOUNDARY &amp; EVIDENCE</span>
           <div class="kpi-value" style="font-size:18px;letter-spacing:-0.4px;" id="kpi-boundary-state">
             Ready
           </div>
@@ -1056,8 +1112,8 @@
     <aside class="feature-card">
       <div class="card-head">
         <div>
-          <span class="mono-eyebrow" style="margin-bottom:2px;">LOGS DIRECTORY</span>
-          <h2 class="card-title">Session Traces</h2>
+          <span class="mono-eyebrow" id="sidebar-eyebrow" style="margin-bottom:2px;">LOGS DIRECTORY</span>
+          <h2 class="card-title" id="sidebar-title">Session Traces</h2>
         </div>
         <span class="tag" id="trace-count-badge">0</span>
       </div>
@@ -1066,7 +1122,7 @@
           type="search"
           id="trace-filter-input"
           class="text-input"
-          placeholder="Filter session ID or backend..."
+          placeholder="Filter Session ID or Backend..."
           aria-label="Filter session traces"
         />
       </div>
@@ -1084,7 +1140,7 @@
           <span style="font-size:12px;color:var(--mute);">No steps loaded</span>
         </div>
         <div class="filter-group">
-          <button class="btn-app-ghost" id="filter-all-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">All</button>
+          <button class="btn-app-ghost is-active" id="filter-all-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">All</button>
           <button class="btn-app-ghost" id="filter-key-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">Key Roles</button>
         </div>
       </div>
@@ -1104,26 +1160,26 @@
         <div class="legend-items">
           <span class="legend-item">
             <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#171717" stroke-width="1.5"/><circle cx="8" cy="8" r="3" fill="#171717"/></svg>
-            Anchor / Seed
+            <span id="leg-anchor">Anchor / Seed</span>
           </span>
           <span class="legend-item">
             <svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" transform="rotate(45 8 8)" fill="#fff" stroke="#7928ca" stroke-width="1.6"/></svg>
-            Coupling Bridge
+            <span id="leg-bridge">Coupling Bridge</span>
           </span>
           <span class="legend-item">
             <svg width="20" height="10" viewBox="0 0 20 10"><line x1="0" y1="5" x2="20" y2="5" stroke="#4d4d4d" stroke-width="1.4"/></svg>
-            Direct Citation
+            <span id="leg-cite">Direct Citation</span>
           </span>
           <span class="legend-item">
             <svg width="20" height="10" viewBox="0 0 20 10"><line x1="0" y1="5" x2="20" y2="5" stroke="#7928ca" stroke-width="1.5" stroke-dasharray="4,3"/></svg>
-            2-Hop Bib Coupling
+            <span id="leg-coupling">2-Hop Bib Coupling</span>
           </span>
           <span class="legend-item">
             <svg width="20" height="10" viewBox="0 0 20 10"><line x1="0" y1="5" x2="20" y2="5" stroke="#a1a1a1" stroke-width="1.2" stroke-dasharray="1.5,3"/></svg>
-            Hybrid Sim
+            <span id="leg-hybrid">Hybrid Sim</span>
           </span>
         </div>
-        <span style="font-family:var(--font-mono);font-size:11px;">Scroll to zoom · Drag canvas or nodes</span>
+        <span id="leg-hint" style="font-family:var(--font-mono);font-size:11px;">Scroll to zoom · Drag canvas or nodes</span>
       </div>
     </section>
 
@@ -1133,7 +1189,7 @@
       <section class="feature-card">
         <div class="card-head">
           <div>
-            <span class="mono-eyebrow" style="margin-bottom:2px;">NODE INSPECTOR</span>
+            <span class="mono-eyebrow" id="node-eyebrow" style="margin-bottom:2px;">NODE INSPECTOR</span>
             <h2 class="card-title" id="node-card-heading">Click a Paper Node</h2>
           </div>
           <button class="btn-app-ghost" id="copy-id-btn" type="button" style="height:26px;line-height:26px;font-size:12px;display:none;">
@@ -1151,7 +1207,7 @@
       <section class="feature-card">
         <div class="card-head">
           <div>
-            <span class="mono-eyebrow" style="margin-bottom:2px;">STEP TELEMETRY</span>
+            <span class="mono-eyebrow" id="step-eyebrow" style="margin-bottom:2px;">STEP TELEMETRY</span>
             <h2 class="card-title" id="step-card-heading">Call Diagnostics</h2>
           </div>
           <span class="tag" id="step-phase-tag">—</span>
@@ -1164,7 +1220,7 @@
       <!-- Card C: Geist Mono Spec / JSON Block -->
       <section class="feature-card">
         <div class="card-head" style="padding:10px 16px;">
-          <span class="mono-eyebrow" style="margin:0;">TRACE SPEC</span>
+          <span class="mono-eyebrow" id="spec-eyebrow" style="margin:0;">TRACE SPEC</span>
           <div class="code-tabs">
             <button class="code-tab active" id="tab-inputs" type="button">inputs</button>
             <button class="code-tab" id="tab-raw" type="button">raw_event.json</button>
@@ -1176,7 +1232,7 @@
   </main>
 
   <footer class="site-footer">
-    <div>
+    <div id="footer-desc">
       <strong style="color:var(--ink);font-weight:600;">CiteLode</strong> · Low-Overhead Literature Exploration &amp; Citation Graph Mining MCP Suite (AI3602)
     </div>
     <div style="font-family:var(--font-mono);">
@@ -1185,6 +1241,182 @@
   </footer>
 
   <script>
+    /* ==========================================================================
+       Idiomatic Bilingual Dictionary (EN / 中文)
+       Key domain terms (Agent, MCP, Trace, Session, Token, Payload, Backend,
+       Louvain, LSH, Lift, Seed, Anchor, Bridge, JSONL, graph_id) stay in English!
+       ========================================================================== */
+    const I18N = {
+      en: {
+        dropEyebrow: "TRACE INGESTION",
+        dropTitle: "Drop trace_*.jsonl to inspect",
+        demoBtn: "Load Demo Trace",
+        demoBtnTitle: "Load built-in 3-step KV Cache & LSH Trace",
+        refreshBtn: "Refresh Logs",
+        importLabel: "Import .jsonl",
+        heroEyebrow: "MCP SESSION OBSERVABILITY · STATELESS GRAPH REPLAY",
+        heroDefaultTitle: "Local Citation & Coupling Topology",
+        heroSubtitleHtml:
+          "Reconstructs how an Agent orchestrates <code>search_and_cluster</code>, <code>expand_by_coupling</code>, and <code>locate_evidence</code> to grow and verify a local scholarly subgraph without stateful <code>graph_id</code> overhead.",
+        deltaOff: "Highlight Step Delta: Off",
+        deltaOn: "Highlight Step Delta: On",
+        playBtn: "▶ Replay Trajectory",
+        pauseBtn: "❚❚ Pause Replay",
+        kpiTokens: "PAYLOAD TOKENS",
+        kpiExp: "Exp",
+        kpiVer: "Ver",
+        kpiSubgraph: "SUBGRAPH SCALE",
+        kpiLatency: "TOOL LATENCY",
+        kpiBoundary: "BOUNDARY & EVIDENCE",
+        sidebarEyebrow: "LOGS DIRECTORY",
+        sidebarTitle: "Session Traces",
+        filterPlaceholder: "Filter Session ID or Backend...",
+        filterAll: "All",
+        filterKey: "Key Roles",
+        zoomOutTitle: "Zoom out",
+        zoomResetTitle: "Reset pan & zoom",
+        zoomInTitle: "Zoom in",
+        legAnchor: "Anchor / Seed",
+        legBridge: "Coupling Bridge",
+        legCite: "Direct Citation",
+        legCoupling: "2-Hop Bib Coupling",
+        legHybrid: "Hybrid Sim",
+        legHint: "Scroll to zoom · Drag canvas or nodes",
+        nodeEyebrow: "NODE INSPECTOR",
+        nodeClickHeading: "Click a Paper Node",
+        nodeEmptyBody:
+          "Select any paper node on the canvas to inspect canonical ID, citation degree, Louvain cluster membership, and Coupling Bridges.",
+        copyId: "Copy ID",
+        copiedId: "Copied",
+        stepEyebrow: "STEP TELEMETRY",
+        stepDefaultHeading: "Call Diagnostics",
+        stepEmptyBody: "No step active.",
+        specEyebrow: "TRACE SPEC",
+        footerDescHtml:
+          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · Low-Overhead Agent Literature Exploration &amp; Citation Graph Mining MCP Suite (AI3602)",
+        connStandalone: "standalone mode",
+        connZeroLogs: "server connected (0 logs)",
+        connServerLogs: (n) => `${n} server logs`,
+        connActiveSummary: (backend, steps) => `${backend} · ${steps} steps`,
+        traceStepsNodes: (s, n) => `${s} steps · ${n} nodes`,
+        traceNoMatch: "No Trace matches filter.",
+        traceDemoNotice: "Showing built-in Demo Session. Run MCP tools or drop any trace_*.jsonl file.",
+        edgesUnit: (e) => `nodes · ${e} edges`,
+        clustersActive: (c) => `${c} Louvain lineage cluster${c === 1 ? "" : "s"}`,
+        viewingStep: (cur, tot) => `Viewing Step ${cur} of ${tot}`,
+        pagTruncated: "Pagination Truncated",
+        pagComplete: "Complete View",
+        matchesVerified: (m) => `${m} condition snippet matches verified`,
+        honestTelemetry: "Honest 3-state verification telemetry",
+        tipCited: "Cited",
+        dtRole: "Role",
+        dtPublished: "Published",
+        dtGlobalCites: "Global Cites",
+        dtCluster: "Cluster",
+        unclustered: "Unclustered / Frontier",
+        dtStepScore: "Step Score",
+        dtOrigin: "Origin",
+        incidentEdges: (n) => `INCIDENT GRAPH EDGES (${n})`,
+        dtStepPayload: "Step Payload",
+        dtCumulative: "Cumulative",
+        dtLatency: "Latency",
+        dtBackend: "Backend",
+        truncBannerTitle: "Pagination Truncated:",
+        truncDefaultNote: "Underlying results exceeded page limit.",
+        louvainTableEyebrow: "LOUVAIN CLUSTERS & CONDUCTANCE φ(C)",
+        thCluster: "ID",
+        thSize: "n",
+        thPhi: "φ(C)",
+        thLift: "Top Lift Phrases",
+        evSummaryEyebrow: "THREE-STATE EVIDENCE SUMMARY",
+        parseError: "Failed to parse JSONL Trace file: "
+      },
+      zh: {
+        dropEyebrow: "TRACE 文件导入",
+        dropTitle: "松开鼠标以导入 trace_*.jsonl",
+        demoBtn: "加载 Demo Trace",
+        demoBtnTitle: "加载内置 KV Cache 与 LSH 三步闭环示例 Trace",
+        refreshBtn: "刷新日志",
+        importLabel: "导入 .jsonl",
+        heroEyebrow: "MCP SESSION 观测面板 · 无状态图谱回放",
+        heroDefaultTitle: "局部引文与文献耦合拓扑",
+        heroSubtitleHtml:
+          "实时还原 Agent 协同调用 <code>search_and_cluster</code>、<code>expand_by_coupling</code> 与 <code>locate_evidence</code> 时的局部子图生长与证据核验轨迹，全程无需维护有状态 <code>graph_id</code>。",
+        deltaOff: "单步新增高亮: 关",
+        deltaOn: "单步新增高亮: 开",
+        playBtn: "▶ 回放 Trace",
+        pauseBtn: "❚❚ 暂停回放",
+        kpiTokens: "PAYLOAD TOKENS",
+        kpiExp: "探索 Exp",
+        kpiVer: "核验 Ver",
+        kpiSubgraph: "子图拓扑规模",
+        kpiLatency: "工具执行耗时",
+        kpiBoundary: "分页边界与证据",
+        sidebarEyebrow: "LOGS 目录",
+        sidebarTitle: "Session 轨迹列表",
+        filterPlaceholder: "筛选 Session ID 或 Backend...",
+        filterAll: "全部节点",
+        filterKey: "核心角色",
+        zoomOutTitle: "缩小视图",
+        zoomResetTitle: "重置平移与缩放",
+        zoomInTitle: "放大视图",
+        legAnchor: "Anchor / Seed",
+        legBridge: "Coupling Bridge 耦合桥",
+        legCite: "直接引用 (Cites)",
+        legCoupling: "两跳文献耦合 (2-Hop)",
+        legHybrid: "混合相似度 (Hybrid)",
+        legHint: "滚轮缩放 · 拖拽画布或节点",
+        nodeEyebrow: "NODE 节点详情",
+        nodeClickHeading: "点击节点查看详情",
+        nodeEmptyBody:
+          "点击画布中的任意论文节点，查看规范 ID、全局被引频次、Louvain 分簇归属及跨簇 Coupling Bridge。",
+        copyId: "复制 ID",
+        copiedId: "已复制",
+        stepEyebrow: "STEP 调用遥测",
+        stepDefaultHeading: "单步调用诊断",
+        stepEmptyBody: "暂无激活步骤。",
+        specEyebrow: "TRACE 原始载荷",
+        footerDescHtml:
+          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · 面向科研 Agent 的低开销文献探索与引文图挖掘 MCP 工具集 (AI3602)",
+        connStandalone: "本地离线模式",
+        connZeroLogs: "已连接本地服务 (0 条日志)",
+        connServerLogs: (n) => `已加载 ${n} 条日志`,
+        connActiveSummary: (backend, steps) => `${backend} · 共 ${steps} 步`,
+        traceStepsNodes: (s, n) => `${s} 步 · ${n} 节点`,
+        traceNoMatch: "没有匹配筛选条件的 Trace。",
+        traceDemoNotice: "当前展示内置 Demo Session。运行 MCP 工具或直接拖入 trace_*.jsonl 即可切换。",
+        edgesUnit: (e) => `节点 · ${e} 条边`,
+        clustersActive: (c) => `${c} 个 Louvain 研究流派簇`,
+        viewingStep: (cur, tot) => `当前查看第 ${cur} / ${tot} 步调用`,
+        pagTruncated: "触发分页截断",
+        pagComplete: "完整未截断",
+        matchesVerified: (m) => `已核验命中 ${m} 处条件证据片段`,
+        honestTelemetry: "三态诚实证据核验统计",
+        tipCited: "被引",
+        dtRole: "节点角色",
+        dtPublished: "发表年份",
+        dtGlobalCites: "全局被引",
+        dtCluster: "所属分簇",
+        unclustered: "未分簇 / 扩展前沿",
+        dtStepScore: "当前步得分",
+        dtOrigin: "召回来源",
+        incidentEdges: (n) => `关联图谱边 (${n})`,
+        dtStepPayload: "单步 Payload",
+        dtCumulative: "累计 Payload",
+        dtLatency: "执行耗时",
+        dtBackend: "数据源 Backend",
+        truncBannerTitle: "分页截断记录：",
+        truncDefaultNote: "底层检索或施引结果超出单页上限。",
+        louvainTableEyebrow: "LOUVAIN 分簇与导电率 φ(C)",
+        thCluster: "簇",
+        thSize: "规模",
+        thPhi: "φ(C)",
+        thLift: "高 Lift 区分短语",
+        evSummaryEyebrow: "三态证据核验汇总",
+        parseError: "解析 JSONL Trace 文件失败："
+      }
+    };
+
     /* ==========================================================================
        Built-in Demo Trace (Fallback for standalone file:// or empty logs/ dir)
        ========================================================================== */
@@ -1304,6 +1536,13 @@
     /* ==========================================================================
        Application State
        ========================================================================== */
+    let currentLang = "en";
+    try {
+      const savedLang = localStorage.getItem("citelode_lang");
+      if (savedLang === "zh" || savedLang === "en") currentLang = savedLang;
+    } catch (_e) {}
+
+    let serverOnline = false;
     let allTraceSummaries = [];
     let currentDetail = null;
     let activeStepIdx = 0;
@@ -1324,37 +1563,101 @@
     // Restrained cluster indicator dots (used ONLY as tiny 6px markers, never large fills)
     const CLUSTER_DOTS = ["#171717", "#0070f3", "#7928ca", "#eb367f", "#f5a623", "#50e3c2"];
 
+    function L() {
+      return I18N[currentLang] || I18N.en;
+    }
+
+    function setLanguage(lang) {
+      if (lang !== "en" && lang !== "zh") return;
+      currentLang = lang;
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      try {
+        localStorage.setItem("citelode_lang", lang);
+      } catch (_e) {}
+
+      document.getElementById("lang-en-btn").classList.toggle("active", lang === "en");
+      document.getElementById("lang-zh-btn").classList.toggle("active", lang === "zh");
+      applyStaticTranslations();
+      renderAll();
+    }
+
+    function applyStaticTranslations() {
+      const dict = L();
+      document.getElementById("drop-eyebrow").textContent = dict.dropEyebrow;
+      document.getElementById("drop-title").textContent = dict.dropTitle;
+      document.getElementById("demo-btn").textContent = dict.demoBtn;
+      document.getElementById("demo-btn").title = dict.demoBtnTitle;
+      document.getElementById("refresh-btn").textContent = dict.refreshBtn;
+      document.getElementById("import-label").textContent = dict.importLabel;
+
+      document.getElementById("hero-eyebrow").textContent = dict.heroEyebrow;
+      document.getElementById("hero-subtitle").innerHTML = dict.heroSubtitleHtml;
+      document.getElementById("toggle-delta-btn").textContent =
+        highlightStepDelta ? dict.deltaOn : dict.deltaOff;
+      document.getElementById("play-replay-btn").textContent =
+        replayTimer ? dict.pauseBtn : dict.playBtn;
+
+      document.getElementById("kpi-label-tokens").textContent = dict.kpiTokens;
+      document.getElementById("kpi-exp-label").textContent = dict.kpiExp;
+      document.getElementById("kpi-ver-label").textContent = dict.kpiVer;
+      document.getElementById("kpi-label-subgraph").textContent = dict.kpiSubgraph;
+      document.getElementById("kpi-label-latency").textContent = dict.kpiLatency;
+      document.getElementById("kpi-label-boundary").textContent = dict.kpiBoundary;
+
+      document.getElementById("sidebar-eyebrow").textContent = dict.sidebarEyebrow;
+      document.getElementById("sidebar-title").textContent = dict.sidebarTitle;
+      document.getElementById("trace-filter-input").placeholder = dict.filterPlaceholder;
+
+      document.getElementById("filter-all-btn").textContent = dict.filterAll;
+      document.getElementById("filter-key-btn").textContent = dict.filterKey;
+      document.getElementById("zoom-out-btn").title = dict.zoomOutTitle;
+      document.getElementById("zoom-reset-btn").title = dict.zoomResetTitle;
+      document.getElementById("zoom-in-btn").title = dict.zoomInTitle;
+
+      document.getElementById("leg-anchor").textContent = dict.legAnchor;
+      document.getElementById("leg-bridge").textContent = dict.legBridge;
+      document.getElementById("leg-cite").textContent = dict.legCite;
+      document.getElementById("leg-coupling").textContent = dict.legCoupling;
+      document.getElementById("leg-hybrid").textContent = dict.legHybrid;
+      document.getElementById("leg-hint").textContent = dict.legHint;
+
+      document.getElementById("node-eyebrow").textContent = dict.nodeEyebrow;
+      document.getElementById("copy-id-btn").textContent = dict.copyId;
+      document.getElementById("step-eyebrow").textContent = dict.stepEyebrow;
+      document.getElementById("spec-eyebrow").textContent = dict.specEyebrow;
+      document.getElementById("footer-desc").innerHTML = dict.footerDescHtml;
+    }
+
     /* ==========================================================================
        Data Loading (Server API + Local File + Demo Fallback)
        ========================================================================== */
     async function fetchServerTraces(autoSelectFirst = false) {
       const dot = document.getElementById("conn-dot");
-      const connText = document.getElementById("conn-text");
       try {
         const res = await fetch("/api/traces");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         allTraceSummaries = data.traces || [];
+        serverOnline = true;
         dot.classList.remove("offline");
-        connText.textContent = allTraceSummaries.length
-          ? `${allTraceSummaries.length} server logs`
-          : "server connected (0 logs)";
-        renderTraceList();
 
         if (autoSelectFirst) {
           if (allTraceSummaries.length > 0) {
             await loadServerTrace(allTraceSummaries[0].filename);
-          } else {
-            loadBuiltinDemo();
+            return;
           }
+          loadBuiltinDemo();
+          return;
         }
+        renderAll();
       } catch (_err) {
+        serverOnline = false;
         dot.classList.add("offline");
-        connText.textContent = "standalone mode";
         if (!currentDetail) {
           loadBuiltinDemo();
+          return;
         }
-        renderTraceList();
+        renderAll();
       }
     }
 
@@ -1435,7 +1738,6 @@
       const n = nodes.length;
       if (!n) return;
 
-      // Seed initial coordinates deterministically by cluster & index
       nodes.forEach((nd, idx) => {
         const cid = nd.cluster_id != null ? nd.cluster_id : 0;
         const angleCluster = ((cid * 2.094) % (Math.PI * 2));
@@ -1449,7 +1751,6 @@
         };
       });
 
-      // 60 iterations of clean spring-repulsion relaxation
       for (let iter = 0; iter < 60; iter++) {
         for (let i = 0; i < n; i++) {
           for (let j = i + 1; j < n; j++) {
@@ -1504,6 +1805,7 @@
     }
 
     function renderTraceList() {
+      const dict = L();
       const listEl = document.getElementById("trace-list");
       const filterQ = (document.getElementById("trace-filter-input").value || "").trim().toLowerCase();
       const badge = document.getElementById("trace-count-badge");
@@ -1520,9 +1822,7 @@
       badge.textContent = String(allTraceSummaries.length);
 
       if (!items.length) {
-        const msg = allTraceSummaries.length
-          ? "No traces match filter."
-          : "Showing built-in demo session. Run eval/MCP tools or import any trace_*.jsonl file.";
+        const msg = allTraceSummaries.length ? dict.traceNoMatch : dict.traceDemoNotice;
         listEl.innerHTML = `<div style="padding:14px;color:var(--mute);font-size:12px;line-height:18px;">${escapeHtml(msg)}</div>`;
         return;
       }
@@ -1539,7 +1839,7 @@
           <div class="trace-item-id">${escapeHtml(t.session_id)}</div>
           <div class="trace-item-row">
             <span class="tag">${escapeHtml(t.backend_name)}</span>
-            <span>${t.step_count} steps · ${t.unique_node_count} nodes</span>
+            <span>${escapeHtml(dict.traceStepsNodes(t.step_count, t.unique_node_count))}</span>
             ${t.has_truncation ? '<span class="tag tag-warn">trunc</span>' : ''}
             ${t.has_error ? '<span class="tag tag-err">err</span>' : ''}
           </div>
@@ -1558,13 +1858,26 @@
     }
 
     function renderHeroAndKPIs() {
-      if (!currentDetail || !currentDetail.events.length) return;
+      const dict = L();
+      const heroTitleEl = document.getElementById("hero-title");
+      const connTextEl = document.getElementById("conn-text");
+
+      if (!currentDetail || !currentDetail.events.length) {
+        heroTitleEl.textContent = dict.heroDefaultTitle;
+        heroTitleEl.classList.toggle("is-cjk", currentLang === "zh");
+        connTextEl.textContent = serverOnline
+          ? (allTraceSummaries.length ? dict.connServerLogs(allTraceSummaries.length) : dict.connZeroLogs)
+          : dict.connStandalone;
+        return;
+      }
+
       const events = currentDetail.events;
       const firstEv = events[0];
       const sessId = firstEv.session_id || currentDetail.filename;
 
-      document.getElementById("hero-title").textContent = sessId;
-      document.getElementById("conn-text").textContent = `${firstEv.backend_name || "trace"} · ${events.length} steps`;
+      heroTitleEl.textContent = sessId;
+      heroTitleEl.classList.remove("is-cjk");
+      connTextEl.textContent = dict.connActiveSummary(firstEv.backend_name || "trace", events.length);
 
       const expTok = events
         .filter((e) => e.phase === "exploration")
@@ -1588,14 +1901,12 @@
         (snap.nodes || []).map((n) => n.cluster_id).filter((c) => c != null)
       );
       document.getElementById("kpi-node-count").textContent = String((snap.nodes || []).length);
-      document.getElementById("kpi-edge-unit").textContent = `nodes · ${(snap.edges || []).length} edges`;
-      document.getElementById("kpi-cluster-foot").textContent =
-        `${clusterIds.size} Louvain lineage cluster${clusterIds.size === 1 ? "" : "s"}`;
+      document.getElementById("kpi-edge-unit").textContent = dict.edgesUnit((snap.edges || []).length);
+      document.getElementById("kpi-cluster-foot").textContent = dict.clustersActive(clusterIds.size);
 
       const totalMs = events.reduce((acc, e) => acc + Number(e.elapsed_ms || 0), 0);
       document.getElementById("kpi-latency").textContent = totalMs.toFixed(1);
-      document.getElementById("kpi-steps-foot").textContent =
-        `Viewing Step ${activeStepIdx + 1} of ${events.length}`;
+      document.getElementById("kpi-steps-foot").textContent = dict.viewingStep(activeStepIdx + 1, events.length);
 
       const anyTrunc = events.some((e) => Boolean(e.truncated));
       const matchFoundTotal = events.reduce(
@@ -1604,14 +1915,12 @@
       );
       const boundaryEl = document.getElementById("kpi-boundary-state");
       if (anyTrunc) {
-        boundaryEl.innerHTML = `<span class="tag tag-warn" style="font-size:12px;padding:2px 8px;">Pagination Truncated</span>`;
+        boundaryEl.innerHTML = `<span class="tag tag-warn" style="font-size:12px;padding:2px 8px;">${escapeHtml(dict.pagTruncated)}</span>`;
       } else {
-        boundaryEl.innerHTML = `<span class="tag tag-blue" style="font-size:12px;padding:2px 8px;">Complete View</span>`;
+        boundaryEl.innerHTML = `<span class="tag tag-blue" style="font-size:12px;padding:2px 8px;">${escapeHtml(dict.pagComplete)}</span>`;
       }
       document.getElementById("kpi-evidence-foot").textContent =
-        matchFoundTotal > 0
-          ? `${matchFoundTotal} condition snippet matches verified`
-          : "Honest 3-state verification telemetry";
+        matchFoundTotal > 0 ? dict.matchesVerified(matchFoundTotal) : dict.honestTelemetry;
     }
 
     function renderStepPills() {
@@ -1656,7 +1965,6 @@
         (e) => visibleIds.has(e.source) && visibleIds.has(e.target)
       );
 
-      // Compute 1-hop neighbor set for hover dimming
       const hoveredNeighbors = new Set();
       if (hoveredNodeId) {
         hoveredNeighbors.add(hoveredNodeId);
@@ -1668,7 +1976,6 @@
 
       const ns = "http://www.w3.org/2000/svg";
 
-      // SVG Marker Definitions for Crisp Architectural Arrowheads
       const defs = document.createElementNS(ns, "defs");
       defs.innerHTML = `
         <marker id="arrow-ink" viewBox="0 0 10 10" refX="18" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -1687,7 +1994,7 @@
       );
       svg.appendChild(rootG);
 
-      // 1. Subtle Cluster Bounding Envelopes (Ink Hairline Contours)
+      // 1. Subtle Cluster Bounding Envelopes
       const byCluster = {};
       nodes.forEach((n) => {
         if (n.cluster_id != null) {
@@ -1760,7 +2067,6 @@
         }
         rootG.appendChild(line);
 
-        // Show `shared_via` foundation badge along coupling bridge when hovered or selected
         if (
           ed.shared_via &&
           (hoveredNodeId === ed.source || hoveredNodeId === ed.target ||
@@ -1780,7 +2086,7 @@
         }
       });
 
-      // 3. Nodes (Crisp Ink-on-White Vector Glyphs)
+      // 3. Nodes
       nodes.forEach((nd) => {
         const pos = nodePositions[nd.paper_id];
         if (!pos) return;
@@ -1794,7 +2100,6 @@
         g.style.cursor = "pointer";
         g.style.opacity = isDimmed ? "0.22" : "1";
 
-        // Active Selection Halo (`--link` #0070f3 focus ring)
         if (isSelected) {
           const selHalo = document.createElementNS(ns, "circle");
           selHalo.setAttribute("r", "16");
@@ -1813,7 +2118,6 @@
         }
 
         if (nd.role === "bridge") {
-          // Rotated Diamond for Multi-Seed Coupling Bridge
           const diamond = document.createElementNS(ns, "rect");
           diamond.setAttribute("x", "-7.5");
           diamond.setAttribute("y", "-7.5");
@@ -1831,7 +2135,6 @@
           innerDot.setAttribute("fill", isSelected ? "#0070f3" : "#7928ca");
           g.appendChild(innerDot);
         } else if (nd.role === "cluster_anchor" || nd.role === "seed") {
-          // Concentric Double Ink Ring for Seeds & Cluster Anchors
           const outer = document.createElementNS(ns, "circle");
           outer.setAttribute("r", "10.5");
           outer.setAttribute("fill", "#ffffff");
@@ -1844,7 +2147,6 @@
           core.setAttribute("fill", nd.role === "seed" ? "#0070f3" : "#171717");
           g.appendChild(core);
         } else {
-          // Standard Hairline / Ink Node with tiny cluster dot color cue
           const cDotColor =
             nd.cluster_id != null
               ? CLUSTER_DOTS[(nd.cluster_id - 1) % CLUSTER_DOTS.length]
@@ -1862,7 +2164,6 @@
           g.appendChild(dot);
         }
 
-        // Crisp Geist Mono ID Label Pill Below Node
         const shortId = nd.paper_id.length > 18 ? nd.paper_id.slice(0, 17) + "…" : nd.paper_id;
         const label = document.createElementNS(ns, "text");
         label.setAttribute("y", "22");
@@ -1874,7 +2175,6 @@
         label.textContent = shortId;
         g.appendChild(label);
 
-        // Node Pointer Interactions (Click, Hover Tooltip, Drag)
         g.addEventListener("mouseenter", (ev) => {
           hoveredNodeId = nd.paper_id;
           showTooltip(ev, nd);
@@ -1902,13 +2202,14 @@
        Tooltip & Right-Hand Spec Cards
        ========================================================================== */
     function showTooltip(ev, nd) {
+      const dict = L();
       const tip = document.getElementById("graph-tooltip");
       tip.innerHTML = `
         <div style="font-family:var(--font-mono);font-size:11px;color:var(--mute);">${escapeHtml(nd.paper_id)} · ${nd.year || "n.d."}</div>
         <div style="color:var(--ink);font-weight:600;margin:2px 0 4px;">${escapeHtml(nd.title || nd.paper_id)}</div>
         <div style="display:flex;gap:6px;align-items:center;">
           <span class="tag">${escapeHtml(nd.role || "candidate")}</span>
-          <span>Cited: ${nd.cited_by_count ?? 0}</span>
+          <span>${escapeHtml(dict.tipCited)}: ${nd.cited_by_count ?? 0}</span>
           ${nd.cluster_id != null ? `<span>· C${nd.cluster_id}</span>` : ""}
         </div>
       `;
@@ -1931,13 +2232,15 @@
     }
 
     function renderSelectedNodeCard() {
+      const dict = L();
       const heading = document.getElementById("node-card-heading");
       const copyBtn = document.getElementById("copy-id-btn");
       const body = document.getElementById("node-detail");
 
       if (!currentDetail || !selectedNodeId) {
-        heading.textContent = "Click a Paper Node";
+        heading.textContent = dict.nodeClickHeading;
         copyBtn.style.display = "none";
+        body.innerHTML = `<div style="color:var(--mute);font-size:13px;">${escapeHtml(dict.nodeEmptyBody)}</div>`;
         return;
       }
 
@@ -1948,17 +2251,19 @@
         (allSnap.nodes || []).find((x) => x.paper_id === selectedNodeId);
 
       if (!nd) {
-        heading.textContent = "Click a Paper Node";
+        heading.textContent = dict.nodeClickHeading;
         copyBtn.style.display = "none";
+        body.innerHTML = `<div style="color:var(--mute);font-size:13px;">${escapeHtml(dict.nodeEmptyBody)}</div>`;
         return;
       }
 
       heading.textContent = nd.paper_id;
       copyBtn.style.display = "inline-flex";
+      copyBtn.textContent = dict.copyId;
       copyBtn.onclick = () => {
         navigator.clipboard?.writeText(nd.paper_id);
-        copyBtn.textContent = "Copied";
-        setTimeout(() => { copyBtn.textContent = "Copy ID"; }, 1200);
+        copyBtn.textContent = L().copiedId;
+        setTimeout(() => { copyBtn.textContent = L().copyId; }, 1200);
       };
 
       const incident = (snap.edges || []).filter(
@@ -1967,7 +2272,7 @@
 
       const linksHtml = incident.length
         ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
-             <span class="mono-eyebrow" style="margin-bottom:6px;">INCIDENT GRAPH EDGES (${incident.length})</span>
+             <span class="mono-eyebrow" style="margin-bottom:6px;">${escapeHtml(dict.incidentEdges(incident.length))}</span>
              <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
                ${incident.slice(0, 6).map((e) => {
                  const peer = e.source === nd.paper_id ? e.target : e.source;
@@ -1986,17 +2291,17 @@
           ${escapeHtml(nd.title || nd.paper_id)}
         </div>
         <dl class="meta-dl">
-          <dt>Role</dt>
+          <dt>${escapeHtml(dict.dtRole)}</dt>
           <dd><span class="tag ${nd.role === 'bridge' ? 'tag-blue' : 'tag-ink'}">${escapeHtml(nd.role || "candidate")}</span></dd>
-          <dt>Published</dt>
+          <dt>${escapeHtml(dict.dtPublished)}</dt>
           <dd>${nd.year || "n.d."}</dd>
-          <dt>Global Cites</dt>
+          <dt>${escapeHtml(dict.dtGlobalCites)}</dt>
           <dd class="mono-val">${Number(nd.cited_by_count || 0).toLocaleString()}</dd>
-          <dt>Cluster</dt>
-          <dd>${nd.cluster_id != null ? `Cluster 0${nd.cluster_id}` : "Unclustered / Frontier"}</dd>
-          <dt>Step Score</dt>
+          <dt>${escapeHtml(dict.dtCluster)}</dt>
+          <dd>${nd.cluster_id != null ? `Cluster 0${nd.cluster_id}` : escapeHtml(dict.unclustered)}</dd>
+          <dt>${escapeHtml(dict.dtStepScore)}</dt>
           <dd class="mono-val">${Number(nd.score || 0).toFixed(4)}</dd>
-          <dt>Origin</dt>
+          <dt>${escapeHtml(dict.dtOrigin)}</dt>
           <dd class="mono-val">${escapeHtml(nd.source_origin || "trace")}</dd>
         </dl>
         ${linksHtml}
@@ -2004,11 +2309,17 @@
     }
 
     function renderStepTelemetryCard() {
+      const dict = L();
       const heading = document.getElementById("step-card-heading");
       const phaseTag = document.getElementById("step-phase-tag");
       const body = document.getElementById("step-detail");
 
-      if (!currentDetail || !currentDetail.events.length) return;
+      if (!currentDetail || !currentDetail.events.length) {
+        heading.textContent = dict.stepDefaultHeading;
+        phaseTag.textContent = "—";
+        body.innerHTML = `<div style="color:var(--mute);font-size:13px;">${escapeHtml(dict.stepEmptyBody)}</div>`;
+        return;
+      }
       const ev = currentDetail.events[activeStepIdx];
 
       heading.textContent = `Step 0${ev.step_index} · ${ev.tool_name}`;
@@ -2017,9 +2328,9 @@
 
       let truncBanner = "";
       if (ev.truncated) {
-        const notes = (ev.truncation_notes || []).join("; ") || "Underlying results exceeded page limit.";
+        const notes = (ev.truncation_notes || []).join("; ") || dict.truncDefaultNote;
         truncBanner = `<div class="notice-banner">
-          <strong style="font-weight:600;">Pagination Truncated:</strong> ${escapeHtml(notes)}
+          <strong style="font-weight:600;">${escapeHtml(dict.truncBannerTitle)}</strong> ${escapeHtml(notes)}
         </div>`;
       }
 
@@ -2027,10 +2338,15 @@
       if (ev.clusters && ev.clusters.length) {
         clustersTable = `
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
-            <span class="mono-eyebrow">LOUVAIN CLUSTERS &amp; CONDUCTANCE φ(C)</span>
+            <span class="mono-eyebrow">${escapeHtml(dict.louvainTableEyebrow)}</span>
             <table class="spec-table">
               <thead>
-                <tr><th>ID</th><th>n</th><th>φ(C)</th><th>Top Lift Phrases</th></tr>
+                <tr>
+                  <th>${escapeHtml(dict.thCluster)}</th>
+                  <th>${escapeHtml(dict.thSize)}</th>
+                  <th>${escapeHtml(dict.thPhi)}</th>
+                  <th>${escapeHtml(dict.thLift)}</th>
+                </tr>
               </thead>
               <tbody>
                 ${ev.clusters.map((c) => `
@@ -2052,7 +2368,7 @@
       if (Object.keys(st).length > 0) {
         evidenceBadges = `
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
-            <span class="mono-eyebrow" style="margin-bottom:6px;">THREE-STATE EVIDENCE SUMMARY</span>
+            <span class="mono-eyebrow" style="margin-bottom:6px;">${escapeHtml(dict.evSummaryEyebrow)}</span>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               <span class="tag tag-blue">MATCH_FOUND: ${st.match_found || 0}</span>
               <span class="tag">NO_MATCH_IN_FULLTEXT: ${st.no_match_in_fulltext || 0}</span>
@@ -2064,13 +2380,13 @@
 
       body.innerHTML = `
         <dl class="meta-dl">
-          <dt>Step Payload</dt>
+          <dt>${escapeHtml(dict.dtStepPayload)}</dt>
           <dd class="mono-val">${Number(ev.payload_tokens || 0).toLocaleString()} tok (${Number(ev.payload_chars || 0).toLocaleString()} chars)</dd>
-          <dt>Cumulative</dt>
+          <dt>${escapeHtml(dict.dtCumulative)}</dt>
           <dd class="mono-val">${Number(ev.cumulative_payload_tokens || 0).toLocaleString()} tok</dd>
-          <dt>Latency</dt>
+          <dt>${escapeHtml(dict.dtLatency)}</dt>
           <dd class="mono-val">${Number(ev.elapsed_ms || 0).toFixed(2)} ms</dd>
-          <dt>Backend</dt>
+          <dt>${escapeHtml(dict.dtBackend)}</dt>
           <dd class="mono-val">${escapeHtml(ev.backend_name || "unknown")}</dd>
         </dl>
         ${truncBanner}
@@ -2091,14 +2407,17 @@
     }
 
     /* ==========================================================================
-       Interactive Controls: Replay, Pan/Zoom, Drag & File Drop
+       Interactive Controls: Language Switch, Replay, Pan/Zoom, Drag & File Drop
        ========================================================================== */
+    document.getElementById("lang-en-btn").onclick = () => setLanguage("en");
+    document.getElementById("lang-zh-btn").onclick = () => setLanguage("zh");
+
     function stopReplay() {
       if (replayTimer) {
         clearInterval(replayTimer);
         replayTimer = null;
       }
-      document.getElementById("play-replay-btn").textContent = "▶ Replay Trajectory";
+      document.getElementById("play-replay-btn").textContent = L().playBtn;
     }
 
     document.getElementById("play-replay-btn").onclick = () => {
@@ -2109,9 +2428,9 @@
       }
       activeStepIdx = 0;
       highlightStepDelta = true;
-      document.getElementById("toggle-delta-btn").textContent = "Highlight Step Delta: On";
+      document.getElementById("toggle-delta-btn").textContent = L().deltaOn;
       renderAll();
-      document.getElementById("play-replay-btn").textContent = "❚❚ Pause Replay";
+      document.getElementById("play-replay-btn").textContent = L().pauseBtn;
 
       replayTimer = setInterval(() => {
         if (activeStepIdx + 1 < currentDetail.events.length) {
@@ -2125,17 +2444,21 @@
 
     document.getElementById("toggle-delta-btn").onclick = (ev) => {
       highlightStepDelta = !highlightStepDelta;
-      ev.currentTarget.textContent = `Highlight Step Delta: ${highlightStepDelta ? "On" : "Off"}`;
+      ev.currentTarget.textContent = highlightStepDelta ? L().deltaOn : L().deltaOff;
       renderGraphStage();
     };
 
     document.getElementById("filter-all-btn").onclick = () => {
       roleFilterKeyOnly = false;
+      document.getElementById("filter-all-btn").classList.add("is-active");
+      document.getElementById("filter-key-btn").classList.remove("is-active");
       renderGraphStage();
     };
 
     document.getElementById("filter-key-btn").onclick = () => {
       roleFilterKeyOnly = true;
+      document.getElementById("filter-key-btn").classList.add("is-active");
+      document.getElementById("filter-all-btn").classList.remove("is-active");
       renderGraphStage();
     };
 
@@ -2157,7 +2480,6 @@
     document.getElementById("refresh-btn").onclick = () => fetchServerTraces(false);
     document.getElementById("demo-btn").onclick = loadBuiltinDemo;
 
-    // Viewport Zoom & Pan
     function resetViewport() {
       viewState.x = 0;
       viewState.y = 0;
@@ -2212,7 +2534,6 @@
       isPanning = false;
     });
 
-    // Local File Ingestion (Input & Global Drag-and-Drop)
     function ingestJsonlFile(file) {
       if (!file) return;
       const reader = new FileReader();
@@ -2227,7 +2548,7 @@
           const detail = buildDetailFromEvents(file.name, events);
           activateDetail(detail);
         } catch (err) {
-          alert("Failed to parse JSONL trace file: " + err);
+          alert(L().parseError + err);
         }
       };
       reader.readAsText(file);
@@ -2260,6 +2581,8 @@
         .replace(/"/g, "&quot;");
     }
 
+    // Initialize saved language state & fetch traces
+    setLanguage(currentLang);
     fetchServerTraces(true);
   </script>
 </body>
