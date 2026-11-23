@@ -1,0 +1,299 @@
+"""
+Unit Tests for `src/servers/ours_mcp.py`, `src/servers/baseline_mcp.py`, and `_runtime.py`.
+"""
+
+from __future__ import annotations
+
+import inspect
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.backends.fixture_backend import FixtureBackend
+from src.contracts import PagedResult
+from src.servers._runtime import handle_jsonrpc_message, has_mcp_sdk
+from src.servers.baseline_mcp import BaselineMCPService
+from src.servers.ours_mcp import OursMCPService
+from src.trace_logger import read_trace_events
+
+
+class TestMCPServers(unittest.TestCase):
+    def test_ours_mcp_stateless_signatures_and_red_lines(self) -> None:
+        """Enforce Red Lines 1, 2, 3: exact 3 tools, no graph_id, no token_budget, no fulltext reader."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            svc = OursMCPService(
+                FixtureBackend(),
+                backend_name="fixture",
+                log_dir=Path(tmpdir),
+                session_id="sig_check",
+            )
+            tools = svc.registered_tools()
+            self.assertEqual([t.name for t in tools], [
+                "search_and_cluster",
+                "expand_by_coupling",
+                "locate_evidence",
+            ])
+
+            for t in tools:
+                props = set(t.parameters_schema.get("properties", {}).keys())
+                self.assertNotIn("graph_id", props)
+                self.assertNotIn("token_budget", props)
+
+            sig_t1 = list(inspect.signature(svc.search_and_cluster).parameters.keys())
+            sig_t2 = list(inspect.signature(svc.expand_by_coupling).parameters.keys())
+            sig_t3 = list(inspect.signature(svc.locate_evidence).parameters.keys())
+            self.assertEqual(sig_t1, ["queries", "top_n_per_cluster"])
+            self.assertEqual(sig_t2, ["seeds", "exclude_ids", "limit", "offset"])
+            self.assertEqual(sig_t3, ["paper_ids", "conditions"])
+
+            if has_mcp_sdk():
+                sdk_srv = svc.build_sdk_server()
+                self.assertIsNotNone(sdk_srv)
+
+    def test_end_to_end_three_tool_chain_and_trace_logging(self) -> None:
+        """Full chain: search_and_cluster -> expand_by_coupling -> locate_evidence -> trace JSONL."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            svc = OursMCPService(
+                FixtureBackend(default_citing_cap=6),
+                backend_name="fixture",
+                log_dir=Path(tmpdir),
+                session_id="e2e_chain",
+            )
+
+            # Step 1: Search & Cluster
+            t1_text = svc.search_and_cluster(
+                queries=["H2O heavy-hitter KV cache eviction", "MagicPIG LSH KV cache"],
+                top_n_per_cluster=4,
+            )
+            self.assertIn("oa:W_H2O_CONF", t1_text)
+            self.assertIn("oa:W_MAGICPIG", t1_text)
+
+            # Step 2: Expand by Coupling (discovers 0-citation preprint arxiv:2611.09981 & QSketch bridge!)
+            # Also verify exclude_ids hides oa:W_HASH_ATTN from output WITHOUT breaking walks!
+            t2_text = svc.expand_by_coupling(
+                seeds=["oa:W_MAGICPIG", "2306.14048"],  # Uses arXiv alias merged in Step 1!
+                exclude_ids=["oa:W_HASH_ATTN"],
+                limit=10,
+                offset=0,
+            )
+            self.assertIn("arxiv:2611.09981", t2_text)
+            self.assertIn("oa:W_QSKETCH_BRIDGE", t2_text)
+            self.assertNotIn("[oa:W_HASH_ATTN]", t2_text)
+            self.assertNotIn("[oa:W_MAGICPIG]", t2_text)
+            self.assertNotIn("[oa:W_H2O_CONF]", t2_text)
+
+            # Step 3: Locate Evidence horizontally
+            t3_text = svc.locate_evidence(
+                paper_ids=["oa:W_QSKETCH_BRIDGE", "arxiv:2611.09981", "oa:W_FINETUNE_TRAP", "oa:W_IEEE_LEGACY"],
+                conditions=["training-free without fine-tuning", "wall-clock decoding throughput"],
+            )
+            self.assertIn("MATCH_FOUND", t3_text)
+            self.assertIn("ABSTRACT_ONLY_NO_MATCH", t3_text)
+            self.assertIn("CAUTION", t3_text)
+
+            # Inspect JSONL session trace
+            events = read_trace_events(svc.logger.trace_path)
+            self.assertEqual(len(events), 3)
+            self.assertEqual([e["tool_name"] for e in events], [
+                "search_and_cluster",
+                "expand_by_coupling",
+                "locate_evidence",
+            ])
+            self.assertEqual([e["phase"] for e in events], [
+                "exploration",
+                "exploration",
+                "verification",
+            ])
+            # Scenario 4 truncation propagated into Step 2 trace
+            self.assertTrue(events[1]["truncated"])
+            self.assertGreater(len(events[1]["truncation_notes"]), 0)
+            self.assertGreater(len(events[0]["clusters"]), 0)
+            self.assertGreater(len(events[1]["edges"]), 0)
+            self.assertIn("match_found", events[2]["status_summary"])
+
+            totals = svc.logger.phase_token_totals
+            self.assertGreater(totals["exploration"], 0)
+            self.assertGreater(totals["verification"], 0)
+
+    def test_track_a_coupling_plugin_injection(self) -> None:
+        """Verify `OursMCPService` seamlessly adapts Track A's external coupling callable."""
+        backend = FixtureBackend()
+
+        def mock_track_a_coupling(
+            backend: FixtureBackend,
+            seeds: list[str],
+            exclude_ids: list[str] = [],
+            limit: int = 12,
+            offset: int = 0,
+        ) -> PagedResult:
+            papers = list(backend.get_papers_batch(["arxiv:2611.09981"]).values())
+            return PagedResult(
+                items=papers,
+                truncated=True,
+                fetched_count=1,
+                total_estimate=5,
+                source_note="mock_track_a_truncated",
+            )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            svc = OursMCPService(
+                backend,
+                log_dir=Path(tmpdir),
+                session_id="plugin_test",
+                coupling_fn=mock_track_a_coupling,
+            )
+            out_text = svc.expand_by_coupling(seeds=["oa:W_MAGICPIG"], limit=5)
+            self.assertIn("arxiv:2611.09981", out_text)
+            events = read_trace_events(svc.logger.trace_path)
+            self.assertTrue(events[0]["truncated"])
+            self.assertIn("mock_track_a_truncated", events[0]["truncation_notes"])
+
+    def test_baseline_b0_and_b1_services_and_jsonrpc_protocol(self) -> None:
+        """Verify B0 vs B1 toolsets, phase accounting, and JSON-RPC 2.0 handler."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            b0 = BaselineMCPService(FixtureBackend(), mode="b0", log_dir=Path(tmpdir), session_id="b0_t")
+            b1 = BaselineMCPService(FixtureBackend(), mode="b1", log_dir=Path(tmpdir), session_id="b1_t")
+
+            self.assertEqual([t.name for t in b0.registered_tools()], [
+                "raw_search",
+                "raw_citations",
+                "raw_fulltext",
+            ])
+            self.assertEqual([t.name for t in b1.registered_tools()], [
+                "raw_search",
+                "raw_citations",
+                "plain_bm25",
+            ])
+
+            # Execute B0 fulltext vs B1 plain_bm25 and compare verification token accounting
+            b0.raw_search("H2O KV cache", limit=5)
+            b0.raw_citations("oa:W_H2O_CONF", direction="both", limit=5)
+            b0.raw_fulltext("oa:W_H2O_CONF")
+
+            b1.raw_search("H2O KV cache", limit=5)
+            b1.plain_bm25(["oa:W_H2O_CONF"], ["training-free"])
+
+            self.assertGreater(b0.logger.phase_token_totals["exploration"], 0)
+            self.assertGreater(b0.logger.phase_token_totals["verification"], 0)
+            self.assertGreater(b1.logger.phase_token_totals["verification"], 0)
+
+            # Verify JSON-RPC 2.0 stdio protocol handler
+            tools_map = {t.name: t for t in b1.registered_tools()}
+            init_resp = handle_jsonrpc_message(
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                "test-srv",
+                tools_map,
+            )
+            self.assertIsNotNone(init_resp)
+            self.assertIn("protocolVersion", init_resp["result"])  # type: ignore[index]
+
+            list_resp = handle_jsonrpc_message(
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                "test-srv",
+                tools_map,
+            )
+            self.assertEqual(len(list_resp["result"]["tools"]), 3)  # type: ignore[index]
+
+            call_resp = handle_jsonrpc_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "plain_bm25",
+                        "arguments": {
+                            "paper_ids": ["oa:W_H2O_CONF"],
+                            "conditions": ["training-free"],
+                        },
+                    },
+                },
+                "test-srv",
+                tools_map,
+            )
+            self.assertFalse(call_resp["result"]["isError"])  # type: ignore[index]
+            self.assertIn("MATCH_FOUND", call_resp["result"]["content"][0]["text"])  # type: ignore[index]
+
+    def test_cli_to_config_to_factory_precedence_and_no_env_reread(self) -> None:
+        """
+        §4 Contract: CLI builders resolve `defaults < TOML < env < explicit CLI` via `load_settings`,
+        pass `RuntimeSettings` into `create_backend(settings=...)` without re-reading `os.environ`,
+        and enforce `plain_bm25` / `locate_evidence` availability consistency.
+        """
+        import os
+        from unittest.mock import patch
+
+        from src.config import load_settings
+        from src.servers._runtime import create_backend
+        from src.servers.baseline_mcp import build_baseline_service_from_argv
+        from src.servers.ours_mcp import build_ours_service_from_argv
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            toml_file = tmp_path / "custom.toml"
+            toml_file.write_text(
+                'schema_version = "0.2"\n'
+                "[backend]\n"
+                'mode = "fixture"\n'
+                "default_citing_cap = 4\n"
+                "[tracing]\n"
+                f'directory = "{(tmp_path / "toml_logs").as_posix()}"\n',
+                encoding="utf-8",
+            )
+
+            # 1. Verify create_backend(settings=...) ignores mutated os.environ
+            resolved = load_settings(toml_file, environ={})
+            with patch.dict(os.environ, {"CITELODE_FIXTURE_CITING_CAP": "99"}, clear=False):
+                backend_inst, b_name = create_backend(settings=resolved)
+            self.assertEqual(b_name, "fixture")
+            self.assertEqual(backend_inst.default_citing_cap, 4)  # type: ignore[attr-defined]
+
+            # 2. CLI explicit `--no-sec-weight` and `--log-dir` override TOML & env
+            cli_logs = tmp_path / "cli_logs"
+            ours_svc, ours_settings, ours_tools = build_ours_service_from_argv(
+                [
+                    "--config",
+                    str(toml_file),
+                    "--no-sec-weight",
+                    "--log-dir",
+                    str(cli_logs),
+                    "--session-id",
+                    "cli_s1",
+                ],
+                environ={"CITELODE_SECTION_WEIGHTING": "true"},
+            )
+            self.assertFalse(ours_svc.enable_section_weights)
+            self.assertEqual(ours_settings.log_dir, cli_logs.resolve())
+            self.assertEqual(
+                ours_tools,
+                ("search_and_cluster", "expand_by_coupling", "locate_evidence"),
+            )
+
+            # 3. Baseline CLI `--mode b1` enforces group tool list & rejects conflicting explicit weights
+            import contextlib
+            import io
+
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                build_baseline_service_from_argv(
+                    ["--config", str(toml_file), "--mode", "b1"],
+                    environ={"CITELODE_SECTION_WEIGHTING": "true"},
+                )
+
+            b1_svc, _b1_settings, b1_tools = build_baseline_service_from_argv(
+                ["--config", str(toml_file), "--mode", "b1", "--log-dir", str(cli_logs)],
+                environ={},
+            )
+            self.assertEqual(b1_tools, ("raw_search", "raw_citations", "plain_bm25"))
+
+            ours_out = ours_svc.locate_evidence(["oa:W_H2O_CONF", "oa:W_HUB_ATTENTION"], ["training-free"])
+            b1_out = b1_svc.plain_bm25(["oa:W_H2O_CONF", "oa:W_HUB_ATTENTION"], ["training-free"])
+            self.assertIn("UNAVAILABLE_PAPERS=1", ours_out)
+            self.assertIn("UNAVAILABLE_PAPERS=1", b1_out)
+
+            ours_ev = read_trace_events(ours_svc.logger.trace_path)[-1]
+            b1_ev = read_trace_events(b1_svc.logger.trace_path)[-1]
+            self.assertEqual(ours_ev["status_summary"].get("unavailable_papers"), 1)
+            self.assertEqual(b1_ev["status_summary"].get("unavailable_papers"), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
