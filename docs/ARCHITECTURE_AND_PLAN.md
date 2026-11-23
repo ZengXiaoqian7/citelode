@@ -12,7 +12,7 @@
 
 早期归档不作为开发依据；已删除的执行方案副本、来源清单与历史讨论不再是文档依赖。以代码签名、本文及接入文档共同维护当前基线，出现不一致时先核对实际调用方并更新文档。
 
-共享契约与配置已通过 PR #1 合入 main，当前开发基线为 047443e。track-a 已实现结构化耦合算法、离线数值／边界测试和进程内排名快照；LiveBackend、BenchBackend 与确定性评测入口仍待实现。Track B 的算法、MCP、Agent 运行器与 inspector 存在于其开发分支。A 的本轮新增实现也尚未合入 main；尚无五题真实 Live 或正式质量实验结果。
+共享契约与配置已通过 PR #1 合入 main，公共基线为 047443e。track-a 已实现结构化耦合算法、进程内排名快照与 LiveBackend 六方法；BenchBackend 和确定性评测入口仍待实现。B 的 cbbc53e 已同步公共基线，接入配置并分离完全缺文本项；其模块尚未合入当前 A 或 main。已有少量真实公开来源请求验证，尚无五题真实 Live 或正式质量实验结论。
 
 ## 二、分层与职责
 
@@ -74,6 +74,8 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 
 ### 3. 缓存、宿主与日志
 
+LiveBackend 的实现边界见 [`live_backend.md`](live_backend.md)。SQLite 缓存按来源保存响应、论文、持久别名／合并覆盖与规范化文档；全文记录来源 URL、内容 SHA-256、版本状态和字符偏移。认证头不进入缓存，后端接收显式设置而不自行读取环境。
+
 三个工具不要求宿主传 graph_id。宿主维护多轮探索上下文，后端可共享响应缓存和别名。日志记录观察历史，UI 回放其节点和边；这不等于服务器自动复用一张有状态会话图。
 
 工具 offset 切片同一固定排名。当前耦合实现按后端实例、规范化输入种子／排除集合和算法参数缓存完整排序，默认 TTL 900 秒、最多 32 份快照，返回独立副本。续页不重新取数；缓存缺失／过期时显式报错，从 offset=0 重启。当前接口未接收快照 ID，同参数调用共享活动快照，尚不支持跨进程或按客户端旧快照 ID 校验续页。
@@ -104,13 +106,13 @@ exclude_ids 只过滤推荐输出，不阻断图上传播。上游截断、已�
 
 后端给出干净段落，B 用 BM25、可选章节权重和 shingle 去重定位少量原话。Method/Experiments 1.2、Related Work 0.6 是待验证启发式，不是事实置信度。
 
-EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONLY_NO_MATCH，对应代码中的小写 wire 值。匹配表示找到了候选原话，未匹配不证明条件不存在；Related Work 保留前人归属提示。完全无文本不应产生摘要未匹配结论，该边界修正待第 3 项实施。
+EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONLY_NO_MATCH，对应代码中的小写 wire 值。匹配表示找到了候选原话，未匹配不证明条件不存在；Related Work 保留前人归属提示。B 的 cbbc53e 已将完全无文本与单篇请求失败分离为不可用项，不产生摘要未匹配结论；A Live 按同一约定返回段落或抛出请求错误。
 
 ## 五、配置与日志的当前状态
 
 `configs/default.toml` 保存运行参数，`configs/evaluation.toml` 保存实验协议；[`src/config.py`](../src/config.py) 提供公共加载器与校验 CLI。优先级为 Python 默认值 < TOML < 环境变量 < 显式 CLI，受控组在最后检查显式权重冲突。`.env` 不自动读取，密钥不放入 TOML 或运行清单。
 
-工具清单从实际服务注册表取得，四组定义在公共配置代码中，模板不重复维护工具名。未接入的算法参数移到 [`configs/README.md`](../configs/README.md) 的计划说明。公共层已实现，B 工厂／MCP CLI／Agent 运行器和未来 A 评测入口仍需分别采用同一解析结果，不能声称修改 TOML 已影响尚未接入的消费者。
+工具清单从实际服务注册表取得，四组定义在公共配置代码中，模板不重复维护工具名。未接入的算法参数移到 [`configs/README.md`](../configs/README.md) 的计划说明。公共层已实现，B 的 cbbc53e 已将工厂／MCP CLI／Agent 运行器接入同一解析结果，A Live 接收显式设置。Bench 与未来 A 评测入口仍需接入，不能声称修改 TOML 已影响尚未接入的消费者。
 
 工具净荷与全对话 usage 分开统计。当前 logger 使用 cl100k_base 或字符估算，但尚未标记计数方法，不能一概称为精确账单。正式评测前按实际统计来源补齐记录。
 
@@ -129,6 +131,6 @@ EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONL
 
 ## 七、推进与交付
 
-共享基座已合入 main。A 的耦合算法先在 Fixture 验证，下一步实现 LiveBackend 并与 B 完成真实五题闭环，再推进 Bench 和确定性评测。B 的缺文本修复与配置消费者接入仍由 B 负责。完整进度和验收待办维护在 [plan.md](plan.md)。
+共享基座已合入 main。A 的耦合与 LiveBackend 已有离线／少量公开来源验收，下一步与 B 的 cbbc53e 联合验证真实五题闭环，再推进 Bench 和确定性评测。未收录 arXiv 条目的未知被引数表示仍需共同设计，当前不填零伪造图元数据。完整进度和待办维护在 [plan.md](plan.md)。
 
 预计展示日期与提交要求以课程说明及后续通知为准。展示材料、源代码和 AI 使用说明报告仍是最终材料；当前开发仓库不保存 AI 使用记录，报告在开发完成后另行整理。

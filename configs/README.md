@@ -6,7 +6,7 @@
 - [`evaluation.toml`](evaluation.toml)：启用的实验组、题集范围、公平对照约束、消融与试跑规模。它是实验协议，加载成功不表示实验已执行。
 - [`.env.example`](../.env.example)：环境变量说明。加载器**不自动读取 `.env`**；由 shell 或启动器设置进程环境。
 
-当前 schema_version 为 `0.2`；旧 `0.1` 文件需按本规范更新，未知字段会报错。B 现有 CLI／工厂尚未调用这个入口，A 四个实现文件尚未完成，不能声称改 TOML 已改变这些消费者的行为。接入分工见下文。
+当前 schema_version 为 `0.2`；旧 `0.1` 文件需按本规范更新，未知字段会报错。B 的 cbbc53e 已将配置接入 CLI／工厂／运行器，当前 A 分支尚未包含这些模块。A 的 LiveBackend 接收解析后的显式参数，耦合使用显式选项；Bench／确定性评测仍待实现。接入分工见下文。
 
 ## 加载与校验
 
@@ -80,9 +80,9 @@ manifest = settings.to_manifest()
 
 ## A/B 接入与分支传播
 
-本轮已完成模板、公共加载器、参数转换、组约束、校验 CLI 和测试；尚未接入 A/B 运行器。
+公共加载器、参数转换、组约束与测试已完成。B 消费者接入已存在于 cbbc53e；A 的确定性运行器仍待实现。
 
 1. 共享配置已随 PR #1 合入 main，A/B 消费者接入同一解析结果。
-2. **B**：在 track-b 修改 `_runtime.create_backend`，可保留旧签名并增加可选 settings；提供 settings 时禁止再次从环境覆盖。两套 MCP CLI 与 run_agentic 只解析显式 CLI，入口统一 load_settings/load_evaluation，组服务通过 service_kwargs 创建，实际工具清单通过 tool_names 写入 manifest。扩展 B 的工厂／CLI／运行器测试。
-3. **A**：Live／Bench 构造器接收显式参数；确定性评测入口加载设置，逐题传 query_id。当前可用 `CouplingExpander(backend, CouplingOptions(...)).expand(...)` 显式选择度惩罚／聚合消融；MCP 默认函数保持既定签名。耦合参数尚未加入共享 TOML schema，算法不自行读文件或环境。
+2. **B**：cbbc53e 的 `_runtime.create_backend` 接受 settings，提供时不二次读环境；CLI／run_agentic 采用同一入口和组约束。旧的显式 backend_spec／kwargs 调用保留兼容。A/B 联合验收须使用包含该修正的 B 版本。
+3. **A**：Live 已实现 `LiveBackend(**settings.backend_kwargs())`；B 工厂可用 `create_backend(settings=settings)`，在当前 A 单独运行时直接构造后端。Bench 与确定性入口继续接入同一结果并逐题传 query_id。耦合用 `CouplingExpander(backend, CouplingOptions(...)).expand(...)` 显式消融，不自行读文件／环境。
 4. 独立功能继续保留各自分支；联合验收可在 integration/ab 完成，A/B 功能完成后再分别 PR 到 main。B 尚未合入主干的服务缺文本修复无需为此提前整体合入 main。

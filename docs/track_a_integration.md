@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-23。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，B 适配器依据为已取得的快照 9b37eff。公共配置层与 A 的耦合算法已完成；真实后端、缺文本消费者修正与 A/B 配置接入仍待推进。
+更新：2026-11-23。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，当前 B 验收快照为 cbbc53e。A 的耦合算法与 LiveBackend 已实现；B 已在其分支接入共享配置和无文本分类。Bench、确定性评测与真实五题联合验收仍待推进。
 
 ## 1. 共享契约：同步、单一包路径
 
@@ -30,10 +30,10 @@ Track B 的 `src/servers/_runtime.py` 与 `ours_mcp.py` 尚在 `track-b` 分支�
 
 ### 后端类
 
-- `src.backends.live_backend.LiveBackend(CorpusBackend)`：建议构造器接受可选 `cache_path` 和 `mailto`，并可额外接受可选 `api_key`。除合理默认值外，不新增工厂无法提供的必需参数。
+- LiveBackend 已实现六方法，构造器接受可选 cache_path、mailto、api_key，无新增必填参数；来源与缓存约定见 [live_backend.md](live_backend.md)。
 - `src.backends.bench_backend.BenchBackend(CorpusBackend)`：接受 `dataset="litsearch"`、`data_dir`，DORIS 确定性评测可额外传入 `query_id` 绑定官方候选池。不能在缺少池范围时默认做全库负例评测。
 - 当前工厂按构造签名筛选参数：Live 传入 `cache_path`／`db_path` 与 `mailto`；Bench 传入 `dataset`／`mode` 与 `data_dir`。按推荐参数命名即可接入，不必同时接收两个路径别名。
-- 环境变量、API key 和 TOML 的统一读取已放入 `src/config.py`；调用 `RuntimeSettings.backend_kwargs()` 得到显式构造参数。B 原工厂尚未采用该入口，后续须避免二次读取环境覆盖已解析设置。DORIS 的 query_id 仍由逐题调用方传入。
+- 环境变量、API key 和 TOML 的统一读取已放入 `src/config.py`；调用 `RuntimeSettings.backend_kwargs()` 得到显式构造参数。B 的 cbbc53e 工厂支持 create_backend(settings=settings)，不再二次读取环境覆盖；A 可直接构造 LiveBackend(**settings.backend_kwargs())。DORIS 的 query_id 仍由逐题调用方传入。
 
 ### 耦合模块
 
@@ -78,23 +78,17 @@ def expand_by_coupling(
 
 主干未合入 B 时，四项 B 专属测试会明确跳过。隔离叠加 B 快照时，应验证真实 A 函数被发现并禁用 fallback；离线算法验收不等于真实 Live 或检索质量评测。
 
-## 3. 待处理：完全缺文本不是“仅摘要未匹配”
+## 3. 文本可用性：A 已实现，B 快照已对齐
 
-**现状**：主干 Fixture 已用空 PagedResult 与 `source_note="no_text_available"` 表示无文本；B 的定位器却将空段落报告为 `abstract_only_no_match`。问题在 B 的结果解释，同时约束 A 后端必须怎样报告缺失，因此不只涉及一个分支。
+Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本。B 的 cbbc53e 已将此类论文放入 unavailable_papers，不再生成摘要未匹配结论；普通／加权服务与运行器分别统计可用文本、真实核验与错误。该实现尚未合入当前 A 分支。
 
-本轮不改此行为。后续操作方案：
+- B 定位器／服务：全文、摘要、无文本和单篇错误分开处理；三个 EvidenceStatus 只描述已获取文本中的检索。混合批次保留可用结果，全批请求失败仍抛错。
+- B 运行器：执行完成、文本可用范围和真实核验论文数分别记录；三条日志不等于所有候选已核验。
+- A LiveBackend：已实现 fulltext／abstract_fallback／no_text_available。只有明确不支持或 404／410 才可回退；其他来源也未成功时，超时、认证／服务或解析错误不能伪装为空结果。
+- A BenchBackend：后续沿用相同规则；缺失段落不转成条件不成立，评测标签与工具可见数据隔离。
+- 验收：A 模拟来源测试和真实工厂／三工具链路已验证；真实多题数据与混合失败仍独立验收。六方法与三态枚举保持，新增未知度数字段需共同评审。
 
-1. **Track B — `src/algorithms/section_locator.py`**：在 BM25 前区分“有正文／只有摘要／完全无文本”。完全无文本单独进入不可用列表，记录 paper_id 和原因；不生成任何证据未匹配结果。保留现有三个 EvidenceStatus 只描述已获取文本的检索，不增加“事实不满足”的状态。
-2. **Track B — `src/servers/ours_mcp.py`、`baseline_mcp.py`**：在文本输出和 trace 中传递不可用项及数量；普通 BM25 和 Ours 共用同一规则。异常不能伪装为空的成功回答，有效论文仍可返回结果。
-3. **Track B — `eval/run_agentic.py`**：分别记录执行完成、文本可用范围、实际核验论文数和错误。不能仅凭三条调用日志或原 verify_pool 就声称全部候选已被核验。
-4. **Track A — 未来的 `live_backend.py`、`bench_backend.py`**：取得正文则 fulltext；有摘要则 abstract_fallback；二者皆无则明确 no_text_available。请求／解析失败保留原因并按约定报错，不伪造摘要或成功未命中。缓存也须保留这些状态。
-5. **测试**：B 更新 `test_section_locator.py`、`test_mcp_servers.py`、`test_agentic_and_ui.py`；A 新增相应后端测试。至少覆盖有摘要未命中、完全无文本、网络失败、混合可用批次和普通／加权定位一致性。
-
-无需为此恢复另一套包或改成异步接口。主干 Fixture 的 no_text_available 表达可继续使用；若最终决定添加共享错误／可用性字段，先以共同契约 PR 合入 main，再由 A/B 同步。
-
-**分支顺序**：共享规则先随文档／契约 PR 进入 main → A/B 同步 → B 在 track-b 修消费者，A 在 track-a 实现生产者 → integration/ab 联合验收 → 功能完成后各自 PR main。当前主干没有 B 定位器／服务，因此无需为第 3 项提前将 B 整条功能线合入。若需新增公共字段，再单独提交共享 PR。当前不修改其他分支或代为合并。
-
-## 4. 公共配置已完成，A/B 消费者待接入
+## 4. 公共配置与已接入消费者
 
 规范见 [`configs/README.md`](../configs/README.md)。两份 TOML 保留运行参数／实验协议的不同职责，schema_version 升为 0.2；default 移除尚未生效的算法参数、快照和计量开关，保留的目标值已移到配置说明。evaluation 不再重复工具清单或组定义，实际工具名由服务注册表读取，B1 对应 plain_bm25。
 
@@ -105,12 +99,12 @@ def expand_by_coupling(
 后续分工：
 
 1. **共享基线**：公共配置、结果契约与测试已随 PR #1 合入 main；A/B 在此基础上接入各自消费者。
-2. **B — `_runtime.py`、两套 MCP CLI、`run_agentic.py`**：采用同一解析结果，显式 CLI 未提供时使用 None，工厂收到设置后不再二次读环境；按 group.service_kwargs 创建服务，调用 group.tool_names 写入实际工具清单。补真正的 CLI→加载器→工厂／运行器参数传递测试。
+2. **B**：cbbc53e 已将工厂、两套 MCP CLI 和运行器接入公共设置及组约束；当前联合测试覆盖设置 → 实际 Live 工厂 → 三工具链路，正式运行固定其代码版本。
 3. **A — 四个实现文件**：后端显式接收 backend_kwargs；确定性入口加载设置并逐题传 query_id；耦合新增可调项须同时扩展公共 schema 和测试。Bench 另记模型 revision、预处理及维度，不恢复未经核验的 revision 占位。
 4. **联合验收**：在 integration/ab 检查两条线接入后的真实行为；A/B 功能各自完成后再合入 main。
 
-当前 B 原有工厂／CLI 尚未采用此入口，A 已实现耦合模块，其余三个文件仍待实现。公共加载器通过不等于消费者配置已生效，也不等于真实语料消融或实验已经执行。
+A 已实现耦合和 Live，Bench 与确定性入口仍待实现。B 消费者位于其开发分支；代码接入和离线通过不等于真实语料消融或正式实验已执行。
 
 ## 5. 当前边界
 
-既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。第 3 项消费者实现与第 4 项 A/B 配置接入仍是 Live／正式评测前的待办。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。
+既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。真实五题 Live、未收录论文的未知度数表示和后续评测仍待验收／共同设计。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。

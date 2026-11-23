@@ -6,7 +6,7 @@
 python -m unittest discover -s tests -v
 ```
 
-M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 边界，test_config.py 验证共享配置，test_coupling_ppr.py 验证真实耦合算法；均不下载数据、模型或访问真实服务。
+M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 边界，test_config.py 验证共享配置，test_coupling_ppr.py 验证真实耦合算法，test_live_backend.py 以模拟 HTTP 验证 Live；均不下载数据、模型或访问真实服务。
 
 ## 七类 Fixture 场景
 
@@ -18,7 +18,7 @@ M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。t
 6. 有正文但目标条件词不在构造文本中；不等于条件事实已否定。
 7. 无直接引用但共引基石的拓扑，以及 Related Work 干扰；原 M0 拓扑样例与后续耦合算法测试分别验收，证据归属仍由 B 的定位器和人工核查处理。
 
-Fixture 含构造或示例内容，用于处理逻辑，不作为真实质量、论文版本或检索性能真值。完全无文本的消费者误标仍按待办修正，不能把现有测试通过解释为该边界已正确处理。
+Fixture 含构造或示例内容，用于处理逻辑，不作为真实质量、论文版本或检索性能真值。完全无文本消费者修正已存在于 B 的 cbbc53e；当前 A 不含其模块，联合验收注明所用快照，不将构造语料结论解释为真实质量。
 
 ## A/B 接入测试
 
@@ -46,9 +46,22 @@ test_coupling_ppr.py 当前包含 31 项测试，使用手算解与明确的小�
 
 B 快照可用时，原有真实挂载测试应启用实际 expand_by_coupling，并让服务器 fallback 被调用即失败。这证明离线兼容与数值行为，不证明真实检索收益、端点可用性或真实语料性能。
 
+## LiveBackend 验收
+
+test_live_backend.py 包含 39 项测试，其中 38 项在当前分支运行，一项依赖 B 模块：
+
+- OpenAlex／DOI／arXiv 身份、修订版本与原输入字典键；标题相近工作不误合，同名歧义不取第一篇。
+- 100-ID 分块、分页认证、游标循环／页预算、联合施引去重与未知联合总数、日期和空请求范围。
+- SQLite 缓存、过期／重开、原子别名合并与来源保留；真实零被引不与缺元数据混淆。
+- 限速重试、长 Retry-After、凭据不落缓存、损坏响应恢复，以及原始解析失败不伪装为空成功。
+- native HTML／ar5iv 版本边界、数学与 Unicode 偏移、仓库链接、摘要／无文本回退，以及负缓存到期后重查正文。
+- B 的 cbbc53e 可用时，从共享设置经真实工厂构造 LiveBackend，运行真实 A 耦合及三工具链路，服务器 fallback 被调用即失败。
+
+单独的少量公开来源请求验收记录在 [live_backend.md](../docs/live_backend.md)，不随 unittest 自动运行，也不等于真实五题任务或正式实验。
+
 ## 后续配套测试
 
-- A：Live／Bench 六方法、别名缓存、错误与截断、真实规范文本、候选池隔离、耦合数值与固定排名分页。
+- A：真实 Live 多题边界、Bench 六方法／候选池隔离、真实语料耦合与确定性评测。
 - B：完全缺文本、混合可用批次、普通与加权定位、MCP／运行器的不可用统计。
 - 共享：A/B 运行器实际采用配置的集成验证、计量方式、真实五题集成。
 
