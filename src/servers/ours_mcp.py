@@ -24,10 +24,11 @@ import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from src.algorithms.search_cluster import one_sentence_summary, search_and_cluster
 from src.algorithms.section_locator import locate_evidence
+from src.config import ConfigError, RuntimeSettings, load_settings
 from src.contracts import CorpusBackend, PagedResult, PaperNode
 from src.servers._runtime import (
     RegisteredTool,
@@ -674,6 +675,7 @@ class OursMCPService:
                 truncation_notes=out.truncation_notes,
                 nodes=out.trace_nodes,
                 status_summary=out.status_summary,
+                error=out.partial_error,
                 phase="verification",
             )
             return out.formatted_text
@@ -798,39 +800,102 @@ class OursMCPService:
         )
 
 
-def main(argv: Optional[Sequence[str]] = None) -> None:
+def build_ours_service_from_argv(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    environ: Optional[Mapping[str, str]] = None,
+) -> Tuple[OursMCPService, RuntimeSettings, Tuple[str, ...]]:
+    """
+    Resolve CLI + env + TOML via `src.config.load_settings` (defaults < TOML < env < CLI)
+    and instantiate `OursMCPService` without re-reading environment variables.
+    """
     parser = argparse.ArgumentParser(description="Run CiteLode Formal MCP Server (`ours_mcp`).")
+    parser.add_argument("--config", default=None, help="Path to runtime TOML config.")
+    parser.add_argument(
+        "--group",
+        choices=("ours_no_sec_weight", "ours_full"),
+        default=None,
+        help="Optional experiment group enforcing section weighting policy.",
+    )
     parser.add_argument(
         "--backend",
-        default=os.environ.get("CITELODE_BACKEND", "fixture"),
-        help="Backend mode: fixture | live | bench (default: env CITELODE_BACKEND or fixture)",
+        default=None,
+        help="Backend mode override: fixture | live | bench | litsearch | doris.",
+    )
+    parser.add_argument(
+        "--section-weighting",
+        choices=("on", "off"),
+        default=None,
+        help="Explicit section weighting override ('on' or 'off').",
     )
     parser.add_argument(
         "--no-sec-weight",
         action="store_true",
-        default=os.environ.get("CITELODE_ENABLE_SECTION_WEIGHTS", "1") == "0",
-        help="Disable heuristic section role weighting (`Ours-NoSecWeight` ablation mode).",
+        default=False,
+        help="Shorthand alias for `--section-weighting off`.",
     )
     parser.add_argument(
         "--session-id",
-        default=os.environ.get("CITELODE_SESSION_ID"),
-        help="Optional explicit session_id for `logs/trace_<session_id>.jsonl`.",
+        default=None,
+        help="Optional explicit session_id for `trace_<session_id>.jsonl`.",
     )
     parser.add_argument(
         "--log-dir",
-        default=os.environ.get("CITELODE_LOG_DIR"),
-        help="Optional directory for trace JSONL logs.",
+        default=None,
+        help="Optional directory override for trace JSONL logs.",
     )
     args = parser.parse_args(argv)
 
-    backend, b_name = create_backend(args.backend)
+    env_map = os.environ if environ is None else environ
+    if args.no_sec_weight and args.section_weighting == "on":
+        parser.error("Cannot combine `--no-sec-weight` with `--section-weighting on`.")
+
+    sec_override: Optional[bool]
+    if args.no_sec_weight:
+        sec_override = False
+    elif args.section_weighting is not None:
+        sec_override = args.section_weighting == "on"
+    else:
+        sec_override = None
+
+    try:
+        settings = load_settings(
+            args.config,
+            group=args.group,
+            environ=env_map,
+            overrides={
+                "backend.mode": args.backend,
+                "tracing.directory": args.log_dir,
+                "evidence.section_weighting": sec_override,
+            },
+        )
+    except ConfigError as exc:
+        parser.error(str(exc))
+
+    session_id = args.session_id or (env_map.get("CITELODE_SESSION_ID", "").strip() or None)
+    backend, b_name = create_backend(settings=settings)
+    svc_kwargs = (
+        settings.group.service_kwargs()
+        if settings.group is not None
+        else {"enable_section_weights": settings.section_weighting}
+    )
     service = OursMCPService(
         backend=backend,
         backend_name=b_name,
-        enable_section_weights=not args.no_sec_weight,
-        log_dir=Path(args.log_dir) if args.log_dir else None,
-        session_id=args.session_id,
+        log_dir=settings.log_dir,
+        session_id=session_id,
+        **svc_kwargs,
     )
+    tool_names = (
+        settings.group.tool_names(service)
+        if settings.group is not None
+        else tuple(t.name for t in service.registered_tools())
+    )
+    return service, settings, tool_names
+
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    service, _settings, _tool_names = build_ours_service_from_argv(argv)
     run_mcp_stdio(
         server_name="citelode-ours-mcp",
         description="CiteLode low-overhead literature exploration, coupling, and evidence localization MCP tools.",

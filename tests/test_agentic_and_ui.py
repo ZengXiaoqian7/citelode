@@ -18,7 +18,11 @@ from eval.run_agentic import (
     evaluate_four_arms,
     run_milestone1_closed_loop,
 )
-from inspector_ui.server import create_inspector_http_server, list_trace_summaries, load_trace_detail
+from inspector_ui.server import (
+    create_inspector_http_server,
+    list_trace_summaries,
+    load_trace_detail,
+)
 
 
 class TestAgenticEvalAndInspectorUI(unittest.TestCase):
@@ -99,6 +103,91 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             self.assertTrue(Path(report["audit_csv_path"]).exists())
             audit_lines = Path(report["audit_jsonl_path"]).read_text(encoding="utf-8").strip().splitlines()
             self.assertGreater(len(audit_lines), 0)
+            self.assertEqual(
+                arms["b1"]["tools"],
+                ["raw_search", "raw_citations", "plain_bm25"],
+            )
+            self.assertGreater(arms["ours_full"]["avg_verified_paper_count"], 0)
+
+    def test_runner_cli_config_propagation_and_zero_text_honesty(self) -> None:
+        """Verify `eval.run_agentic.main` propagates `--config` and flags zero-text candidates honestly."""
+        import contextlib
+        import io
+
+        from eval.run_agentic import AgenticTaskSpec
+        from eval.run_agentic import main as agentic_main
+        from src.backends.fixture_backend import FixtureBackend
+        from src.contracts import PagedResult
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            cfg_path = tmp / "runtime.toml"
+            log_dir = tmp / "cfg_logs"
+            cfg_path.write_text(
+                'schema_version = "0.2"\n'
+                "[backend]\n"
+                'mode = "fixture"\n'
+                "default_citing_cap = 3\n"
+                "[tracing]\n"
+                f'directory = "{log_dir.as_posix()}"\n',
+                encoding="utf-8",
+            )
+            q_path = tmp / "one_q.jsonl"
+            q_path.write_text(
+                json.dumps(
+                    {
+                        "task_id": "cli_q1",
+                        "prompt": "Find H2O training-free KV eviction.",
+                        "search_queries": ["H2O heavy-hitter KV cache"],
+                        "conditions": ["training-free"],
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = agentic_main(
+                    [
+                        "--config",
+                        str(cfg_path),
+                        "--driver",
+                        "milestone1",
+                        "--queries-jsonl",
+                        str(q_path),
+                    ],
+                    environ={},
+                )
+            self.assertEqual(rc, 0)
+            parsed = json.loads(buf.getvalue())
+            self.assertEqual(parsed["runtime"]["backend"]["default_citing_cap"], 3)
+            self.assertEqual(Path(parsed["runtime"]["tracing"]["directory"]), log_dir.resolve())
+            self.assertGreater(parsed["runs"][0]["verified_paper_count"], 0)
+
+            # Zero-text backend must mark run incomplete (`completed=False`), never falsely verified
+            class ZeroTextBackend(FixtureBackend):
+                def get_paper_passages(self, paper_id: str):
+                    return PagedResult(items=[], truncated=False, fetched_count=0, source_note="no_text_available")
+
+            from unittest.mock import patch
+
+            with patch("eval.run_agentic.create_backend", return_value=(ZeroTextBackend(), "fixture")):
+                z_res = run_milestone1_closed_loop(
+                    queries=[
+                        AgenticTaskSpec(
+                            task_id="zero_txt",
+                            prompt="Test zero text",
+                            search_queries=["H2O KV cache"],
+                            conditions=["training-free"],
+                        )
+                    ],
+                    log_dir=tmp / "z_logs",
+                    environ={},
+                )
+            self.assertEqual(z_res["completed_count"], 0)
+            self.assertFalse(z_res["runs"][0]["completed"])
+            self.assertEqual(z_res["runs"][0]["verified_paper_count"], 0)
+            self.assertGreater(len(z_res["runs"][0]["unavailable_paper_ids"]), 0)
 
     def test_doris_aspect_coverage_and_alpha_ndcg(self) -> None:
         """Verify Aspect Coverage@K and alpha-nDCG@K reward aspect diversity over single-cluster redundancy."""

@@ -20,9 +20,10 @@ import argparse
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Sequence
+from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 
 from src.algorithms.section_locator import locate_evidence
+from src.config import ConfigError, RuntimeSettings, load_settings
 from src.contracts import CorpusBackend, PaperNode
 from src.servers._runtime import (
     RegisteredTool,
@@ -282,6 +283,7 @@ class BaselineMCPService:
 
             text_out = "\n".join(lines)
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            ft_status = {"unavailable_papers": 1} if not p_res.items else {"sections": len(p_res.items)}
             self.logger.log_call(
                 tool_name="raw_fulltext",
                 inputs=inputs,
@@ -295,9 +297,10 @@ class BaselineMCPService:
                         year=meta.year if meta else None,
                         cited_by_count=meta.cited_by_count if meta else 0,
                         role="candidate",
-                        source_origin="raw_fulltext",
+                        source_origin="raw_fulltext" if p_res.items else "raw_fulltext_unavailable",
                     )
                 ],
+                status_summary=ft_status,
                 phase="verification",
             )
             return text_out
@@ -339,6 +342,7 @@ class BaselineMCPService:
                 truncation_notes=out.truncation_notes,
                 nodes=out.trace_nodes,
                 status_summary=out.status_summary,
+                error=out.partial_error,
                 phase="verification",
             )
             return out.formatted_text
@@ -442,34 +446,69 @@ class BaselineMCPService:
         )
 
 
-def main(argv: Optional[Sequence[str]] = None) -> None:
+def build_baseline_service_from_argv(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    environ: Optional[Mapping[str, str]] = None,
+) -> Tuple[BaselineMCPService, RuntimeSettings, Tuple[str, ...]]:
+    """
+    Resolve CLI + env + TOML via `src.config.load_settings` (defaults < TOML < env < CLI)
+    and instantiate `BaselineMCPService` (`b0` or `b1`) without re-reading environment variables.
+    """
     parser = argparse.ArgumentParser(description="Run CiteLode Baseline MCP Server (`b0` or `b1`).")
+    parser.add_argument("--config", default=None, help="Path to runtime TOML config.")
     parser.add_argument(
         "--mode",
         choices=("b0", "b1"),
-        default=os.environ.get("CITELODE_BASELINE_MODE", "b0"),
-        help="Baseline mode: b0 (Raw MCP) | b1 (Strong Chunk-RAG)",
+        default=None,
+        help="Baseline arm: b0 (Raw MCP) | b1 (Strong Chunk-RAG).",
     )
     parser.add_argument(
         "--backend",
-        default=os.environ.get("CITELODE_BACKEND", "fixture"),
-        help="Backend mode: fixture | live | bench",
+        default=None,
+        help="Backend mode override: fixture | live | bench | litsearch | doris.",
     )
-    parser.add_argument("--session-id", default=os.environ.get("CITELODE_SESSION_ID"))
-    parser.add_argument("--log-dir", default=os.environ.get("CITELODE_LOG_DIR"))
+    parser.add_argument("--session-id", default=None)
+    parser.add_argument("--log-dir", default=None)
     args = parser.parse_args(argv)
 
-    backend, b_name = create_backend(args.backend)
+    env_map = os.environ if environ is None else environ
+    resolved_mode = (args.mode or env_map.get("CITELODE_BASELINE_MODE") or "b0").strip().lower()
+    if resolved_mode not in ("b0", "b1"):
+        parser.error(f"Unsupported baseline mode: {resolved_mode!r}")
+
+    try:
+        settings = load_settings(
+            args.config,
+            group=resolved_mode,
+            environ=env_map,
+            overrides={
+                "backend.mode": args.backend,
+                "tracing.directory": args.log_dir,
+            },
+        )
+    except ConfigError as exc:
+        parser.error(str(exc))
+
+    assert settings.group is not None
+    session_id = args.session_id or (env_map.get("CITELODE_SESSION_ID", "").strip() or None)
+    backend, b_name = create_backend(settings=settings)
     service = BaselineMCPService(
         backend=backend,
         backend_name=b_name,
-        mode=args.mode,
-        log_dir=Path(args.log_dir) if args.log_dir else None,
-        session_id=args.session_id,
+        log_dir=settings.log_dir,
+        session_id=session_id,
+        **settings.group.service_kwargs(),
     )
+    tool_names = settings.group.tool_names(service)
+    return service, settings, tool_names
+
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    service, _settings, _tool_names = build_baseline_service_from_argv(argv)
     run_mcp_stdio(
-        server_name=f"citelode-baseline-{args.mode}-mcp",
-        description=f"CiteLode symmetric baseline MCP server ({args.mode.upper()}).",
+        server_name=f"citelode-baseline-{service.mode}-mcp",
+        description=f"CiteLode symmetric baseline MCP server ({service.mode.upper()}).",
         tools=service.registered_tools(),
     )
 

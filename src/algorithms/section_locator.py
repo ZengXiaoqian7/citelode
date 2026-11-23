@@ -131,6 +131,17 @@ _WEAK_MODIFIER_WORDS: Set[str] = {
 
 
 @dataclass
+class UnavailablePaperRecord:
+    """Paper for which neither full text nor abstract could be searched."""
+
+    paper_id: str
+    paper_title: str
+    paper_url: str
+    reason: str = "no_text_available"
+    is_error: bool = False
+
+
+@dataclass
 class LocateEvidenceOutput:
     paper_ids: List[str]
     conditions: List[str]
@@ -141,6 +152,10 @@ class LocateEvidenceOutput:
     truncation_notes: List[str]
     formatted_text: str
     trace_nodes: List[TraceNodeSnapshot] = field(default_factory=list)
+    unavailable_papers: List[UnavailablePaperRecord] = field(default_factory=list)
+    verified_paper_ids: List[str] = field(default_factory=list)
+    scope_counts: Dict[str, int] = field(default_factory=dict)
+    partial_error: Optional[str] = None
 
 
 # --- Section Role Classification ---
@@ -519,18 +534,8 @@ def locate_evidence_in_passages(
         windows.extend(_segment_passage_into_windows(p))
 
     if not windows:
-        return [
-            ConditionEvidenceResult(
-                paper_id=paper_id,
-                paper_title=paper_title,
-                paper_url=paper_url,
-                condition=cond,
-                status=EvidenceStatus.ABSTRACT_ONLY_NO_MATCH,
-                source_scope=PassageSourceScope.ABSTRACT_FALLBACK,
-                snippets=[],
-            )
-            for cond in conditions
-        ]
+        # Never fabricate `ABSTRACT_ONLY_NO_MATCH` when zero searchable text exists.
+        return []
 
     # Use shared candidate-pool BM25 statistics when available; otherwise smooth local window stats
     win_tf: List[Counter[str]] = [Counter(w.bm25_terms) for w in windows]
@@ -722,12 +727,17 @@ def locate_evidence(
     resolved_fallback = backend.resolve_papers(unresolved) if unresolved else {}
 
     all_results: List[ConditionEvidenceResult] = []
+    unavailable_papers: List[UnavailablePaperRecord] = []
+    verified_paper_ids: List[str] = []
+    scope_counts: Counter[str] = Counter()
     status_counts: Counter[str] = Counter()
     truncated_any = False
     truncation_notes: List[str] = []
     trace_nodes: List[TraceNodeSnapshot] = []
+    first_exc: Optional[Exception] = None
+    error_messages: List[str] = []
 
-    # Fetch passages across the batch first to compute comparable cross-paper BM25 statistics
+    # Fetch passages across the batch first, separating fulltext / abstract_fallback / no_text / error
     paper_records: List[Tuple[str, str, str, Optional[PaperNode], Sequence[SectionPassage]]] = []
     pool_df: Counter[str] = Counter()
     total_win_len = 0
@@ -743,20 +753,85 @@ def locate_evidence(
             else build_paper_url(canonical_pid, meta.aliases if meta else (), meta.doi if meta else None)
         )
 
-        passage_res = backend.get_paper_passages(canonical_pid)
+        try:
+            passage_res = backend.get_paper_passages(canonical_pid)
+        except Exception as exc:
+            if first_exc is None:
+                first_exc = exc
+            err_reason = f"backend_error: {exc}"
+            error_messages.append(f"{canonical_pid}: {exc}")
+            unavailable_papers.append(
+                UnavailablePaperRecord(
+                    paper_id=canonical_pid,
+                    paper_title=title,
+                    paper_url=url,
+                    reason=err_reason,
+                    is_error=True,
+                )
+            )
+            scope_counts["unavailable"] += 1
+            trace_nodes.append(
+                TraceNodeSnapshot(
+                    paper_id=canonical_pid,
+                    title=title,
+                    year=meta.year if meta else None,
+                    cited_by_count=meta.cited_by_count if meta else 0,
+                    role="candidate",
+                    score=0.0,
+                    source_origin="locate_evidence_unavailable",
+                )
+            )
+            continue
+
         if passage_res.truncated:
             truncated_any = True
             truncation_notes.append(
                 f"passages({canonical_pid}): fetched {passage_res.fetched_count}/{passage_res.total_estimate or '?'}"
             )
+
+        segmented: List[_CandidateWindow] = []
+        for p in passage_res.items:
+            segmented.extend(_segment_passage_into_windows(p))
+
+        if not passage_res.items or not segmented:
+            no_text_reason = (passage_res.source_note or "").strip() or "no_text_available"
+            unavailable_papers.append(
+                UnavailablePaperRecord(
+                    paper_id=canonical_pid,
+                    paper_title=title,
+                    paper_url=url,
+                    reason=no_text_reason,
+                    is_error=False,
+                )
+            )
+            scope_counts["unavailable"] += 1
+            trace_nodes.append(
+                TraceNodeSnapshot(
+                    paper_id=canonical_pid,
+                    title=title,
+                    year=meta.year if meta else None,
+                    cited_by_count=meta.cited_by_count if meta else 0,
+                    role="candidate",
+                    score=0.0,
+                    source_origin="locate_evidence_unavailable",
+                )
+            )
+            continue
+
+        has_ft = any(p.source_scope == PassageSourceScope.FULLTEXT for p in passage_res.items)
+        scope_counts["fulltext" if has_ft else "abstract_fallback"] += 1
+        verified_paper_ids.append(canonical_pid)
         paper_records.append((canonical_pid, title, url, meta, passage_res.items))
 
-        for p in passage_res.items:
-            for w in _segment_passage_into_windows(p):
-                pool_n_win += 1
-                total_win_len += max(1, len(w.bm25_terms))
-                for term in set(w.bm25_terms):
-                    pool_df[term] += 1
+        for w in segmented:
+            pool_n_win += 1
+            total_win_len += max(1, len(w.bm25_terms))
+            for term in set(w.bm25_terms):
+                pool_df[term] += 1
+
+    # Do not disguise a total backend exception across all requested papers as a valid empty reply
+    if first_exc is not None and not paper_records and all(u.is_error for u in unavailable_papers):
+        raise first_exc
 
     pool_avgdl = (total_win_len / pool_n_win) if pool_n_win > 0 else 1.0
 
@@ -789,10 +864,20 @@ def locate_evidence(
             )
         )
 
+    if unavailable_papers:
+        status_counts["unavailable_papers"] = len(unavailable_papers)
+    err_cnt = sum(1 for u in unavailable_papers if u.is_error)
+    if err_cnt:
+        status_counts["paper_errors"] = err_cnt
+
+    partial_err_str = "; ".join(error_messages) if error_messages else None
+
     formatted = _format_evidence_matrix(
         clean_pids=clean_pids,
         clean_conds=clean_conds,
+        verified_count=len(verified_paper_ids),
         results=all_results,
+        unavailable_papers=unavailable_papers,
         status_summary=dict(status_counts),
         enable_section_weights=enable_section_weights,
         truncation_notes=truncation_notes,
@@ -808,25 +893,38 @@ def locate_evidence(
         truncation_notes=truncation_notes,
         formatted_text=formatted,
         trace_nodes=trace_nodes,
+        unavailable_papers=unavailable_papers,
+        verified_paper_ids=verified_paper_ids,
+        scope_counts=dict(scope_counts),
+        partial_error=partial_err_str,
     )
 
 
 def _format_evidence_matrix(
     clean_pids: Sequence[str],
     clean_conds: Sequence[str],
+    verified_count: int,
     results: Sequence[ConditionEvidenceResult],
+    unavailable_papers: Sequence[UnavailablePaperRecord],
     status_summary: Dict[str, int],
     enable_section_weights: bool,
     truncation_notes: Sequence[str],
 ) -> str:
     mode_tag = "Section-Weighted BM25" if enable_section_weights else "Plain Uniform BM25"
+    unavail_part = (
+        f", UNAVAILABLE_PAPERS={len(unavailable_papers)}" if unavailable_papers else ""
+    )
     lines: List[str] = [
-        f"=== Cross-Paper Evidence Localization ({len(clean_pids)} papers x {len(clean_conds)} conditions | {mode_tag}) ===",
+        (
+            f"=== Cross-Paper Evidence Localization "
+            f"(searched {verified_count}/{len(clean_pids)} papers x {len(clean_conds)} conditions | {mode_tag}) ==="
+        ),
         (
             "Summary: "
             f"MATCH_FOUND={status_summary.get(EvidenceStatus.MATCH_FOUND.value, 0)}, "
             f"NO_MATCH_IN_FULLTEXT={status_summary.get(EvidenceStatus.NO_MATCH_IN_FULLTEXT.value, 0)}, "
             f"ABSTRACT_ONLY_NO_MATCH={status_summary.get(EvidenceStatus.ABSTRACT_ONLY_NO_MATCH.value, 0)}"
+            f"{unavail_part}"
         ),
         "Note: Snippets are capped at 1-2 short excerpts per condition. For single-paper deep reading, inspect `paper_url` directly.",
     ]
@@ -835,7 +933,7 @@ def _format_evidence_matrix(
     for r in results:
         grouped.setdefault(r.paper_id, []).append(r)
 
-    for pid, p_results in grouped.items():
+    for _pid, p_results in grouped.items():
         first = p_results[0]
         url_part = f" | URL: {first.paper_url}" if first.paper_url else ""
         lines.append("")
@@ -859,6 +957,17 @@ def _format_evidence_matrix(
                 lines.append(
                     "    (Full text unavailable; ONLY abstract was checked with no lexical match — do NOT conclude absent from full paper.)"
                 )
+
+    if unavailable_papers:
+        lines.append("")
+        lines.append(f"## Unavailable Papers ({len(unavailable_papers)} without searchable text)")
+        for u in unavailable_papers:
+            kind = "BACKEND_ERROR" if u.is_error else "TEXT_UNAVAILABLE"
+            url_part = f" | URL: {u.paper_url}" if u.paper_url else ""
+            lines.append(f"### [{u.paper_id}] {u.paper_title}{url_part}")
+            lines.append(
+                f"  - Status: **{kind}** (reason={u.reason}) — Neither full text nor abstract was retrieved; no conditions were evaluated."
+            )
 
     if truncation_notes:
         lines.append("")

@@ -213,6 +213,87 @@ class TestMCPServers(unittest.TestCase):
             self.assertFalse(call_resp["result"]["isError"])  # type: ignore[index]
             self.assertIn("MATCH_FOUND", call_resp["result"]["content"][0]["text"])  # type: ignore[index]
 
+    def test_cli_to_config_to_factory_precedence_and_no_env_reread(self) -> None:
+        """
+        §4 Contract: CLI builders resolve `defaults < TOML < env < explicit CLI` via `load_settings`,
+        pass `RuntimeSettings` into `create_backend(settings=...)` without re-reading `os.environ`,
+        and enforce `plain_bm25` / `locate_evidence` availability consistency.
+        """
+        import os
+        from unittest.mock import patch
+
+        from src.config import load_settings
+        from src.servers._runtime import create_backend
+        from src.servers.baseline_mcp import build_baseline_service_from_argv
+        from src.servers.ours_mcp import build_ours_service_from_argv
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_path = Path(tmpdir)
+            toml_file = tmp_path / "custom.toml"
+            toml_file.write_text(
+                'schema_version = "0.2"\n'
+                "[backend]\n"
+                'mode = "fixture"\n'
+                "default_citing_cap = 4\n"
+                "[tracing]\n"
+                f'directory = "{(tmp_path / "toml_logs").as_posix()}"\n',
+                encoding="utf-8",
+            )
+
+            # 1. Verify create_backend(settings=...) ignores mutated os.environ
+            resolved = load_settings(toml_file, environ={})
+            with patch.dict(os.environ, {"CITELODE_FIXTURE_CITING_CAP": "99"}, clear=False):
+                backend_inst, b_name = create_backend(settings=resolved)
+            self.assertEqual(b_name, "fixture")
+            self.assertEqual(backend_inst.default_citing_cap, 4)  # type: ignore[attr-defined]
+
+            # 2. CLI explicit `--no-sec-weight` and `--log-dir` override TOML & env
+            cli_logs = tmp_path / "cli_logs"
+            ours_svc, ours_settings, ours_tools = build_ours_service_from_argv(
+                [
+                    "--config",
+                    str(toml_file),
+                    "--no-sec-weight",
+                    "--log-dir",
+                    str(cli_logs),
+                    "--session-id",
+                    "cli_s1",
+                ],
+                environ={"CITELODE_SECTION_WEIGHTING": "true"},
+            )
+            self.assertFalse(ours_svc.enable_section_weights)
+            self.assertEqual(ours_settings.log_dir, cli_logs.resolve())
+            self.assertEqual(
+                ours_tools,
+                ("search_and_cluster", "expand_by_coupling", "locate_evidence"),
+            )
+
+            # 3. Baseline CLI `--mode b1` enforces group tool list & rejects conflicting explicit weights
+            import contextlib
+            import io
+
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                build_baseline_service_from_argv(
+                    ["--config", str(toml_file), "--mode", "b1"],
+                    environ={"CITELODE_SECTION_WEIGHTING": "true"},
+                )
+
+            b1_svc, _b1_settings, b1_tools = build_baseline_service_from_argv(
+                ["--config", str(toml_file), "--mode", "b1", "--log-dir", str(cli_logs)],
+                environ={},
+            )
+            self.assertEqual(b1_tools, ("raw_search", "raw_citations", "plain_bm25"))
+
+            ours_out = ours_svc.locate_evidence(["oa:W_H2O_CONF", "oa:W_HUB_ATTENTION"], ["training-free"])
+            b1_out = b1_svc.plain_bm25(["oa:W_H2O_CONF", "oa:W_HUB_ATTENTION"], ["training-free"])
+            self.assertIn("UNAVAILABLE_PAPERS=1", ours_out)
+            self.assertIn("UNAVAILABLE_PAPERS=1", b1_out)
+
+            ours_ev = read_trace_events(ours_svc.logger.trace_path)[-1]
+            b1_ev = read_trace_events(b1_svc.logger.trace_path)[-1]
+            self.assertEqual(ours_ev["status_summary"].get("unavailable_papers"), 1)
+            self.assertEqual(b1_ev["status_summary"].get("unavailable_papers"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

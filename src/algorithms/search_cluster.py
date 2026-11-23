@@ -21,7 +21,7 @@ import re
 import zlib
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from src.contracts import CorpusBackend, PaperNode, merge_paper_nodes
 from src.trace_logger import TraceEdgeSnapshot, TraceNodeSnapshot

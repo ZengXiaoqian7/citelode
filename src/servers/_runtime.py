@@ -17,9 +17,10 @@ import json
 import os
 import sys
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
 from src.backends.fixture_backend import FixtureBackend
+from src.config import RuntimeSettings
 from src.contracts import CorpusBackend
 
 try:
@@ -70,20 +71,53 @@ def _find_backend_subclass(module: Any, preferred_names: Sequence[str]) -> type:
     raise RuntimeError(f"No CorpusBackend subclass found in module {module.__name__}")
 
 
+def _settings_kwargs_for_mode(settings: RuntimeSettings, mode: str) -> Dict[str, Any]:
+    """Derive backend kwargs purely from pre-resolved `RuntimeSettings` without re-reading `os.environ`."""
+    if mode == settings.backend.mode:
+        base = dict(settings.backend_kwargs())
+    elif mode == "fixture":
+        base = {"default_citing_cap": settings.backend.default_citing_cap}
+    elif mode == "live":
+        base = {"cache_path": str(settings.backend.cache_path)}
+        if settings.backend.mailto:
+            base["mailto"] = settings.backend.mailto
+        if settings.openalex_api_key:
+            base["api_key"] = settings.openalex_api_key
+    else:
+        dataset = "doris" if mode in ("doris", "doris-mae") else "litsearch"
+        base = {"dataset": dataset, "data_dir": str(settings.backend.data_dir)}
+
+    if mode == "live" and "cache_path" in base and "db_path" not in base:
+        base["db_path"] = base["cache_path"]
+    if mode in ("bench", "litsearch", "doris", "doris-mae") and "dataset" in base and "mode" not in base:
+        base["mode"] = base["dataset"]
+    return base
+
+
 def create_backend(
     backend_spec: Optional[str] = None,
+    *,
+    settings: Optional[RuntimeSettings] = None,
     **kwargs: Any,
 ) -> Tuple[CorpusBackend, str]:
     """
-    Instantiate a `CorpusBackend` from spec string (`fixture` | `live` | `bench` | `litsearch` | `doris`).
+    Instantiate a `CorpusBackend` (`fixture` | `live` | `bench` | `litsearch` | `doris`).
+    When `settings` (`RuntimeSettings` from `src.config.load_settings`) is supplied,
+    never re-reads `os.environ` so CLI > env > TOML > default precedence stays authoritative.
     """
-    spec = (backend_spec or os.environ.get("CITELODE_BACKEND", "fixture")).strip().lower()
+    if settings is not None:
+        spec = (backend_spec or settings.backend.mode).strip().lower()
+        merged_kwargs = {**_settings_kwargs_for_mode(settings, spec), **kwargs}
+    else:
+        spec = (backend_spec or os.environ.get("CITELODE_BACKEND", "fixture")).strip().lower()
+        merged_kwargs = dict(kwargs)
 
     if spec == "fixture":
-        cap_env = os.environ.get("CITELODE_FIXTURE_CITING_CAP")
-        if cap_env and "default_citing_cap" not in kwargs:
-            kwargs["default_citing_cap"] = int(cap_env)
-        return _instantiate_with_supported_kwargs(FixtureBackend, kwargs), "fixture"
+        if settings is None:
+            cap_env = os.environ.get("CITELODE_FIXTURE_CITING_CAP")
+            if cap_env and "default_citing_cap" not in merged_kwargs:
+                merged_kwargs["default_citing_cap"] = int(cap_env)
+        return _instantiate_with_supported_kwargs(FixtureBackend, merged_kwargs), "fixture"
 
     if spec == "live":
         try:
@@ -94,13 +128,16 @@ def create_backend(
                 "Merge Track A's `live_backend.py` or use `--backend fixture`."
             ) from exc
         cls = _find_backend_subclass(mod, ("LiveBackend",))
-        env_kwargs = {
-            "db_path": os.environ.get("CITELODE_SQLITE_PATH"),
-            "cache_path": os.environ.get("CITELODE_SQLITE_PATH"),
-            "mailto": os.environ.get("CITELODE_OPENALEX_MAILTO"),
-            **kwargs,
-        }
-        return _instantiate_with_supported_kwargs(cls, env_kwargs), "live"
+        if settings is None:
+            api_key_env = os.environ.get("OPENALEX_API_KEY", "").strip() or None
+            merged_kwargs = {
+                "db_path": os.environ.get("CITELODE_SQLITE_PATH"),
+                "cache_path": os.environ.get("CITELODE_SQLITE_PATH"),
+                "mailto": os.environ.get("CITELODE_OPENALEX_MAILTO"),
+                "api_key": api_key_env,
+                **merged_kwargs,
+            }
+        return _instantiate_with_supported_kwargs(cls, merged_kwargs), "live"
 
     if spec in ("bench", "litsearch", "doris", "doris-mae"):
         try:
@@ -111,14 +148,15 @@ def create_backend(
                 "Merge Track A's `bench_backend.py` or use `--backend fixture`."
             ) from exc
         cls = _find_backend_subclass(mod, ("BenchBackend",))
-        dataset_hint = "doris" if "doris" in spec else "litsearch"
-        env_kwargs = {
-            "dataset": kwargs.get("dataset") or (dataset_hint if spec != "bench" else None),
-            "mode": kwargs.get("mode") or (dataset_hint if spec != "bench" else None),
-            "data_dir": os.environ.get("CITELODE_DATA_DIR"),
-            **kwargs,
-        }
-        return _instantiate_with_supported_kwargs(cls, env_kwargs), spec
+        if settings is None:
+            dataset_hint = "doris" if "doris" in spec else "litsearch"
+            merged_kwargs = {
+                "dataset": merged_kwargs.get("dataset") or (dataset_hint if spec != "bench" else None),
+                "mode": merged_kwargs.get("mode") or (dataset_hint if spec != "bench" else None),
+                "data_dir": os.environ.get("CITELODE_DATA_DIR"),
+                **merged_kwargs,
+            }
+        return _instantiate_with_supported_kwargs(cls, merged_kwargs), spec
 
     raise ValueError(f"Unsupported backend specification: {spec!r}. Expected fixture | live | bench.")
 

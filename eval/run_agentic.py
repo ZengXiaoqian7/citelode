@@ -39,7 +39,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple
 
 from src.algorithms.section_locator import locate_evidence
-from src.contracts import CorpusBackend, EvidenceStatus
+from src.config import (
+    ConfigError,
+    RuntimeSettings,
+    experiment_group,
+    load_evaluation,
+    load_settings,
+)
+from src.contracts import CorpusBackend, EvidenceStatus, PassageSourceScope
 from src.servers._runtime import RegisteredTool, create_backend
 from src.servers.baseline_mcp import BaselineMCPService
 from src.servers.ours_mcp import OursMCPService
@@ -309,6 +316,9 @@ class TaskRunRecord:
     truncated_any: bool
     trace_path: str
     error_or_failure_reason: Optional[str] = None
+    verified_paper_count: int = 0
+    unavailable_paper_ids: List[str] = field(default_factory=list)
+    text_scope_counts: Dict[str, int] = field(default_factory=dict)
 
 
 def extract_paper_ids_from_text(text: str) -> List[str]:
@@ -320,10 +330,54 @@ def extract_cluster_anchor_ids_from_text(text: str, max_seeds: int = 3) -> List[
     """Combine Top Direct Hits (anti-miss channel) with distinct Louvain cluster anchors."""
     anchors = list(dict.fromkeys(_ANCHOR_LINE_RE.findall(text or "")))
     all_ids = extract_paper_ids_from_text(text)
-    # Interleave top-1 direct hit with cluster anchors so low-citation direct targets and
-    # distinct lineage centers are both represented in `expand_by_coupling` seeds
     merged = list(dict.fromkeys([*all_ids[:1], *anchors[:2], *all_ids[1:]]))
     return merged[:max_seeds]
+
+
+def _inspect_candidate_text_scopes(
+    backend: CorpusBackend,
+    paper_ids: Sequence[str],
+) -> Tuple[List[str], List[str], Dict[str, int], List[str]]:
+    """
+    Classify candidate `paper_ids` by actual passage availability (`fulltext`,
+    `abstract_fallback`, `unavailable`), never conflating zero-text stubs with verified papers.
+    Returns `(actually_verified_ids, unavailable_ids, scope_counts, error_notes)`.
+    """
+    verified: List[str] = []
+    unavailable: List[str] = []
+    counts: Dict[str, int] = {"fulltext": 0, "abstract_fallback": 0, "unavailable": 0}
+    errors: List[str] = []
+
+    clean_ids = list(dict.fromkeys(p.strip() for p in (paper_ids or []) if p and p.strip()))
+    if not clean_ids:
+        return verified, unavailable, counts, errors
+
+    batch_meta = backend.get_papers_batch(clean_ids)
+    unresolved = [pid for pid in clean_ids if pid not in batch_meta]
+    resolved_fb = backend.resolve_papers(unresolved) if unresolved else {}
+
+    for raw_pid in clean_ids:
+        meta = batch_meta.get(raw_pid) or resolved_fb.get(raw_pid)
+        canon_pid = meta.paper_id if meta else raw_pid
+        try:
+            p_res = backend.get_paper_passages(canon_pid)
+        except Exception as exc:
+            unavailable.append(canon_pid)
+            counts["unavailable"] += 1
+            errors.append(f"{canon_pid}: {exc}")
+            continue
+        non_empty = [p for p in p_res.items if (p.text or "").strip()]
+        if not non_empty:
+            unavailable.append(canon_pid)
+            counts["unavailable"] += 1
+        elif any(p.source_scope == PassageSourceScope.FULLTEXT for p in non_empty):
+            verified.append(canon_pid)
+            counts["fulltext"] += 1
+        else:
+            verified.append(canon_pid)
+            counts["abstract_fallback"] += 1
+
+    return verified, unavailable, counts, errors
 
 
 def _build_arm_service(
@@ -332,40 +386,18 @@ def _build_arm_service(
     backend_name: str,
     log_dir: Path,
     session_id: str,
-) -> OursMCPService | BaselineMCPService:
-    if arm == "b0":
-        return BaselineMCPService(
-            backend=backend,
-            backend_name=backend_name,
-            mode="b0",
-            log_dir=log_dir,
-            session_id=session_id,
-        )
-    if arm == "b1":
-        return BaselineMCPService(
-            backend=backend,
-            backend_name=backend_name,
-            mode="b1",
-            log_dir=log_dir,
-            session_id=session_id,
-        )
-    if arm == "ours_no_sec_weight":
-        return OursMCPService(
-            backend=backend,
-            backend_name=backend_name,
-            enable_section_weights=False,
-            log_dir=log_dir,
-            session_id=session_id,
-        )
-    if arm == "ours_full":
-        return OursMCPService(
-            backend=backend,
-            backend_name=backend_name,
-            enable_section_weights=True,
-            log_dir=log_dir,
-            session_id=session_id,
-        )
-    raise ValueError(f"Unknown arm: {arm}")
+) -> Tuple[OursMCPService | BaselineMCPService, Tuple[str, ...]]:
+    grp = experiment_group(arm)
+    svc_cls = BaselineMCPService if grp.service == "baseline" else OursMCPService
+    svc = svc_cls(
+        backend=backend,
+        backend_name=backend_name,
+        log_dir=log_dir,
+        session_id=session_id,
+        **grp.service_kwargs(),
+    )
+    tool_names = grp.tool_names(svc)
+    return svc, tool_names
 
 
 def _simulate_turn_conversation_tokens(messages: Sequence[Dict[str, str]]) -> int:
@@ -377,29 +409,43 @@ def _simulate_turn_conversation_tokens(messages: Sequence[Dict[str, str]]) -> in
 
 
 def run_milestone1_closed_loop(
-    backend_spec: str = "fixture",
+    backend_spec: Optional[str] = None,
     queries: Optional[Sequence[AgenticTaskSpec]] = None,
     log_dir: Optional[Path] = None,
+    *,
+    config_path: Optional[str | Path] = None,
+    environ: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, Any]:
     """
     Execute Milestone 1 5-Query Closed-Loop (`search_and_cluster -> expand_by_coupling -> locate_evidence`)
-    against `fixture` or `live` backend, saving full `trace_<session>.jsonl` logs and diagnostics.
+    using shared `src.config.load_settings` and reporting honest text availability & verified counts.
     """
-    out_log_dir = log_dir or (Path(__file__).resolve().parents[1] / "logs")
+    settings = load_settings(
+        config_path,
+        group="ours_full",
+        environ=environ,
+        overrides={
+            "backend.mode": backend_spec,
+            "tracing.directory": str(log_dir) if log_dir is not None else None,
+        },
+    )
+    assert settings.group is not None
+    out_log_dir = settings.log_dir
     out_log_dir.mkdir(parents=True, exist_ok=True)
+    effective_mode = settings.backend.mode
+
     task_list = list(
         queries
         if queries is not None
-        else (FIXTURE_CLOSED_LOOP_QUERIES if backend_spec == "fixture" else MILESTONE_1_LIVE_QUERIES)
+        else (FIXTURE_CLOSED_LOOP_QUERIES if effective_mode == "fixture" else MILESTONE_1_LIVE_QUERIES)
     )
 
     records: List[Dict[str, Any]] = []
     failures: List[Dict[str, Any]] = []
 
     for task in task_list:
-        backend, b_name = create_backend(backend_spec)
+        backend, b_name = create_backend(settings=settings)
         sess_id = f"m1_{b_name}_{task.task_id}"
-        # Ensure fresh session file for repeatable runs
         trace_file = out_log_dir / f"trace_{sess_id}.jsonl"
         if trace_file.exists():
             trace_file.unlink()
@@ -407,16 +453,21 @@ def run_milestone1_closed_loop(
         svc = OursMCPService(
             backend=backend,
             backend_name=b_name,
-            enable_section_weights=True,
             log_dir=out_log_dir,
             session_id=sess_id,
+            **settings.group.service_kwargs(),
         )
+        registered_tools = list(settings.group.tool_names(svc))
 
         t0 = time.perf_counter()
         err_reason: Optional[str] = None
         step1_ids: List[str] = []
         step2_ids: List[str] = []
-        verified_ids: List[str] = []
+        verify_pool: List[str] = []
+        actually_verified_ids: List[str] = []
+        unavailable_ids: List[str] = []
+        scope_counts: Dict[str, int] = {"fulltext": 0, "abstract_fallback": 0, "unavailable": 0}
+        paper_errors: List[str] = []
 
         try:
             # Step 1: Search & Cluster
@@ -439,7 +490,14 @@ def run_milestone1_closed_loop(
             verify_pool = list(dict.fromkeys([*step1_ids[:2], *seeds[:2], *step2_ids[:7]]))[:10]
             if verify_pool:
                 svc.locate_evidence(paper_ids=verify_pool, conditions=task.conditions)
-                verified_ids = verify_pool
+                (
+                    actually_verified_ids,
+                    unavailable_ids,
+                    scope_counts,
+                    paper_errors,
+                ) = _inspect_candidate_text_scopes(backend, verify_pool)
+                if not actually_verified_ids:
+                    err_reason = "Zero candidate papers in verify_pool had searchable fulltext or abstract."
             else:
                 err_reason = "No candidate IDs returned by search_and_cluster."
         except Exception as exc:
@@ -450,16 +508,25 @@ def run_milestone1_closed_loop(
         phase_totals = svc.logger.phase_token_totals
         truncated_any = any(bool(e.get("truncated")) for e in events)
         ev_summary = events[-1].get("status_summary", {}) if events else {}
+        trace_errors = [e.get("error") for e in events if e.get("error")]
+        if trace_errors and err_reason is None and not actually_verified_ids:
+            err_reason = "; ".join(str(x) for x in trace_errors)
 
         rec = {
             "task_id": task.task_id,
             "backend": b_name,
-            "completed": err_reason is None and len(events) == 3,
+            "tools": registered_tools,
+            "completed": err_reason is None and len(events) == 3 and len(actually_verified_ids) > 0,
             "steps_logged": len(events),
             "elapsed_ms": elapsed_ms,
             "step1_search_ids_count": len(step1_ids),
             "step2_coupled_ids_count": len(step2_ids),
-            "step3_verified_ids": verified_ids,
+            "requested_verify_ids": verify_pool,
+            "step3_verified_ids": actually_verified_ids,
+            "verified_paper_count": len(actually_verified_ids),
+            "unavailable_paper_ids": unavailable_ids,
+            "text_scope_counts": scope_counts,
+            "paper_errors": paper_errors,
             "evidence_status_summary": ev_summary,
             "payload_tokens_exploration": phase_totals.get("exploration", 0),
             "payload_tokens_verification": phase_totals.get("verification", 0),
@@ -475,7 +542,8 @@ def run_milestone1_closed_loop(
 
     summary = {
         "mode": "milestone1_closed_loop",
-        "backend": backend_spec,
+        "backend": effective_mode,
+        "runtime": settings.to_manifest(),
         "num_queries": len(records),
         "completed_count": sum(1 for r in records if r["completed"]),
         "completion_rate": round(
@@ -536,21 +604,21 @@ def _select_verified_recommendations(
 def run_scripted_arm_task(
     arm: ArmName,
     task: AgenticTaskSpec,
-    backend_spec: str,
+    settings: RuntimeSettings,
     log_dir: Path,
     audit_rows: List[Dict[str, Any]],
-) -> TaskRunRecord:
+) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Execute a deterministic multi-turn agent trajectory for `arm` (`b0` | `b1` | `ours_no_sec_weight` | `ours_full`),
     accounting BOTH payload tokens and multi-turn cumulative conversation tokens.
     """
-    backend, b_name = create_backend(backend_spec)
+    backend, b_name = create_backend(settings=settings)
     sess_id = f"scripted_{arm}_{task.task_id}"
     trace_file = log_dir / f"trace_{sess_id}.jsonl"
     if trace_file.exists():
         trace_file.unlink()
 
-    svc = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
+    svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
     messages: List[Dict[str, str]] = [
         {"role": "system", "content": AGENT_SYSTEM_PROMPT},
         {"role": "user", "content": task.prompt},
@@ -559,6 +627,7 @@ def run_scripted_arm_task(
     turns = 0
     t0 = time.perf_counter()
     recommended: List[str] = []
+    verify_targets: List[str] = []
     err_reason: Optional[str] = None
 
     try:
@@ -673,6 +742,11 @@ def run_scripted_arm_task(
     events = read_trace_events(svc.logger.trace_path)
     p_totals = svc.logger.phase_token_totals
     truncated_any = any(bool(e.get("truncated")) for e in events)
+    verified_ids, unavail_ids, scope_counts, p_errors = _inspect_candidate_text_scopes(
+        backend, verify_targets
+    )
+    if p_errors and err_reason is None and not verified_ids:
+        err_reason = "; ".join(p_errors)
 
     # Resolve recommended aliases against gold_ids
     rec_set = set(recommended)
@@ -685,24 +759,30 @@ def run_scripted_arm_task(
 
     hit_traps = sorted(rec_set & set(task.trap_ids))
 
-    return TaskRunRecord(
-        task_id=task.task_id,
-        arm=arm,
-        driver="scripted",
-        backend_name=b_name,
-        completed=err_reason is None and len(recommended) > 0,
-        turns=turns,
-        elapsed_ms=elapsed_ms,
-        payload_tokens_total=p_totals.get("exploration", 0) + p_totals.get("verification", 0),
-        payload_tokens_exploration=p_totals.get("exploration", 0),
-        payload_tokens_verification=p_totals.get("verification", 0),
-        cumulative_conversation_tokens=cum_conv_tokens,
-        recommended_ids=recommended,
-        gold_recall=gold_recall,
-        hit_trap_ids=hit_traps,
-        truncated_any=truncated_any,
-        trace_path=str(svc.logger.trace_path),
-        error_or_failure_reason=err_reason,
+    return (
+        TaskRunRecord(
+            task_id=task.task_id,
+            arm=arm,
+            driver="scripted",
+            backend_name=b_name,
+            completed=err_reason is None and len(recommended) > 0 and len(verified_ids) > 0,
+            turns=turns,
+            elapsed_ms=elapsed_ms,
+            payload_tokens_total=p_totals.get("exploration", 0) + p_totals.get("verification", 0),
+            payload_tokens_exploration=p_totals.get("exploration", 0),
+            payload_tokens_verification=p_totals.get("verification", 0),
+            cumulative_conversation_tokens=cum_conv_tokens,
+            recommended_ids=recommended,
+            gold_recall=gold_recall,
+            hit_trap_ids=hit_traps,
+            truncated_any=truncated_any,
+            trace_path=str(svc.logger.trace_path),
+            error_or_failure_reason=err_reason,
+            verified_paper_count=len(verified_ids),
+            unavailable_paper_ids=unavail_ids,
+            text_scope_counts=scope_counts,
+        ),
+        tool_names,
     )
 
 
@@ -740,22 +820,22 @@ def _openai_chat_completion(
 def run_llm_arm_task(
     arm: ArmName,
     task: AgenticTaskSpec,
-    backend_spec: str,
+    settings: RuntimeSettings,
     log_dir: Path,
     model: str,
     api_key: str,
     base_url: str,
     max_turns: int,
     audit_rows: List[Dict[str, Any]],
-) -> TaskRunRecord:
+) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """Run genuine tool-calling LLM loop for `arm`, tracking exact API conversation tokens + TraceLogger payload tokens."""
-    backend, b_name = create_backend(backend_spec)
+    backend, b_name = create_backend(settings=settings)
     sess_id = f"llm_{arm}_{task.task_id}"
     trace_file = log_dir / f"trace_{sess_id}.jsonl"
     if trace_file.exists():
         trace_file.unlink()
 
-    svc = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
+    svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
     tools_map: Dict[str, RegisteredTool] = {t.name: t for t in svc.registered_tools()}
     tool_schemas = svc.openai_tool_schemas()
 
@@ -810,6 +890,8 @@ def run_llm_arm_task(
                     tool_out = reg_tool.handler(**parsed_args)
                     if fn_name in ("locate_evidence", "plain_bm25"):
                         verified_papers_seen.extend(parsed_args.get("paper_ids") or [])
+                    elif fn_name == "raw_fulltext" and parsed_args.get("paper_id"):
+                        verified_papers_seen.append(str(parsed_args["paper_id"]))
                 messages.append(
                     {
                         "role": "tool",
@@ -837,6 +919,9 @@ def run_llm_arm_task(
     events = read_trace_events(svc.logger.trace_path)
     p_totals = svc.logger.phase_token_totals
     truncated_any = any(bool(e.get("truncated")) for e in events)
+    verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
+        backend, verified_papers_seen
+    )
 
     rec_set = set(recommended)
     gold_recall = (
@@ -846,24 +931,30 @@ def run_llm_arm_task(
     )
     hit_traps = sorted(rec_set & set(task.trap_ids))
 
-    return TaskRunRecord(
-        task_id=task.task_id,
-        arm=arm,
-        driver="llm",
-        backend_name=b_name,
-        completed=completed and err_reason is None,
-        turns=turns,
-        elapsed_ms=elapsed_ms,
-        payload_tokens_total=p_totals.get("exploration", 0) + p_totals.get("verification", 0),
-        payload_tokens_exploration=p_totals.get("exploration", 0),
-        payload_tokens_verification=p_totals.get("verification", 0),
-        cumulative_conversation_tokens=cum_conv_tokens,
-        recommended_ids=recommended,
-        gold_recall=gold_recall,
-        hit_trap_ids=hit_traps,
-        truncated_any=truncated_any,
-        trace_path=str(svc.logger.trace_path),
-        error_or_failure_reason=err_reason,
+    return (
+        TaskRunRecord(
+            task_id=task.task_id,
+            arm=arm,
+            driver="llm",
+            backend_name=b_name,
+            completed=completed and err_reason is None,
+            turns=turns,
+            elapsed_ms=elapsed_ms,
+            payload_tokens_total=p_totals.get("exploration", 0) + p_totals.get("verification", 0),
+            payload_tokens_exploration=p_totals.get("exploration", 0),
+            payload_tokens_verification=p_totals.get("verification", 0),
+            cumulative_conversation_tokens=cum_conv_tokens,
+            recommended_ids=recommended,
+            gold_recall=gold_recall,
+            hit_trap_ids=hit_traps,
+            truncated_any=truncated_any,
+            trace_path=str(svc.logger.trace_path),
+            error_or_failure_reason=err_reason,
+            verified_paper_count=len(verified_ids),
+            unavailable_paper_ids=unavail_ids,
+            text_scope_counts=scope_counts,
+        ),
+        tool_names,
     )
 
 
@@ -960,30 +1051,54 @@ def export_audit_files(audit_rows: Sequence[Dict[str, Any]], output_dir: Path) -
 
 
 def evaluate_four_arms(
-    arms: Sequence[ArmName] = ALL_ARMS,
-    backend_spec: str = "fixture",
+    arms: Optional[Sequence[ArmName]] = None,
+    backend_spec: Optional[str] = None,
     driver: Literal["scripted", "llm"] = "scripted",
     tasks: Optional[Sequence[AgenticTaskSpec]] = None,
     log_dir: Optional[Path] = None,
     output_dir: Optional[Path] = None,
     model: str = "gpt-4o-mini",
     max_turns: int = 8,
+    *,
+    config_path: Optional[str | Path] = None,
+    evaluation_config_path: Optional[str | Path] = None,
+    environ: Optional[Mapping[str, str]] = None,
 ) -> Dict[str, Any]:
-    """Run controlled multi-arm agentic evaluation and persist summary + audit sheets."""
-    root = Path(__file__).resolve().parents[1]
-    eff_log_dir = log_dir or (root / "logs")
+    """Run controlled multi-arm agentic evaluation using `src.config` and persist summary + audit sheets."""
+    env_map = os.environ if environ is None else environ
+    eval_cfg = load_evaluation(evaluation_config_path, environ=env_map)
+    configured_group_names = tuple(g.name for g in eval_cfg.groups)
+    selected_arms: List[ArmName] = (
+        list(arms) if arms is not None else [g.name for g in eval_cfg.groups]  # type: ignore[misc]
+    )
+    for arm_name in selected_arms:
+        if arm_name not in configured_group_names:
+            raise ConfigError(
+                f"Selected group {arm_name!r} is not enabled in {eval_cfg.config_path}"
+            )
+
+    base_settings = load_settings(
+        config_path,
+        environ=env_map,
+        overrides={
+            "backend.mode": backend_spec,
+            "tracing.directory": str(log_dir) if log_dir is not None else None,
+        },
+    )
+    eff_log_dir = base_settings.log_dir
     eff_out_dir = output_dir or (eff_log_dir / "agentic_eval")
     eff_log_dir.mkdir(parents=True, exist_ok=True)
     eff_out_dir.mkdir(parents=True, exist_ok=True)
+    effective_mode = base_settings.backend.mode
 
     task_list = list(
         tasks
         if tasks is not None
-        else (FIXTURE_CLOSED_LOOP_QUERIES if backend_spec == "fixture" else MILESTONE_1_LIVE_QUERIES)
+        else (FIXTURE_CLOSED_LOOP_QUERIES if effective_mode == "fixture" else MILESTONE_1_LIVE_QUERIES)
     )
 
-    api_key = os.environ.get("OPENAI_API_KEY", "")
-    base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    api_key = env_map.get("OPENAI_API_KEY", "")
+    base_url = env_map.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
     if driver == "llm" and not api_key:
         raise RuntimeError(
             "Driver 'llm' requires `OPENAI_API_KEY` environment variable (and optional `OPENAI_BASE_URL`)."
@@ -991,16 +1106,26 @@ def evaluate_four_arms(
 
     all_runs: List[TaskRunRecord] = []
     audit_rows: List[Dict[str, Any]] = []
+    arm_tools: Dict[str, List[str]] = {}
 
-    for arm in arms:
+    for arm in selected_arms:
+        arm_settings = load_settings(
+            config_path,
+            group=arm,
+            environ=env_map,
+            overrides={
+                "backend.mode": backend_spec,
+                "tracing.directory": str(log_dir) if log_dir is not None else None,
+            },
+        )
         for task in task_list:
             if driver == "scripted":
-                rec = run_scripted_arm_task(arm, task, backend_spec, eff_log_dir, audit_rows)
+                rec, t_names = run_scripted_arm_task(arm, task, arm_settings, eff_log_dir, audit_rows)
             else:
-                rec = run_llm_arm_task(
+                rec, t_names = run_llm_arm_task(
                     arm=arm,
                     task=task,
-                    backend_spec=backend_spec,
+                    settings=arm_settings,
                     log_dir=eff_log_dir,
                     model=model,
                     api_key=api_key,
@@ -1008,23 +1133,28 @@ def evaluate_four_arms(
                     max_turns=max_turns,
                     audit_rows=audit_rows,
                 )
+            arm_tools[arm] = list(t_names)
             all_runs.append(rec)
 
     arm_summaries: Dict[str, Any] = {}
     failure_cases: List[Dict[str, Any]] = []
 
-    for arm in arms:
+    for arm in selected_arms:
         arm_recs = [r for r in all_runs if r.arm == arm]
         if not arm_recs:
             continue
         recalls = [r.gold_recall for r in arm_recs if r.gold_recall is not None]
         arm_summaries[arm] = {
+            "tools": arm_tools.get(arm, []),
             "tasks": len(arm_recs),
             "completion_rate": round(
                 sum(1 for r in arm_recs if r.completed) / len(arm_recs), 4
             ),
             "avg_gold_recall": round(sum(recalls) / len(recalls), 4) if recalls else None,
             "trap_hit_count": sum(len(r.hit_trap_ids) for r in arm_recs),
+            "avg_verified_paper_count": round(
+                sum(r.verified_paper_count for r in arm_recs) / len(arm_recs), 2
+            ),
             "avg_turns": round(sum(r.turns for r in arm_recs) / len(arm_recs), 2),
             "avg_elapsed_ms": round(sum(r.elapsed_ms for r in arm_recs) / len(arm_recs), 2),
             "avg_payload_tokens_total": round(
@@ -1047,8 +1177,10 @@ def evaluate_four_arms(
 
     audit_jsonl, audit_csv = export_audit_files(audit_rows, eff_out_dir)
     report = {
-        "backend": backend_spec,
+        "backend": effective_mode,
         "driver": driver,
+        "runtime": base_settings.to_manifest(),
+        "evaluation_config_path": str(eval_cfg.config_path),
         "arms": arm_summaries,
         "runs": [asdict(r) for r in all_runs],
         "failure_cases": failure_cases,
@@ -1083,9 +1215,19 @@ def load_tasks_from_jsonl(path: Path) -> List[AgenticTaskSpec]:
     return tasks
 
 
-def main(argv: Optional[Sequence[str]] = None) -> None:
+def main(
+    argv: Optional[Sequence[str]] = None,
+    *,
+    environ: Optional[Mapping[str, str]] = None,
+) -> int:
     parser = argparse.ArgumentParser(
         description="CiteLode Milestone-1 Closed-Loop & 4-Arm Agentic Evaluation Runner."
+    )
+    parser.add_argument("--config", default=None, help="Path to runtime TOML config.")
+    parser.add_argument(
+        "--evaluation-config",
+        default=None,
+        help="Path to controlled evaluation TOML config.",
     )
     parser.add_argument(
         "--driver",
@@ -1095,44 +1237,55 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     )
     parser.add_argument(
         "--backend",
-        default=os.environ.get("CITELODE_BACKEND", "fixture"),
-        help="Backend: fixture | live | bench",
+        default=None,
+        help="Optional backend mode override: fixture | live | bench | litsearch | doris",
     )
     parser.add_argument(
         "--arms",
         nargs="+",
-        default=list(ALL_ARMS),
-        help="Subset of arms for scripted/llm evaluation (b0 b1 ours_no_sec_weight ours_full).",
+        default=None,
+        help="Optional subset of arms for scripted/llm evaluation (b0 b1 ours_no_sec_weight ours_full).",
     )
     parser.add_argument("--queries-jsonl", type=Path, default=None)
     parser.add_argument("--log-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
-    parser.add_argument("--model", default=os.environ.get("CITELODE_LLM_MODEL", "gpt-4o-mini"))
+    parser.add_argument("--model", default=None)
     parser.add_argument("--max-turns", type=int, default=8)
     args = parser.parse_args(argv)
 
+    env_map = os.environ if environ is None else environ
+    resolved_model = args.model or env_map.get("CITELODE_LLM_MODEL", "gpt-4o-mini")
     custom_tasks = load_tasks_from_jsonl(args.queries_jsonl) if args.queries_jsonl else None
 
-    if args.driver == "milestone1":
-        res = run_milestone1_closed_loop(
-            backend_spec=args.backend,
-            queries=custom_tasks,
-            log_dir=args.log_dir,
-        )
-        print(json.dumps(res, ensure_ascii=False, indent=2))
-    else:
-        res = evaluate_four_arms(
-            arms=[a for a in args.arms],  # type: ignore[misc]
-            backend_spec=args.backend,
-            driver=args.driver,
-            tasks=custom_tasks,
-            log_dir=args.log_dir,
-            output_dir=args.output_dir,
-            model=args.model,
-            max_turns=args.max_turns,
-        )
-        print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
+    try:
+        if args.driver == "milestone1":
+            res = run_milestone1_closed_loop(
+                backend_spec=args.backend,
+                queries=custom_tasks,
+                log_dir=args.log_dir,
+                config_path=args.config,
+                environ=env_map,
+            )
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            res = evaluate_four_arms(
+                arms=[a for a in args.arms] if args.arms is not None else None,  # type: ignore[misc]
+                backend_spec=args.backend,
+                driver=args.driver,
+                tasks=custom_tasks,
+                log_dir=args.log_dir,
+                output_dir=args.output_dir,
+                model=resolved_model,
+                max_turns=args.max_turns,
+                config_path=args.config,
+                evaluation_config_path=args.evaluation_config,
+                environ=env_map,
+            )
+            print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
+    except ConfigError as exc:
+        parser.error(str(exc))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
