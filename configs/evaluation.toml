@@ -1,5 +1,7 @@
-# Planned experimental design, not an executable experiment configuration yet.
-schema_version = "0.1"
+# Validated protocol; executing it still requires A/B runner integration.
+schema_version = "0.2"
+# Definitions live in src.config; tool names come from registered_tools().
+groups = ["b0", "b1", "ours_no_sec_weight", "ours_full"]
 
 [controls]
 shared_backend = true
@@ -9,30 +11,6 @@ shared_normalized_passages = true
 fixed_model_and_prompt = true
 fresh_conversation_per_run = true
 artificial_token_cap = false
-
-[groups.b0]
-tools = ["raw_search", "raw_citations", "raw_fulltext"]
-graph_enhancement = false
-evidence_mode = "raw_fulltext"
-section_weighting = false
-
-[groups.b1]
-tools = ["raw_search", "raw_citations", "plain_bm25_snippets"]
-graph_enhancement = false
-evidence_mode = "bm25"
-section_weighting = false
-
-[groups.ours_no_sec_weight]
-tools = ["search_and_cluster", "expand_by_coupling", "locate_evidence"]
-graph_enhancement = true
-evidence_mode = "bm25"
-section_weighting = false
-
-[groups.ours_full]
-tools = ["search_and_cluster", "expand_by_coupling", "locate_evidence"]
-graph_enhancement = true
-evidence_mode = "bm25"
-section_weighting = true
 
 [datasets.litsearch]
 scope = "full_corpus"

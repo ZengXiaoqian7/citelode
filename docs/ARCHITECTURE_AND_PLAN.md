@@ -104,9 +104,9 @@ EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONL
 
 ## 五、配置与日志的当前状态
 
-`configs/default.toml` 是运行参数模板，`configs/evaluation.toml` 是实验设计模板；当前没有统一加载器。TOML 不会自行覆盖 Python、CLI 或环境变量。
+`configs/default.toml` 保存运行参数，`configs/evaluation.toml` 保存实验协议；[`src/config.py`](../src/config.py) 提供公共加载器与校验 CLI。优先级为 Python 默认值 < TOML < 环境变量 < 显式 CLI，受控组在最后检查显式权重冲突。`.env` 不自动读取，密钥不放入 TOML 或运行清单。
 
-模板中的尚未实现项、B1 工具名和环境变量差异，按接入文档第 4 项整改。本轮不更改 TOML、.env.example 或实际读取逻辑。
+工具清单从实际服务注册表取得，四组定义在公共配置代码中，模板不重复维护工具名。未接入的算法参数移到 [`configs/README.md`](../configs/README.md) 的计划说明。公共层已实现，B 工厂／MCP CLI／Agent 运行器和未来 A 评测入口仍需分别采用同一解析结果，不能声称修改 TOML 已影响尚未接入的消费者。
 
 工具净荷与全对话 usage 分开统计。当前 logger 使用 cl100k_base 或字符估算，但尚未标记计数方法，不能一概称为精确账单。正式评测前按实际统计来源补齐记录。
 
@@ -125,6 +125,6 @@ EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONL
 
 ## 七、推进与交付
 
-当前先完成共享接入说明与测试；缺文本和配置问题按已登记方案分支协作，正式 Live 验收前集成。随后 A 优先 Live + 耦合最小闭环，再推进 Bench 和确定性评测。完整待办持续维护在 plan.md。
+共享接入说明、配置层与边界测试先经独立 PR 合入 main，双方同步；A/B 功能继续在各自分支完成后合并。B 缺文本修复与配置消费者接入留在 track-b，A 优先 Live + 耦合，再推进 Bench 和确定性评测。联合验收可用独立集成分支，不要求提前整体合入 B。操作顺序见 [`branch_workflow.md`](branch_workflow.md)，完整待办持续维护在 plan.md。
 
 预计展示日期与提交要求以课程说明及后续通知为准。展示材料、源代码和 AI 使用说明报告仍是最终材料；当前开发仓库不保存 AI 使用记录，报告在开发完成后另行整理。

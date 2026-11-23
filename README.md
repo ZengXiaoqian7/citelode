@@ -33,4 +33,6 @@ python3 -m unittest discover -s tests -v
 
 未合入 Track B 时，动态挂载测试会明确跳过；真实耦合算法尚未实现时，对应真实算法测试也跳过。其余接口／数据契约测试可在当前分支执行。
 
-`configs/` 当前两份 TOML 均为未加载的模板。配置整改与缺文本处理方案已列入接入文档，本轮不改变其实现。此仓库当前不保存 AI 使用记录；课程要求的 AI 使用报告在开发完成后另行整理。
+共享配置入口为 [`src/config.py`](src/config.py)，运行参数和实验协议分别从两份 TOML 加载。可用 `python -m src.config --group b1` 校验优先级和组约束；详细变量与接入边界见 [`configs/README.md`](configs/README.md)。B 工厂／CLI／运行器仍待采用此入口，配置校验不等于这些消费者已接入。
+
+共享契约与配置先经独立 PR 进入 main，A/B 功能完成后再合并；具体提交和同步命令见 [`docs/branch_workflow.md`](docs/branch_workflow.md)。此仓库当前不保存 AI 使用记录；课程要求的 AI 使用报告在开发完成后另行整理。

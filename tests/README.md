@@ -6,7 +6,7 @@
 python -m unittest discover -s tests -v
 ```
 
-M0 的 test_contracts_and_fixture.py 使用现有同步 CorpusBackend，覆盖七类构造场景及基础 trace。新增 test_track_a_integration.py 验证 A/B 的边界，不下载数据、模型或访问真实服务。
+M0 的 test_contracts_and_fixture.py 使用现有同步 CorpusBackend，覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 的边界，test_config.py 验证共享配置；均不下载数据、模型或访问真实服务。
 
 ## 七类 Fixture 场景
 
@@ -28,10 +28,16 @@ Fixture 含构造或示例内容，用于处理逻辑，不作为真实质量、
 
 B 或真实 A 算法未实现时，会显示有原因的 skip；不能将 skip 或探针通过写成实际 PPR／Live 验收。跨分支可在临时目录叠加 B 快照和本轮接入文件验证，不切换当前分支、不恢复旧仓库整套代码。
 
+## 共享配置测试
+
+test_config.py 验证两份实际 TOML、默认／TOML／环境／CLI 覆盖顺序、配置路径与项目相对路径、类型和未知键、实验组冲突、公平对照／候选池约束、旧环境变量兼容、密钥缺失及安全导出，并将解析参数传入真实 FixtureBackend。
+
+B 可用时额外创建四组真实服务，核验构造参数与实际 registered_tools，包括 B1 的 plain_bm25。该测试在当前未合入 B 的分支跳过；不代表配置层测试失败。现有测试尚不代替未来 B CLI／运行器的完整配置接入测试。
+
 ## 后续配套测试
 
 - A：Live／Bench 六方法、别名缓存、错误与截断、真实规范文本、候选池隔离、耦合数值与固定排名分页。
 - B：完全缺文本、混合可用批次、普通与加权定位、MCP／运行器的不可用统计。
-- 共享：配置优先级、实验组约束、计量方式、真实五题集成。
+- 共享：A/B 运行器实际采用配置的集成验证、计量方式、真实五题集成。
 
 具体接口与暂缓事项见 [track_a_integration.md](../docs/track_a_integration.md)，当前状态见 [plan.md](../docs/plan.md)。

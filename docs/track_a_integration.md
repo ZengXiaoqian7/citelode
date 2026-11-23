@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-23。当前依据为 `src/contracts.py`、`src/trace_logger.py` 及本地已取得的 `citelode/track-b` 提交 `9b37eff`。本轮完成下述第 1、2 项；第 3、4 项只登记方案，不修改对应实现或配置。
+更新：2026-11-23。当前依据为 `src/contracts.py`、`src/trace_logger.py` 及本地已取得的 `citelode/track-b` 提交 `9b37eff`。第 1、2 项与第 4 项公共配置层已完成；第 3 项实现和第 4 项 A/B 消费者接入仍待各分支推进。
 
 ## 1. 共享契约：同步、单一包路径
 
@@ -33,7 +33,7 @@ Track B 的 `src/servers/_runtime.py` 与 `ours_mcp.py` 尚在 `track-b` 分支�
 - `src.backends.live_backend.LiveBackend(CorpusBackend)`：建议构造器接受可选 `cache_path` 和 `mailto`，并可额外接受可选 `api_key`。除合理默认值外，不新增工厂无法提供的必需参数。
 - `src.backends.bench_backend.BenchBackend(CorpusBackend)`：接受 `dataset="litsearch"`、`data_dir`，DORIS 确定性评测可额外传入 `query_id` 绑定官方候选池。不能在缺少池范围时默认做全库负例评测。
 - 当前工厂按构造签名筛选参数：Live 传入 `cache_path`／`db_path` 与 `mailto`；Bench 传入 `dataset`／`mode` 与 `data_dir`。按推荐参数命名即可接入，不必同时接收两个路径别名。
-- 环境变量、API key 和 TOML 的统一读取属于第 4 项，尚未实现。本轮没有添加加载器或改变既有环境变量行为。
+- 环境变量、API key 和 TOML 的统一读取已放入 `src/config.py`；调用 `RuntimeSettings.backend_kwargs()` 得到显式构造参数。B 原工厂尚未采用该入口，后续须避免二次读取环境覆盖已解析设置。DORIS 的 query_id 仍由逐题调用方传入。
 
 ### 耦合模块
 
@@ -81,30 +81,25 @@ def expand_by_coupling(
 
 无需为此恢复另一套包或改成异步接口。主干 Fixture 的 no_text_available 表达可继续使用；若最终决定添加共享错误／可用性字段，先以共同契约 PR 合入 main，再由 A/B 同步。
 
-**分支顺序**：B 修正消费者 → PR 至 main → A 同步并按约定实现生产者；A 可先按已约定的数据形状开发，正式 Live 验收前必须集成 B 的修正。当前不修改其他分支或代为合并。
+**分支顺序**：共享规则先随文档／契约 PR 进入 main → A/B 同步 → B 在 track-b 修消费者，A 在 track-a 实现生产者 → integration/ab 联合验收 → 功能完成后各自 PR main。当前主干没有 B 定位器／服务，因此无需为第 3 项提前将 B 整条功能线合入。若需新增公共字段，再单独提交共享 PR。当前不修改其他分支或代为合并。
 
-## 4. 待处理：配置职责、名称及加载顺序
+## 4. 公共配置已完成，A/B 消费者待接入
 
-**现状与问题**：
+规范见 [`configs/README.md`](../configs/README.md)。两份 TOML 保留运行参数／实验协议的不同职责，schema_version 升为 0.2；default 移除尚未生效的算法参数、快照和计量开关，保留的目标值已移到配置说明。evaluation 不再重复工具清单或组定义，实际工具名由服务注册表读取，B1 对应 plain_bm25。
 
-- `configs/default.toml` 是运行参数模板；`configs/evaluation.toml` 是实验设计模板。二者职责不同，保留有价值；但现在都没有加载器，不会自动覆盖 Python 默认值。
-- `evaluation.toml` 中 B1 工具名为 `plain_bm25_snippets`，B 注册的实际名称是 `plain_bm25`。工具清单重复维护容易漂移。
-- `.env.example` 的 `SCHOLAR_CONFIG`、`OPENALEX_CONTACT_EMAIL` 与 B 工厂使用的 CITELODE 变量不一致；保存 `.env` 本身也不意味着已加载。
-- default 中的 `snapshot_policy`、`require_ranking_snapshot_for_offset`、`unknown_token_count` 等描述尚未实现的能力；例如当前 logger 不会因该 TOML 而把未知 Token 写成 null。
-- `model_revision="UNVERIFIED"` 只能是待核验占位，不能作为可复现实验的模型版本。
-- 全局 `evidence.section_weighting=true` 与实验组开关属于不同层次；未来若加载顺序不明确，可能把 B1 或 NoSecWeight 错配为加权组。
+[`src/config.py`](../src/config.py) 提供 load_settings/load_evaluation、后端参数转换、组约束和校验 CLI；顺序为 Python 默认值 < TOML < 环境变量 < 显式 CLI。未显式指定章节权重时由组填入，显式最终值与组冲突则报错。`.env` 不自动加载；新 CITELODE 命名为准，旧名称仅在公共入口兼容，冲突报错。API key 不写入 TOML 或导出清单。Python 3.10 通过条件 tomli 依赖兼容。
 
-本轮保留两份 TOML 与 `.env.example` 原内容。建议后续按以下单一方案整改：
+已新增 tests/test_config.py，检查覆盖顺序、路径、未知字段／类型、组冲突、题集范围、密钥缺失、旧变量兼容、实际 Fixture 构造，以及 B 可用时的真实服务组／注册工具名。
 
-1. **共享配置 PR，进入 main**：更新这两份 TOML、`.env.example`，新增 `configs/README.md`，统一职责与状态。default 只保留实际可用的运行参数，未实现开关移到计划文档；evaluation 保留题集、组别和消融，不再手写重复工具清单，工具名从服务注册表验证／生成。
-2. **统一变量**：沿用现有 `CITELODE_BACKEND`、`CITELODE_SQLITE_PATH`、`CITELODE_OPENALEX_MAILTO`、`CITELODE_DATA_DIR`；API key 使用 `OPENALEX_API_KEY`，只从明确的密钥输入读取，不放 TOML。旧名称如需兼容，仅在一个加载入口处理别名。
-3. **共享加载入口**：需要真正启用 TOML 时新增 `src/config.py`，修改 `pyproject.toml` 以保持 Python 3.10 支持（tomllib 仅 3.11+，3.10 使用条件依赖 tomli）。统一顺序为 Python 默认值 < TOML < 环境变量 < 显式 CLI。受控实验组的固定约束最后校验，冲突报错，不能静默改变组名含义。是否读取 `.env` 要明确实现和测试，不能靠文件存在推定。
-4. **Track B**：`src/servers/_runtime.py` 接收解析后的设置，`ours_mcp.py`、`baseline_mcp.py`、`eval/run_agentic.py` 使用同一入口和组约束；同步 CLI 与注册工具名。
-5. **Track A**：未来四个核心文件使用显式参数／同一解析结果，避免各自重新读 TOML 或 `.env`；Bench 将编码器 revision、预处理、维度及 DORIS query_id 写入数据／运行清单。
-6. **测试**：新增共享 `tests/test_config.py` 检查优先级、未知参数、实验组冲突、密钥缺失及旧变量兼容；A/B 分别验证实际参数传至后端／算法。
+后续分工：
 
-**分支影响**：模板与共享加载器属于 main 的公共变更；工厂、MCP 和 Agent 评测改在 B；后端与确定性评测接入改在 A。共同配置 PR 先进入 main，再让两条线同步。它不是只存在于 track-b 的问题。
+1. **共享 PR**：本轮配置、公共结果契约、测试与文档先由 shared-foundation 合入 main；A/B 分别 merge main，不整体合并未完成功能线。
+2. **B — `_runtime.py`、两套 MCP CLI、`run_agentic.py`**：采用同一解析结果，显式 CLI 未提供时使用 None，工厂收到设置后不再二次读环境；按 group.service_kwargs 创建服务，调用 group.tool_names 写入实际工具清单。补真正的 CLI→加载器→工厂／运行器参数传递测试。
+3. **A — 四个实现文件**：后端显式接收 backend_kwargs；确定性入口加载设置并逐题传 query_id；耦合新增可调项须同时扩展公共 schema 和测试。Bench 另记模型 revision、预处理及维度，不恢复未经核验的 revision 占位。
+4. **联合验收**：在 integration/ab 检查两条线接入后的真实行为；A/B 功能各自完成后再合入 main。
+
+当前 B 原有工厂／CLI 尚未采用此入口，A 四个文件仍待实现。公共加载器通过不等于消费者配置已生效，也不等于消融或实验已经执行。
 
 ## 5. 当前边界
 
-第 1、2 项不修改既有六方法、证据枚举、Fixture 或 trace 序列化实现。第 3、4 项本轮只有方案，仍是 Live 联调／配置启用前的待办。日志当前规范见 [`logs/README.md`](../logs/README.md)，后续状态维护在 [`docs/plan.md`](plan.md)。
+本轮不修改既有六方法、证据枚举、Fixture 或 trace 序列化实现。第 3 项实现与第 4 项 A/B 消费者接入仍是 Live／正式评测前的待办。日志当前规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)，分支与提交步骤见 [`branch_workflow.md`](branch_workflow.md)。
