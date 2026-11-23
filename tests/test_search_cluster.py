@@ -143,6 +143,75 @@ class TestSearchAndCluster(unittest.TestCase):
         self.assertEqual(out.clusters, [])
         self.assertFalse(out.truncated)
 
+    def test_30_case_dedup_ablation_and_audit_export(self) -> None:
+        """
+        Verify `eval/run_dedup_eval.py` separates pair vs entity-cluster false merge rates,
+        proves guard ablation (`naive_lsh` > `4shingle_only` > `citelode_full` = 0% false merge),
+        and exports human-audit CSV/JSONL sheets.
+        """
+        import tempfile
+        from pathlib import Path
+
+        from eval.run_dedup_eval import (
+            DedupQueryTopic,
+            evaluate_live_30_deduplication,
+            evaluate_stress_deduplication,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir) / "dedup_out"
+            stress = evaluate_stress_deduplication(out_dir)
+            self.assertEqual(stress["num_topics"], 30)
+            v = stress["variants"]
+            self.assertGreater(
+                v["naive_lsh_union"]["pair_false_merge_rate_over_lsh_nondups"],
+                v["lsh_plus_4shingle_no_guard"]["pair_false_merge_rate_over_lsh_nondups"],
+            )
+            self.assertGreater(
+                v["lsh_plus_4shingle_no_guard"]["pair_false_merge_rate_over_merges"],
+                0.0,
+            )
+            self.assertEqual(
+                v["citelode_full_verified"]["pair_false_merge_rate_over_merges"],
+                0.0,
+            )
+            self.assertEqual(
+                v["citelode_full_verified"]["entity_cluster_false_merge_rate"],
+                0.0,
+            )
+            self.assertEqual(
+                v["citelode_full_verified"]["synthetic_id_violations"],
+                0,
+            )
+            self.assertGreaterEqual(
+                v["citelode_full_verified"]["duplicate_elimination_rate"],
+                0.65,
+            )
+            self.assertTrue((out_dir / "dedup_stress_candidate_pairs_audit.csv").exists())
+            self.assertTrue((out_dir / "dedup_stress_summary.md").exists())
+
+            live_probe = evaluate_live_30_deduplication(
+                out_dir,
+                topics=(
+                    DedupQueryTopic(
+                        "probe_h2o",
+                        ("H2O heavy-hitter KV cache", "Comprehensive Survey Part KV Cache"),
+                    ),
+                ),
+                backend_override=self.backend,
+                environ={},
+            )
+            self.assertEqual(live_probe["summary"]["num_topics_completed"], 1)
+            self.assertGreater(
+                live_probe["summary"]["denominators"]["verified_merged_pairs"],
+                0,
+            )
+            self.assertGreater(
+                live_probe["summary"]["denominators"]["version_or_part_guard_rejections"],
+                0,
+            )
+            self.assertTrue((out_dir / "dedup_live_candidate_pairs_audit.csv").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

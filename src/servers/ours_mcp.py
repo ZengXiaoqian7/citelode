@@ -882,6 +882,11 @@ def build_ours_service_from_argv(
         default=None,
         help="Optional directory override for trace JSONL logs.",
     )
+    parser.add_argument(
+        "--query-id",
+        default=None,
+        help="Optional DORIS-MAE query_id bound to official candidate pool.",
+    )
     args = parser.parse_args(argv)
 
     env_map = os.environ if environ is None else environ
@@ -911,7 +916,8 @@ def build_ours_service_from_argv(
         parser.error(str(exc))
 
     session_id = args.session_id or (env_map.get("CITELODE_SESSION_ID", "").strip() or None)
-    backend, b_name = create_backend(settings=settings)
+    extra_b_kw = {"query_id": args.query_id} if args.query_id else {}
+    backend, b_name = create_backend(settings=settings, **extra_b_kw)
     svc_kwargs = (
         settings.group.service_kwargs()
         if settings.group is not None
