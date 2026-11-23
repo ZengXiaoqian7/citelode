@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CiteLode Inspector — Session Trace &amp; Graph Observability</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       Vercel Geist Design System Tokens (per DESIGN-vercel.md)
+       ========================================================================== */
+    :root {
+      /* Brand & Ink Ladder */
+      --primary: #171717;
+      --on-primary: #ffffff;
+      --ink: #171717;
+      --body: #4d4d4d;
+      --mute: #8f8f8f;
+      --faint: #a1a1a1;
+
+      /* Surfaces & Structural Hairlines */
+      --canvas: #fafafa;
+      --canvas-elevated: #ffffff;
+      --hairline: #ebebeb;
+      --hairline-soft: #f2f2f2;
+
+      /* Semantic & Restrained Illustration Accents */
+      --link: #0070f3;
+      --link-deep: #0761d1;
+      --link-soft: #d3e5ff;
+      --error: #ee0000;
+      --error-deep: #c50000;
+      --warning: #f5a623;
+      --warning-soft: #ffefcf;
+      --warning-deep: #ab570a;
+      --violet: #7928ca;
+      --violet-soft: #d8ccf1;
+      --cyan: #50e3c2;
+      --cyan-soft: #aaffec;
+      --pink: #ff0080;
+      --magenta: #eb367f;
+
+      /* Legacy Vercel Named Gradient Stops (Confined to Hero Mesh) */
+      --grad-develop-start: #007cf0;
+      --grad-develop-end: #00dfd8;
+      --grad-preview-start: #7928ca;
+      --grad-preview-end: #ff0080;
+      --grad-ship-start: #ff4d4d;
+      --grad-ship-end: #f9cb28;
+
+      /* Typography Families (Geist for Latin/Mono + Crisp System CJK Sans) */
+      --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      /* Bimodal Shape Scale */
+      --r-none: 0px;
+      --r-sm: 6px;
+      --r-md: 12px;
+      --r-lg: 16px;
+      --r-pill-cat: 64px;
+      --r-pill: 100px;
+      --r-full: 9999px;
+
+      /* 4px Spacing Scale */
+      --sp-xxs: 4px;
+      --sp-xs: 8px;
+      --sp-sm: 12px;
+      --sp-md: 16px;
+      --sp-lg: 24px;
+      --sp-xl: 32px;
+      --sp-2xl: 40px;
+
+      /* Minimal Whisper Elevation */
+      --shadow-whisper: 0px 1px 1px rgba(0, 0, 0, 0.04);
+      --shadow-floating: 0px 2px 2px rgba(0, 0, 0, 0.03), 0px 8px 16px -4px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--canvas);
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 20px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Binary font-weight discipline: 400 / 500 / 600 only, zero italics */
+    em, i { font-style: normal; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--hairline-soft);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* ==========================================================================
+       Top Navigation Bar (`nav-bar` + `button-primary-sm` / `button-ghost-sm`)
+       ========================================================================== */
+    .nav-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 250, 250, 0.88);
+      backdrop-filter: saturate(180%) blur(10px);
+      border-bottom: 1px solid var(--hairline);
+      padding: var(--sp-sm) var(--sp-lg);
+    }
+
+    .nav-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-md);
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      color: var(--ink);
+    }
+
+    .brand-wordmark {
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.35px;
+      white-space: nowrap;
+    }
+
+    .nav-slash {
+      color: var(--hairline);
+      font-size: 18px;
+      font-weight: 400;
+      user-select: none;
+    }
+
+    .nav-context-slug {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--body);
+      background: var(--canvas-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      padding: 2px 8px;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: var(--r-full);
+      background: var(--link);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .status-dot.offline {
+      background: var(--mute);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-xs);
+      flex-wrap: wrap;
+    }
+
+    /* Segmented EN / 中文 Switcher in 6px Geist App Chrome */
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      background: var(--hairline-soft);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      padding: 2px;
+      height: 32px;
+    }
+
+    .lang-opt {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 26px;
+      height: 26px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--mute);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .lang-opt.active {
+      background: var(--canvas-elevated);
+      color: var(--ink);
+      box-shadow: var(--shadow-whisper);
+    }
+
+    /* App / Nav Chrome Buttons: Strict 6px Square (`rounded.sm`) */
+    .btn-app-ghost,
+    .btn-app-primary {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 32px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: border-color 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn-app-ghost {
+      background: var(--canvas-elevated);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+    }
+
+    .btn-app-ghost:hover {
+      border-color: var(--faint);
+      background: var(--hairline-soft);
+    }
+
+    .btn-app-ghost.is-active {
+      border-color: var(--ink);
+      background: var(--hairline-soft);
+    }
+
+    .btn-app-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-app-primary:hover {
+      opacity: 0.88;
+    }
+
+    /* Hero / Marketing Action Pills: Strict 100px (`rounded.pill`) */
+    .btn-pill-primary,
+    .btn-pill-secondary {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 36px;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-pill-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-pill-primary:hover {
+      opacity: 0.86;
+    }
+
+    .btn-pill-secondary {
+      background: var(--canvas-elevated);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-whisper);
+    }
+
+    .btn-pill-secondary:hover {
+      border-color: var(--mute);
+    }
+
+    /* Circular Icon Controls (`button-icon-circular`, `rounded.full`) */
+    .btn-icon-circle {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: var(--r-full);
+      background: var(--canvas-elevated);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .btn-icon-circle:hover {
+      border-color: var(--ink);
+      background: var(--hairline-soft);
+    }
+
+    /* ==========================================================================
+       Hero Band — The ONLY Surface Where the Multi-Stop Mesh Gradient Blooms
+       ========================================================================== */
+    .hero-band {
+      position: relative;
+      overflow: hidden;
+      background: var(--canvas);
+      border-bottom: 1px solid var(--hairline);
+      padding: var(--sp-xl) var(--sp-lg) var(--sp-lg);
+    }
+
+    .hero-mesh {
+      position: absolute;
+      top: -90px;
+      right: -40px;
+      width: 680px;
+      height: 320px;
+      pointer-events: none;
+      opacity: 0.22;
+      filter: blur(52px);
+      background:
+        radial-gradient(circle at 18% 35%, var(--grad-develop-end) 0%, transparent 52%),
+        radial-gradient(circle at 44% 25%, var(--grad-develop-start) 0%, transparent 55%),
+        radial-gradient(circle at 68% 45%, var(--grad-preview-start) 0%, transparent 56%),
+        radial-gradient(circle at 82% 65%, var(--grad-preview-end) 0%, transparent 50%),
+        radial-gradient(circle at 94% 30%, var(--grad-ship-end) 0%, transparent 48%);
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .hero-top-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--sp-lg);
+      flex-wrap: wrap;
+      margin-bottom: var(--sp-lg);
+    }
+
+    .mono-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--mute);
+      display: block;
+      margin-bottom: var(--sp-xs);
+    }
+
+    .hero-heading {
+      margin: 0;
+      color: var(--ink);
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 40px;
+      letter-spacing: -1.28px;
+    }
+
+    .hero-heading.is-cjk {
+      letter-spacing: -0.5px;
+    }
+
+    .hero-subcopy {
+      margin: 6px 0 0;
+      color: var(--body);
+      font-size: 14px;
+      line-height: 22px;
+      max-width: 720px;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-xs);
+    }
+
+    /* 4-Up Connected Hairline Telemetry Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--hairline);
+      gap: 1px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-whisper);
+    }
+
+    .kpi-tile {
+      background: var(--canvas-elevated);
+      padding: var(--sp-md) var(--sp-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 96px;
+    }
+
+    .kpi-value {
+      color: var(--ink);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 30px;
+      letter-spacing: -0.8px;
+      margin: 2px 0 6px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .kpi-unit {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: var(--mute);
+    }
+
+    .kpi-foot {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--mute);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ratio-track {
+      height: 4px;
+      width: 100%;
+      background: var(--hairline-soft);
+      border-radius: var(--r-full);
+      overflow: hidden;
+      display: flex;
+      margin-top: 6px;
+    }
+
+    .ratio-seg-ink {
+      background: var(--ink);
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .ratio-seg-blue {
+      background: var(--link);
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    /* ==========================================================================
+       Main Workspace Grid
+       ========================================================================== */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: var(--sp-lg);
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr) 370px;
+      gap: var(--sp-md);
+      align-items: start;
+    }
+
+    .feature-card {
+      background: var(--canvas-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow-whisper);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: var(--sp-md) var(--sp-lg);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-xs);
+    }
+
+    .card-title {
+      margin: 0;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 20px;
+      letter-spacing: -0.3px;
+    }
+
+    .card-body {
+      padding: var(--sp-md) var(--sp-lg);
+    }
+
+    /* Search Input (`text-input`, 6px radius) */
+    .text-input {
+      width: 100%;
+      background: var(--canvas-elevated);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 20px;
+      padding: 6px 10px;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .text-input::placeholder {
+      color: var(--faint);
+    }
+
+    .text-input:focus {
+      border-color: var(--link);
+      box-shadow: 0 0 0 3px var(--link-soft);
+    }
+
+    /* ==========================================================================
+       Left Column: Session Trace List
+       ========================================================================== */
+    .trace-scroll {
+      max-height: 660px;
+      overflow-y: auto;
+      padding: var(--sp-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-xs);
+    }
+
+    .trace-item {
+      background: var(--canvas-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      padding: var(--sp-sm);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .trace-item:hover {
+      border-color: var(--faint);
+      background: var(--canvas);
+    }
+
+    .trace-item.active {
+      border-color: var(--ink);
+      box-shadow: var(--shadow-whisper);
+      background: var(--canvas-elevated);
+    }
+
+    .trace-item-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      word-break: break-all;
+      line-height: 16px;
+    }
+
+    .trace-item-row {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--mute);
+    }
+
+    /* Restrained Semantic Pills */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 16px;
+      padding: 1px 6px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      color: var(--body);
+    }
+
+    .tag-ink {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--on-primary);
+    }
+
+    .tag-blue {
+      background: var(--link-soft);
+      border-color: rgba(0, 112, 243, 0.25);
+      color: var(--link-deep);
+    }
+
+    .tag-warn {
+      background: var(--warning-soft);
+      border-color: rgba(245, 166, 35, 0.38);
+      color: var(--warning-deep);
+    }
+
+    .tag-err {
+      background: #fff0f0;
+      border-color: rgba(238, 0, 0, 0.25);
+      color: var(--error-deep);
+    }
+
+    /* ==========================================================================
+       Center Column: Ink-on-White Vector Graph Stage & Category Step Pills
+       ========================================================================== */
+    .stage-toolbar {
+      padding: var(--sp-sm) var(--sp-md);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--canvas);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-sm);
+      flex-wrap: wrap;
+    }
+
+    .step-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Category-Tab Pills (`button-category-pill`, `rounded.pill-category` = 64px) */
+    .step-pill {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 28px;
+      height: 30px;
+      padding: 0 14px;
+      border-radius: var(--r-pill-cat);
+      border: 1px solid var(--hairline);
+      background: var(--canvas-elevated);
+      color: var(--body);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
+    }
+
+    .step-pill:hover {
+      border-color: var(--mute);
+      color: var(--ink);
+    }
+
+    .step-pill.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--on-primary);
+    }
+
+    .step-pill .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.75;
+    }
+
+    .filter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .graph-viewport {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background-color: var(--canvas-elevated);
+      /* Subtle technical drafting dot-grid in hairline-soft */
+      background-image: radial-gradient(#dcdcdc 1px, transparent 1px);
+      background-size: 20px 20px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #graph-svg:active {
+      cursor: grabbing;
+    }
+
+    /* Floating Canvas Controls */
+    .canvas-controls {
+      position: absolute;
+      bottom: var(--sp-md);
+      right: var(--sp-md);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      padding: 4px;
+      border-radius: var(--r-full);
+      border: 1px solid var(--hairline);
+      box-shadow: var(--shadow-floating);
+    }
+
+    /* Level-2 Floating Tooltip on Hover */
+    .graph-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 20;
+      max-width: 290px;
+      background: var(--canvas-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      box-shadow: var(--shadow-floating);
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--body);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .graph-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .stage-legend {
+      padding: 10px var(--sp-md);
+      border-top: 1px solid var(--hairline);
+      background: var(--canvas);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--sp-sm);
+      font-size: 12px;
+      color: var(--mute);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-md);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       Right Column: Telemetry, Cluster Table & Geist Mono Code Block
+       ========================================================================== */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-md);
+    }
+
+    .meta-dl {
+      display: grid;
+      grid-template-columns: 106px minmax(0, 1fr);
+      gap: 6px 10px;
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .meta-dl dt {
+      color: var(--mute);
+      font-size: 12px;
+    }
+
+    .meta-dl dd {
+      margin: 0;
+      color: var(--ink);
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    .mono-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .notice-banner {
+      margin-top: var(--sp-sm);
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      background: var(--warning-soft);
+      border: 1px solid rgba(245, 166, 35, 0.4);
+      color: var(--warning-deep);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    /* Hairline Spec Table for Louvain Clusters */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: var(--sp-sm);
+      font-size: 12px;
+    }
+
+    .spec-table th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      color: var(--mute);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .spec-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--hairline-soft);
+      color: var(--body);
+      vertical-align: top;
+    }
+
+    .spec-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Code Block (`code-block`, 12px radius, Geist Mono) */
+    .code-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .code-tab {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: var(--r-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--mute);
+      cursor: pointer;
+    }
+
+    .code-tab.active {
+      background: var(--hairline-soft);
+      border-color: var(--hairline);
+      color: var(--ink);
+    }
+
+    .code-surface {
+      margin: 0;
+      padding: var(--sp-md);
+      background: var(--canvas);
+      border-top: 1px solid var(--hairline);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--ink);
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Dropzone Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 16px;
+      z-index: 100;
+      border: 2px dashed var(--ink);
+      border-radius: var(--r-lg);
+      background: rgba(250, 250, 250, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .drop-overlay.active {
+      display: flex;
+    }
+
+    /* Footer */
+    .site-footer {
+      max-width: 1440px;
+      margin: var(--sp-xl) auto 0;
+      padding: var(--sp-lg);
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--sp-sm);
+      font-size: 12px;
+      color: var(--mute);
+    }
+
+    /* Responsive Breakpoints (per DESIGN-vercel.md: 1200 / 1024 / 768 / 640) */
+    @media (max-width: 1200px) {
+      .workspace {
+        grid-template-columns: 260px minmax(0, 1fr);
+      }
+      .right-stack {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .right-stack {
+        grid-template-columns: 1fr;
+      }
+      .graph-viewport {
+        height: 440px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-heading {
+        font-size: 24px;
+        line-height: 30px;
+        letter-spacing: -0.8px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-cta-group {
+        width: 100%;
+      }
+      .btn-pill-primary, .btn-pill-secondary {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Drag & Drop Overlay -->
+  <div class="drop-overlay" id="drop-overlay">
+    <span class="mono-eyebrow" id="drop-eyebrow">TRACE INGESTION</span>
+    <div id="drop-title" style="font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-0.4px;">Drop trace_*.jsonl to inspect</div>
+  </div>
+
+  <!-- Top Navigation (`nav-bar`) -->
+  <nav class="nav-bar">
+    <div class="nav-inner">
+      <div class="brand-cluster">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2L22 20H2L12 2Z" />
+        </svg>
+        <span class="brand-wordmark">CiteLode Inspector</span>
+        <span class="nav-slash">/</span>
+        <span class="nav-context-slug" id="active-session-slug">
+          <span class="status-dot" id="conn-dot"></span><span id="conn-text">initializing</span>
+        </span>
+      </div>
+
+      <div class="nav-actions">
+        <!-- Bilingual Switcher (EN / 中文) -->
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button class="lang-opt active" id="lang-en-btn" type="button">EN</button>
+          <button class="lang-opt" id="lang-zh-btn" type="button">中文</button>
+        </div>
+
+        <button class="btn-app-ghost" id="demo-btn" type="button">
+          Load Demo Trace
+        </button>
+        <button class="btn-app-ghost" id="refresh-btn" type="button">
+          Refresh Logs
+        </button>
+        <label class="btn-app-primary" for="jsonl-file" id="import-label">
+          Import .jsonl
+        </label>
+        <input type="file" id="jsonl-file" accept=".jsonl" style="display:none" />
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Band with Confined Multi-Stop Mesh Gradient -->
+  <section class="hero-band">
+    <div class="hero-mesh" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-top-row">
+        <div>
+          <span class="mono-eyebrow" id="hero-eyebrow">MCP SESSION OBSERVABILITY · STATELESS GRAPH REPLAY</span>
+          <h1 class="hero-heading" id="hero-title">Local Citation &amp; Coupling Topology</h1>
+          <p class="hero-subcopy" id="hero-subtitle">
+            Reconstructs how an Agent orchestrates <code>search_and_cluster</code>, <code>expand_by_coupling</code>, and <code>locate_evidence</code> to grow and verify a local scholarly subgraph without stateful <code>graph_id</code> overhead.
+          </p>
+        </div>
+        <div class="hero-cta-group">
+          <button class="btn-pill-secondary" id="toggle-delta-btn" type="button">
+            Highlight Step Delta: Off
+          </button>
+          <button class="btn-pill-primary" id="play-replay-btn" type="button">
+            ▶ Replay Trajectory
+          </button>
+        </div>
+      </div>
+
+      <!-- 4-Up Hairline KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-tile">
+          <span class="mono-eyebrow" id="kpi-label-tokens" style="margin:0;">PAYLOAD TOKENS</span>
+          <div class="kpi-value">
+            <span id="kpi-total-tokens">0</span>
+            <span class="kpi-unit">tok</span>
+          </div>
+          <div>
+            <div class="kpi-foot">
+              <span><span id="kpi-exp-label">Exp</span> <b id="kpi-exp-pct" style="color:var(--ink);font-weight:500;">0%</b></span>
+              <span><span id="kpi-ver-label">Ver</span> <b id="kpi-ver-pct" style="color:var(--link);font-weight:500;">0%</b></span>
+            </div>
+            <div class="ratio-track">
+              <div class="ratio-seg-ink" id="bar-exp" style="width:50%;"></div>
+              <div class="ratio-seg-blue" id="bar-ver" style="width:50%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="mono-eyebrow" id="kpi-label-subgraph" style="margin:0;">SUBGRAPH SCALE</span>
+          <div class="kpi-value">
+            <span id="kpi-node-count">0</span>
+            <span class="kpi-unit" id="kpi-edge-unit">nodes · 0 edges</span>
+          </div>
+          <div class="kpi-foot" id="kpi-cluster-foot">0 Louvain clusters active</div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="mono-eyebrow" id="kpi-label-latency" style="margin:0;">TOOL LATENCY</span>
+          <div class="kpi-value">
+            <span id="kpi-latency">0.0</span>
+            <span class="kpi-unit">ms</span>
+          </div>
+          <div class="kpi-foot" id="kpi-steps-foot">Across 0 stateless calls</div>
+        </div>
+
+        <div class="kpi-tile">
+          <span class="mono-eyebrow" id="kpi-label-boundary" style="margin:0;">BOUNDARY &amp; EVIDENCE</span>
+          <div class="kpi-value" style="font-size:18px;letter-spacing:-0.4px;" id="kpi-boundary-state">
+            Ready
+          </div>
+          <div class="kpi-foot" id="kpi-evidence-foot">Drop or select a session trace</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Three-Column Engineering Workspace -->
+  <main class="workspace">
+    <!-- Column 1: Session Trace Selector -->
+    <aside class="feature-card">
+      <div class="card-head">
+        <div>
+          <span class="mono-eyebrow" id="sidebar-eyebrow" style="margin-bottom:2px;">LOGS DIRECTORY</span>
+          <h2 class="card-title" id="sidebar-title">Session Traces</h2>
+        </div>
+        <span class="tag" id="trace-count-badge">0</span>
+      </div>
+      <div style="padding:10px 12px;border-bottom:1px solid var(--hairline);background:var(--canvas);">
+        <input
+          type="search"
+          id="trace-filter-input"
+          class="text-input"
+          placeholder="Filter Session ID or Backend..."
+          aria-label="Filter session traces"
+        />
+      </div>
+      <div class="trace-scroll" id="trace-list">
+        <div style="padding:16px;color:var(--mute);font-size:13px;">
+          Scanning <code>logs/trace_*.jsonl</code>...
+        </div>
+      </div>
+    </aside>
+
+    <!-- Column 2: Interactive Vector Graph Stage -->
+    <section class="feature-card">
+      <div class="stage-toolbar">
+        <div class="step-pills" id="step-bar">
+          <span style="font-size:12px;color:var(--mute);">No steps loaded</span>
+        </div>
+        <div class="filter-group">
+          <button class="btn-app-ghost is-active" id="filter-all-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">All</button>
+          <button class="btn-app-ghost" id="filter-key-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">Key Roles</button>
+        </div>
+      </div>
+
+      <div class="graph-viewport" id="graph-viewport">
+        <svg id="graph-svg" viewBox="0 0 880 540" aria-label="Local scholarly citation and coupling graph"></svg>
+        <div class="graph-tooltip" id="graph-tooltip"></div>
+
+        <div class="canvas-controls">
+          <button class="btn-icon-circle" id="zoom-out-btn" type="button" title="Zoom out">−</button>
+          <button class="btn-icon-circle" id="zoom-reset-btn" type="button" title="Reset pan & zoom" style="font-size:11px;font-family:var(--font-mono);">1:1</button>
+          <button class="btn-icon-circle" id="zoom-in-btn" type="button" title="Zoom in">+</button>
+        </div>
+      </div>
+
+      <div class="stage-legend">
+        <div class="legend-items">
+          <span class="legend-item">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#171717" stroke-width="1.5"/><circle cx="8" cy="8" r="3" fill="#171717"/></svg>
+            <span id="leg-anchor">Anchor / Seed</span>
+          </span>
+          <span class="legend-item">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" transform="rotate(45 8 8)" fill="#fff" stroke="#7928ca" stroke-width="1.6"/></svg>
+            <span id="leg-bridge">Coupling Bridge</span>
+          </span>
+          <span class="legend-item">
+            <svg width="20" height="10" viewBox="0 0 20 10"><line x1="0" y1="5" x2="20" y2="5" stroke="#4d4d4d" stroke-width="1.4"/></svg>
+            <span id="leg-cite">Direct Citation</span>
+          </span>
+          <span class="legend-item">
+            <svg width="20" height="10" viewBox="0 0 20 10"><line x1="0" y1="5" x2="20" y2="5" stroke="#7928ca" stroke-width="1.5" stroke-dasharray="4,3"/></svg>
+            <span id="leg-coupling">2-Hop Bib Coupling</span>
+          </span>
+          <span class="legend-item">
+            <svg width="20" height="10" viewBox="0 0 20 10"><line x1="0" y1="5" x2="20" y2="5" stroke="#a1a1a1" stroke-width="1.2" stroke-dasharray="1.5,3"/></svg>
+            <span id="leg-hybrid">Hybrid Sim</span>
+          </span>
+        </div>
+        <span id="leg-hint" style="font-family:var(--font-mono);font-size:11px;">Scroll to zoom · Drag canvas or nodes</span>
+      </div>
+    </section>
+
+    <!-- Column 3: Node Inspector, Step Diagnostics & Code Spec -->
+    <div class="right-stack">
+      <!-- Card A: Selected Node Telemetry -->
+      <section class="feature-card">
+        <div class="card-head">
+          <div>
+            <span class="mono-eyebrow" id="node-eyebrow" style="margin-bottom:2px;">NODE INSPECTOR</span>
+            <h2 class="card-title" id="node-card-heading">Click a Paper Node</h2>
+          </div>
+          <button class="btn-app-ghost" id="copy-id-btn" type="button" style="height:26px;line-height:26px;font-size:12px;display:none;">
+            Copy ID
+          </button>
+        </div>
+        <div class="card-body" id="node-detail">
+          <div style="color:var(--mute);font-size:13px;">
+            Select any paper node on the canvas to inspect canonical ID, citation degree, Louvain cluster membership, and coupling bridges.
+          </div>
+        </div>
+      </section>
+
+      <!-- Card B: Step Diagnostics, Conductance & Three-State Evidence -->
+      <section class="feature-card">
+        <div class="card-head">
+          <div>
+            <span class="mono-eyebrow" id="step-eyebrow" style="margin-bottom:2px;">STEP TELEMETRY</span>
+            <h2 class="card-title" id="step-card-heading">Call Diagnostics</h2>
+          </div>
+          <span class="tag" id="step-phase-tag">—</span>
+        </div>
+        <div class="card-body" id="step-detail">
+          <div style="color:var(--mute);font-size:13px;">No step active.</div>
+        </div>
+      </section>
+
+      <!-- Card C: Geist Mono Spec / JSON Block -->
+      <section class="feature-card">
+        <div class="card-head" style="padding:10px 16px;">
+          <span class="mono-eyebrow" id="spec-eyebrow" style="margin:0;">TRACE SPEC</span>
+          <div class="code-tabs">
+            <button class="code-tab active" id="tab-inputs" type="button">inputs</button>
+            <button class="code-tab" id="tab-raw" type="button">raw_event.json</button>
+          </div>
+        </div>
+        <pre class="code-surface" id="code-viewer">{}</pre>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div id="footer-desc">
+      <strong style="color:var(--ink);font-weight:600;">CiteLode</strong> · Low-Overhead Literature Exploration &amp; Citation Graph Mining MCP Suite (AI3602)
+    </div>
+    <div style="font-family:var(--font-mono);">
+      Stateless Tools: search_and_cluster · expand_by_coupling · locate_evidence
+    </div>
+  </footer>
+
+  <script>
+    /* ==========================================================================
+       Idiomatic Bilingual Dictionary (EN / 中文)
+       Key domain terms (Agent, MCP, Trace, Session, Token, Payload, Backend,
+       Louvain, LSH, Lift, Seed, Anchor, Bridge, JSONL, graph_id) stay in English!
+       ========================================================================== */
+    const I18N = {
+      en: {
+        dropEyebrow: "TRACE INGESTION",
+        dropTitle: "Drop trace_*.jsonl to inspect",
+        demoBtn: "Load Demo Trace",
+        demoBtnTitle: "Load built-in 3-step KV Cache & LSH Trace",
+        refreshBtn: "Refresh Logs",
+        importLabel: "Import .jsonl",
+        heroEyebrow: "MCP SESSION OBSERVABILITY · STATELESS GRAPH REPLAY",
+        heroDefaultTitle: "Local Citation & Coupling Topology",
+        heroSubtitleHtml:
+          "Reconstructs how an Agent orchestrates <code>search_and_cluster</code>, <code>expand_by_coupling</code>, and <code>locate_evidence</code> to grow and verify a local scholarly subgraph without stateful <code>graph_id</code> overhead.",
+        deltaOff: "Highlight Step Delta: Off",
+        deltaOn: "Highlight Step Delta: On",
+        playBtn: "▶ Replay Trajectory",
+        pauseBtn: "❚❚ Pause Replay",
+        kpiTokens: "PAYLOAD TOKENS",
+        kpiExp: "Exp",
+        kpiVer: "Ver",
+        kpiSubgraph: "SUBGRAPH SCALE",
+        kpiLatency: "TOOL LATENCY",
+        kpiBoundary: "BOUNDARY & EVIDENCE",
+        sidebarEyebrow: "LOGS DIRECTORY",
+        sidebarTitle: "Session Traces",
+        filterPlaceholder: "Filter Session ID or Backend...",
+        filterAll: "All",
+        filterKey: "Key Roles",
+        zoomOutTitle: "Zoom out",
+        zoomResetTitle: "Reset pan & zoom",
+        zoomInTitle: "Zoom in",
+        legAnchor: "Anchor / Seed",
+        legBridge: "Coupling Bridge",
+        legCite: "Direct Citation",
+        legCoupling: "2-Hop Bib Coupling",
+        legHybrid: "Hybrid Sim",
+        legHint: "Scroll to zoom · Drag canvas or nodes",
+        nodeEyebrow: "NODE INSPECTOR",
+        nodeClickHeading: "Click a Paper Node",
+        nodeEmptyBody:
+          "Select any paper node on the canvas to inspect canonical ID, citation degree, Louvain cluster membership, and Coupling Bridges.",
+        copyId: "Copy ID",
+        copiedId: "Copied",
+        stepEyebrow: "STEP TELEMETRY",
+        stepDefaultHeading: "Call Diagnostics",
+        stepEmptyBody: "No step active.",
+        specEyebrow: "TRACE SPEC",
+        footerDescHtml:
+          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · Low-Overhead Agent Literature Exploration &amp; Citation Graph Mining MCP Suite (AI3602)",
+        connStandalone: "standalone mode",
+        connZeroLogs: "server connected (0 logs)",
+        connServerLogs: (n) => `${n} server logs`,
+        connActiveSummary: (backend, steps) => `${backend} · ${steps} steps`,
+        traceStepsNodes: (s, n) => `${s} steps · ${n} nodes`,
+        traceNoMatch: "No Trace matches filter.",
+        traceDemoNotice: "Showing built-in Demo Session. Run MCP tools or drop any trace_*.jsonl file.",
+        edgesUnit: (e) => `nodes · ${e} edges`,
+        clustersActive: (c) => `${c} Louvain lineage cluster${c === 1 ? "" : "s"}`,
+        viewingStep: (cur, tot) => `Viewing Step ${cur} of ${tot}`,
+        pagTruncated: "Pagination Truncated",
+        pagComplete: "Complete View",
+        matchesVerified: (m) => `${m} condition snippet matches verified`,
+        honestTelemetry: "Honest 3-state verification telemetry",
+        tipCited: "Cited",
+        dtRole: "Role",
+        dtPublished: "Published",
+        dtGlobalCites: "Global Cites",
+        dtCluster: "Cluster",
+        unclustered: "Unclustered / Frontier",
+        dtStepScore: "Step Score",
+        dtOrigin: "Origin",
+        incidentEdges: (n) => `INCIDENT GRAPH EDGES (${n})`,
+        dtStepPayload: "Step Payload",
+        dtCumulative: "Cumulative",
+        dtLatency: "Latency",
+        dtBackend: "Backend",
+        truncBannerTitle: "Pagination Truncated:",
+        truncDefaultNote: "Underlying results exceeded page limit.",
+        louvainTableEyebrow: "LOUVAIN CLUSTERS & CONDUCTANCE φ(C)",
+        thCluster: "ID",
+        thSize: "n",
+        thPhi: "φ(C)",
+        thLift: "Top Lift Phrases",
+        evSummaryEyebrow: "THREE-STATE EVIDENCE SUMMARY",
+        parseError: "Failed to parse JSONL Trace file: "
+      },
+      zh: {
+        dropEyebrow: "TRACE 文件导入",
+        dropTitle: "松开鼠标以导入 trace_*.jsonl",
+        demoBtn: "加载 Demo Trace",
+        demoBtnTitle: "加载内置 KV Cache 与 LSH 三步闭环示例 Trace",
+        refreshBtn: "刷新日志",
+        importLabel: "导入 .jsonl",
+        heroEyebrow: "MCP SESSION 观测面板 · 无状态图谱回放",
+        heroDefaultTitle: "局部引文与文献耦合拓扑",
+        heroSubtitleHtml:
+          "实时还原 Agent 协同调用 <code>search_and_cluster</code>、<code>expand_by_coupling</code> 与 <code>locate_evidence</code> 时的局部子图生长与证据核验轨迹，全程无需维护有状态 <code>graph_id</code>。",
+        deltaOff: "单步新增高亮: 关",
+        deltaOn: "单步新增高亮: 开",
+        playBtn: "▶ 回放 Trace",
+        pauseBtn: "❚❚ 暂停回放",
+        kpiTokens: "PAYLOAD TOKENS",
+        kpiExp: "探索 Exp",
+        kpiVer: "核验 Ver",
+        kpiSubgraph: "子图拓扑规模",
+        kpiLatency: "工具执行耗时",
+        kpiBoundary: "分页边界与证据",
+        sidebarEyebrow: "LOGS 目录",
+        sidebarTitle: "Session 轨迹列表",
+        filterPlaceholder: "筛选 Session ID 或 Backend...",
+        filterAll: "全部节点",
+        filterKey: "核心角色",
+        zoomOutTitle: "缩小视图",
+        zoomResetTitle: "重置平移与缩放",
+        zoomInTitle: "放大视图",
+        legAnchor: "Anchor / Seed",
+        legBridge: "Coupling Bridge 耦合桥",
+        legCite: "直接引用 (Cites)",
+        legCoupling: "两跳文献耦合 (2-Hop)",
+        legHybrid: "混合相似度 (Hybrid)",
+        legHint: "滚轮缩放 · 拖拽画布或节点",
+        nodeEyebrow: "NODE 节点详情",
+        nodeClickHeading: "点击节点查看详情",
+        nodeEmptyBody:
+          "点击画布中的任意论文节点，查看规范 ID、全局被引频次、Louvain 分簇归属及跨簇 Coupling Bridge。",
+        copyId: "复制 ID",
+        copiedId: "已复制",
+        stepEyebrow: "STEP 调用遥测",
+        stepDefaultHeading: "单步调用诊断",
+        stepEmptyBody: "暂无激活步骤。",
+        specEyebrow: "TRACE 原始载荷",
+        footerDescHtml:
+          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · 面向科研 Agent 的低开销文献探索与引文图挖掘 MCP 工具集 (AI3602)",
+        connStandalone: "本地离线模式",
+        connZeroLogs: "已连接本地服务 (0 条日志)",
+        connServerLogs: (n) => `已加载 ${n} 条日志`,
+        connActiveSummary: (backend, steps) => `${backend} · 共 ${steps} 步`,
+        traceStepsNodes: (s, n) => `${s} 步 · ${n} 节点`,
+        traceNoMatch: "没有匹配筛选条件的 Trace。",
+        traceDemoNotice: "当前展示内置 Demo Session。运行 MCP 工具或直接拖入 trace_*.jsonl 即可切换。",
+        edgesUnit: (e) => `节点 · ${e} 条边`,
+        clustersActive: (c) => `${c} 个 Louvain 研究流派簇`,
+        viewingStep: (cur, tot) => `当前查看第 ${cur} / ${tot} 步调用`,
+        pagTruncated: "触发分页截断",
+        pagComplete: "完整未截断",
+        matchesVerified: (m) => `已核验命中 ${m} 处条件证据片段`,
+        honestTelemetry: "三态诚实证据核验统计",
+        tipCited: "被引",
+        dtRole: "节点角色",
+        dtPublished: "发表年份",
+        dtGlobalCites: "全局被引",
+        dtCluster: "所属分簇",
+        unclustered: "未分簇 / 扩展前沿",
+        dtStepScore: "当前步得分",
+        dtOrigin: "召回来源",
+        incidentEdges: (n) => `关联图谱边 (${n})`,
+        dtStepPayload: "单步 Payload",
+        dtCumulative: "累计 Payload",
+        dtLatency: "执行耗时",
+        dtBackend: "数据源 Backend",
+        truncBannerTitle: "分页截断记录：",
+        truncDefaultNote: "底层检索或施引结果超出单页上限。",
+        louvainTableEyebrow: "LOUVAIN 分簇与导电率 φ(C)",
+        thCluster: "簇",
+        thSize: "规模",
+        thPhi: "φ(C)",
+        thLift: "高 Lift 区分短语",
+        evSummaryEyebrow: "三态证据核验汇总",
+        parseError: "解析 JSONL Trace 文件失败："
+      }
+    };
+
+    /* ==========================================================================
+       Built-in Demo Trace (Fallback for standalone file:// or empty logs/ dir)
+       ========================================================================== */
+    const BUILTIN_DEMO_EVENTS = [
+      {
+        session_id: "demo_kv_cache_closed_loop",
+        step_index: 1,
+        timestamp_utc: "2026-11-22T12:00:01Z",
+        tool_name: "search_and_cluster",
+        phase: "exploration",
+        backend_name: "fixture",
+        inputs: {
+          queries: [
+            "H2O heavy-hitter KV cache eviction",
+            "MagicPIG LSH sparse attention KV cache",
+            "2-bit KV cache quantization"
+          ],
+          top_n_per_cluster: 4
+        },
+        elapsed_ms: 14.8,
+        payload_chars: 3120,
+        payload_tokens: 790,
+        cumulative_payload_tokens: 790,
+        truncated: true,
+        truncation_notes: ["cluster_1_directory: showing 4/7 (top_n_per_cluster=4)"],
+        nodes: [
+          { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, cluster_id: 1, role: "cluster_anchor", score: 0.0454, source_origin: "search" },
+          { paper_id: "oa:W_STREAM_BASE", title: "StreamingLLM: Efficient Streaming Language Models with Attention Sinks", year: 2023, cited_by_count: 790, cluster_id: 1, role: "candidate", score: 0.0312, source_origin: "search" },
+          { paper_id: "oa:W_MAGICPIG", title: "MagicPIG: LSH Sampling for Efficient LLM Generation", year: 2024, cited_by_count: 48, cluster_id: 2, role: "cluster_anchor", score: 0.0436, source_origin: "search" },
+          { paper_id: "oa:W_HASH_ATTN", title: "HashAttention: Semantic Sparsity for Faster Long-Context Inference", year: 2024, cited_by_count: 31, cluster_id: 2, role: "candidate", score: 0.0389, source_origin: "search" },
+          { paper_id: "oa:W_KIVI_QUANT", title: "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache", year: 2024, cited_by_count: 310, cluster_id: 3, role: "cluster_anchor", score: 0.0454, source_origin: "search" },
+          { paper_id: "oa:W_KVQUANT", title: "KVQuant: Towards 10 Million Context Length LLM Inference with KV Cache Quantization", year: 2024, cited_by_count: 275, cluster_id: 3, role: "direct_hit", score: 0.0465, source_origin: "search" }
+        ],
+        edges: [
+          { source: "oa:W_H2O_CONF", target: "oa:W_STREAM_BASE", edge_type: "cites", weight: 0.48 },
+          { source: "oa:W_HASH_ATTN", target: "oa:W_MAGICPIG", edge_type: "cites", weight: 0.56 },
+          { source: "oa:W_KVQUANT", target: "oa:W_KIVI_QUANT", edge_type: "cites", weight: 0.62 },
+          { source: "oa:W_KIVI_QUANT", target: "oa:W_H2O_CONF", edge_type: "hybrid_sim", weight: 0.24 }
+        ],
+        clusters: [
+          { cluster_id: 1, size: 2, conductance: 0.14, lift_phrases: ["heavy hitter", "attention sinks", "eviction"] },
+          { cluster_id: 2, size: 2, conductance: 0.06, lift_phrases: ["lsh sampling", "sparse attention", "bit signatures"] },
+          { cluster_id: 3, size: 2, conductance: 0.11, lift_phrases: ["2bit quantization", "per channel", "low precision"] }
+        ],
+        status_summary: {}
+      },
+      {
+        session_id: "demo_kv_cache_closed_loop",
+        step_index: 2,
+        timestamp_utc: "2026-11-22T12:00:03Z",
+        tool_name: "expand_by_coupling",
+        phase: "exploration",
+        backend_name: "fixture",
+        inputs: {
+          seeds: ["oa:W_H2O_CONF", "oa:W_MAGICPIG"],
+          exclude_ids: ["oa:W_KVQUANT"],
+          limit: 8,
+          offset: 0
+        },
+        elapsed_ms: 9.4,
+        payload_chars: 2240,
+        payload_tokens: 560,
+        cumulative_payload_tokens: 1350,
+        truncated: true,
+        truncation_notes: ["seed_citers: fetched 6/13 (OpenAlex union page cap)"],
+        nodes: [
+          { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "seed", score: 1.0, source_origin: "seed" },
+          { paper_id: "oa:W_MAGICPIG", title: "MagicPIG: LSH Sampling for Efficient LLM Generation", year: 2024, cited_by_count: 48, role: "seed", score: 1.0, source_origin: "seed" },
+          { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 0.184, source_origin: "two_hop_coupling" },
+          { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 0.142, source_origin: "two_hop_coupling" },
+          { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 0.088, source_origin: "two_hop_coupling" },
+          { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.061, source_origin: "two_hop_coupling" }
+        ],
+        edges: [
+          { source: "oa:W_QSKETCH_BRIDGE", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.184 },
+          { source: "oa:W_MAGICPIG", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_ANGULAR_LSH" },
+          { source: "oa:W_H2O_CONF", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_RESERVOIR" },
+          { source: "oa:W_FINETUNE_TRAP", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.088 },
+          { source: "oa:W_H2O_CONF", target: "oa:W_IEEE_LEGACY", edge_type: "bib_coupling", weight: 0.061, shared_via: "oa:W_NICHE_COUNT_SKETCH" }
+        ],
+        clusters: [],
+        status_summary: {}
+      },
+      {
+        session_id: "demo_kv_cache_closed_loop",
+        step_index: 3,
+        timestamp_utc: "2026-11-22T12:00:05Z",
+        tool_name: "locate_evidence",
+        phase: "verification",
+        backend_name: "fixture",
+        inputs: {
+          paper_ids: ["oa:W_QSKETCH_BRIDGE", "arxiv:2611.09981", "oa:W_FINETUNE_TRAP", "oa:W_IEEE_LEGACY"],
+          conditions: ["training-free without fine-tuning", "wall-clock decoding throughput"]
+        },
+        elapsed_ms: 5.2,
+        payload_chars: 1890,
+        payload_tokens: 475,
+        cumulative_payload_tokens: 1825,
+        truncated: false,
+        truncation_notes: [],
+        nodes: [
+          { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 19.1, source_origin: "locate_evidence" },
+          { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 29.09, source_origin: "locate_evidence" },
+          { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 8.21, source_origin: "locate_evidence" },
+          { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.0, source_origin: "locate_evidence" }
+        ],
+        edges: [],
+        clusters: [],
+        status_summary: {
+          match_found: 6,
+          no_match_in_fulltext: 0,
+          abstract_only_no_match: 2
+        }
+      }
+    ];
+
+    /* ==========================================================================
+       Application State
+       ========================================================================== */
+    let currentLang = "en";
+    try {
+      const savedLang = localStorage.getItem("citelode_lang");
+      if (savedLang === "zh" || savedLang === "en") currentLang = savedLang;
+    } catch (_e) {}
+
+    let serverOnline = false;
+    let allTraceSummaries = [];
+    let currentDetail = null;
+    let activeStepIdx = 0;
+    let selectedNodeId = null;
+    let hoveredNodeId = null;
+    let highlightStepDelta = false;
+    let roleFilterKeyOnly = false;
+    let codeTabMode = "inputs"; // "inputs" | "raw"
+    let replayTimer = null;
+
+    // Viewport pan/zoom & persistent node positions across steps
+    const viewState = { x: 0, y: 0, scale: 1 };
+    let nodePositions = {};
+    let isPanning = false;
+    let panOrigin = { x: 0, y: 0 };
+    let draggedNodeId = null;
+
+    // Restrained cluster indicator dots (used ONLY as tiny 6px markers, never large fills)
+    const CLUSTER_DOTS = ["#171717", "#0070f3", "#7928ca", "#eb367f", "#f5a623", "#50e3c2"];
+
+    function L() {
+      return I18N[currentLang] || I18N.en;
+    }
+
+    function setLanguage(lang) {
+      if (lang !== "en" && lang !== "zh") return;
+      currentLang = lang;
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      try {
+        localStorage.setItem("citelode_lang", lang);
+      } catch (_e) {}
+
+      document.getElementById("lang-en-btn").classList.toggle("active", lang === "en");
+      document.getElementById("lang-zh-btn").classList.toggle("active", lang === "zh");
+      applyStaticTranslations();
+      renderAll();
+    }
+
+    function applyStaticTranslations() {
+      const dict = L();
+      document.getElementById("drop-eyebrow").textContent = dict.dropEyebrow;
+      document.getElementById("drop-title").textContent = dict.dropTitle;
+      document.getElementById("demo-btn").textContent = dict.demoBtn;
+      document.getElementById("demo-btn").title = dict.demoBtnTitle;
+      document.getElementById("refresh-btn").textContent = dict.refreshBtn;
+      document.getElementById("import-label").textContent = dict.importLabel;
+
+      document.getElementById("hero-eyebrow").textContent = dict.heroEyebrow;
+      document.getElementById("hero-subtitle").innerHTML = dict.heroSubtitleHtml;
+      document.getElementById("toggle-delta-btn").textContent =
+        highlightStepDelta ? dict.deltaOn : dict.deltaOff;
+      document.getElementById("play-replay-btn").textContent =
+        replayTimer ? dict.pauseBtn : dict.playBtn;
+
+      document.getElementById("kpi-label-tokens").textContent = dict.kpiTokens;
+      document.getElementById("kpi-exp-label").textContent = dict.kpiExp;
+      document.getElementById("kpi-ver-label").textContent = dict.kpiVer;
+      document.getElementById("kpi-label-subgraph").textContent = dict.kpiSubgraph;
+      document.getElementById("kpi-label-latency").textContent = dict.kpiLatency;
+      document.getElementById("kpi-label-boundary").textContent = dict.kpiBoundary;
+
+      document.getElementById("sidebar-eyebrow").textContent = dict.sidebarEyebrow;
+      document.getElementById("sidebar-title").textContent = dict.sidebarTitle;
+      document.getElementById("trace-filter-input").placeholder = dict.filterPlaceholder;
+
+      document.getElementById("filter-all-btn").textContent = dict.filterAll;
+      document.getElementById("filter-key-btn").textContent = dict.filterKey;
+      document.getElementById("zoom-out-btn").title = dict.zoomOutTitle;
+      document.getElementById("zoom-reset-btn").title = dict.zoomResetTitle;
+      document.getElementById("zoom-in-btn").title = dict.zoomInTitle;
+
+      document.getElementById("leg-anchor").textContent = dict.legAnchor;
+      document.getElementById("leg-bridge").textContent = dict.legBridge;
+      document.getElementById("leg-cite").textContent = dict.legCite;
+      document.getElementById("leg-coupling").textContent = dict.legCoupling;
+      document.getElementById("leg-hybrid").textContent = dict.legHybrid;
+      document.getElementById("leg-hint").textContent = dict.legHint;
+
+      document.getElementById("node-eyebrow").textContent = dict.nodeEyebrow;
+      document.getElementById("copy-id-btn").textContent = dict.copyId;
+      document.getElementById("step-eyebrow").textContent = dict.stepEyebrow;
+      document.getElementById("spec-eyebrow").textContent = dict.specEyebrow;
+      document.getElementById("footer-desc").innerHTML = dict.footerDescHtml;
+    }
+
+    /* ==========================================================================
+       Data Loading (Server API + Local File + Demo Fallback)
+       ========================================================================== */
+    async function fetchServerTraces(autoSelectFirst = false) {
+      const dot = document.getElementById("conn-dot");
+      try {
+        const res = await fetch("/api/traces");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        allTraceSummaries = data.traces || [];
+        serverOnline = true;
+        dot.classList.remove("offline");
+
+        if (autoSelectFirst) {
+          if (allTraceSummaries.length > 0) {
+            await loadServerTrace(allTraceSummaries[0].filename);
+            return;
+          }
+          loadBuiltinDemo();
+          return;
+        }
+        renderAll();
+      } catch (_err) {
+        serverOnline = false;
+        dot.classList.add("offline");
+        if (!currentDetail) {
+          loadBuiltinDemo();
+          return;
+        }
+        renderAll();
+      }
+    }
+
+    async function loadServerTrace(filename) {
+      stopReplay();
+      const res = await fetch("/api/traces/" + encodeURIComponent(filename));
+      if (!res.ok) return;
+      const detail = await res.json();
+      activateDetail(detail);
+    }
+
+    function buildDetailFromEvents(filename, events) {
+      const cumNodes = {};
+      const cumEdges = {};
+      const graphs = [];
+      const prio = { seed: 5, bridge: 4, cluster_anchor: 3, direct_hit: 2, candidate: 1 };
+
+      events.forEach((ev) => {
+        const sIdx = ev.step_index || 0;
+        (ev.nodes || []).forEach((n) => {
+          if (!n.paper_id) return;
+          if (!cumNodes[n.paper_id]) {
+            cumNodes[n.paper_id] = Object.assign({}, n, {
+              first_seen_step: sIdx,
+              last_updated_step: sIdx
+            });
+          } else {
+            const prev = cumNodes[n.paper_id];
+            if ((prio[n.role] || 0) >= (prio[prev.role] || 0)) prev.role = n.role;
+            if (n.cluster_id != null) prev.cluster_id = n.cluster_id;
+            if (n.score) prev.score = n.score;
+            prev.last_updated_step = sIdx;
+          }
+        });
+        (ev.edges || []).forEach((ed) => {
+          if (!ed.source || !ed.target) return;
+          const key = `${ed.source}->${ed.target}:${ed.edge_type || "link"}`;
+          cumEdges[key] = Object.assign({}, ed, { step_index: sIdx });
+        });
+        graphs.push({
+          step_index: sIdx,
+          nodes: Object.values(cumNodes).map((x) => Object.assign({}, x)),
+          edges: Object.values(cumEdges).map((x) => Object.assign({}, x))
+        });
+      });
+
+      return { filename, events, cumulative_graphs: graphs };
+    }
+
+    function loadBuiltinDemo() {
+      stopReplay();
+      const detail = buildDetailFromEvents("trace_demo_kv_cache.jsonl", BUILTIN_DEMO_EVENTS);
+      activateDetail(detail);
+    }
+
+    function activateDetail(detail) {
+      currentDetail = detail;
+      nodePositions = {};
+      resetViewport();
+      activeStepIdx = Math.max(0, (detail.events || []).length - 1);
+      const lastGraph = (detail.cumulative_graphs || [])[activeStepIdx];
+      selectedNodeId = lastGraph && lastGraph.nodes && lastGraph.nodes.length
+        ? lastGraph.nodes[0].paper_id
+        : null;
+      computeDeterministicLayout();
+      renderAll();
+    }
+
+    /* ==========================================================================
+       Deterministic Force + Cluster Layout (Stable Across Step Scrubbing)
+       ========================================================================== */
+    function computeDeterministicLayout() {
+      if (!currentDetail || !currentDetail.cumulative_graphs.length) return;
+      const finalSnap = currentDetail.cumulative_graphs[currentDetail.cumulative_graphs.length - 1];
+      const nodes = finalSnap.nodes || [];
+      const edges = finalSnap.edges || [];
+      const W = 880, H = 540;
+      const n = nodes.length;
+      if (!n) return;
+
+      nodes.forEach((nd, idx) => {
+        const cid = nd.cluster_id != null ? nd.cluster_id : 0;
+        const angleCluster = ((cid * 2.094) % (Math.PI * 2));
+        const cx = W / 2 + (cid > 0 ? 165 * Math.cos(angleCluster) : 0);
+        const cy = H / 2 + (cid > 0 ? 120 * Math.sin(angleCluster) : 0);
+        const localAngle = (2 * Math.PI * idx) / Math.max(1, n);
+        const radius = nd.role === "bridge" ? 42 : 70 + (idx % 4) * 28;
+        nodePositions[nd.paper_id] = {
+          x: Math.max(80, Math.min(W - 80, cx + radius * Math.cos(localAngle))),
+          y: Math.max(60, Math.min(H - 60, cy + radius * Math.sin(localAngle)))
+        };
+      });
+
+      for (let iter = 0; iter < 60; iter++) {
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const a = nodePositions[nodes[i].paper_id];
+            const b = nodePositions[nodes[j].paper_id];
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const distSq = dx * dx + dy * dy + 1;
+            if (distSq < 15000) {
+              const dist = Math.sqrt(distSq);
+              const force = (260 / dist) * 0.16;
+              a.x += (dx / dist) * force;
+              a.y += (dy / dist) * force;
+              b.x -= (dx / dist) * force;
+              b.y -= (dy / dist) * force;
+            }
+          }
+        }
+        edges.forEach((ed) => {
+          const a = nodePositions[ed.source];
+          const b = nodePositions[ed.target];
+          if (!a || !b) return;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) + 0.1;
+          const targetLen = ed.edge_type === "bib_coupling" ? 155 : 120;
+          const pull = (dist - targetLen) * 0.035;
+          a.x += (dx / dist) * pull;
+          a.y += (dy / dist) * pull;
+          b.x -= (dx / dist) * pull;
+          b.y -= (dy / dist) * pull;
+        });
+        nodes.forEach((nd) => {
+          const p = nodePositions[nd.paper_id];
+          p.x = Math.max(72, Math.min(W - 72, p.x));
+          p.y = Math.max(54, Math.min(H - 54, p.y));
+        });
+      }
+    }
+
+    /* ==========================================================================
+       Rendering Pipeline
+       ========================================================================== */
+    function renderAll() {
+      renderTraceList();
+      renderHeroAndKPIs();
+      renderStepPills();
+      renderGraphStage();
+      renderSelectedNodeCard();
+      renderStepTelemetryCard();
+      renderCodeSpecCard();
+    }
+
+    function renderTraceList() {
+      const dict = L();
+      const listEl = document.getElementById("trace-list");
+      const filterQ = (document.getElementById("trace-filter-input").value || "").trim().toLowerCase();
+      const badge = document.getElementById("trace-count-badge");
+
+      const items = allTraceSummaries.filter((t) => {
+        if (!filterQ) return true;
+        return (
+          String(t.session_id).toLowerCase().includes(filterQ) ||
+          String(t.backend_name).toLowerCase().includes(filterQ) ||
+          String(t.filename).toLowerCase().includes(filterQ)
+        );
+      });
+
+      badge.textContent = String(allTraceSummaries.length);
+
+      if (!items.length) {
+        const msg = allTraceSummaries.length ? dict.traceNoMatch : dict.traceDemoNotice;
+        listEl.innerHTML = `<div style="padding:14px;color:var(--mute);font-size:12px;line-height:18px;">${escapeHtml(msg)}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      items.forEach((t) => {
+        const isActive = currentDetail && currentDetail.filename === t.filename;
+        const card = document.createElement("div");
+        card.className = "trace-item" + (isActive ? " active" : "");
+        const tot = Math.max(1, t.total_payload_tokens || 1);
+        const expW = Math.round(((t.exploration_tokens || 0) / tot) * 100);
+
+        card.innerHTML = `
+          <div class="trace-item-id">${escapeHtml(t.session_id)}</div>
+          <div class="trace-item-row">
+            <span class="tag">${escapeHtml(t.backend_name)}</span>
+            <span>${escapeHtml(dict.traceStepsNodes(t.step_count, t.unique_node_count))}</span>
+            ${t.has_truncation ? '<span class="tag tag-warn">trunc</span>' : ''}
+            ${t.has_error ? '<span class="tag tag-err">err</span>' : ''}
+          </div>
+          <div class="ratio-track" style="margin-top:8px;">
+            <div class="ratio-seg-ink" style="width:${expW}%;"></div>
+            <div class="ratio-seg-blue" style="width:${100 - expW}%;"></div>
+          </div>
+          <div class="trace-item-row" style="margin-top:4px;font-family:var(--font-mono);font-size:11px;">
+            <span>${t.total_payload_tokens} tok</span>
+            <span>${t.total_elapsed_ms} ms</span>
+          </div>
+        `;
+        card.onclick = () => loadServerTrace(t.filename);
+        listEl.appendChild(card);
+      });
+    }
+
+    function renderHeroAndKPIs() {
+      const dict = L();
+      const heroTitleEl = document.getElementById("hero-title");
+      const connTextEl = document.getElementById("conn-text");
+
+      if (!currentDetail || !currentDetail.events.length) {
+        heroTitleEl.textContent = dict.heroDefaultTitle;
+        heroTitleEl.classList.toggle("is-cjk", currentLang === "zh");
+        connTextEl.textContent = serverOnline
+          ? (allTraceSummaries.length ? dict.connServerLogs(allTraceSummaries.length) : dict.connZeroLogs)
+          : dict.connStandalone;
+        return;
+      }
+
+      const events = currentDetail.events;
+      const firstEv = events[0];
+      const sessId = firstEv.session_id || currentDetail.filename;
+
+      heroTitleEl.textContent = sessId;
+      heroTitleEl.classList.remove("is-cjk");
+      connTextEl.textContent = dict.connActiveSummary(firstEv.backend_name || "trace", events.length);
+
+      const expTok = events
+        .filter((e) => e.phase === "exploration")
+        .reduce((acc, e) => acc + (e.payload_tokens || 0), 0);
+      const verTok = events
+        .filter((e) => e.phase === "verification")
+        .reduce((acc, e) => acc + (e.payload_tokens || 0), 0);
+      const totTok = expTok + verTok;
+      const denom = Math.max(1, totTok);
+      const expPct = Math.round((expTok / denom) * 100);
+      const verPct = totTok > 0 ? 100 - expPct : 0;
+
+      document.getElementById("kpi-total-tokens").textContent = totTok.toLocaleString();
+      document.getElementById("kpi-exp-pct").textContent = `${expTok.toLocaleString()} (${expPct}%)`;
+      document.getElementById("kpi-ver-pct").textContent = `${verTok.toLocaleString()} (${verPct}%)`;
+      document.getElementById("bar-exp").style.width = `${expPct}%`;
+      document.getElementById("bar-ver").style.width = `${verPct}%`;
+
+      const snap = currentDetail.cumulative_graphs[activeStepIdx] || { nodes: [], edges: [] };
+      const clusterIds = new Set(
+        (snap.nodes || []).map((n) => n.cluster_id).filter((c) => c != null)
+      );
+      document.getElementById("kpi-node-count").textContent = String((snap.nodes || []).length);
+      document.getElementById("kpi-edge-unit").textContent = dict.edgesUnit((snap.edges || []).length);
+      document.getElementById("kpi-cluster-foot").textContent = dict.clustersActive(clusterIds.size);
+
+      const totalMs = events.reduce((acc, e) => acc + Number(e.elapsed_ms || 0), 0);
+      document.getElementById("kpi-latency").textContent = totalMs.toFixed(1);
+      document.getElementById("kpi-steps-foot").textContent = dict.viewingStep(activeStepIdx + 1, events.length);
+
+      const anyTrunc = events.some((e) => Boolean(e.truncated));
+      const matchFoundTotal = events.reduce(
+        (acc, e) => acc + Number((e.status_summary || {}).match_found || 0),
+        0
+      );
+      const boundaryEl = document.getElementById("kpi-boundary-state");
+      if (anyTrunc) {
+        boundaryEl.innerHTML = `<span class="tag tag-warn" style="font-size:12px;padding:2px 8px;">${escapeHtml(dict.pagTruncated)}</span>`;
+      } else {
+        boundaryEl.innerHTML = `<span class="tag tag-blue" style="font-size:12px;padding:2px 8px;">${escapeHtml(dict.pagComplete)}</span>`;
+      }
+      document.getElementById("kpi-evidence-foot").textContent =
+        matchFoundTotal > 0 ? dict.matchesVerified(matchFoundTotal) : dict.honestTelemetry;
+    }
+
+    function renderStepPills() {
+      const bar = document.getElementById("step-bar");
+      bar.innerHTML = "";
+      if (!currentDetail || !currentDetail.events.length) return;
+
+      currentDetail.events.forEach((ev, idx) => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "step-pill" + (idx === activeStepIdx ? " active" : "");
+        pill.innerHTML = `
+          <span class="step-num">0${ev.step_index}</span>
+          <span>${escapeHtml(ev.tool_name)}</span>
+        `;
+        pill.onclick = () => {
+          stopReplay();
+          activeStepIdx = idx;
+          renderAll();
+        };
+        bar.appendChild(pill);
+      });
+    }
+
+    /* ==========================================================================
+       Ink-on-White Vector Graph Stage Renderer
+       ========================================================================== */
+    function renderGraphStage() {
+      const svg = document.getElementById("graph-svg");
+      svg.innerHTML = "";
+      if (!currentDetail || !currentDetail.cumulative_graphs.length) return;
+
+      const snap = currentDetail.cumulative_graphs[activeStepIdx] || { nodes: [], edges: [] };
+      const currStepNum = (currentDetail.events[activeStepIdx] || {}).step_index || (activeStepIdx + 1);
+
+      let nodes = snap.nodes || [];
+      if (roleFilterKeyOnly) {
+        nodes = nodes.filter((n) => n.role && n.role !== "candidate");
+      }
+      const visibleIds = new Set(nodes.map((n) => n.paper_id));
+      const edges = (snap.edges || []).filter(
+        (e) => visibleIds.has(e.source) && visibleIds.has(e.target)
+      );
+
+      const hoveredNeighbors = new Set();
+      if (hoveredNodeId) {
+        hoveredNeighbors.add(hoveredNodeId);
+        edges.forEach((e) => {
+          if (e.source === hoveredNodeId) hoveredNeighbors.add(e.target);
+          if (e.target === hoveredNodeId) hoveredNeighbors.add(e.source);
+        });
+      }
+
+      const ns = "http://www.w3.org/2000/svg";
+
+      const defs = document.createElementNS(ns, "defs");
+      defs.innerHTML = `
+        <marker id="arrow-ink" viewBox="0 0 10 10" refX="18" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8f8f8f" />
+        </marker>
+        <marker id="arrow-ink-strong" viewBox="0 0 10 10" refX="18" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#171717" />
+        </marker>
+      `;
+      svg.appendChild(defs);
+
+      const rootG = document.createElementNS(ns, "g");
+      rootG.setAttribute(
+        "transform",
+        `translate(${viewState.x.toFixed(1)}, ${viewState.y.toFixed(1)}) scale(${viewState.scale.toFixed(3)})`
+      );
+      svg.appendChild(rootG);
+
+      // 1. Subtle Cluster Bounding Envelopes
+      const byCluster = {};
+      nodes.forEach((n) => {
+        if (n.cluster_id != null) {
+          (byCluster[n.cluster_id] = byCluster[n.cluster_id] || []).push(n);
+        }
+      });
+
+      Object.entries(byCluster).forEach(([cid, members]) => {
+        if (members.length < 2) return;
+        const pts = members.map((m) => nodePositions[m.paper_id]).filter(Boolean);
+        if (pts.length < 2) return;
+        const minX = Math.min(...pts.map((p) => p.x)) - 38;
+        const maxX = Math.max(...pts.map((p) => p.x)) + 38;
+        const minY = Math.min(...pts.map((p) => p.y)) - 32;
+        const maxY = Math.max(...pts.map((p) => p.y)) + 36;
+
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", minX);
+        rect.setAttribute("y", minY);
+        rect.setAttribute("width", Math.max(60, maxX - minX));
+        rect.setAttribute("height", Math.max(50, maxY - minY));
+        rect.setAttribute("rx", "14");
+        rect.setAttribute("fill", "rgba(250, 250, 250, 0.72)");
+        rect.setAttribute("stroke", "#e2e2e2");
+        rect.setAttribute("stroke-width", "1");
+        rect.setAttribute("stroke-dasharray", "4,4");
+        rootG.appendChild(rect);
+
+        const tag = document.createElementNS(ns, "text");
+        tag.setAttribute("x", minX + 10);
+        tag.setAttribute("y", minY + 15);
+        tag.setAttribute("fill", "#8f8f8f");
+        tag.setAttribute("font-family", "var(--font-mono)");
+        tag.setAttribute("font-size", "10");
+        tag.setAttribute("font-weight", "500");
+        tag.textContent = `CLUSTER 0${cid}`;
+        rootG.appendChild(tag);
+      });
+
+      // 2. Edges
+      edges.forEach((ed) => {
+        const a = nodePositions[ed.source];
+        const b = nodePositions[ed.target];
+        if (!a || !b) return;
+
+        const isConnectedHover =
+          !hoveredNodeId || ed.source === hoveredNodeId || ed.target === hoveredNodeId;
+        const isDeltaEdge = highlightStepDelta && ed.step_index === currStepNum;
+
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", a.x);
+        line.setAttribute("y1", a.y);
+        line.setAttribute("x2", b.x);
+        line.setAttribute("y2", b.y);
+        line.style.opacity = isConnectedHover ? "1" : "0.16";
+
+        if (ed.edge_type === "bib_coupling") {
+          line.setAttribute("stroke", "#7928ca");
+          line.setAttribute("stroke-width", isDeltaEdge ? "2" : "1.5");
+          line.setAttribute("stroke-dasharray", "5,3.5");
+        } else if (ed.edge_type === "hybrid_sim") {
+          line.setAttribute("stroke", "#bdbdbd");
+          line.setAttribute("stroke-width", "1.1");
+          line.setAttribute("stroke-dasharray", "1.5,3");
+        } else {
+          const strong = hoveredNodeId && (ed.source === hoveredNodeId || ed.target === hoveredNodeId);
+          line.setAttribute("stroke", strong ? "#171717" : "#8f8f8f");
+          line.setAttribute("stroke-width", strong ? "1.6" : "1.2");
+          line.setAttribute("marker-end", strong ? "url(#arrow-ink-strong)" : "url(#arrow-ink)");
+        }
+        rootG.appendChild(line);
+
+        if (
+          ed.shared_via &&
+          (hoveredNodeId === ed.source || hoveredNodeId === ed.target ||
+           selectedNodeId === ed.source || selectedNodeId === ed.target)
+        ) {
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          const viaLabel = document.createElementNS(ns, "text");
+          viaLabel.setAttribute("x", mx);
+          viaLabel.setAttribute("y", my - 4);
+          viaLabel.setAttribute("text-anchor", "middle");
+          viaLabel.setAttribute("fill", "#7928ca");
+          viaLabel.setAttribute("font-family", "var(--font-mono)");
+          viaLabel.setAttribute("font-size", "9.5");
+          viaLabel.textContent = `via ${ed.shared_via.replace(/^oa:/, "")}`;
+          rootG.appendChild(viaLabel);
+        }
+      });
+
+      // 3. Nodes
+      nodes.forEach((nd) => {
+        const pos = nodePositions[nd.paper_id];
+        if (!pos) return;
+
+        const isSelected = nd.paper_id === selectedNodeId;
+        const isDimmed = hoveredNodeId && !hoveredNeighbors.has(nd.paper_id);
+        const isNewInStep = highlightStepDelta && nd.first_seen_step === currStepNum;
+
+        const g = document.createElementNS(ns, "g");
+        g.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
+        g.style.cursor = "pointer";
+        g.style.opacity = isDimmed ? "0.22" : "1";
+
+        if (isSelected) {
+          const selHalo = document.createElementNS(ns, "circle");
+          selHalo.setAttribute("r", "16");
+          selHalo.setAttribute("fill", "rgba(0, 112, 243, 0.10)");
+          selHalo.setAttribute("stroke", "#0070f3");
+          selHalo.setAttribute("stroke-width", "1.5");
+          g.appendChild(selHalo);
+        } else if (isNewInStep) {
+          const deltaHalo = document.createElementNS(ns, "circle");
+          deltaHalo.setAttribute("r", "15");
+          deltaHalo.setAttribute("fill", "none");
+          deltaHalo.setAttribute("stroke", "#0070f3");
+          deltaHalo.setAttribute("stroke-width", "1.2");
+          deltaHalo.setAttribute("stroke-dasharray", "3,2");
+          g.appendChild(deltaHalo);
+        }
+
+        if (nd.role === "bridge") {
+          const diamond = document.createElementNS(ns, "rect");
+          diamond.setAttribute("x", "-7.5");
+          diamond.setAttribute("y", "-7.5");
+          diamond.setAttribute("width", "15");
+          diamond.setAttribute("height", "15");
+          diamond.setAttribute("rx", "2");
+          diamond.setAttribute("transform", "rotate(45)");
+          diamond.setAttribute("fill", "#ffffff");
+          diamond.setAttribute("stroke", isSelected ? "#0070f3" : "#7928ca");
+          diamond.setAttribute("stroke-width", "2");
+          g.appendChild(diamond);
+
+          const innerDot = document.createElementNS(ns, "circle");
+          innerDot.setAttribute("r", "2.5");
+          innerDot.setAttribute("fill", isSelected ? "#0070f3" : "#7928ca");
+          g.appendChild(innerDot);
+        } else if (nd.role === "cluster_anchor" || nd.role === "seed") {
+          const outer = document.createElementNS(ns, "circle");
+          outer.setAttribute("r", "10.5");
+          outer.setAttribute("fill", "#ffffff");
+          outer.setAttribute("stroke", "#171717");
+          outer.setAttribute("stroke-width", "1.7");
+          g.appendChild(outer);
+
+          const core = document.createElementNS(ns, "circle");
+          core.setAttribute("r", "4.2");
+          core.setAttribute("fill", nd.role === "seed" ? "#0070f3" : "#171717");
+          g.appendChild(core);
+        } else {
+          const cDotColor =
+            nd.cluster_id != null
+              ? CLUSTER_DOTS[(nd.cluster_id - 1) % CLUSTER_DOTS.length]
+              : "#4d4d4d";
+          const circ = document.createElementNS(ns, "circle");
+          circ.setAttribute("r", nd.role === "direct_hit" ? "8.5" : "7.2");
+          circ.setAttribute("fill", "#ffffff");
+          circ.setAttribute("stroke", "#171717");
+          circ.setAttribute("stroke-width", nd.role === "direct_hit" ? "1.6" : "1.2");
+          g.appendChild(circ);
+
+          const dot = document.createElementNS(ns, "circle");
+          dot.setAttribute("r", "2.6");
+          dot.setAttribute("fill", cDotColor);
+          g.appendChild(dot);
+        }
+
+        const shortId = nd.paper_id.length > 18 ? nd.paper_id.slice(0, 17) + "…" : nd.paper_id;
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("y", "22");
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("fill", isSelected ? "#0070f3" : "#171717");
+        label.setAttribute("font-family", "var(--font-mono)");
+        label.setAttribute("font-size", "10.5");
+        label.setAttribute("font-weight", isSelected ? "500" : "400");
+        label.textContent = shortId;
+        g.appendChild(label);
+
+        g.addEventListener("mouseenter", (ev) => {
+          hoveredNodeId = nd.paper_id;
+          showTooltip(ev, nd);
+          renderGraphStage();
+        });
+        g.addEventListener("mousemove", (ev) => moveTooltip(ev));
+        g.addEventListener("mouseleave", () => {
+          hoveredNodeId = null;
+          hideTooltip();
+          renderGraphStage();
+        });
+        g.addEventListener("mousedown", (ev) => {
+          ev.stopPropagation();
+          draggedNodeId = nd.paper_id;
+          selectedNodeId = nd.paper_id;
+          renderSelectedNodeCard();
+          renderGraphStage();
+        });
+
+        rootG.appendChild(g);
+      });
+    }
+
+    /* ==========================================================================
+       Tooltip & Right-Hand Spec Cards
+       ========================================================================== */
+    function showTooltip(ev, nd) {
+      const dict = L();
+      const tip = document.getElementById("graph-tooltip");
+      tip.innerHTML = `
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--mute);">${escapeHtml(nd.paper_id)} · ${nd.year || "n.d."}</div>
+        <div style="color:var(--ink);font-weight:600;margin:2px 0 4px;">${escapeHtml(nd.title || nd.paper_id)}</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="tag">${escapeHtml(nd.role || "candidate")}</span>
+          <span>${escapeHtml(dict.tipCited)}: ${nd.cited_by_count ?? 0}</span>
+          ${nd.cluster_id != null ? `<span>· C${nd.cluster_id}</span>` : ""}
+        </div>
+      `;
+      tip.classList.add("visible");
+      moveTooltip(ev);
+    }
+
+    function moveTooltip(ev) {
+      const vp = document.getElementById("graph-viewport");
+      const tip = document.getElementById("graph-tooltip");
+      const rect = vp.getBoundingClientRect();
+      const x = Math.min(rect.width - 300, Math.max(12, ev.clientX - rect.left + 14));
+      const y = Math.min(rect.height - 95, Math.max(12, ev.clientY - rect.top + 14));
+      tip.style.left = `${x}px`;
+      tip.style.top = `${y}px`;
+    }
+
+    function hideTooltip() {
+      document.getElementById("graph-tooltip").classList.remove("visible");
+    }
+
+    function renderSelectedNodeCard() {
+      const dict = L();
+      const heading = document.getElementById("node-card-heading");
+      const copyBtn = document.getElementById("copy-id-btn");
+      const body = document.getElementById("node-detail");
+
+      if (!currentDetail || !selectedNodeId) {
+        heading.textContent = dict.nodeClickHeading;
+        copyBtn.style.display = "none";
+        body.innerHTML = `<div style="color:var(--mute);font-size:13px;">${escapeHtml(dict.nodeEmptyBody)}</div>`;
+        return;
+      }
+
+      const snap = currentDetail.cumulative_graphs[activeStepIdx] || { nodes: [], edges: [] };
+      const allSnap = currentDetail.cumulative_graphs[currentDetail.cumulative_graphs.length - 1] || snap;
+      const nd =
+        (snap.nodes || []).find((x) => x.paper_id === selectedNodeId) ||
+        (allSnap.nodes || []).find((x) => x.paper_id === selectedNodeId);
+
+      if (!nd) {
+        heading.textContent = dict.nodeClickHeading;
+        copyBtn.style.display = "none";
+        body.innerHTML = `<div style="color:var(--mute);font-size:13px;">${escapeHtml(dict.nodeEmptyBody)}</div>`;
+        return;
+      }
+
+      heading.textContent = nd.paper_id;
+      copyBtn.style.display = "inline-flex";
+      copyBtn.textContent = dict.copyId;
+      copyBtn.onclick = () => {
+        navigator.clipboard?.writeText(nd.paper_id);
+        copyBtn.textContent = L().copiedId;
+        setTimeout(() => { copyBtn.textContent = L().copyId; }, 1200);
+      };
+
+      const incident = (snap.edges || []).filter(
+        (e) => e.source === nd.paper_id || e.target === nd.paper_id
+      );
+
+      const linksHtml = incident.length
+        ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+             <span class="mono-eyebrow" style="margin-bottom:6px;">${escapeHtml(dict.incidentEdges(incident.length))}</span>
+             <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
+               ${incident.slice(0, 6).map((e) => {
+                 const peer = e.source === nd.paper_id ? e.target : e.source;
+                 const via = e.shared_via ? ` <span style="color:var(--violet);">via ${escapeHtml(e.shared_via)}</span>` : "";
+                 return `<div style="display:flex;justify-content:space-between;gap:8px;">
+                   <span class="mono-val" style="color:var(--ink);">${escapeHtml(peer)}</span>
+                   <span style="color:var(--mute);">${escapeHtml(e.edge_type)}${via}</span>
+                 </div>`;
+               }).join("")}
+             </div>
+           </div>`
+        : "";
+
+      body.innerHTML = `
+        <div style="color:var(--ink);font-size:14px;font-weight:600;line-height:20px;letter-spacing:-0.2px;margin-bottom:10px;">
+          ${escapeHtml(nd.title || nd.paper_id)}
+        </div>
+        <dl class="meta-dl">
+          <dt>${escapeHtml(dict.dtRole)}</dt>
+          <dd><span class="tag ${nd.role === 'bridge' ? 'tag-blue' : 'tag-ink'}">${escapeHtml(nd.role || "candidate")}</span></dd>
+          <dt>${escapeHtml(dict.dtPublished)}</dt>
+          <dd>${nd.year || "n.d."}</dd>
+          <dt>${escapeHtml(dict.dtGlobalCites)}</dt>
+          <dd class="mono-val">${Number(nd.cited_by_count || 0).toLocaleString()}</dd>
+          <dt>${escapeHtml(dict.dtCluster)}</dt>
+          <dd>${nd.cluster_id != null ? `Cluster 0${nd.cluster_id}` : escapeHtml(dict.unclustered)}</dd>
+          <dt>${escapeHtml(dict.dtStepScore)}</dt>
+          <dd class="mono-val">${Number(nd.score || 0).toFixed(4)}</dd>
+          <dt>${escapeHtml(dict.dtOrigin)}</dt>
+          <dd class="mono-val">${escapeHtml(nd.source_origin || "trace")}</dd>
+        </dl>
+        ${linksHtml}
+      `;
+    }
+
+    function renderStepTelemetryCard() {
+      const dict = L();
+      const heading = document.getElementById("step-card-heading");
+      const phaseTag = document.getElementById("step-phase-tag");
+      const body = document.getElementById("step-detail");
+
+      if (!currentDetail || !currentDetail.events.length) {
+        heading.textContent = dict.stepDefaultHeading;
+        phaseTag.textContent = "—";
+        body.innerHTML = `<div style="color:var(--mute);font-size:13px;">${escapeHtml(dict.stepEmptyBody)}</div>`;
+        return;
+      }
+      const ev = currentDetail.events[activeStepIdx];
+
+      heading.textContent = `Step 0${ev.step_index} · ${ev.tool_name}`;
+      phaseTag.textContent = ev.phase || "other";
+      phaseTag.className = "tag " + (ev.phase === "verification" ? "tag-blue" : "tag-ink");
+
+      let truncBanner = "";
+      if (ev.truncated) {
+        const notes = (ev.truncation_notes || []).join("; ") || dict.truncDefaultNote;
+        truncBanner = `<div class="notice-banner">
+          <strong style="font-weight:600;">${escapeHtml(dict.truncBannerTitle)}</strong> ${escapeHtml(notes)}
+        </div>`;
+      }
+
+      let clustersTable = "";
+      if (ev.clusters && ev.clusters.length) {
+        clustersTable = `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+            <span class="mono-eyebrow">${escapeHtml(dict.louvainTableEyebrow)}</span>
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>${escapeHtml(dict.thCluster)}</th>
+                  <th>${escapeHtml(dict.thSize)}</th>
+                  <th>${escapeHtml(dict.thPhi)}</th>
+                  <th>${escapeHtml(dict.thLift)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ev.clusters.map((c) => `
+                  <tr>
+                    <td class="mono-val" style="color:var(--ink);">C${c.cluster_id}</td>
+                    <td class="mono-val">${c.size}</td>
+                    <td class="mono-val">${Number(c.conductance || 0).toFixed(2)}</td>
+                    <td>${escapeHtml((c.lift_phrases || []).join(", "))}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      let evidenceBadges = "";
+      const st = ev.status_summary || {};
+      if (Object.keys(st).length > 0) {
+        evidenceBadges = `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+            <span class="mono-eyebrow" style="margin-bottom:6px;">${escapeHtml(dict.evSummaryEyebrow)}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <span class="tag tag-blue">MATCH_FOUND: ${st.match_found || 0}</span>
+              <span class="tag">NO_MATCH_IN_FULLTEXT: ${st.no_match_in_fulltext || 0}</span>
+              <span class="tag tag-warn">ABSTRACT_ONLY_NO_MATCH: ${st.abstract_only_no_match || 0}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        <dl class="meta-dl">
+          <dt>${escapeHtml(dict.dtStepPayload)}</dt>
+          <dd class="mono-val">${Number(ev.payload_tokens || 0).toLocaleString()} tok (${Number(ev.payload_chars || 0).toLocaleString()} chars)</dd>
+          <dt>${escapeHtml(dict.dtCumulative)}</dt>
+          <dd class="mono-val">${Number(ev.cumulative_payload_tokens || 0).toLocaleString()} tok</dd>
+          <dt>${escapeHtml(dict.dtLatency)}</dt>
+          <dd class="mono-val">${Number(ev.elapsed_ms || 0).toFixed(2)} ms</dd>
+          <dt>${escapeHtml(dict.dtBackend)}</dt>
+          <dd class="mono-val">${escapeHtml(ev.backend_name || "unknown")}</dd>
+        </dl>
+        ${truncBanner}
+        ${evidenceBadges}
+        ${clustersTable}
+      `;
+    }
+
+    function renderCodeSpecCard() {
+      const viewer = document.getElementById("code-viewer");
+      if (!currentDetail || !currentDetail.events.length) {
+        viewer.textContent = "{}";
+        return;
+      }
+      const ev = currentDetail.events[activeStepIdx];
+      const payload = codeTabMode === "inputs" ? (ev.inputs || {}) : ev;
+      viewer.textContent = JSON.stringify(payload, null, 2);
+    }
+
+    /* ==========================================================================
+       Interactive Controls: Language Switch, Replay, Pan/Zoom, Drag & File Drop
+       ========================================================================== */
+    document.getElementById("lang-en-btn").onclick = () => setLanguage("en");
+    document.getElementById("lang-zh-btn").onclick = () => setLanguage("zh");
+
+    function stopReplay() {
+      if (replayTimer) {
+        clearInterval(replayTimer);
+        replayTimer = null;
+      }
+      document.getElementById("play-replay-btn").textContent = L().playBtn;
+    }
+
+    document.getElementById("play-replay-btn").onclick = () => {
+      if (!currentDetail || !currentDetail.events.length) return;
+      if (replayTimer) {
+        stopReplay();
+        return;
+      }
+      activeStepIdx = 0;
+      highlightStepDelta = true;
+      document.getElementById("toggle-delta-btn").textContent = L().deltaOn;
+      renderAll();
+      document.getElementById("play-replay-btn").textContent = L().pauseBtn;
+
+      replayTimer = setInterval(() => {
+        if (activeStepIdx + 1 < currentDetail.events.length) {
+          activeStepIdx += 1;
+          renderAll();
+        } else {
+          stopReplay();
+        }
+      }, 1350);
+    };
+
+    document.getElementById("toggle-delta-btn").onclick = (ev) => {
+      highlightStepDelta = !highlightStepDelta;
+      ev.currentTarget.textContent = highlightStepDelta ? L().deltaOn : L().deltaOff;
+      renderGraphStage();
+    };
+
+    document.getElementById("filter-all-btn").onclick = () => {
+      roleFilterKeyOnly = false;
+      document.getElementById("filter-all-btn").classList.add("is-active");
+      document.getElementById("filter-key-btn").classList.remove("is-active");
+      renderGraphStage();
+    };
+
+    document.getElementById("filter-key-btn").onclick = () => {
+      roleFilterKeyOnly = true;
+      document.getElementById("filter-key-btn").classList.add("is-active");
+      document.getElementById("filter-all-btn").classList.remove("is-active");
+      renderGraphStage();
+    };
+
+    document.getElementById("tab-inputs").onclick = () => {
+      codeTabMode = "inputs";
+      document.getElementById("tab-inputs").classList.add("active");
+      document.getElementById("tab-raw").classList.remove("active");
+      renderCodeSpecCard();
+    };
+
+    document.getElementById("tab-raw").onclick = () => {
+      codeTabMode = "raw";
+      document.getElementById("tab-raw").classList.add("active");
+      document.getElementById("tab-inputs").classList.remove("active");
+      renderCodeSpecCard();
+    };
+
+    document.getElementById("trace-filter-input").addEventListener("input", renderTraceList);
+    document.getElementById("refresh-btn").onclick = () => fetchServerTraces(false);
+    document.getElementById("demo-btn").onclick = loadBuiltinDemo;
+
+    function resetViewport() {
+      viewState.x = 0;
+      viewState.y = 0;
+      viewState.scale = 1;
+    }
+
+    document.getElementById("zoom-in-btn").onclick = () => {
+      viewState.scale = Math.min(2.4, viewState.scale * 1.18);
+      renderGraphStage();
+    };
+
+    document.getElementById("zoom-out-btn").onclick = () => {
+      viewState.scale = Math.max(0.5, viewState.scale / 1.18);
+      renderGraphStage();
+    };
+
+    document.getElementById("zoom-reset-btn").onclick = () => {
+      resetViewport();
+      renderGraphStage();
+    };
+
+    const svgEl = document.getElementById("graph-svg");
+    svgEl.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.08 : 0.92;
+      viewState.scale = Math.max(0.45, Math.min(2.6, viewState.scale * factor));
+      renderGraphStage();
+    }, { passive: false });
+
+    svgEl.addEventListener("mousedown", (ev) => {
+      if (draggedNodeId) return;
+      isPanning = true;
+      panOrigin = { x: ev.clientX - viewState.x, y: ev.clientY - viewState.y };
+    });
+
+    window.addEventListener("mousemove", (ev) => {
+      if (draggedNodeId && nodePositions[draggedNodeId]) {
+        const rect = svgEl.getBoundingClientRect();
+        const svgX = ((ev.clientX - rect.left) * (880 / rect.width) - viewState.x) / viewState.scale;
+        const svgY = ((ev.clientY - rect.top) * (540 / rect.height) - viewState.y) / viewState.scale;
+        nodePositions[draggedNodeId] = { x: svgX, y: svgY };
+        renderGraphStage();
+      } else if (isPanning) {
+        viewState.x = ev.clientX - panOrigin.x;
+        viewState.y = ev.clientY - panOrigin.y;
+        renderGraphStage();
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      draggedNodeId = null;
+      isPanning = false;
+    });
+
+    function ingestJsonlFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const events = String(reader.result)
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .map((line) => JSON.parse(line));
+          if (!events.length) return;
+          const detail = buildDetailFromEvents(file.name, events);
+          activateDetail(detail);
+        } catch (err) {
+          alert(L().parseError + err);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("jsonl-file").addEventListener("change", (ev) => {
+      ingestJsonlFile(ev.target.files[0]);
+    });
+
+    const dropOverlay = document.getElementById("drop-overlay");
+    window.addEventListener("dragover", (ev) => {
+      ev.preventDefault();
+      dropOverlay.classList.add("active");
+    });
+    window.addEventListener("dragleave", (ev) => {
+      if (ev.relatedTarget === null) dropOverlay.classList.remove("active");
+    });
+    window.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      dropOverlay.classList.remove("active");
+      const file = ev.dataTransfer?.files?.[0];
+      if (file) ingestJsonlFile(file);
+    });
+
+    function escapeHtml(val) {
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Initialize saved language state & fetch traces
+    setLanguage(currentLang);
+    fetchServerTraces(true);
+  </script>
+</body>
+</html>
