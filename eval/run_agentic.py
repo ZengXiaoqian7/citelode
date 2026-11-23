@@ -34,6 +34,10 @@ import math
 import os
 import random
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -45,6 +49,7 @@ from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, T
 import src.trace_logger as _trace_logger_mod
 from src.algorithms.section_locator import locate_evidence
 from src.config import (
+    PROJECT_ROOT,
     ConfigError,
     RuntimeSettings,
     experiment_group,
@@ -1315,20 +1320,635 @@ def run_llm_arm_task(
 
 
 def _parse_recommended_ids(text: str) -> List[str]:
-    try:
-        match = re.search(r"\{[^{}]*\"recommended_ids\"[^{}]*\}", text, re.DOTALL)
-        if match:
-            data = json.loads(match.group(0))
-            ids = data.get("recommended_ids") or []
+    if not text:
+        return []
+    matches = re.findall(r"\{[^{}]*\"recommended_ids\"[^{}]*\}", text, re.DOTALL)
+    for candidate in reversed(matches):
+        try:
+            data = json.loads(candidate)
+            ids = data.get("recommended_ids")
             if isinstance(ids, list):
-                return [str(x).strip() for x in ids if str(x).strip()]
-    except Exception:
-        pass
+                return list(dict.fromkeys(str(x).strip() for x in ids if str(x).strip()))
+        except Exception:
+            continue
+    arr_matches = re.findall(r"\"recommended_ids\"\s*:\s*\[([^\]]*)\]", text, re.DOTALL)
+    if arr_matches:
+        found = re.findall(r"(?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+", arr_matches[-1])
+        return list(dict.fromkeys(found))
     bracketed = extract_paper_ids_from_text(text)
     if bracketed:
         return bracketed
-    bare = re.findall(r"(?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+", text or "")
+    bare = re.findall(r"(?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+", text)
     return list(dict.fromkeys(bare))
+
+
+# --- Isolated Real Host CLI Drivers (`--driver codex` & `--driver claude`) ---
+
+HostCLIDriver = Literal["codex", "claude"]
+EvalDriver = Literal["scripted", "llm", "codex", "claude"]
+
+
+def _strip_yaml_frontmatter(markdown_text: str) -> str:
+    txt = markdown_text.lstrip()
+    if txt.startswith("---"):
+        parts = txt.split("---", 2)
+        if len(parts) == 3:
+            return parts[2].strip()
+    return markdown_text.strip()
+
+
+def load_arm_skill_instructions(arm: ArmName) -> str:
+    """
+    Load controlled per-arm `SKILL.md` instructions.
+    `ours_no_sec_weight` and `ours_full` load the EXACT same `skills/citelode/SKILL.md`
+    file byte-for-byte so section-role weighting remains the sole experimental variable.
+    """
+    skills_dir = PROJECT_ROOT / "skills"
+    if arm == "b0":
+        skill_path = skills_dir / "citelode-b0" / "SKILL.md"
+    elif arm == "b1":
+        skill_path = skills_dir / "citelode-b1" / "SKILL.md"
+    else:
+        skill_path = skills_dir / "citelode" / "SKILL.md"
+
+    skill_body = (
+        _strip_yaml_frontmatter(skill_path.read_text(encoding="utf-8"))
+        if skill_path.exists()
+        else AGENT_SYSTEM_PROMPT
+    )
+    output_contract = (
+        "\n\n## Evaluation Isolation & Final Output Contract\n"
+        "- Operate strictly through the mounted MCP tools (`citelode`); do NOT read local "
+        "files, execute shell commands, or query external web search.\n"
+        "- After completing evidence verification, conclude your final message with a valid "
+        'JSON object of the exact form:\n  `{"recommended_ids": ["oa:...", "..."], '
+        '"notes": "brief evidence summary"}`'
+    )
+    return f"{skill_body}{output_contract}"
+
+
+def resolve_host_cli_binary(
+    driver: HostCLIDriver,
+    environ: Optional[Mapping[str, str]] = None,
+) -> str:
+    """Locate `codex` or `claude` executable across `CITELODE_*_BIN`, `PATH`, and user dirs."""
+    env_map = os.environ if environ is None else environ
+    override_var = "CITELODE_CODEX_BIN" if driver == "codex" else "CITELODE_CLAUDE_BIN"
+    explicit = env_map.get(override_var, "").strip()
+    if explicit:
+        if Path(explicit).is_file() and os.access(explicit, os.X_OK):
+            return explicit
+        found_explicit = shutil.which(explicit)
+        if found_explicit:
+            return found_explicit
+        raise RuntimeError(f"{override_var}={explicit!r} is not an executable binary.")
+
+    home = Path.home()
+    extra_dirs = [
+        str(home / ".local" / "bin"),
+        str(home / ".bun" / "bin"),
+        str(home / ".cargo" / "bin"),
+        "/opt/homebrew/bin",
+        "/usr/local/bin",
+        "/Applications/Codex.app/Contents/Resources",
+    ]
+    search_path = os.pathsep.join([env_map.get("PATH", os.environ.get("PATH", "")), *extra_dirs])
+    resolved = shutil.which(driver, path=search_path)
+    if resolved:
+        return resolved
+    raise RuntimeError(
+        f"Host CLI {driver!r} was not found on PATH or standard user binary directories. "
+        f"Install `{driver}` or set `{override_var}=/path/to/{driver}`."
+    )
+
+
+def _select_mcp_python_executable(environ: Optional[Mapping[str, str]] = None) -> str:
+    env_map = os.environ if environ is None else environ
+    explicit_py = env_map.get("CITELODE_MCP_PYTHON", "").strip()
+    if explicit_py:
+        return explicit_py
+    venv_py = PROJECT_ROOT / ".venv" / "bin" / "python"
+    if venv_py.is_file() and os.access(venv_py, os.X_OK):
+        return str(venv_py)
+    return sys.executable
+
+
+def _build_isolated_mcp_server_spec(
+    arm: ArmName,
+    task: AgenticTaskSpec,
+    settings: RuntimeSettings,
+    log_dir: Path,
+    session_id: str,
+    environ: Optional[Mapping[str, str]] = None,
+) -> Tuple[str, List[str], Dict[str, str], Tuple[str, ...]]:
+    """
+    Build stdio MCP server launch tuple `(command, args, env, registered_tool_names)`
+    for a single isolated `(arm, task)` session.
+    """
+    env_map = os.environ if environ is None else environ
+    py_exe = _select_mcp_python_executable(env_map)
+
+    # Validate exact registered tool names via shared group contract before launching subprocess
+    probe_backend, probe_bname = _instantiate_task_backend(settings, task)
+    try:
+        _probe_svc, tool_names = _build_arm_service(
+            arm, probe_backend, probe_bname, log_dir, f"_probe_{session_id}"
+        )
+        probe_trace = log_dir / f"trace__probe_{session_id}.jsonl"
+        if probe_trace.exists():
+            probe_trace.unlink()
+    finally:
+        if callable(getattr(probe_backend, "close", None)):
+            probe_backend.close()  # type: ignore[attr-defined]
+
+    if arm in ("b0", "b1"):
+        args = [
+            "-m",
+            "src.servers.baseline_mcp",
+            "--config",
+            str(settings.config_path),
+            "--mode",
+            arm,
+            "--backend",
+            settings.backend.mode,
+            "--log-dir",
+            str(log_dir),
+            "--session-id",
+            session_id,
+        ]
+    else:
+        args = [
+            "-m",
+            "src.servers.ours_mcp",
+            "--config",
+            str(settings.config_path),
+            "--group",
+            arm,
+            "--backend",
+            settings.backend.mode,
+            "--log-dir",
+            str(log_dir),
+            "--session-id",
+            session_id,
+        ]
+
+    is_doris = settings.backend.mode in ("doris", "doris-mae") or task.dataset in (
+        "doris",
+        "doris-mae",
+    )
+    if is_doris and (task.query_id or task.task_id):
+        args.extend(["--query-id", str(task.query_id or task.task_id)])
+
+    srv_env: Dict[str, str] = {"PYTHONPATH": str(PROJECT_ROOT)}
+    for key in (
+        "CITELODE_DATA_DIR",
+        "CITELODE_SQLITE_PATH",
+        "CITELODE_OPENALEX_MAILTO",
+        "CITELODE_FIXTURE_CITING_CAP",
+        "OPENALEX_API_KEY",
+    ):
+        val = env_map.get(key, "").strip()
+        if val:
+            srv_env[key] = val
+
+    return py_exe, args, srv_env, tool_names
+
+
+def _toml_inline_str(val: str) -> str:
+    escaped = val.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _build_codex_mcp_override(command: str, args: Sequence[str], env: Mapping[str, str]) -> str:
+    """Format `-c mcp_servers={citelode={...}}` overriding all user MCP servers for isolation."""
+    args_literal = "[" + ", ".join(_toml_inline_str(a) for a in args) + "]"
+    env_pairs = ", ".join(f"{k}={_toml_inline_str(v)}" for k, v in sorted(env.items()))
+    return (
+        "mcp_servers={citelode={"
+        f"command={_toml_inline_str(command)}, "
+        f"args={args_literal}, "
+        f"env={{{env_pairs}}}, "
+        "startup_timeout_sec=20, tool_timeout_sec=120}}"
+    )
+
+
+def _opt_nonneg_int(val: Any) -> Optional[int]:
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, int) and val >= 0:
+        return val
+    return None
+
+
+def _parse_claude_cli_output(stdout: str) -> Dict[str, Any]:
+    """
+    Parse `claude -p --output-format json` stdout (tolerating diagnostic prefix lines).
+    Anthropic usage reports `input_tokens` (uncached), `cache_creation_input_tokens`, and
+    `cache_read_input_tokens` separately, so total prompt tokens = sum of those three components.
+    """
+    result_obj: Optional[Dict[str, Any]] = None
+    for raw_line in reversed((stdout or "").splitlines()):
+        line = raw_line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and (obj.get("type") == "result" or "usage" in obj or "result" in obj):
+            result_obj = obj
+            if obj.get("type") == "result":
+                break
+
+    if result_obj is None:
+        raise ValueError("Claude CLI did not emit a valid JSON result object.")
+
+    usage = result_obj.get("usage")
+    prompt_tok: Optional[int] = None
+    comp_tok: Optional[int] = None
+    total_tok: Optional[int] = None
+    cached_tok: Optional[int] = None
+    reasoning_tok: Optional[int] = None
+
+    if isinstance(usage, Mapping):
+        uncached_in = _opt_nonneg_int(usage.get("input_tokens"))
+        cache_create = _opt_nonneg_int(usage.get("cache_creation_input_tokens"))
+        cache_read = _opt_nonneg_int(usage.get("cache_read_input_tokens"))
+        comp_tok = _opt_nonneg_int(usage.get("output_tokens"))
+        if any(x is not None for x in (uncached_in, cache_create, cache_read)):
+            prompt_tok = (uncached_in or 0) + (cache_create or 0) + (cache_read or 0)
+        cached_tok = cache_read
+        out_details = usage.get("output_tokens_details")
+        if isinstance(out_details, Mapping):
+            reasoning_tok = _opt_nonneg_int(out_details.get("thinking_tokens"))
+        if prompt_tok is not None and comp_tok is not None:
+            total_tok = prompt_tok + comp_tok
+
+    num_turns = _opt_nonneg_int(result_obj.get("num_turns")) or 1
+    is_err = bool(result_obj.get("is_error"))
+    final_text = str(result_obj.get("result") or "")
+    return {
+        "final_text": final_text,
+        "num_turns": num_turns,
+        "is_error": is_err,
+        "error_message": final_text if is_err else None,
+        "prompt_tokens": prompt_tok,
+        "completion_tokens": comp_tok,
+        "total_tokens": total_tok,
+        "cached_tokens": cached_tok,
+        "reasoning_tokens": reasoning_tok,
+    }
+
+
+def _parse_codex_cli_output(stdout: str) -> Dict[str, Any]:
+    """
+    Parse `codex exec --json` JSONL event stream.
+    In OpenAI / Codex `turn.completed` usage, `cached_input_tokens` is ALREADY a subset of
+    `input_tokens`, so `prompt_tokens = sum(input_tokens)` without double-adding cached tokens.
+    """
+    prompt_sum = 0
+    comp_sum = 0
+    cached_sum = 0
+    reasoning_sum = 0
+    saw_usage = False
+    saw_cached = False
+    saw_reasoning = False
+    turns_completed = 0
+    last_text = ""
+    errors: List[str] = []
+
+    for raw_line in (stdout or "").splitlines():
+        line = raw_line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(ev, dict):
+            continue
+
+        ev_type = str(ev.get("type") or "")
+        if ev_type in ("error", "turn.failed"):
+            err_msg = ev.get("message") or (ev.get("error") or {}).get("message") or str(ev)
+            errors.append(str(err_msg))
+
+        item = ev.get("item")
+        if isinstance(item, Mapping):
+            itype = str(item.get("type") or "")
+            if itype in ("agent_message", "message", "assistant_message"):
+                if isinstance(item.get("text"), str) and item["text"].strip():
+                    last_text = item["text"]
+                elif isinstance(item.get("content"), list):
+                    chunks = [
+                        str(c.get("text") or "")
+                        for c in item["content"]
+                        if isinstance(c, Mapping) and c.get("text")
+                    ]
+                    if chunks:
+                        last_text = "\n".join(chunks)
+
+        if isinstance(ev.get("result"), str) and ev["result"].strip():
+            last_text = ev["result"]
+
+        usage = ev.get("usage")
+        if isinstance(usage, Mapping) and (ev_type in ("turn.completed", "result", "")):
+            in_t = _opt_nonneg_int(usage.get("input_tokens") or usage.get("prompt_tokens"))
+            out_t = _opt_nonneg_int(usage.get("output_tokens") or usage.get("completion_tokens"))
+            c_in = _opt_nonneg_int(usage.get("cached_input_tokens") or usage.get("cached_tokens"))
+            r_out = _opt_nonneg_int(
+                usage.get("reasoning_output_tokens")
+                or (usage.get("output_tokens_details") or {}).get("reasoning_tokens")
+                if isinstance(usage.get("output_tokens_details"), Mapping)
+                else usage.get("reasoning_output_tokens")
+            )
+            if in_t is not None and out_t is not None:
+                saw_usage = True
+                turns_completed += 1
+                prompt_sum += in_t
+                comp_sum += out_t
+                if c_in is not None:
+                    saw_cached = True
+                    cached_sum += c_in
+                if r_out is not None:
+                    saw_reasoning = True
+                    reasoning_sum += r_out
+
+    if not saw_usage and not last_text and not errors:
+        raise ValueError("Codex CLI did not emit recognizable JSONL events.")
+
+    return {
+        "final_text": last_text,
+        "num_turns": max(1, turns_completed),
+        "is_error": bool(errors) and not last_text,
+        "error_message": "; ".join(errors) if errors else None,
+        "prompt_tokens": prompt_sum if saw_usage else None,
+        "completion_tokens": comp_sum if saw_usage else None,
+        "total_tokens": (prompt_sum + comp_sum) if saw_usage else None,
+        "cached_tokens": cached_sum if saw_cached else None,
+        "reasoning_tokens": reasoning_sum if saw_reasoning else None,
+    }
+
+
+def _invoke_host_subprocess(
+    cmd: Sequence[str],
+    *,
+    cwd: Path,
+    env: Mapping[str, str],
+    timeout_sec: float,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        list(cmd),
+        cwd=str(cwd),
+        env=dict(env),
+        capture_output=True,
+        text=True,
+        timeout=timeout_sec,
+        check=False,
+    )
+
+
+def run_host_cli_arm_task(
+    driver: HostCLIDriver,
+    arm: ArmName,
+    task: AgenticTaskSpec,
+    settings: RuntimeSettings,
+    log_dir: Path,
+    *,
+    model: Optional[str],
+    max_turns: int,
+    audit_rows: List[Dict[str, Any]],
+    environ: Optional[Mapping[str, str]] = None,
+    timeout_sec: float = 300.0,
+) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
+    """
+    Execute a genuine isolated `codex` or `claude` CLI session in a fresh empty temporary
+    directory with ONLY the target arm's MCP server mounted and built-in repo/web tools disabled.
+    """
+    env_map = dict(os.environ if environ is None else environ)
+    cli_bin = resolve_host_cli_binary(driver, env_map)
+
+    sess_id = f"{driver}_{arm}_{task.task_id}"
+    trace_file = log_dir / f"trace_{sess_id}.jsonl"
+    if trace_file.exists():
+        trace_file.unlink()
+
+    payload_method = detect_payload_token_count_method()
+    arm_instructions = load_arm_skill_instructions(arm)
+    mcp_cmd, mcp_args, mcp_env, tool_names = _build_isolated_mcp_server_spec(
+        arm, task, settings, log_dir, sess_id, env_map
+    )
+
+    t0 = time.perf_counter()
+    err_reason: Optional[str] = None
+    parsed_cli: Dict[str, Any] = {}
+
+    with (
+        tempfile.TemporaryDirectory(prefix=f"citelode_{driver}_empty_") as empty_cwd_str,
+        tempfile.TemporaryDirectory(prefix=f"citelode_{driver}_cfg_") as cfg_dir_str,
+    ):
+        empty_cwd = Path(empty_cwd_str)
+        cfg_dir = Path(cfg_dir_str)
+
+        # Strip CLAUDECODE nesting markers if launched from an outer terminal session
+        child_env = {k: v for k, v in env_map.items() if k != "CLAUDECODE"}
+
+        if driver == "claude":
+            mcp_cfg_path = cfg_dir / "mcp_config.json"
+            mcp_cfg_path.write_text(
+                json.dumps(
+                    {
+                        "mcpServers": {
+                            "citelode": {
+                                "type": "stdio",
+                                "command": mcp_cmd,
+                                "args": mcp_args,
+                                "env": mcp_env,
+                            }
+                        }
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            allowed_mcp_tools = ",".join(f"mcp__citelode__{t}" for t in tool_names)
+            cli_argv: List[str] = [
+                cli_bin,
+                "-p",
+                "--output-format",
+                "json",
+                "--no-session-persistence",
+                "--strict-mcp-config",
+                "--mcp-config",
+                str(mcp_cfg_path),
+                "--tools",
+                "",
+                "--allowedTools",
+                allowed_mcp_tools,
+                "--system-prompt",
+                arm_instructions,
+                "--max-turns",
+                str(max(1, max_turns)),
+            ]
+            if model:
+                cli_argv.extend(["--model", model])
+            cli_argv.append(task.prompt)
+        else:
+            codex_prompt = f"{arm_instructions}\n\n---\n\n## Research Task\n{task.prompt}"
+            cli_argv = [
+                cli_bin,
+                "exec",
+                "--json",
+                "--skip-git-repo-check",
+                "--sandbox",
+                "read-only",
+                "-C",
+                str(empty_cwd),
+                "-c",
+                _build_codex_mcp_override(mcp_cmd, mcp_args, mcp_env),
+                "-c",
+                'web_search="disabled"',
+            ]
+            if model:
+                cli_argv.extend(["-m", model])
+            cli_argv.append(codex_prompt)
+
+        try:
+            proc = _invoke_host_subprocess(
+                cli_argv,
+                cwd=empty_cwd,
+                env=child_env,
+                timeout_sec=timeout_sec,
+            )
+            if driver == "claude":
+                parsed_cli = _parse_claude_cli_output(proc.stdout)
+            else:
+                parsed_cli = _parse_codex_cli_output(proc.stdout)
+
+            if proc.returncode != 0 and not parsed_cli.get("final_text"):
+                stderr_tail = (proc.stderr or "").strip()[-400:]
+                err_reason = (
+                    parsed_cli.get("error_message")
+                    or f"{driver} exited with code {proc.returncode}: {stderr_tail}"
+                )
+            elif parsed_cli.get("is_error"):
+                err_reason = str(parsed_cli.get("error_message") or f"{driver} reported error")
+        except Exception as exc:
+            err_reason = f"{driver} host invocation failed: {exc}"
+
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    events = read_trace_events(trace_file)
+    exp_tok = sum(int(e.get("payload_tokens", 0)) for e in events if e.get("phase") == "exploration")
+    ver_tok = sum(
+        int(e.get("payload_tokens", 0)) for e in events if e.get("phase") == "verification"
+    )
+    truncated_any = any(bool(e.get("truncated")) for e in events)
+
+    verified_papers_seen: List[str] = []
+    for ev in events:
+        tname = ev.get("tool_name")
+        inp = ev.get("inputs") or {}
+        if tname in ("locate_evidence", "plain_bm25"):
+            verified_papers_seen.extend(str(x) for x in (inp.get("paper_ids") or []))
+        elif tname == "raw_fulltext" and inp.get("paper_id"):
+            verified_papers_seen.append(str(inp["paper_id"]))
+
+    final_text = str(parsed_cli.get("final_text") or "")
+    recommended = _parse_recommended_ids(final_text)
+
+    eval_backend, b_name = _instantiate_task_backend(settings, task)
+    try:
+        eff_conditions = task.conditions or [task.prompt[:120]]
+        if verified_papers_seen:
+            enable_w = arm == "ours_full"
+            _collect_audit_rows(
+                audit_rows,
+                task,
+                arm,
+                sess_id,
+                eval_backend,
+                list(dict.fromkeys(verified_papers_seen)),
+                enable_section_weights=enable_w,
+                conditions_override=eff_conditions,
+            )
+        verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
+            eval_backend, verified_papers_seen
+        )
+        (
+            gold_recall,
+            hit_traps,
+            doris_cov,
+            doris_ndcg,
+            out_of_pool_ignored,
+        ) = _evaluate_task_quality_metrics(eval_backend, task, recommended)
+    finally:
+        if callable(getattr(eval_backend, "close", None)):
+            eval_backend.close()  # type: ignore[attr-defined]
+
+    api_prompt = parsed_cli.get("prompt_tokens")
+    api_comp = parsed_cli.get("completion_tokens")
+    api_total = parsed_cli.get("total_tokens")
+    api_cached = parsed_cli.get("cached_tokens")
+    api_reasoning = parsed_cli.get("reasoning_tokens")
+    turns = int(parsed_cli.get("num_turns") or max(1, len(events)))
+
+    if api_total is not None and api_total > 0:
+        conv_method = "provider_api_usage"
+        prim_method = "provider_api_usage"
+        cum_conv_tokens = int(api_total)
+        local_est_conv: Optional[int] = None
+        api_turns_cov = turns
+    else:
+        conv_method = f"local_fallback_estimate:{payload_method}"
+        prim_method = payload_method
+        cum_conv_tokens = exp_tok + ver_tok + count_tokens(final_text)
+        local_est_conv = cum_conv_tokens
+        api_turns_cov = 0
+
+    if not events and err_reason is None:
+        err_reason = f"{driver} completed without invoking any mounted MCP tool."
+    elif not recommended and err_reason is None:
+        err_reason = f"{driver} output contained no recommended paper IDs."
+
+    return (
+        TaskRunRecord(
+            task_id=task.task_id,
+            arm=arm,
+            driver=driver,
+            backend_name=b_name,
+            completed=err_reason is None and len(events) > 0 and len(recommended) > 0,
+            turns=turns,
+            elapsed_ms=elapsed_ms,
+            payload_tokens_total=exp_tok + ver_tok,
+            payload_tokens_exploration=exp_tok,
+            payload_tokens_verification=ver_tok,
+            cumulative_conversation_tokens=cum_conv_tokens,
+            recommended_ids=recommended,
+            gold_recall=gold_recall,
+            hit_trap_ids=hit_traps,
+            truncated_any=truncated_any,
+            trace_path=str(trace_file),
+            error_or_failure_reason=err_reason,
+            verified_paper_count=len(verified_ids),
+            unavailable_paper_ids=unavail_ids,
+            text_scope_counts=scope_counts,
+            token_count_method=prim_method,
+            payload_token_count_method=payload_method,
+            conversation_token_count_method=conv_method,
+            api_prompt_tokens=api_prompt,
+            api_completion_tokens=api_comp,
+            api_total_tokens=api_total,
+            api_cached_tokens=api_cached,
+            api_reasoning_tokens=api_reasoning,
+            api_usage_turns_covered=api_turns_cov,
+            local_estimated_conversation_tokens=local_est_conv,
+            doris_aspect_coverage=doris_cov,
+            doris_alpha_ndcg=doris_ndcg,
+            doris_out_of_pool_ignored=out_of_pool_ignored,
+        ),
+        tool_names,
+    )
 
 
 # --- Human Attribution Audit & 30-Item Blind-Review Sampling Pipeline ---
@@ -1871,12 +2491,12 @@ def export_comparison_tables(
 def evaluate_four_arms(
     arms: Optional[Sequence[ArmName]] = None,
     backend_spec: Optional[str] = None,
-    driver: Literal["scripted", "llm"] = "scripted",
+    driver: EvalDriver = "scripted",
     tasks: Optional[Sequence[AgenticTaskSpec]] = None,
     log_dir: Optional[Path] = None,
     output_dir: Optional[Path] = None,
-    model: str = "gpt-4o-mini",
-    max_turns: int = 8,
+    model: Optional[str] = None,
+    max_turns: int = 12,
     *,
     config_path: Optional[str | Path] = None,
     evaluation_config_path: Optional[str | Path] = None,
@@ -1933,6 +2553,10 @@ def evaluate_four_arms(
             "Driver 'llm' requires `OPENAI_API_KEY` environment variable "
             "(and optional `OPENAI_BASE_URL`)."
         )
+    if driver in ("codex", "claude"):
+        resolve_host_cli_binary(driver, env_map)
+
+    eff_llm_model = model or "gpt-4o-mini"
 
     all_runs: List[TaskRunRecord] = []
     audit_rows: List[Dict[str, Any]] = []
@@ -1953,13 +2577,25 @@ def evaluate_four_arms(
                 rec, t_names = run_scripted_arm_task(
                     arm, task, arm_settings, eff_log_dir, audit_rows
                 )
+            elif driver in ("codex", "claude"):
+                rec, t_names = run_host_cli_arm_task(
+                    driver=driver,
+                    arm=arm,
+                    task=task,
+                    settings=arm_settings,
+                    log_dir=eff_log_dir,
+                    model=model,
+                    max_turns=max_turns,
+                    audit_rows=audit_rows,
+                    environ=env_map,
+                )
             else:
                 rec, t_names = run_llm_arm_task(
                     arm=arm,
                     task=task,
                     settings=arm_settings,
                     log_dir=eff_log_dir,
-                    model=model,
+                    model=eff_llm_model,
                     api_key=api_key,
                     base_url=base_url,
                     max_turns=max_turns,
@@ -2078,7 +2714,7 @@ def evaluate_four_arms(
     )
 
     all_exact_api = bool(
-        driver == "llm"
+        driver in ("llm", "codex", "claude")
         and all_runs
         and all(r.conversation_token_count_method == "provider_api_usage" for r in all_runs)
     )
@@ -2305,9 +2941,9 @@ def main(
     )
     parser.add_argument(
         "--driver",
-        choices=("milestone1", "scripted", "llm"),
+        choices=("milestone1", "scripted", "codex", "claude", "llm"),
         default="milestone1",
-        help="Execution mode: milestone1 | scripted (4-arm deterministic) | llm (real API agent)",
+        help="Execution mode: milestone1 | scripted | codex (Codex CLI) | claude (Claude Code CLI) | llm",
     )
     parser.add_argument(
         "--backend",
@@ -2348,11 +2984,16 @@ def main(
     parser.add_argument("--log-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--model", default=None)
-    parser.add_argument("--max-turns", type=int, default=8)
+    parser.add_argument("--max-turns", type=int, default=12)
     args = parser.parse_args(argv)
 
     env_map = os.environ if environ is None else environ
-    resolved_model = args.model or env_map.get("CITELODE_LLM_MODEL", "gpt-4o-mini")
+    raw_env_model = env_map.get("CITELODE_LLM_MODEL", "").strip() or None
+    resolved_model = (
+        args.model
+        or raw_env_model
+        or ("gpt-4o-mini" if args.driver == "llm" else None)
+    )
     q_file = args.queries_file or args.queries_jsonl
     custom_tasks = (
         load_tasks_from_file(q_file, max_tasks=args.max_tasks, seed=args.seed)

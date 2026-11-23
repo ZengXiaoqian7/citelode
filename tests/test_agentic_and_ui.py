@@ -5,6 +5,7 @@ Unit Tests for `eval/run_agentic.py` and `inspector_ui/server.py`.
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -546,6 +547,227 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+    def test_host_cli_codex_and_claude_drivers_with_isolated_cwd_and_mock_subprocesses(self) -> None:
+        """
+        Verify `--driver claude` and `--driver codex`:
+        1. `ours_no_sec_weight` and `ours_full` load the exact same `SKILL.md` byte-for-byte.
+        2. Every `(task, arm)` executes in a fresh empty temporary `cwd` outside `PROJECT_ROOT`
+           with built-in repo/web tools disabled and only that arm's MCP tools mounted.
+        3. Provider usage tokens (`input_tokens`, `cached_tokens`, `output_tokens`, `reasoning_tokens`)
+           are accurately accounted alongside `TraceLogger` payload tokens (`null` when omitted).
+        """
+        import subprocess
+        from unittest.mock import patch
+
+        from eval.run_agentic import (
+            PROJECT_ROOT,
+            AgenticTaskSpec,
+            load_arm_skill_instructions,
+        )
+        from inspector_ui.server import group_trace_comparisons
+        from src.backends.fixture_backend import FixtureBackend
+        from src.servers.baseline_mcp import BaselineMCPService
+        from src.servers.ours_mcp import OursMCPService
+
+        # 1. Exact prompt symmetry between `ours_no_sec_weight` and `ours_full`
+        instr_b0 = load_arm_skill_instructions("b0")
+        instr_b1 = load_arm_skill_instructions("b1")
+        instr_no_sec = load_arm_skill_instructions("ours_no_sec_weight")
+        instr_full = load_arm_skill_instructions("ours_full")
+        self.assertEqual(instr_no_sec, instr_full)
+        self.assertIn("search_and_cluster", instr_full)
+        self.assertIn("UNAVAILABLE_PAPERS", instr_full)
+        self.assertIn("raw_fulltext", instr_b0)
+        self.assertIn("plain_bm25", instr_b1)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            fake_claude = tmp / "fake_claude"
+            fake_codex = tmp / "fake_codex"
+            fake_claude.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            fake_codex.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            fake_claude.chmod(0o755)
+            fake_codex.chmod(0o755)
+
+            task = AgenticTaskSpec(
+                task_id="host_smoke_q1",
+                prompt="Find training-free KV cache eviction and LSH sparse attention papers.",
+                search_queries=["H2O heavy-hitter KV cache", "MagicPIG LSH KV cache"],
+                conditions=["training-free"],
+                gold_ids=["oa:W_H2O_CONF", "oa:W_MAGICPIG"],
+                trap_ids=["oa:W_FINETUNE_TRAP"],
+            )
+
+            # 2. Test `--driver claude` across `b1` and `ours_full`
+            claude_cwds = []
+
+            def _mock_claude_proc(cmd, *, cwd, env, timeout_sec):
+                # Must execute in a completely empty temp dir outside repo root
+                self.assertEqual(list(cwd.iterdir()), [])
+                self.assertFalse(cwd.resolve().is_relative_to(PROJECT_ROOT.resolve()))
+                self.assertNotIn("CLAUDECODE", env)
+                claude_cwds.append(str(cwd))
+
+                self.assertIn("--strict-mcp-config", cmd)
+                tools_idx = cmd.index("--tools")
+                self.assertEqual(cmd[tools_idx + 1], "")
+                allowed_idx = cmd.index("--allowedTools")
+                allowed = cmd[allowed_idx + 1].split(",")
+                self.assertEqual(len(allowed), 3)
+                self.assertTrue(all(a.startswith("mcp__citelode__") for a in allowed))
+
+                cfg_idx = cmd.index("--mcp-config")
+                mcp_cfg = json.loads(Path(cmd[cfg_idx + 1]).read_text(encoding="utf-8"))
+                srv_args = mcp_cfg["mcpServers"]["citelode"]["args"]
+                sess_id = srv_args[srv_args.index("--session-id") + 1]
+                ldir = Path(srv_args[srv_args.index("--log-dir") + 1])
+
+                # Simulate MCP stdio server writing real TraceLogger events
+                fb = FixtureBackend()
+                if "src.servers.baseline_mcp" in srv_args:
+                    bsvc = BaselineMCPService(fb, mode="b1", log_dir=ldir, session_id=sess_id)
+                    bsvc.raw_search("H2O heavy-hitter KV cache", limit=5)
+                    bsvc.plain_bm25(["oa:W_H2O_CONF", "oa:W_HUB_ATTENTION"], ["training-free"])
+                else:
+                    osvc = OursMCPService(fb, log_dir=ldir, session_id=sess_id)
+                    osvc.search_and_cluster(["H2O heavy-hitter KV cache", "MagicPIG LSH KV cache"])
+                    osvc.locate_evidence(["oa:W_H2O_CONF", "oa:W_MAGICPIG"], ["training-free"])
+
+                stdout = "\n".join(
+                    [
+                        '[claude-code:unrecognized_model] {"model":"swe-2-max","query_source":"sdk"}',
+                        json.dumps(
+                            {
+                                "type": "result",
+                                "subtype": "success",
+                                "is_error": False,
+                                "num_turns": 3,
+                                "result": '{"recommended_ids": ["oa:W_H2O_CONF", "oa:W_MAGICPIG"], "notes": "verified"}',
+                                "usage": {
+                                    "input_tokens": 900,
+                                    "cache_creation_input_tokens": 200,
+                                    "cache_read_input_tokens": 500,
+                                    "output_tokens": 85,
+                                    "output_tokens_details": {"thinking_tokens": 20},
+                                },
+                            }
+                        ),
+                    ]
+                )
+                return subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
+
+            with patch("eval.run_agentic._invoke_host_subprocess", side_effect=_mock_claude_proc):
+                claude_rep = evaluate_four_arms(
+                    arms=["b1", "ours_full"],
+                    backend_spec="fixture",
+                    driver="claude",
+                    tasks=[task],
+                    log_dir=tmp / "claude_logs",
+                    output_dir=tmp / "claude_out",
+                    environ={
+                        "CITELODE_CLAUDE_BIN": str(fake_claude),
+                        "CLAUDECODE": "1",
+                    },
+                )
+
+            self.assertEqual(len(set(claude_cwds)), 2)
+            self.assertTrue(claude_rep["token_accounting"]["is_exact_provider_billing"])
+            c_ours = claude_rep["arms"]["ours_full"]
+            self.assertEqual(c_ours["completion_rate"], 1.0)
+            self.assertEqual(c_ours["avg_gold_recall"], 1.0)
+            self.assertEqual(c_ours["token_count_method"], "provider_api_usage")
+            self.assertEqual(c_ours["avg_api_prompt_tokens"], 1600.0)
+            self.assertEqual(c_ours["avg_api_cached_tokens"], 500.0)
+            self.assertEqual(c_ours["avg_api_completion_tokens"], 85.0)
+            self.assertEqual(c_ours["avg_api_total_tokens"], 1685.0)
+            self.assertGreater(c_ours["avg_payload_tokens_total"], 0.0)
+            ours_run = [r for r in claude_rep["runs"] if r["arm"] == "ours_full"][0]
+            self.assertEqual(ours_run["api_reasoning_tokens"], 20)
+
+            # Inspector UI groups `claude` traces across arms cleanly
+            c_summaries = list_trace_summaries(tmp / "claude_logs")
+            c_groups = group_trace_comparisons(c_summaries)
+            self.assertEqual(len(c_groups), 1)
+            self.assertEqual([a["arm"] for a in c_groups[0]["arms"]], ["b1", "ours_full"])
+
+            # 3. Test `--driver codex` JSONL event stream (OpenAI non-double-counted cached_input_tokens)
+            def _mock_codex_proc(cmd, *, cwd, env, timeout_sec):
+                self.assertEqual(list(cwd.iterdir()), [])
+                self.assertFalse(cwd.resolve().is_relative_to(PROJECT_ROOT.resolve()))
+                self.assertIn("exec", cmd)
+                self.assertIn("--json", cmd)
+                self.assertIn("--skip-git-repo-check", cmd)
+                self.assertIn("read-only", cmd)
+                self.assertTrue(any('web_search="disabled"' in arg for arg in cmd))
+                mcp_arg = [arg for arg in cmd if arg.startswith("mcp_servers={citelode=")]
+                self.assertEqual(len(mcp_arg), 1)
+
+                # Extract session_id from TOML override args and emit trace
+                m_sid = re.search(r'"--session-id",\s*"([^"]+)"', mcp_arg[0])
+                self.assertIsNotNone(m_sid)
+                sess_id = m_sid.group(1)  # type: ignore[union-attr]
+                osvc = OursMCPService(
+                    FixtureBackend(), log_dir=tmp / "codex_logs", session_id=sess_id
+                )
+                osvc.search_and_cluster(["H2O heavy-hitter KV cache"])
+                osvc.locate_evidence(["oa:W_H2O_CONF"], ["training-free"])
+
+                stdout = "\n".join(
+                    [
+                        json.dumps({"type": "thread.started", "thread_id": "th_1"}),
+                        json.dumps(
+                            {
+                                "type": "turn.completed",
+                                "usage": {
+                                    "input_tokens": 1200,
+                                    "cached_input_tokens": 400,
+                                    "output_tokens": 60,
+                                },
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "type": "item.completed",
+                                "item": {
+                                    "id": "msg_2",
+                                    "type": "agent_message",
+                                    "text": 'Final recommendation:\n{"recommended_ids": ["oa:W_H2O_CONF"], "notes": "ok"}',
+                                },
+                            }
+                        ),
+                        json.dumps(
+                            {
+                                "type": "turn.completed",
+                                "usage": {
+                                    "input_tokens": 1800,
+                                    "cached_input_tokens": 1100,
+                                    "output_tokens": 45,
+                                },
+                            }
+                        ),
+                    ]
+                )
+                return subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
+
+            with patch("eval.run_agentic._invoke_host_subprocess", side_effect=_mock_codex_proc):
+                codex_rep = evaluate_four_arms(
+                    arms=["ours_full"],
+                    backend_spec="fixture",
+                    driver="codex",
+                    tasks=[task],
+                    log_dir=tmp / "codex_logs",
+                    output_dir=tmp / "codex_out",
+                    environ={"CITELODE_CODEX_BIN": str(fake_codex)},
+                )
+
+            x_ours = codex_rep["arms"]["ours_full"]
+            self.assertEqual(x_ours["completion_rate"], 1.0)
+            self.assertEqual(x_ours["avg_api_prompt_tokens"], 3000.0)
+            self.assertEqual(x_ours["avg_api_cached_tokens"], 1500.0)
+            self.assertEqual(x_ours["avg_api_completion_tokens"], 105.0)
+            self.assertEqual(x_ours["avg_api_total_tokens"], 3105.0)
+            self.assertIsNone(codex_rep["runs"][0]["api_reasoning_tokens"])
 
 
 if __name__ == "__main__":

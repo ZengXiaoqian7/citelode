@@ -470,6 +470,7 @@ def build_baseline_service_from_argv(
     )
     parser.add_argument("--session-id", default=None)
     parser.add_argument("--log-dir", default=None)
+    parser.add_argument("--query-id", default=None)
     args = parser.parse_args(argv)
 
     env_map = os.environ if environ is None else environ
@@ -492,7 +493,8 @@ def build_baseline_service_from_argv(
 
     assert settings.group is not None
     session_id = args.session_id or (env_map.get("CITELODE_SESSION_ID", "").strip() or None)
-    backend, b_name = create_backend(settings=settings)
+    extra_b_kw = {"query_id": args.query_id} if args.query_id else {}
+    backend, b_name = create_backend(settings=settings, **extra_b_kw)
     service = BaselineMCPService(
         backend=backend,
         backend_name=b_name,

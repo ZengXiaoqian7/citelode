@@ -43,7 +43,7 @@ _ARM_LABELS: Dict[str, str] = {
 }
 
 _SESSION_ARM_RE = re.compile(
-    r"^(?P<driver>scripted|llm)_(?P<arm>b0|b1|ours_no_sec_weight|ours_full)_(?P<task>.+)$"
+    r"^(?P<driver>scripted|llm|codex|claude)_(?P<arm>b0|b1|ours_no_sec_weight|ours_full)_(?P<task>.+)$"
 )
 _M1_SESSION_RE = re.compile(r"^m1_(?P<backend>[A-Za-z0-9_\-]+?)_(?P<task>(?:fix|m1|lit|doris|q).+)$")
 
