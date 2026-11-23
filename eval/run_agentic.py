@@ -715,6 +715,7 @@ def run_milestone1_closed_loop(
         paper_errors: List[str] = []
         eff_conditions = task.conditions or [task.prompt[:120]]
 
+        step_errors: List[str] = []
         try:
             s1_out = svc.search_and_cluster(queries=task.search_queries, top_n_per_cluster=4)
             step1_ids = extract_paper_ids_from_text(s1_out)
@@ -722,17 +723,23 @@ def run_milestone1_closed_loop(
             seeds = extract_cluster_anchor_ids_from_text(s1_out, max_seeds=3)
             if seeds:
                 excl = [pid for pid in step1_ids if pid not in seeds][:3]
-                s2_out = svc.expand_by_coupling(
-                    seeds=seeds,
-                    exclude_ids=excl,
-                    limit=8,
-                    offset=0,
-                )
-                step2_ids = extract_paper_ids_from_text(s2_out)
+                try:
+                    s2_out = svc.expand_by_coupling(
+                        seeds=seeds,
+                        exclude_ids=excl,
+                        limit=8,
+                        offset=0,
+                    )
+                    step2_ids = extract_paper_ids_from_text(s2_out)
+                except Exception as s2_exc:
+                    step_errors.append(f"expand_by_coupling: {s2_exc}")
 
-            verify_pool = list(dict.fromkeys([*step1_ids[:2], *seeds[:2], *step2_ids[:7]]))[:10]
+            verify_pool = list(dict.fromkeys([*step1_ids[:4], *seeds[:2], *step2_ids[:6]]))[:10]
             if verify_pool:
-                svc.locate_evidence(paper_ids=verify_pool, conditions=eff_conditions)
+                try:
+                    svc.locate_evidence(paper_ids=verify_pool, conditions=eff_conditions)
+                except Exception as s3_exc:
+                    step_errors.append(f"locate_evidence: {s3_exc}")
                 (
                     actually_verified_ids,
                     unavailable_ids,
@@ -740,13 +747,20 @@ def run_milestone1_closed_loop(
                     paper_errors,
                 ) = _inspect_candidate_text_scopes(backend, verify_pool)
                 if not actually_verified_ids:
-                    err_reason = (
+                    step_errors.append(
                         "Zero candidate papers in verify_pool had searchable fulltext or abstract."
                     )
             else:
-                err_reason = "No candidate IDs returned by search_and_cluster."
+                step_errors.append("No candidate IDs returned by search_and_cluster.")
         except Exception as exc:
-            err_reason = str(exc)
+            step_errors.append(str(exc))
+        finally:
+            close_fn = getattr(backend, "close", None)
+            if callable(close_fn):
+                close_fn()
+
+        if step_errors:
+            err_reason = "; ".join(step_errors)
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         events = read_trace_events(svc.logger.trace_path)
