@@ -443,6 +443,110 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             self.assertIsNotNone(metrics["condition_support_accuracy_decidable"])
             self.assertIsNotNone(metrics["prior_work_misattribution_rate"])
 
+    def test_stage3_inspector_unavailable_coupling_and_arm_comparison(self) -> None:
+        """
+        Verify Stage 3 `inspector_ui` upgrades:
+        1. Same-task `B0 / B1 / Ours-NoSecW / Ours-Full` sessions group cleanly in `/api/comparisons`.
+        2. `load_trace_detail` surfaces `unavailable` nodes, `partial_error`, `excluded_from_output`,
+           and `shared_reference_ids` / `step_coupling_details`.
+        3. `index.html` exposes bilingual multi-arm comparison & unavailable/coupling UI components.
+        """
+        from eval.run_agentic import AgenticTaskSpec
+        from inspector_ui.server import group_trace_comparisons
+        from src.backends.fixture_backend import FixtureBackend
+        from src.servers.ours_mcp import OursMCPService
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            log_dir = tmp / "ui_logs"
+
+            # Run 4 arms on a task that also hits an unavailable no-text stub + mixed error
+            class MixedErrorBackend(FixtureBackend):
+                def get_paper_passages(self, paper_id: str):
+                    if paper_id == "oa:W_BROKEN_FETCH":
+                        raise RuntimeError("simulated ar5iv timeout")
+                    return super().get_paper_passages(paper_id)
+
+            evaluate_four_arms(
+                backend_spec="fixture",
+                driver="scripted",
+                tasks=[
+                    AgenticTaskSpec(
+                        task_id="ui_cmp_q1",
+                        prompt="Compare KV eviction and LSH routing.",
+                        search_queries=["H2O heavy-hitter KV cache", "MagicPIG LSH KV cache"],
+                        conditions=["training-free"],
+                        gold_ids=["oa:W_H2O_CONF"],
+                    )
+                ],
+                log_dir=log_dir,
+                output_dir=tmp / "ui_out",
+                environ={},
+            )
+
+            # Also record a dedicated session with unavailable (`oa:W_HUB_ATTENTION`) + partial_error (`oa:W_BROKEN_FETCH`)
+            svc = OursMCPService(
+                MixedErrorBackend(),
+                log_dir=log_dir,
+                session_id="ours_mixed_unavail",
+            )
+            svc.expand_by_coupling(
+                seeds=["oa:W_H2O_CONF", "oa:W_MAGICPIG"],
+                exclude_ids=["oa:W_KVQUANT"],
+                limit=6,
+                offset=0,
+            )
+            svc.locate_evidence(
+                paper_ids=["oa:W_H2O_CONF", "oa:W_HUB_ATTENTION", "oa:W_BROKEN_FETCH"],
+                conditions=["training-free"],
+            )
+
+            summaries = list_trace_summaries(log_dir)
+            comparisons = group_trace_comparisons(summaries)
+            self.assertEqual(len(comparisons), 1)
+            self.assertEqual(
+                [a["arm"] for a in comparisons[0]["arms"]],
+                ["b0", "b1", "ours_no_sec_weight", "ours_full"],
+            )
+            self.assertGreater(comparisons[0]["baseline_b0_payload_tokens"], 0)
+
+            mixed_det = load_trace_detail(log_dir, "trace_ours_mixed_unavail.jsonl")
+            meta = mixed_det["session_meta"]
+            self.assertEqual(meta["unavailable_paper_count"], 2)
+            self.assertEqual(meta["paper_error_count"], 1)
+            self.assertTrue(meta["has_error"])
+            self.assertIn("simulated ar5iv timeout", meta["error_messages"][0])
+            self.assertGreater(len(meta["shared_reference_ids"]), 0)
+            self.assertGreater(
+                len(mixed_det["step_coupling_details"][0]["shared_foundations"]),
+                0,
+            )
+
+            final_nodes = {
+                n["paper_id"]: n for n in mixed_det["cumulative_graphs"][-1]["nodes"]
+            }
+            self.assertTrue(final_nodes["oa:W_HUB_ATTENTION"]["unavailable"])
+            self.assertTrue(final_nodes["oa:W_BROKEN_FETCH"]["unavailable"])
+
+            srv = create_inspector_http_server(host="127.0.0.1", port=0, log_dir=log_dir)
+            port = srv.server_address[1]
+            thread = threading.Thread(target=srv.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/comparisons", timeout=5) as resp:
+                    cmp_payload = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(len(cmp_payload["comparisons"]), 1)
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r_html:
+                    html_text = r_html.read().decode("utf-8")
+                    self.assertIn("arm-compare-band", html_text)
+                    self.assertIn("UNAVAILABLE_PAPERS", html_text)
+                    self.assertIn("SHARED FOUNDATIONS DRIVING COUPLING", html_text)
+                    self.assertIn("同题多实验臂一键切换对比", html_text)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

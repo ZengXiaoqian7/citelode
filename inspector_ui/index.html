@@ -991,6 +991,126 @@
         justify-content: center;
       }
     }
+
+    /* ==========================================================================
+       Stage 3: Multi-Arm Comparison Strip, Error Alert & Coupling Basis Chips
+       ========================================================================== */
+    .arm-compare-band {
+      max-width: 1440px;
+      margin: var(--sp-md) auto 0;
+      padding: 0 var(--sp-lg);
+    }
+
+    .arm-compare-card {
+      background: var(--canvas-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      box-shadow: var(--shadow-whisper);
+      overflow: hidden;
+    }
+
+    .arm-strip-head {
+      padding: 10px var(--sp-lg);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--canvas);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-md);
+      flex-wrap: wrap;
+    }
+
+    .arm-table-wrap {
+      overflow-x: auto;
+    }
+
+    .arm-compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .arm-compare-table th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      color: var(--mute);
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--hairline);
+      white-space: nowrap;
+    }
+
+    .arm-compare-table td {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--hairline-soft);
+      color: var(--body);
+      white-space: nowrap;
+    }
+
+    .arm-compare-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .arm-compare-row {
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    .arm-compare-row:hover {
+      background: var(--canvas);
+    }
+
+    .arm-compare-row.active td {
+      background: var(--hairline-soft);
+      color: var(--ink);
+    }
+
+    .error-banner {
+      margin-top: var(--sp-sm);
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      background: #fff5f5;
+      border: 1px solid rgba(238, 0, 0, 0.26);
+      color: var(--error-deep);
+      font-size: 12px;
+      line-height: 16px;
+    }
+
+    .notes-list {
+      margin: 6px 0 0;
+      padding-left: 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 16px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .clickable-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 18px;
+      padding: 1px 7px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .clickable-chip:hover {
+      border-color: var(--ink);
+      background: var(--hairline-soft);
+    }
   </style>
 </head>
 <body>
@@ -1022,7 +1142,7 @@
         </div>
 
         <button class="btn-app-ghost" id="demo-btn" type="button">
-          Load Demo Trace
+          Load Demo Suite
         </button>
         <button class="btn-app-ghost" id="refresh-btn" type="button">
           Refresh Logs
@@ -1030,7 +1150,7 @@
         <label class="btn-app-primary" for="jsonl-file" id="import-label">
           Import .jsonl
         </label>
-        <input type="file" id="jsonl-file" accept=".jsonl" style="display:none" />
+        <input type="file" id="jsonl-file" accept=".jsonl" multiple style="display:none" />
       </div>
     </div>
   </nav>
@@ -1106,6 +1226,9 @@
     </div>
   </section>
 
+  <!-- Same-Query Multi-Arm Comparison Strip (B0 / B1 / Ours) -->
+  <section class="arm-compare-band" id="arm-compare-band" style="display:none;"></section>
+
   <!-- Three-Column Engineering Workspace -->
   <main class="workspace">
     <!-- Column 1: Session Trace Selector -->
@@ -1142,6 +1265,7 @@
         <div class="filter-group">
           <button class="btn-app-ghost is-active" id="filter-all-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">All</button>
           <button class="btn-app-ghost" id="filter-key-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">Key Roles</button>
+          <button class="btn-app-ghost is-active" id="filter-edges-btn" type="button" style="height:28px;line-height:28px;font-size:12px;">Backbone Edges</button>
         </div>
       </div>
 
@@ -1165,6 +1289,10 @@
           <span class="legend-item">
             <svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" transform="rotate(45 8 8)" fill="#fff" stroke="#7928ca" stroke-width="1.6"/></svg>
             <span id="leg-bridge">Coupling Bridge</span>
+          </span>
+          <span class="legend-item">
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#c50000" stroke-width="1.5" stroke-dasharray="2.5,2"/></svg>
+            <span id="leg-unavail">No Text</span>
           </span>
           <span class="legend-item">
             <svg width="20" height="10" viewBox="0 0 20 10"><line x1="0" y1="5" x2="20" y2="5" stroke="#4d4d4d" stroke-width="1.4"/></svg>
@@ -1249,9 +1377,9 @@
     const I18N = {
       en: {
         dropEyebrow: "TRACE INGESTION",
-        dropTitle: "Drop trace_*.jsonl to inspect",
-        demoBtn: "Load Demo Trace",
-        demoBtnTitle: "Load built-in 3-step KV Cache & LSH Trace",
+        dropTitle: "Drop one or multiple trace_*.jsonl files to inspect & compare",
+        demoBtn: "Load Demo Suite",
+        demoBtnTitle: "Load built-in B0 / B1 / Ours-Full matched Trace comparison suite",
         refreshBtn: "Refresh Logs",
         importLabel: "Import .jsonl",
         heroEyebrow: "MCP SESSION OBSERVABILITY · STATELESS GRAPH REPLAY",
@@ -1270,14 +1398,17 @@
         kpiBoundary: "BOUNDARY & EVIDENCE",
         sidebarEyebrow: "LOGS DIRECTORY",
         sidebarTitle: "Session Traces",
-        filterPlaceholder: "Filter Session ID or Backend...",
+        filterPlaceholder: "Filter Session ID, Arm, or Backend...",
         filterAll: "All",
         filterKey: "Key Roles",
+        edgesBackbone: "Backbone Edges",
+        edgesAll: "All Edges",
         zoomOutTitle: "Zoom out",
         zoomResetTitle: "Reset pan & zoom",
         zoomInTitle: "Zoom in",
         legAnchor: "Anchor / Seed",
         legBridge: "Coupling Bridge",
+        legUnavail: "No Text",
         legCite: "Direct Citation",
         legCoupling: "2-Hop Bib Coupling",
         legHybrid: "Hybrid Sim",
@@ -1300,14 +1431,16 @@
         connActiveSummary: (backend, steps) => `${backend} · ${steps} steps`,
         traceStepsNodes: (s, n) => `${s} steps · ${n} nodes`,
         traceNoMatch: "No Trace matches filter.",
-        traceDemoNotice: "Showing built-in Demo Session. Run MCP tools or drop any trace_*.jsonl file.",
+        traceDemoNotice: "Showing built-in B0 / B1 / Ours Demo Suite. Run MCP tools or drop trace_*.jsonl files.",
         edgesUnit: (e) => `nodes · ${e} edges`,
         clustersActive: (c) => `${c} Louvain lineage cluster${c === 1 ? "" : "s"}`,
         viewingStep: (cur, tot) => `Viewing Step ${cur} of ${tot}`,
-        pagTruncated: "Pagination Truncated",
+        pagTruncated: "Observation Truncated",
         pagComplete: "Complete View",
-        matchesVerified: (m) => `${m} condition snippet matches verified`,
-        honestTelemetry: "Honest 3-state verification telemetry",
+        matchesVerified: (m, u) =>
+          u > 0 ? `${m} matches · ${u} unavailable (no text)` : `${m} condition snippet matches verified`,
+        unavailOnlyFoot: (u) => `${u} paper${u === 1 ? "" : "s"} without searchable text`,
+        honestTelemetry: "Honest 3-state + availability telemetry",
         tipCited: "Cited",
         dtRole: "Role",
         dtPublished: "Published",
@@ -1316,26 +1449,47 @@
         unclustered: "Unclustered / Frontier",
         dtStepScore: "Step Score",
         dtOrigin: "Origin",
+        unavailTag: "unavailable · no text",
+        walkOnlyTag: "exclude_ids · walk-only",
+        sharedRefEyebrow: (n) => `SHARED REFERENCE COUPLING BASIS (${n})`,
         incidentEdges: (n) => `INCIDENT GRAPH EDGES (${n})`,
         dtStepPayload: "Step Payload",
         dtCumulative: "Cumulative",
         dtLatency: "Latency",
         dtBackend: "Backend",
-        truncBannerTitle: "Pagination Truncated:",
-        truncDefaultNote: "Underlying results exceeded page limit.",
+        partialErrTitle: "Partial / Backend Error:",
+        truncBannerTitle: "Observation & Pagination Scope:",
+        truncDefaultNote: "Underlying source observations exceeded page cap.",
+        couplingSnapEyebrow: "RANKING SNAPSHOT & PAGE SLICE",
+        couplingBasisEyebrow: (n) => `SHARED FOUNDATIONS DRIVING COUPLING (${n})`,
+        thFoundation: "Shared Ref ID",
+        thPairs: "Coupled Pairs",
+        thExamples: "Sample Bridges",
         louvainTableEyebrow: "LOUVAIN CLUSTERS & CONDUCTANCE φ(C)",
         thCluster: "ID",
         thSize: "n",
         thPhi: "φ(C)",
         thLift: "Top Lift Phrases",
-        evSummaryEyebrow: "THREE-STATE EVIDENCE SUMMARY",
+        evSummaryEyebrow: "THREE-STATE EVIDENCE & AVAILABILITY",
+        unavailIsolatedNote:
+          "Zero searchable fulltext or abstract retrieved — strictly isolated from ABSTRACT_ONLY_NO_MATCH.",
+        unavailNodesEyebrow: (n) => `UNAVAILABLE PAPERS (${n})`,
+        armCompareEyebrow: "SAME-QUERY MULTI-ARM COMPARISON",
+        armCompareSub: (task) => `Task: ${task}`,
+        thArm: "Arm",
+        thTools: "Tool Chain",
+        thPayload: "Payload Tokens",
+        thCalls: "Calls",
+        thTopology: "Subgraph / Coupling",
+        thStatus: "Boundary & Availability",
+        vsB0: (pct) => `${pct > 0 ? "+" : ""}${pct}% vs B0`,
         parseError: "Failed to parse JSONL Trace file: "
       },
       zh: {
         dropEyebrow: "TRACE 文件导入",
-        dropTitle: "松开鼠标以导入 trace_*.jsonl",
-        demoBtn: "加载 Demo Trace",
-        demoBtnTitle: "加载内置 KV Cache 与 LSH 三步闭环示例 Trace",
+        dropTitle: "松开鼠标以导入单条或多条 trace_*.jsonl 进行对比",
+        demoBtn: "加载对比 Demo",
+        demoBtnTitle: "加载内置同题 B0 / B1 / Ours-Full 多臂对比示例 Trace",
         refreshBtn: "刷新日志",
         importLabel: "导入 .jsonl",
         heroEyebrow: "MCP SESSION 观测面板 · 无状态图谱回放",
@@ -1351,17 +1505,20 @@
         kpiVer: "核验 Ver",
         kpiSubgraph: "子图拓扑规模",
         kpiLatency: "工具执行耗时",
-        kpiBoundary: "分页边界与证据",
+        kpiBoundary: "观测边界与可用性",
         sidebarEyebrow: "LOGS 目录",
         sidebarTitle: "Session 轨迹列表",
-        filterPlaceholder: "筛选 Session ID 或 Backend...",
+        filterPlaceholder: "筛选 Session ID、实验臂或 Backend...",
         filterAll: "全部节点",
         filterKey: "核心角色",
+        edgesBackbone: "骨干边视图",
+        edgesAll: "全部耦合边",
         zoomOutTitle: "缩小视图",
         zoomResetTitle: "重置平移与缩放",
         zoomInTitle: "放大视图",
         legAnchor: "Anchor / Seed",
         legBridge: "Coupling Bridge 耦合桥",
+        legUnavail: "无文本不可用",
         legCite: "直接引用 (Cites)",
         legCoupling: "两跳文献耦合 (2-Hop)",
         legHybrid: "混合相似度 (Hybrid)",
@@ -1369,7 +1526,7 @@
         nodeEyebrow: "NODE 节点详情",
         nodeClickHeading: "点击节点查看详情",
         nodeEmptyBody:
-          "点击画布中的任意论文节点，查看规范 ID、全局被引频次、Louvain 分簇归属及跨簇 Coupling Bridge。",
+          "点击画布中的任意论文节点，查看规范 ID、全局被引频次、Louvain 分簇归属及共享参考文献耦合依据。",
         copyId: "复制 ID",
         copiedId: "已复制",
         stepEyebrow: "STEP 调用遥测",
@@ -1384,14 +1541,16 @@
         connActiveSummary: (backend, steps) => `${backend} · 共 ${steps} 步`,
         traceStepsNodes: (s, n) => `${s} 步 · ${n} 节点`,
         traceNoMatch: "没有匹配筛选条件的 Trace。",
-        traceDemoNotice: "当前展示内置 Demo Session。运行 MCP 工具或直接拖入 trace_*.jsonl 即可切换。",
+        traceDemoNotice: "当前展示内置 B0 / B1 / Ours 同题对比示例。可随时拖入 trace_*.jsonl 切换。",
         edgesUnit: (e) => `节点 · ${e} 条边`,
         clustersActive: (c) => `${c} 个 Louvain 研究流派簇`,
         viewingStep: (cur, tot) => `当前查看第 ${cur} / ${tot} 步调用`,
-        pagTruncated: "触发分页截断",
+        pagTruncated: "存在上游观测截断",
         pagComplete: "完整未截断",
-        matchesVerified: (m) => `已核验命中 ${m} 处条件证据片段`,
-        honestTelemetry: "三态诚实证据核验统计",
+        matchesVerified: (m, u) =>
+          u > 0 ? `命中 ${m} 处片段 · ${u} 篇无文本不可用` : `已核验命中 ${m} 处条件证据片段`,
+        unavailOnlyFoot: (u) => `${u} 篇论文无任何可检文本 (已独立隔离)`,
+        honestTelemetry: "三态诚实证据 + 无文本隔离统计",
         tipCited: "被引",
         dtRole: "节点角色",
         dtPublished: "发表年份",
@@ -1400,138 +1559,339 @@
         unclustered: "未分簇 / 扩展前沿",
         dtStepScore: "当前步得分",
         dtOrigin: "召回来源",
+        unavailTag: "无文本不可用",
+        walkOnlyTag: "exclude_ids · 仅参与游走",
+        sharedRefEyebrow: (n) => `共享参考文献耦合依据 (${n})`,
         incidentEdges: (n) => `关联图谱边 (${n})`,
         dtStepPayload: "单步 Payload",
         dtCumulative: "累计 Payload",
         dtLatency: "执行耗时",
         dtBackend: "数据源 Backend",
-        truncBannerTitle: "分页截断记录：",
+        partialErrTitle: "单篇异常 / 部分错误 (partial_error)：",
+        truncBannerTitle: "上游观测范围与截断说明：",
         truncDefaultNote: "底层检索或施引结果超出单页上限。",
+        couplingSnapEyebrow: "固定排名快照与分页切片",
+        couplingBasisEyebrow: (n) => `驱动文献耦合的共享基石引文 (${n})`,
+        thFoundation: "共享引文 ID",
+        thPairs: "耦合对数",
+        thExamples: "代表耦合桥",
         louvainTableEyebrow: "LOUVAIN 分簇与导电率 φ(C)",
         thCluster: "簇",
         thSize: "规模",
         thPhi: "φ(C)",
         thLift: "高 Lift 区分短语",
-        evSummaryEyebrow: "三态证据核验汇总",
+        evSummaryEyebrow: "三态证据核验与无文本隔离汇总",
+        unavailIsolatedNote:
+          "既无正文也无摘要可检索 —— 已严格独立于 ABSTRACT_ONLY_NO_MATCH 单独统计。",
+        unavailNodesEyebrow: (n) => `无文本不可用论文 (${n})`,
+        armCompareEyebrow: "同题多实验臂一键切换对比 (B0 / B1 / OURS)",
+        armCompareSub: (task) => `题目: ${task}`,
+        thArm: "实验臂",
+        thTools: "工具链",
+        thPayload: "净荷 Token",
+        thCalls: "调用步数",
+        thTopology: "子图节点 / 耦合边",
+        thStatus: "截断与不可用状态",
+        vsB0: (pct) => `较 B0 ${pct > 0 ? "+" : ""}${pct}%`,
         parseError: "解析 JSONL Trace 文件失败："
       }
     };
 
     /* ==========================================================================
-       Built-in Demo Trace (Fallback for standalone file:// or empty logs/ dir)
+       Built-in Matched Multi-Arm Demo Suite (B0 / B1 / Ours-Full on same query)
+       Showcases §3 unavailable_papers + partial_error AND Track A coupling basis!
        ========================================================================== */
-    const BUILTIN_DEMO_EVENTS = [
-      {
-        session_id: "demo_kv_cache_closed_loop",
-        step_index: 1,
-        timestamp_utc: "2026-11-22T12:00:01Z",
-        tool_name: "search_and_cluster",
-        phase: "exploration",
-        backend_name: "fixture",
-        inputs: {
-          queries: [
-            "H2O heavy-hitter KV cache eviction",
-            "MagicPIG LSH sparse attention KV cache",
-            "2-bit KV cache quantization"
+    const BUILTIN_DEMO_SUITE = {
+      "trace_scripted_b0_demo_kv_cache.jsonl": [
+        {
+          session_id: "scripted_b0_demo_kv_cache",
+          step_index: 1,
+          timestamp_utc: "2026-11-23T10:00:01Z",
+          tool_name: "raw_search",
+          phase: "exploration",
+          backend_name: "fixture_b0",
+          inputs: { query: "H2O heavy-hitter KV cache eviction", limit: 8 },
+          elapsed_ms: 6.1,
+          payload_chars: 3640,
+          payload_tokens: 920,
+          cumulative_payload_tokens: 920,
+          truncated: true,
+          truncation_notes: ["showing top 8 of 14"],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "candidate", score: 12.4, source_origin: "raw_search" },
+            { paper_id: "oa:W_STREAM_BASE", title: "StreamingLLM: Efficient Streaming Language Models with Attention Sinks", year: 2023, cited_by_count: 790, role: "candidate", score: 10.1, source_origin: "raw_search" },
+            { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "candidate", score: 6.2, source_origin: "raw_search" }
           ],
-          top_n_per_cluster: 4
+          edges: [],
+          clusters: [],
+          status_summary: {}
         },
-        elapsed_ms: 14.8,
-        payload_chars: 3120,
-        payload_tokens: 790,
-        cumulative_payload_tokens: 790,
-        truncated: true,
-        truncation_notes: ["cluster_1_directory: showing 4/7 (top_n_per_cluster=4)"],
-        nodes: [
-          { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, cluster_id: 1, role: "cluster_anchor", score: 0.0454, source_origin: "search" },
-          { paper_id: "oa:W_STREAM_BASE", title: "StreamingLLM: Efficient Streaming Language Models with Attention Sinks", year: 2023, cited_by_count: 790, cluster_id: 1, role: "candidate", score: 0.0312, source_origin: "search" },
-          { paper_id: "oa:W_MAGICPIG", title: "MagicPIG: LSH Sampling for Efficient LLM Generation", year: 2024, cited_by_count: 48, cluster_id: 2, role: "cluster_anchor", score: 0.0436, source_origin: "search" },
-          { paper_id: "oa:W_HASH_ATTN", title: "HashAttention: Semantic Sparsity for Faster Long-Context Inference", year: 2024, cited_by_count: 31, cluster_id: 2, role: "candidate", score: 0.0389, source_origin: "search" },
-          { paper_id: "oa:W_KIVI_QUANT", title: "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache", year: 2024, cited_by_count: 310, cluster_id: 3, role: "cluster_anchor", score: 0.0454, source_origin: "search" },
-          { paper_id: "oa:W_KVQUANT", title: "KVQuant: Towards 10 Million Context Length LLM Inference with KV Cache Quantization", year: 2024, cited_by_count: 275, cluster_id: 3, role: "direct_hit", score: 0.0465, source_origin: "search" }
-        ],
-        edges: [
-          { source: "oa:W_H2O_CONF", target: "oa:W_STREAM_BASE", edge_type: "cites", weight: 0.48 },
-          { source: "oa:W_HASH_ATTN", target: "oa:W_MAGICPIG", edge_type: "cites", weight: 0.56 },
-          { source: "oa:W_KVQUANT", target: "oa:W_KIVI_QUANT", edge_type: "cites", weight: 0.62 },
-          { source: "oa:W_KIVI_QUANT", target: "oa:W_H2O_CONF", edge_type: "hybrid_sim", weight: 0.24 }
-        ],
-        clusters: [
-          { cluster_id: 1, size: 2, conductance: 0.14, lift_phrases: ["heavy hitter", "attention sinks", "eviction"] },
-          { cluster_id: 2, size: 2, conductance: 0.06, lift_phrases: ["lsh sampling", "sparse attention", "bit signatures"] },
-          { cluster_id: 3, size: 2, conductance: 0.11, lift_phrases: ["2bit quantization", "per channel", "low precision"] }
-        ],
-        status_summary: {}
-      },
-      {
-        session_id: "demo_kv_cache_closed_loop",
-        step_index: 2,
-        timestamp_utc: "2026-11-22T12:00:03Z",
-        tool_name: "expand_by_coupling",
-        phase: "exploration",
-        backend_name: "fixture",
-        inputs: {
-          seeds: ["oa:W_H2O_CONF", "oa:W_MAGICPIG"],
-          exclude_ids: ["oa:W_KVQUANT"],
-          limit: 8,
-          offset: 0
+        {
+          session_id: "scripted_b0_demo_kv_cache",
+          step_index: 2,
+          timestamp_utc: "2026-11-23T10:00:02Z",
+          tool_name: "raw_citations",
+          phase: "exploration",
+          backend_name: "fixture_b0",
+          inputs: { paper_id: "oa:W_H2O_CONF", direction: "both", limit: 8 },
+          elapsed_ms: 5.4,
+          payload_chars: 3180,
+          payload_tokens: 810,
+          cumulative_payload_tokens: 1730,
+          truncated: true,
+          truncation_notes: ["citing: fetched 6/13"],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "seed", score: 1.0, source_origin: "seed" },
+            { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 0.0, source_origin: "raw_citing" }
+          ],
+          edges: [
+            { source: "oa:W_FINETUNE_TRAP", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 1.0 }
+          ],
+          clusters: [],
+          status_summary: {}
         },
-        elapsed_ms: 9.4,
-        payload_chars: 2240,
-        payload_tokens: 560,
-        cumulative_payload_tokens: 1350,
-        truncated: true,
-        truncation_notes: ["seed_citers: fetched 6/13 (OpenAlex union page cap)"],
-        nodes: [
-          { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "seed", score: 1.0, source_origin: "seed" },
-          { paper_id: "oa:W_MAGICPIG", title: "MagicPIG: LSH Sampling for Efficient LLM Generation", year: 2024, cited_by_count: 48, role: "seed", score: 1.0, source_origin: "seed" },
-          { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 0.184, source_origin: "two_hop_coupling" },
-          { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 0.142, source_origin: "two_hop_coupling" },
-          { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 0.088, source_origin: "two_hop_coupling" },
-          { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.061, source_origin: "two_hop_coupling" }
-        ],
-        edges: [
-          { source: "oa:W_QSKETCH_BRIDGE", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.184 },
-          { source: "oa:W_MAGICPIG", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_ANGULAR_LSH" },
-          { source: "oa:W_H2O_CONF", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_RESERVOIR" },
-          { source: "oa:W_FINETUNE_TRAP", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.088 },
-          { source: "oa:W_H2O_CONF", target: "oa:W_IEEE_LEGACY", edge_type: "bib_coupling", weight: 0.061, shared_via: "oa:W_NICHE_COUNT_SKETCH" }
-        ],
-        clusters: [],
-        status_summary: {}
-      },
-      {
-        session_id: "demo_kv_cache_closed_loop",
-        step_index: 3,
-        timestamp_utc: "2026-11-22T12:00:05Z",
-        tool_name: "locate_evidence",
-        phase: "verification",
-        backend_name: "fixture",
-        inputs: {
-          paper_ids: ["oa:W_QSKETCH_BRIDGE", "arxiv:2611.09981", "oa:W_FINETUNE_TRAP", "oa:W_IEEE_LEGACY"],
-          conditions: ["training-free without fine-tuning", "wall-clock decoding throughput"]
-        },
-        elapsed_ms: 5.2,
-        payload_chars: 1890,
-        payload_tokens: 475,
-        cumulative_payload_tokens: 1825,
-        truncated: false,
-        truncation_notes: [],
-        nodes: [
-          { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 19.1, source_origin: "locate_evidence" },
-          { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 29.09, source_origin: "locate_evidence" },
-          { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 8.21, source_origin: "locate_evidence" },
-          { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.0, source_origin: "locate_evidence" }
-        ],
-        edges: [],
-        clusters: [],
-        status_summary: {
-          match_found: 6,
-          no_match_in_fulltext: 0,
-          abstract_only_no_match: 2
+        {
+          session_id: "scripted_b0_demo_kv_cache",
+          step_index: 3,
+          timestamp_utc: "2026-11-23T10:00:04Z",
+          tool_name: "raw_fulltext",
+          phase: "verification",
+          backend_name: "fixture_b0",
+          inputs: { paper_id: "oa:W_H2O_CONF" },
+          elapsed_ms: 8.7,
+          payload_chars: 11200,
+          payload_tokens: 2890,
+          cumulative_payload_tokens: 4620,
+          truncated: false,
+          truncation_notes: [],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "candidate", score: 0.0, source_origin: "raw_fulltext" }
+          ],
+          edges: [],
+          clusters: [],
+          status_summary: { sections: 5 }
         }
-      }
-    ];
+      ],
+      "trace_scripted_b1_demo_kv_cache.jsonl": [
+        {
+          session_id: "scripted_b1_demo_kv_cache",
+          step_index: 1,
+          timestamp_utc: "2026-11-23T10:01:01Z",
+          tool_name: "raw_search",
+          phase: "exploration",
+          backend_name: "fixture_b1",
+          inputs: { query: "H2O heavy-hitter KV cache eviction", limit: 8 },
+          elapsed_ms: 5.9,
+          payload_chars: 3640,
+          payload_tokens: 920,
+          cumulative_payload_tokens: 920,
+          truncated: true,
+          truncation_notes: ["showing top 8 of 14"],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "candidate", score: 12.4, source_origin: "raw_search" },
+            { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 8.1, source_origin: "raw_search" },
+            { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "candidate", score: 6.2, source_origin: "raw_search" }
+          ],
+          edges: [],
+          clusters: [],
+          status_summary: {}
+        },
+        {
+          session_id: "scripted_b1_demo_kv_cache",
+          step_index: 2,
+          timestamp_utc: "2026-11-23T10:01:02Z",
+          tool_name: "raw_citations",
+          phase: "exploration",
+          backend_name: "fixture_b1",
+          inputs: { paper_id: "oa:W_H2O_CONF", direction: "both", limit: 8 },
+          elapsed_ms: 5.1,
+          payload_chars: 2380,
+          payload_tokens: 610,
+          cumulative_payload_tokens: 1530,
+          truncated: true,
+          truncation_notes: ["citing: fetched 6/13"],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "seed", score: 1.0, source_origin: "seed" },
+            { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "candidate", score: 0.0, source_origin: "raw_citing" }
+          ],
+          edges: [
+            { source: "oa:W_QSKETCH_BRIDGE", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 1.0 }
+          ],
+          clusters: [],
+          status_summary: {}
+        },
+        {
+          session_id: "scripted_b1_demo_kv_cache",
+          step_index: 3,
+          timestamp_utc: "2026-11-23T10:01:04Z",
+          tool_name: "plain_bm25",
+          phase: "verification",
+          backend_name: "fixture_b1",
+          inputs: {
+            paper_ids: ["oa:W_H2O_CONF", "oa:W_FINETUNE_TRAP", "oa:W_HUB_ATTENTION"],
+            conditions: ["training-free without fine-tuning", "wall-clock decoding throughput"]
+          },
+          elapsed_ms: 4.8,
+          payload_chars: 1620,
+          payload_tokens: 410,
+          cumulative_payload_tokens: 1940,
+          truncated: false,
+          truncation_notes: [],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "candidate", score: 14.2, source_origin: "locate_evidence" },
+            { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 13.6, source_origin: "locate_evidence" },
+            { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "candidate", score: 0.0, source_origin: "locate_evidence_unavailable" }
+          ],
+          edges: [],
+          clusters: [],
+          status_summary: {
+            match_found: 4,
+            no_match_in_fulltext: 0,
+            abstract_only_no_match: 0,
+            unavailable_papers: 1
+          }
+        }
+      ],
+      "trace_scripted_ours_full_demo_kv_cache.jsonl": [
+        {
+          session_id: "scripted_ours_full_demo_kv_cache",
+          step_index: 1,
+          timestamp_utc: "2026-11-23T10:02:01Z",
+          tool_name: "search_and_cluster",
+          phase: "exploration",
+          backend_name: "fixture",
+          inputs: {
+            queries: [
+              "H2O heavy-hitter KV cache eviction",
+              "MagicPIG LSH sparse attention KV cache",
+              "2-bit KV cache quantization"
+            ],
+            top_n_per_cluster: 4
+          },
+          elapsed_ms: 14.8,
+          payload_chars: 3120,
+          payload_tokens: 790,
+          cumulative_payload_tokens: 790,
+          truncated: true,
+          truncation_notes: ["cluster_1_directory: showing 4/7 (top_n_per_cluster=4)"],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, cluster_id: 1, role: "cluster_anchor", score: 0.0454, source_origin: "search" },
+            { paper_id: "oa:W_STREAM_BASE", title: "StreamingLLM: Efficient Streaming Language Models with Attention Sinks", year: 2023, cited_by_count: 790, cluster_id: 1, role: "candidate", score: 0.0312, source_origin: "search" },
+            { paper_id: "oa:W_MAGICPIG", title: "MagicPIG: LSH Sampling for Efficient LLM Generation", year: 2024, cited_by_count: 48, cluster_id: 2, role: "cluster_anchor", score: 0.0436, source_origin: "search" },
+            { paper_id: "oa:W_HASH_ATTN", title: "HashAttention: Semantic Sparsity for Faster Long-Context Inference", year: 2024, cited_by_count: 31, cluster_id: 2, role: "candidate", score: 0.0389, source_origin: "search" },
+            { paper_id: "oa:W_KIVI_QUANT", title: "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache", year: 2024, cited_by_count: 310, cluster_id: 3, role: "cluster_anchor", score: 0.0454, source_origin: "search" },
+            { paper_id: "oa:W_KVQUANT", title: "KVQuant: Towards 10 Million Context Length LLM Inference with KV Cache Quantization", year: 2024, cited_by_count: 275, cluster_id: 3, role: "direct_hit", score: 0.0465, source_origin: "search" }
+          ],
+          edges: [
+            { source: "oa:W_H2O_CONF", target: "oa:W_STREAM_BASE", edge_type: "cites", weight: 0.48 },
+            { source: "oa:W_HASH_ATTN", target: "oa:W_MAGICPIG", edge_type: "cites", weight: 0.56 },
+            { source: "oa:W_KVQUANT", target: "oa:W_KIVI_QUANT", edge_type: "cites", weight: 0.62 },
+            { source: "oa:W_KIVI_QUANT", target: "oa:W_H2O_CONF", edge_type: "hybrid_sim", weight: 0.24 }
+          ],
+          clusters: [
+            { cluster_id: 1, size: 2, conductance: 0.14, lift_phrases: ["heavy hitter", "attention sinks", "eviction"] },
+            { cluster_id: 2, size: 2, conductance: 0.06, lift_phrases: ["lsh sampling", "sparse attention", "bit signatures"] },
+            { cluster_id: 3, size: 2, conductance: 0.11, lift_phrases: ["2bit quantization", "per channel", "low precision"] }
+          ],
+          status_summary: {}
+        },
+        {
+          session_id: "scripted_ours_full_demo_kv_cache",
+          step_index: 2,
+          timestamp_utc: "2026-11-23T10:02:03Z",
+          tool_name: "expand_by_coupling",
+          phase: "exploration",
+          backend_name: "fixture",
+          inputs: {
+            seeds: ["oa:W_H2O_CONF", "oa:W_MAGICPIG"],
+            exclude_ids: ["oa:W_KVQUANT"],
+            limit: 8,
+            offset: 0
+          },
+          elapsed_ms: 9.4,
+          payload_chars: 2240,
+          payload_tokens: 560,
+          cumulative_payload_tokens: 1350,
+          truncated: true,
+          truncation_notes: [
+            "seed_citations: fetched 6/13; union_citing_truncated(6/13)",
+            "bridge_citations[oa:W_STREAM_BASE]: fetched 6/10; union_citing_truncated(6/10)"
+          ],
+          nodes: [
+            { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "seed", score: 1.0, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_MAGICPIG", title: "MagicPIG: LSH Sampling for Efficient LLM Generation", year: 2024, cited_by_count: 48, role: "seed", score: 1.0, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 0.2297, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 0.1421, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 0.0882, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.0614, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "candidate", score: 0.012, source_origin: "coupling_ppr_local_observation" }
+          ],
+          edges: [
+            { source: "oa:W_QSKETCH_BRIDGE", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.184 },
+            { source: "oa:W_MAGICPIG", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_ANGULAR_LSH" },
+            { source: "oa:W_H2O_CONF", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_RESERVOIR" },
+            { source: "oa:W_H2O_CONF", target: "oa:W_QSKETCH_BRIDGE", edge_type: "bib_coupling", weight: 0.2297, shared_via: "oa:W_NICHE_COUNT_SKETCH" },
+            { source: "oa:W_FINETUNE_TRAP", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.088 },
+            { source: "oa:W_H2O_CONF", target: "oa:W_IEEE_LEGACY", edge_type: "bib_coupling", weight: 0.061, shared_via: "oa:W_NICHE_COUNT_SKETCH" }
+          ],
+          clusters: [],
+          status_summary: {
+            offset: 0,
+            limit: 8,
+            returned_candidates: 5,
+            remaining_count: 9,
+            shared_ref_candidates: 4,
+            shared_ref_links: 7,
+            has_ranking_snapshot: 1
+          }
+        },
+        {
+          session_id: "scripted_ours_full_demo_kv_cache",
+          step_index: 3,
+          timestamp_utc: "2026-11-23T10:02:05Z",
+          tool_name: "locate_evidence",
+          phase: "verification",
+          backend_name: "fixture",
+          inputs: {
+            paper_ids: ["oa:W_QSKETCH_BRIDGE", "arxiv:2611.09981", "oa:W_FINETUNE_TRAP", "oa:W_IEEE_LEGACY", "oa:W_HUB_ATTENTION"],
+            conditions: ["training-free without fine-tuning", "wall-clock decoding throughput"]
+          },
+          elapsed_ms: 5.2,
+          payload_chars: 1890,
+          payload_tokens: 475,
+          cumulative_payload_tokens: 1825,
+          truncated: false,
+          truncation_notes: [],
+          nodes: [
+            { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 19.1, source_origin: "locate_evidence" },
+            { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 29.09, source_origin: "locate_evidence" },
+            { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 2.87, source_origin: "locate_evidence" },
+            { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.0, source_origin: "locate_evidence" },
+            { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "candidate", score: 0.0, source_origin: "locate_evidence_unavailable" }
+          ],
+          edges: [],
+          clusters: [],
+          status_summary: {
+            match_found: 6,
+            no_match_in_fulltext: 0,
+            abstract_only_no_match: 2,
+            unavailable_papers: 1
+          },
+          error: null
+        }
+      ]
+    };
+
+    const UNAVAILABLE_ORIGINS = new Set(["locate_evidence_unavailable", "raw_fulltext_unavailable"]);
+    const ARM_ORDER = { b0: 0, b1: 1, ours_no_sec_weight: 2, ours_full: 3, ours: 4, custom: 5 };
+    const ARM_LABELS = {
+      b0: "B0 · Raw MCP",
+      b1: "B1 · Chunk-RAG",
+      ours_no_sec_weight: "Ours · NoSecW",
+      ours_full: "Ours · Full",
+      ours: "Ours · MCP",
+      custom: "Session"
+    };
 
     /* ==========================================================================
        Application State
@@ -1544,27 +1904,126 @@
 
     let serverOnline = false;
     let allTraceSummaries = [];
+    let localDetailsByFile = {};
     let currentDetail = null;
     let activeStepIdx = 0;
     let selectedNodeId = null;
     let hoveredNodeId = null;
     let highlightStepDelta = false;
     let roleFilterKeyOnly = false;
-    let codeTabMode = "inputs"; // "inputs" | "raw"
+    let pruneDenseEdges = true;
+    let codeTabMode = "inputs";
     let replayTimer = null;
 
-    // Viewport pan/zoom & persistent node positions across steps
     const viewState = { x: 0, y: 0, scale: 1 };
     let nodePositions = {};
     let isPanning = false;
     let panOrigin = { x: 0, y: 0 };
     let draggedNodeId = null;
 
-    // Restrained cluster indicator dots (used ONLY as tiny 6px markers, never large fills)
     const CLUSTER_DOTS = ["#171717", "#0070f3", "#7928ca", "#eb367f", "#f5a623", "#50e3c2"];
 
     function L() {
       return I18N[currentLang] || I18N.en;
+    }
+
+    function inferArmAndTask(sessionId, backendName, tools) {
+      const sid = String(sessionId || "").trim();
+      const mArm = sid.match(/^(scripted|llm)_(b0|b1|ours_no_sec_weight|ours_full)_(.+)$/);
+      if (mArm) {
+        return {
+          arm: mArm[2],
+          arm_label: ARM_LABELS[mArm[2]],
+          driver_prefix: mArm[1],
+          task_key: `${mArm[1]}:${mArm[3]}`
+        };
+      }
+      const mM1 = sid.match(/^m1_([A-Za-z0-9_\-]+?)_((?:fix|m1|lit|doris|q).+)$/);
+      if (mM1) {
+        return {
+          arm: "ours_full",
+          arm_label: ARM_LABELS.ours_full,
+          driver_prefix: "m1",
+          task_key: `m1:${mM1[2]}`
+        };
+      }
+      const bLow = String(backendName || "").toLowerCase();
+      const tSet = new Set(tools || []);
+      if (bLow.endsWith("_b0") || tSet.has("raw_fulltext")) {
+        return { arm: "b0", arm_label: ARM_LABELS.b0, driver_prefix: "", task_key: sid };
+      }
+      if (bLow.endsWith("_b1") || tSet.has("plain_bm25")) {
+        return { arm: "b1", arm_label: ARM_LABELS.b1, driver_prefix: "", task_key: sid };
+      }
+      if (tSet.has("search_and_cluster") || tSet.has("expand_by_coupling") || tSet.has("locate_evidence")) {
+        return { arm: "ours", arm_label: ARM_LABELS.ours, driver_prefix: "", task_key: sid };
+      }
+      return { arm: "custom", arm_label: ARM_LABELS.custom, driver_prefix: "", task_key: sid };
+    }
+
+    function summarizeEventsClient(filename, events) {
+      let expTokens = 0, verTokens = 0, otherTokens = 0, totalMs = 0, unavailFromSum = 0, paperErrCount = 0, matchFound = 0;
+      const nodeSet = new Set();
+      const unavailIds = new Set();
+      const errMsgs = [];
+      const sharedRefs = new Set();
+      let couplingEdgeCount = 0;
+      const tools = [];
+
+      events.forEach((e) => {
+        const pt = Number(e.payload_tokens || 0);
+        if (e.phase === "exploration") expTokens += pt;
+        else if (e.phase === "verification") verTokens += pt;
+        else otherTokens += pt;
+        totalMs += Number(e.elapsed_ms || 0);
+        tools.push(String(e.tool_name || ""));
+        if (e.error) errMsgs.push(String(e.error));
+        const st = e.status_summary || {};
+        unavailFromSum += Number(st.unavailable_papers || 0);
+        paperErrCount += Number(st.paper_errors || 0);
+        matchFound += Number(st.match_found || 0);
+        (e.nodes || []).forEach((n) => {
+          if (!n.paper_id) return;
+          nodeSet.add(n.paper_id);
+          if (UNAVAILABLE_ORIGINS.has(n.source_origin)) unavailIds.add(n.paper_id);
+        });
+        (e.edges || []).forEach((ed) => {
+          if (ed.edge_type === "bib_coupling") {
+            couplingEdgeCount += 1;
+            if (ed.shared_via) sharedRefs.add(String(ed.shared_via));
+          }
+        });
+      });
+
+      const sessId = String((events[0] && events[0].session_id) || filename.replace(/\.jsonl$/, ""));
+      const bName = String((events[0] && events[0].backend_name) || "unknown");
+      const meta = inferArmAndTask(sessId, bName, tools);
+      return {
+        filename,
+        session_id: sessId,
+        backend_name: bName,
+        timestamp_utc: (events[0] && events[0].timestamp_utc) || "",
+        arm: meta.arm,
+        arm_label: meta.arm_label,
+        driver_prefix: meta.driver_prefix,
+        task_key: meta.task_key,
+        step_count: events.length,
+        tools,
+        exploration_tokens: expTokens,
+        verification_tokens: verTokens,
+        total_payload_tokens: expTokens + verTokens + otherTokens,
+        total_elapsed_ms: Number(totalMs.toFixed(2)),
+        unique_node_count: nodeSet.size,
+        has_truncation: events.some((e) => Boolean(e.truncated)),
+        has_error: errMsgs.length > 0,
+        error_messages: errMsgs,
+        unavailable_paper_count: Math.max(unavailIds.size, unavailFromSum),
+        unavailable_paper_ids: Array.from(unavailIds).sort(),
+        paper_error_count: paperErrCount,
+        coupling_edge_count: couplingEdgeCount,
+        shared_reference_ids: Array.from(sharedRefs).sort(),
+        match_found_count: matchFound
+      };
     }
 
     function setLanguage(lang) {
@@ -1610,12 +2069,15 @@
 
       document.getElementById("filter-all-btn").textContent = dict.filterAll;
       document.getElementById("filter-key-btn").textContent = dict.filterKey;
+      document.getElementById("filter-edges-btn").textContent =
+        pruneDenseEdges ? dict.edgesBackbone : dict.edgesAll;
       document.getElementById("zoom-out-btn").title = dict.zoomOutTitle;
       document.getElementById("zoom-reset-btn").title = dict.zoomResetTitle;
       document.getElementById("zoom-in-btn").title = dict.zoomInTitle;
 
       document.getElementById("leg-anchor").textContent = dict.legAnchor;
       document.getElementById("leg-bridge").textContent = dict.legBridge;
+      document.getElementById("leg-unavail").textContent = dict.legUnavail;
       document.getElementById("leg-cite").textContent = dict.legCite;
       document.getElementById("leg-coupling").textContent = dict.legCoupling;
       document.getElementById("leg-hybrid").textContent = dict.legHybrid;
@@ -1629,7 +2091,7 @@
     }
 
     /* ==========================================================================
-       Data Loading (Server API + Local File + Demo Fallback)
+       Data Loading (Server API + Local Multi-File + Multi-Arm Demo Fallback)
        ========================================================================== */
     async function fetchServerTraces(autoSelectFirst = false) {
       const dot = document.getElementById("conn-dot");
@@ -1637,15 +2099,25 @@
         const res = await fetch("/api/traces");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        allTraceSummaries = data.traces || [];
+        const serverItems = (data.traces || []).map((t) => {
+          if (t.arm && t.task_key) return t;
+          const m = inferArmAndTask(t.session_id, t.backend_name, t.tools || []);
+          return Object.assign({}, t, m);
+        });
         serverOnline = true;
         dot.classList.remove("offline");
 
-        if (autoSelectFirst) {
-          if (allTraceSummaries.length > 0) {
-            await loadServerTrace(allTraceSummaries[0].filename);
+        if (serverItems.length > 0) {
+          localDetailsByFile = {};
+          allTraceSummaries = serverItems;
+          if (autoSelectFirst) {
+            await loadAnyTrace(allTraceSummaries[0].filename);
             return;
           }
+          renderAll();
+          return;
+        }
+        if (autoSelectFirst && Object.keys(localDetailsByFile).length === 0) {
           loadBuiltinDemo();
           return;
         }
@@ -1661,8 +2133,12 @@
       }
     }
 
-    async function loadServerTrace(filename) {
+    async function loadAnyTrace(filename) {
       stopReplay();
+      if (localDetailsByFile[filename]) {
+        activateDetail(localDetailsByFile[filename]);
+        return;
+      }
       const res = await fetch("/api/traces/" + encodeURIComponent(filename));
       if (!res.ok) return;
       const detail = await res.json();
@@ -1672,31 +2148,77 @@
     function buildDetailFromEvents(filename, events) {
       const cumNodes = {};
       const cumEdges = {};
+      const nodeSharedRefs = {};
       const graphs = [];
+      const stepCouplingDetails = [];
       const prio = { seed: 5, bridge: 4, cluster_anchor: 3, direct_hit: 2, candidate: 1 };
 
       events.forEach((ev) => {
         const sIdx = ev.step_index || 0;
+        const inputs = ev.inputs || {};
+        const exclSet = new Set((inputs.exclude_ids || []).map((x) => String(x)));
+
         (ev.nodes || []).forEach((n) => {
           if (!n.paper_id) return;
+          const origin = String(n.source_origin || "");
+          const isUnavail = UNAVAILABLE_ORIGINS.has(origin);
+          const isExcl = exclSet.has(n.paper_id);
           if (!cumNodes[n.paper_id]) {
             cumNodes[n.paper_id] = Object.assign({}, n, {
               first_seen_step: sIdx,
-              last_updated_step: sIdx
+              last_updated_step: sIdx,
+              unavailable: isUnavail,
+              excluded_from_output: isExcl,
+              shared_reference_ids: []
             });
           } else {
             const prev = cumNodes[n.paper_id];
             if ((prio[n.role] || 0) >= (prio[prev.role] || 0)) prev.role = n.role;
             if (n.cluster_id != null) prev.cluster_id = n.cluster_id;
             if (n.score) prev.score = n.score;
+            if (origin) prev.source_origin = origin;
+            if (isUnavail) prev.unavailable = true;
+            if (isExcl) prev.excluded_from_output = true;
             prev.last_updated_step = sIdx;
           }
         });
+
+        const foundationCounts = {};
+        const foundationExamples = {};
+
         (ev.edges || []).forEach((ed) => {
           if (!ed.source || !ed.target) return;
-          const key = `${ed.source}->${ed.target}:${ed.edge_type || "link"}`;
+          const etype = ed.edge_type || "link";
+          if (etype === "bib_coupling" && ed.shared_via) {
+            const viaStr = String(ed.shared_via);
+            (nodeSharedRefs[ed.source] = nodeSharedRefs[ed.source] || new Set()).add(viaStr);
+            (nodeSharedRefs[ed.target] = nodeSharedRefs[ed.target] || new Set()).add(viaStr);
+            foundationCounts[viaStr] = (foundationCounts[viaStr] || 0) + 1;
+            foundationExamples[viaStr] = foundationExamples[viaStr] || [];
+            if (foundationExamples[viaStr].length < 3) {
+              foundationExamples[viaStr].push(`${ed.source} <-> ${ed.target}`);
+            }
+          }
+          const key = `${ed.source}->${ed.target}:${etype}`;
           cumEdges[key] = Object.assign({}, ed, { step_index: sIdx });
         });
+
+        Object.keys(nodeSharedRefs).forEach((pid) => {
+          if (cumNodes[pid]) {
+            cumNodes[pid].shared_reference_ids = Array.from(nodeSharedRefs[pid]).sort();
+          }
+        });
+
+        const sharedFoundations = Object.entries(foundationCounts)
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .slice(0, 12)
+          .map(([refId, cnt]) => ({
+            reference_id: refId,
+            coupled_pair_count: cnt,
+            example_pairs: foundationExamples[refId] || []
+          }));
+        stepCouplingDetails.push({ step_index: sIdx, shared_foundations: sharedFoundations });
+
         graphs.push({
           step_index: sIdx,
           nodes: Object.values(cumNodes).map((x) => Object.assign({}, x)),
@@ -1704,16 +2226,34 @@
         });
       });
 
-      return { filename, events, cumulative_graphs: graphs };
+      return {
+        filename,
+        session_meta: summarizeEventsClient(filename, events),
+        events,
+        step_coupling_details: stepCouplingDetails,
+        cumulative_graphs: graphs
+      };
     }
 
     function loadBuiltinDemo() {
       stopReplay();
-      const detail = buildDetailFromEvents("trace_demo_kv_cache.jsonl", BUILTIN_DEMO_EVENTS);
-      activateDetail(detail);
+      localDetailsByFile = {};
+      const demoSummaries = [];
+      Object.entries(BUILTIN_DEMO_SUITE).forEach(([fname, evs]) => {
+        const det = buildDetailFromEvents(fname, evs);
+        localDetailsByFile[fname] = det;
+        demoSummaries.push(det.session_meta);
+      });
+      // Put Ours-Full first in sidebar while keeping B0 & B1 immediately switchable
+      demoSummaries.sort((a, b) => (ARM_ORDER[b.arm] || 0) - (ARM_ORDER[a.arm] || 0));
+      allTraceSummaries = demoSummaries;
+      activateDetail(localDetailsByFile["trace_scripted_ours_full_demo_kv_cache.jsonl"]);
     }
 
     function activateDetail(detail) {
+      if (!detail.session_meta && detail.events && detail.events.length) {
+        detail.session_meta = summarizeEventsClient(detail.filename, detail.events);
+      }
       currentDetail = detail;
       nodePositions = {};
       resetViewport();
@@ -1751,6 +2291,14 @@
         };
       });
 
+      const layoutEdges = edges.length > 48
+        ? edges.filter((e) => e.edge_type !== "bib_coupling").concat(
+            edges.filter((e) => e.edge_type === "bib_coupling")
+              .sort((a, b) => Number(b.weight || 0) - Number(a.weight || 0))
+              .slice(0, 32)
+          )
+        : edges;
+
       for (let iter = 0; iter < 60; iter++) {
         for (let i = 0; i < n; i++) {
           for (let j = i + 1; j < n; j++) {
@@ -1769,7 +2317,7 @@
             }
           }
         }
-        edges.forEach((ed) => {
+        layoutEdges.forEach((ed) => {
           const a = nodePositions[ed.source];
           const b = nodePositions[ed.target];
           if (!a || !b) return;
@@ -1795,6 +2343,7 @@
        Rendering Pipeline
        ========================================================================== */
     function renderAll() {
+      renderArmCompareBand();
       renderTraceList();
       renderHeroAndKPIs();
       renderStepPills();
@@ -1802,6 +2351,110 @@
       renderSelectedNodeCard();
       renderStepTelemetryCard();
       renderCodeSpecCard();
+    }
+
+    function renderArmCompareBand() {
+      const bandEl = document.getElementById("arm-compare-band");
+      const dict = L();
+      if (!currentDetail || !currentDetail.session_meta) {
+        bandEl.style.display = "none";
+        return;
+      }
+      const activeMeta = currentDetail.session_meta;
+      const tkey = activeMeta.task_key;
+      if (!tkey) {
+        bandEl.style.display = "none";
+        return;
+      }
+
+      const byArm = {};
+      allTraceSummaries.forEach((item) => {
+        if (item.task_key === tkey && !byArm[item.arm]) {
+          byArm[item.arm] = item;
+        }
+      });
+      if (!byArm[activeMeta.arm]) byArm[activeMeta.arm] = activeMeta;
+
+      const siblings = Object.values(byArm).sort(
+        (a, b) => (ARM_ORDER[a.arm] ?? 99) - (ARM_ORDER[b.arm] ?? 99)
+      );
+      if (siblings.length < 2) {
+        bandEl.style.display = "none";
+        return;
+      }
+
+      const b0Tok = byArm.b0 ? Number(byArm.b0.total_payload_tokens || 0) : 0;
+      const cleanTaskName = String(tkey).split(":").pop();
+
+      const pillsHtml = siblings.map((s) => {
+        const isCurr = s.filename === currentDetail.filename;
+        return `<button type="button" class="step-pill ${isCurr ? "active" : ""}" data-arm-file="${escapeHtml(s.filename)}">
+          <span>${escapeHtml(s.arm_label || s.arm)}</span>
+          <span class="step-num">${Number(s.total_payload_tokens || 0).toLocaleString()} tok</span>
+        </button>`;
+      }).join("");
+
+      const rowsHtml = siblings.map((s) => {
+        const isCurr = s.filename === currentDetail.filename;
+        let deltaHtml = "";
+        if (b0Tok > 0 && s.arm !== "b0") {
+          const pct = Math.round(((Number(s.total_payload_tokens || 0) - b0Tok) / b0Tok) * 100);
+          deltaHtml = ` <span class="tag ${pct < 0 ? "tag-blue" : ""}">${escapeHtml(dict.vsB0(pct))}</span>`;
+        }
+        const statusTags = [];
+        if (s.has_truncation) statusTags.push(`<span class="tag tag-warn">trunc</span>`);
+        if (Number(s.unavailable_paper_count || 0) > 0) {
+          statusTags.push(`<span class="tag tag-err">unavail:${s.unavailable_paper_count}</span>`);
+        }
+        if (s.has_error) statusTags.push(`<span class="tag tag-err">partial_err</span>`);
+        if (!statusTags.length) statusTags.push(`<span class="tag">clean</span>`);
+
+        return `<tr class="arm-compare-row ${isCurr ? "active" : ""}" data-arm-file="${escapeHtml(s.filename)}">
+          <td style="font-weight:600;color:var(--ink);">${escapeHtml(s.arm_label || s.arm)}</td>
+          <td class="mono-val">${escapeHtml((s.tools || []).join(" → "))}</td>
+          <td class="mono-val">${Number(s.total_payload_tokens || 0).toLocaleString()} tok${deltaHtml}</td>
+          <td class="mono-val">${s.step_count}</td>
+          <td class="mono-val">${s.unique_node_count}n · ${s.coupling_edge_count || 0} cpl</td>
+          <td><div style="display:flex;gap:4px;align-items:center;">${statusTags.join("")}</div></td>
+        </tr>`;
+      }).join("");
+
+      bandEl.style.display = "block";
+      bandEl.innerHTML = `
+        <div class="arm-compare-card">
+          <div class="arm-strip-head">
+            <div>
+              <span class="mono-eyebrow" style="margin-bottom:2px;">${escapeHtml(dict.armCompareEyebrow)}</span>
+              <span class="mono-val" style="color:var(--ink);font-weight:500;">${escapeHtml(dict.armCompareSub(cleanTaskName))}</span>
+            </div>
+            <div class="step-pills">${pillsHtml}</div>
+          </div>
+          <div class="arm-table-wrap">
+            <table class="arm-compare-table">
+              <thead>
+                <tr>
+                  <th>${escapeHtml(dict.thArm)}</th>
+                  <th>${escapeHtml(dict.thTools)}</th>
+                  <th>${escapeHtml(dict.thPayload)}</th>
+                  <th>${escapeHtml(dict.thCalls)}</th>
+                  <th>${escapeHtml(dict.thTopology)}</th>
+                  <th>${escapeHtml(dict.thStatus)}</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      bandEl.querySelectorAll("[data-arm-file]").forEach((el) => {
+        el.onclick = () => {
+          const fname = el.getAttribute("data-arm-file");
+          if (fname && (!currentDetail || fname !== currentDetail.filename)) {
+            loadAnyTrace(fname);
+          }
+        };
+      });
     }
 
     function renderTraceList() {
@@ -1815,6 +2468,7 @@
         return (
           String(t.session_id).toLowerCase().includes(filterQ) ||
           String(t.backend_name).toLowerCase().includes(filterQ) ||
+          String(t.arm_label || t.arm || "").toLowerCase().includes(filterQ) ||
           String(t.filename).toLowerCase().includes(filterQ)
         );
       });
@@ -1834,13 +2488,15 @@
         card.className = "trace-item" + (isActive ? " active" : "");
         const tot = Math.max(1, t.total_payload_tokens || 1);
         const expW = Math.round(((t.exploration_tokens || 0) / tot) * 100);
+        const unavailCnt = Number(t.unavailable_paper_count || 0);
 
         card.innerHTML = `
           <div class="trace-item-id">${escapeHtml(t.session_id)}</div>
           <div class="trace-item-row">
-            <span class="tag">${escapeHtml(t.backend_name)}</span>
+            <span class="tag tag-ink">${escapeHtml(t.arm_label || t.backend_name)}</span>
             <span>${escapeHtml(dict.traceStepsNodes(t.step_count, t.unique_node_count))}</span>
             ${t.has_truncation ? '<span class="tag tag-warn">trunc</span>' : ''}
+            ${unavailCnt > 0 ? `<span class="tag tag-err">unavail:${unavailCnt}</span>` : ''}
             ${t.has_error ? '<span class="tag tag-err">err</span>' : ''}
           </div>
           <div class="ratio-track" style="margin-top:8px;">
@@ -1848,11 +2504,11 @@
             <div class="ratio-seg-blue" style="width:${100 - expW}%;"></div>
           </div>
           <div class="trace-item-row" style="margin-top:4px;font-family:var(--font-mono);font-size:11px;">
-            <span>${t.total_payload_tokens} tok</span>
+            <span>${Number(t.total_payload_tokens || 0).toLocaleString()} tok</span>
             <span>${t.total_elapsed_ms} ms</span>
           </div>
         `;
-        card.onclick = () => loadServerTrace(t.filename);
+        card.onclick = () => loadAnyTrace(t.filename);
         listEl.appendChild(card);
       });
     }
@@ -1909,18 +2565,28 @@
       document.getElementById("kpi-steps-foot").textContent = dict.viewingStep(activeStepIdx + 1, events.length);
 
       const anyTrunc = events.some((e) => Boolean(e.truncated));
+      const anyErr = events.some((e) => Boolean(e.error));
+      const meta = currentDetail.session_meta || {};
+      const unavailTotal = Number(meta.unavailable_paper_count || 0);
       const matchFoundTotal = events.reduce(
         (acc, e) => acc + Number((e.status_summary || {}).match_found || 0),
         0
       );
       const boundaryEl = document.getElementById("kpi-boundary-state");
+      const badges = [];
       if (anyTrunc) {
-        boundaryEl.innerHTML = `<span class="tag tag-warn" style="font-size:12px;padding:2px 8px;">${escapeHtml(dict.pagTruncated)}</span>`;
+        badges.push(`<span class="tag tag-warn" style="font-size:11.5px;padding:2px 7px;">${escapeHtml(dict.pagTruncated)}</span>`);
       } else {
-        boundaryEl.innerHTML = `<span class="tag tag-blue" style="font-size:12px;padding:2px 8px;">${escapeHtml(dict.pagComplete)}</span>`;
+        badges.push(`<span class="tag tag-blue" style="font-size:11.5px;padding:2px 7px;">${escapeHtml(dict.pagComplete)}</span>`);
       }
+      if (anyErr) {
+        badges.push(`<span class="tag tag-err" style="font-size:11.5px;padding:2px 7px;">partial_error</span>`);
+      }
+      boundaryEl.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;">${badges.join("")}</div>`;
       document.getElementById("kpi-evidence-foot").textContent =
-        matchFoundTotal > 0 ? dict.matchesVerified(matchFoundTotal) : dict.honestTelemetry;
+        matchFoundTotal > 0
+          ? dict.matchesVerified(matchFoundTotal, unavailTotal)
+          : (unavailTotal > 0 ? dict.unavailOnlyFoot(unavailTotal) : dict.honestTelemetry);
     }
 
     function renderStepPills() {
@@ -1932,9 +2598,14 @@
         const pill = document.createElement("button");
         pill.type = "button";
         pill.className = "step-pill" + (idx === activeStepIdx ? " active" : "");
+        const st = ev.status_summary || {};
+        const warnDot = (ev.error || Number(st.unavailable_papers || 0) > 0)
+          ? `<span style="width:6px;height:6px;border-radius:99px;background:${ev.error ? 'var(--error)' : 'var(--warning)'};display:inline-block;"></span>`
+          : "";
         pill.innerHTML = `
           <span class="step-num">0${ev.step_index}</span>
           <span>${escapeHtml(ev.tool_name)}</span>
+          ${warnDot}
         `;
         pill.onclick = () => {
           stopReplay();
@@ -1958,12 +2629,33 @@
 
       let nodes = snap.nodes || [];
       if (roleFilterKeyOnly) {
-        nodes = nodes.filter((n) => n.role && n.role !== "candidate");
+        nodes = nodes.filter((n) => (n.role && n.role !== "candidate") || n.unavailable);
       }
+      const nodeById = {};
+      nodes.forEach((n) => { nodeById[n.paper_id] = n; });
       const visibleIds = new Set(nodes.map((n) => n.paper_id));
-      const edges = (snap.edges || []).filter(
+      let allVisibleEdges = (snap.edges || []).filter(
         (e) => visibleIds.has(e.source) && visibleIds.has(e.target)
       );
+
+      // Smart backbone edge filtering when Track A emits 40+ dense pairwise coupling edges
+      let edges = allVisibleEdges;
+      if (pruneDenseEdges && allVisibleEdges.length > 36) {
+        const nonCoupling = allVisibleEdges.filter((e) => e.edge_type !== "bib_coupling");
+        const coupling = allVisibleEdges.filter((e) => e.edge_type === "bib_coupling");
+        const focusCoupling = coupling.filter((e) => {
+          if (hoveredNodeId && (e.source === hoveredNodeId || e.target === hoveredNodeId)) return true;
+          if (selectedNodeId && (e.source === selectedNodeId || e.target === selectedNodeId)) return true;
+          const sRole = (nodeById[e.source] || {}).role;
+          const tRole = (nodeById[e.target] || {}).role;
+          return sRole === "seed" || tRole === "seed" || sRole === "bridge" || tRole === "bridge";
+        });
+        const topExtra = coupling
+          .filter((e) => !focusCoupling.includes(e))
+          .sort((a, b) => Number(b.weight || 0) - Number(a.weight || 0))
+          .slice(0, Math.max(0, 26 - focusCoupling.length));
+        edges = nonCoupling.concat(focusCoupling, topExtra);
+      }
 
       const hoveredNeighbors = new Set();
       if (hoveredNodeId) {
@@ -2094,6 +2786,7 @@
         const isSelected = nd.paper_id === selectedNodeId;
         const isDimmed = hoveredNodeId && !hoveredNeighbors.has(nd.paper_id);
         const isNewInStep = highlightStepDelta && nd.first_seen_step === currStepNum;
+        const isUnavail = Boolean(nd.unavailable);
 
         const g = document.createElementNS(ns, "g");
         g.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
@@ -2107,6 +2800,14 @@
           selHalo.setAttribute("stroke", "#0070f3");
           selHalo.setAttribute("stroke-width", "1.5");
           g.appendChild(selHalo);
+        } else if (isUnavail) {
+          const unavailHalo = document.createElementNS(ns, "circle");
+          unavailHalo.setAttribute("r", "13.5");
+          unavailHalo.setAttribute("fill", "rgba(238, 0, 0, 0.04)");
+          unavailHalo.setAttribute("stroke", "#c50000");
+          unavailHalo.setAttribute("stroke-width", "1.3");
+          unavailHalo.setAttribute("stroke-dasharray", "2.5,2");
+          g.appendChild(unavailHalo);
         } else if (isNewInStep) {
           const deltaHalo = document.createElementNS(ns, "circle");
           deltaHalo.setAttribute("r", "15");
@@ -2147,15 +2848,17 @@
           core.setAttribute("fill", nd.role === "seed" ? "#0070f3" : "#171717");
           g.appendChild(core);
         } else {
-          const cDotColor =
-            nd.cluster_id != null
+          const cDotColor = isUnavail
+            ? "#c50000"
+            : (nd.cluster_id != null
               ? CLUSTER_DOTS[(nd.cluster_id - 1) % CLUSTER_DOTS.length]
-              : "#4d4d4d";
+              : "#4d4d4d");
           const circ = document.createElementNS(ns, "circle");
           circ.setAttribute("r", nd.role === "direct_hit" ? "8.5" : "7.2");
           circ.setAttribute("fill", "#ffffff");
-          circ.setAttribute("stroke", "#171717");
+          circ.setAttribute("stroke", isUnavail ? "#c50000" : "#171717");
           circ.setAttribute("stroke-width", nd.role === "direct_hit" ? "1.6" : "1.2");
+          if (isUnavail) circ.setAttribute("stroke-dasharray", "2.5,2");
           g.appendChild(circ);
 
           const dot = document.createElementNS(ns, "circle");
@@ -2168,7 +2871,7 @@
         const label = document.createElementNS(ns, "text");
         label.setAttribute("y", "22");
         label.setAttribute("text-anchor", "middle");
-        label.setAttribute("fill", isSelected ? "#0070f3" : "#171717");
+        label.setAttribute("fill", isSelected ? "#0070f3" : (isUnavail ? "#c50000" : "#171717"));
         label.setAttribute("font-family", "var(--font-mono)");
         label.setAttribute("font-size", "10.5");
         label.setAttribute("font-weight", isSelected ? "500" : "400");
@@ -2207,8 +2910,9 @@
       tip.innerHTML = `
         <div style="font-family:var(--font-mono);font-size:11px;color:var(--mute);">${escapeHtml(nd.paper_id)} · ${nd.year || "n.d."}</div>
         <div style="color:var(--ink);font-weight:600;margin:2px 0 4px;">${escapeHtml(nd.title || nd.paper_id)}</div>
-        <div style="display:flex;gap:6px;align-items:center;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <span class="tag">${escapeHtml(nd.role || "candidate")}</span>
+          ${nd.unavailable ? `<span class="tag tag-err">${escapeHtml(dict.unavailTag)}</span>` : ""}
           <span>${escapeHtml(dict.tipCited)}: ${nd.cited_by_count ?? 0}</span>
           ${nd.cluster_id != null ? `<span>· C${nd.cluster_id}</span>` : ""}
         </div>
@@ -2266,6 +2970,16 @@
         setTimeout(() => { copyBtn.textContent = L().copyId; }, 1200);
       };
 
+      const sharedRefs = nd.shared_reference_ids || [];
+      const sharedHtml = sharedRefs.length
+        ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+             <span class="mono-eyebrow" style="margin-bottom:4px;">${escapeHtml(dict.sharedRefEyebrow(sharedRefs.length))}</span>
+             <div class="chip-row">
+               ${sharedRefs.map((refId) => `<span class="tag" style="color:var(--violet);border-color:rgba(121,40,202,0.28);">${escapeHtml(refId)}</span>`).join("")}
+             </div>
+           </div>`
+        : "";
+
       const incident = (snap.edges || []).filter(
         (e) => e.source === nd.paper_id || e.target === nd.paper_id
       );
@@ -2274,7 +2988,7 @@
         ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
              <span class="mono-eyebrow" style="margin-bottom:6px;">${escapeHtml(dict.incidentEdges(incident.length))}</span>
              <div style="display:flex;flex-direction:column;gap:4px;font-size:12px;">
-               ${incident.slice(0, 6).map((e) => {
+               ${incident.slice(0, 7).map((e) => {
                  const peer = e.source === nd.paper_id ? e.target : e.source;
                  const via = e.shared_via ? ` <span style="color:var(--violet);">via ${escapeHtml(e.shared_via)}</span>` : "";
                  return `<div style="display:flex;justify-content:space-between;gap:8px;">
@@ -2286,13 +3000,17 @@
            </div>`
         : "";
 
+      const roleBadges = [`<span class="tag ${nd.role === 'bridge' ? 'tag-blue' : 'tag-ink'}">${escapeHtml(nd.role || "candidate")}</span>`];
+      if (nd.unavailable) roleBadges.push(`<span class="tag tag-err">${escapeHtml(dict.unavailTag)}</span>`);
+      if (nd.excluded_from_output) roleBadges.push(`<span class="tag tag-warn">${escapeHtml(dict.walkOnlyTag)}</span>`);
+
       body.innerHTML = `
         <div style="color:var(--ink);font-size:14px;font-weight:600;line-height:20px;letter-spacing:-0.2px;margin-bottom:10px;">
           ${escapeHtml(nd.title || nd.paper_id)}
         </div>
         <dl class="meta-dl">
           <dt>${escapeHtml(dict.dtRole)}</dt>
-          <dd><span class="tag ${nd.role === 'bridge' ? 'tag-blue' : 'tag-ink'}">${escapeHtml(nd.role || "candidate")}</span></dd>
+          <dd style="display:flex;gap:4px;flex-wrap:wrap;">${roleBadges.join("")}</dd>
           <dt>${escapeHtml(dict.dtPublished)}</dt>
           <dd>${nd.year || "n.d."}</dd>
           <dt>${escapeHtml(dict.dtGlobalCites)}</dt>
@@ -2304,6 +3022,7 @@
           <dt>${escapeHtml(dict.dtOrigin)}</dt>
           <dd class="mono-val">${escapeHtml(nd.source_origin || "trace")}</dd>
         </dl>
+        ${sharedHtml}
         ${linksHtml}
       `;
     }
@@ -2321,17 +3040,73 @@
         return;
       }
       const ev = currentDetail.events[activeStepIdx];
+      const st = ev.status_summary || {};
 
       heading.textContent = `Step 0${ev.step_index} · ${ev.tool_name}`;
       phaseTag.textContent = ev.phase || "other";
       phaseTag.className = "tag " + (ev.phase === "verification" ? "tag-blue" : "tag-ink");
 
-      let truncBanner = "";
-      if (ev.truncated) {
-        const notes = (ev.truncation_notes || []).join("; ") || dict.truncDefaultNote;
-        truncBanner = `<div class="notice-banner">
-          <strong style="font-weight:600;">${escapeHtml(dict.truncBannerTitle)}</strong> ${escapeHtml(notes)}
+      let errBanner = "";
+      if (ev.error) {
+        errBanner = `<div class="error-banner">
+          <strong style="font-weight:600;">${escapeHtml(dict.partialErrTitle)}</strong> ${escapeHtml(ev.error)}
         </div>`;
+      }
+
+      let truncBanner = "";
+      if (ev.truncated || (ev.truncation_notes && ev.truncation_notes.length)) {
+        const notes = ev.truncation_notes || [];
+        const notesBody = notes.length > 1
+          ? `<ul class="notes-list">${notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>`
+          : ` ${escapeHtml(notes[0] || dict.truncDefaultNote)}`;
+        truncBanner = `<div class="notice-banner">
+          <strong style="font-weight:600;">${escapeHtml(dict.truncBannerTitle)}</strong>${notesBody}
+        </div>`;
+      }
+
+      // Coupling Snapshot & Shared Reference Foundations (Step 2 / expand_by_coupling)
+      let couplingSnapHtml = "";
+      if (ev.tool_name === "expand_by_coupling" && Object.keys(st).length > 0) {
+        couplingSnapHtml = `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+            <span class="mono-eyebrow" style="margin-bottom:6px;">${escapeHtml(dict.couplingSnapEyebrow)}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${st.returned_candidates != null ? `<span class="tag tag-ink">returned: ${st.returned_candidates}</span>` : ""}
+              ${st.offset != null ? `<span class="tag">offset: ${st.offset} / limit: ${st.limit ?? "—"}</span>` : ""}
+              ${st.remaining_count != null ? `<span class="tag tag-blue">remaining: ${st.remaining_count}</span>` : ""}
+              ${st.shared_ref_links != null ? `<span class="tag">shared_refs: ${st.shared_ref_links}</span>` : ""}
+              ${st.has_ranking_snapshot ? `<span class="tag tag-blue">snapshot: active</span>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      const stepCoupling = ((currentDetail.step_coupling_details || [])[activeStepIdx] || {}).shared_foundations || [];
+      let couplingTableHtml = "";
+      if (stepCoupling.length > 0) {
+        couplingTableHtml = `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+            <span class="mono-eyebrow">${escapeHtml(dict.couplingBasisEyebrow(stepCoupling.length))}</span>
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>${escapeHtml(dict.thFoundation)}</th>
+                  <th>${escapeHtml(dict.thPairs)}</th>
+                  <th>${escapeHtml(dict.thExamples)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${stepCoupling.slice(0, 6).map((f) => `
+                  <tr>
+                    <td class="mono-val" style="color:var(--violet);">${escapeHtml(f.reference_id)}</td>
+                    <td class="mono-val">${f.coupled_pair_count}</td>
+                    <td class="mono-val" style="font-size:11px;color:var(--mute);">${escapeHtml((f.example_pairs || [])[0] || "")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
       }
 
       let clustersTable = "";
@@ -2363,17 +3138,40 @@
         `;
       }
 
+      // Three-State Evidence + §3 Unavailable Papers Isolation
       let evidenceBadges = "";
-      const st = ev.status_summary || {};
-      if (Object.keys(st).length > 0) {
+      const isEvidenceStep =
+        ev.phase === "verification" ||
+        st.match_found != null ||
+        st.unavailable_papers != null ||
+        st.sections != null;
+      if (isEvidenceStep && Object.keys(st).length > 0) {
+        const unavailStepNodes = (ev.nodes || []).filter((n) => UNAVAILABLE_ORIGINS.has(n.source_origin));
+        const unavailCnt = Number(st.unavailable_papers || unavailStepNodes.length || 0);
+        const paperErrCnt = Number(st.paper_errors || 0);
+        const unavailChips = unavailStepNodes.length
+          ? `<div style="margin-top:8px;">
+               <span class="mono-eyebrow" style="margin-bottom:4px;">${escapeHtml(dict.unavailNodesEyebrow(unavailStepNodes.length))}</span>
+               <div class="chip-row">
+                 ${unavailStepNodes.map((u) => `<button type="button" class="clickable-chip" data-select-node="${escapeHtml(u.paper_id)}">${escapeHtml(u.paper_id)}</button>`).join("")}
+               </div>
+             </div>`
+          : "";
+
         evidenceBadges = `
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
             <span class="mono-eyebrow" style="margin-bottom:6px;">${escapeHtml(dict.evSummaryEyebrow)}</span>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <span class="tag tag-blue">MATCH_FOUND: ${st.match_found || 0}</span>
-              <span class="tag">NO_MATCH_IN_FULLTEXT: ${st.no_match_in_fulltext || 0}</span>
-              <span class="tag tag-warn">ABSTRACT_ONLY_NO_MATCH: ${st.abstract_only_no_match || 0}</span>
+              ${st.sections != null ? `<span class="tag tag-ink">RAW_SECTIONS: ${st.sections}</span>` : `
+                <span class="tag tag-blue">MATCH_FOUND: ${st.match_found || 0}</span>
+                <span class="tag">NO_MATCH_IN_FULLTEXT: ${st.no_match_in_fulltext || 0}</span>
+                <span class="tag tag-warn">ABSTRACT_ONLY_NO_MATCH: ${st.abstract_only_no_match || 0}</span>
+              `}
+              ${unavailCnt > 0 ? `<span class="tag tag-err">UNAVAILABLE_PAPERS: ${unavailCnt}</span>` : ""}
+              ${paperErrCnt > 0 ? `<span class="tag tag-err">PAPER_ERRORS: ${paperErrCnt}</span>` : ""}
             </div>
+            ${unavailCnt > 0 ? `<div style="margin-top:6px;font-size:11.5px;color:var(--mute);line-height:16px;">${escapeHtml(dict.unavailIsolatedNote)}</div>` : ""}
+            ${unavailChips}
           </div>
         `;
       }
@@ -2389,10 +3187,24 @@
           <dt>${escapeHtml(dict.dtBackend)}</dt>
           <dd class="mono-val">${escapeHtml(ev.backend_name || "unknown")}</dd>
         </dl>
+        ${errBanner}
         ${truncBanner}
+        ${couplingSnapHtml}
+        ${couplingTableHtml}
         ${evidenceBadges}
         ${clustersTable}
       `;
+
+      body.querySelectorAll("[data-select-node]").forEach((btn) => {
+        btn.onclick = () => {
+          const pid = btn.getAttribute("data-select-node");
+          if (pid) {
+            selectedNodeId = pid;
+            renderSelectedNodeCard();
+            renderGraphStage();
+          }
+        };
+      });
     }
 
     function renderCodeSpecCard() {
@@ -2459,6 +3271,13 @@
       roleFilterKeyOnly = true;
       document.getElementById("filter-key-btn").classList.add("is-active");
       document.getElementById("filter-all-btn").classList.remove("is-active");
+      renderGraphStage();
+    };
+
+    document.getElementById("filter-edges-btn").onclick = (ev) => {
+      pruneDenseEdges = !pruneDenseEdges;
+      ev.currentTarget.classList.toggle("is-active", pruneDenseEdges);
+      ev.currentTarget.textContent = pruneDenseEdges ? L().edgesBackbone : L().edgesAll;
       renderGraphStage();
     };
 
@@ -2534,28 +3353,46 @@
       isPanning = false;
     });
 
-    function ingestJsonlFile(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const events = String(reader.result)
-            .split(/\r?\n/)
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .map((line) => JSON.parse(line));
-          if (!events.length) return;
-          const detail = buildDetailFromEvents(file.name, events);
-          activateDetail(detail);
-        } catch (err) {
-          alert(L().parseError + err);
-        }
-      };
-      reader.readAsText(file);
+    function ingestJsonlFiles(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (!files.length) return;
+      let loadedDetails = [];
+      let pending = files.length;
+
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const events = String(reader.result)
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean)
+              .map((line) => JSON.parse(line));
+            if (events.length) {
+              const detail = buildDetailFromEvents(file.name, events);
+              localDetailsByFile[file.name] = detail;
+              allTraceSummaries = allTraceSummaries.filter((x) => x.filename !== file.name);
+              allTraceSummaries.unshift(detail.session_meta);
+              loadedDetails.push(detail);
+            }
+          } catch (err) {
+            alert(L().parseError + err);
+          } finally {
+            pending -= 1;
+            if (pending === 0 && loadedDetails.length > 0) {
+              loadedDetails.sort(
+                (a, b) => (ARM_ORDER[b.session_meta.arm] || 0) - (ARM_ORDER[a.session_meta.arm] || 0)
+              );
+              activateDetail(loadedDetails[0]);
+            }
+          }
+        };
+        reader.readAsText(file);
+      });
     }
 
     document.getElementById("jsonl-file").addEventListener("change", (ev) => {
-      ingestJsonlFile(ev.target.files[0]);
+      ingestJsonlFiles(ev.target.files);
     });
 
     const dropOverlay = document.getElementById("drop-overlay");
@@ -2569,8 +3406,7 @@
     window.addEventListener("drop", (ev) => {
       ev.preventDefault();
       dropOverlay.classList.remove("active");
-      const file = ev.dataTransfer?.files?.[0];
-      if (file) ingestJsonlFile(file);
+      if (ev.dataTransfer?.files?.length) ingestJsonlFiles(ev.dataTransfer.files);
     });
 
     function escapeHtml(val) {

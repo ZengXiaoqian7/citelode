@@ -492,18 +492,17 @@ def _builtin_coupling_ppr_fallback(
                 trace_edges.append(
                     TraceEdgeSnapshot(source=s_id, target=c_node.paper_id, edge_type="cites", weight=round(sc, 4))
                 )
-            else:
-                shared_n = [r for r in (cand_refs & seed_ref_sets[s_id]) if r in niche_foundations]
-                if shared_n:
-                    trace_edges.append(
-                        TraceEdgeSnapshot(
-                            source=s_id,
-                            target=c_node.paper_id,
-                            edge_type="bib_coupling",
-                            weight=round(sc, 4),
-                            shared_via=shared_n[0],
-                        )
+            shared_n = sorted(r for r in (cand_refs & seed_ref_sets[s_id]) if r in niche_foundations)
+            if shared_n:
+                trace_edges.append(
+                    TraceEdgeSnapshot(
+                        source=s_id,
+                        target=c_node.paper_id,
+                        edge_type="bib_coupling",
+                        weight=round(sc, 4),
+                        shared_via=shared_n[0],
                     )
+                )
 
     lines: List[str] = [
         (
