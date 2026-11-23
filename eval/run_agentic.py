@@ -1,6 +1,7 @@
 """
 Second-Level End-to-End Agentic Evaluation, Milestone-1 Live Closed-Loop Runner,
-Dual-Metric Token Accounting, and Audit Sheet Exporter (`eval/run_agentic.py`).
+Transparent Dual-Metric Token Accounting, Benchmark Loader, and Blind-Audit Exporter
+(`eval/run_agentic.py`).
 
 Supports:
 1. `--driver milestone1`:
@@ -12,15 +13,16 @@ Supports:
    Evaluates the 4 controlled single-variable attribution arms:
    `b0` (Raw MCP) -> `b1` (Strong Chunk-RAG) -> `ours_no_sec_weight` -> `ours_full`,
    recording:
-   - Target Recall & Trap Avoidance Rate
-   - Task Completion Rate
-   - End-to-End Elapsed Latency (ms)
-   - Tool Payload Tokens (`exploration` + `verification` from `TraceLogger`)
-   - Cumulative Conversation Tokens (`prompt_tokens + completion_tokens` across all turns)
-   - Explicit `failure_cases` list + `audit_snippets.jsonl` / `.csv` for manual attribution audit.
-3. Multi-Aspect Diversity Metrics (`compute_aspect_coverage_at_k`, `compute_alpha_ndcg_at_k`)
-   for `DORIS-MAE` official candidate-pool evaluation (never treating unannotated out-of-pool
-   papers as negative).
+   - Explicit `token_count_method` (`tiktoken:cl100k_base` | `char_heuristic_div4` |
+     `provider_api_usage`), strictly separating local payload/scripted estimates from genuine
+     LLM provider usage (`prompt_tokens`, `completion_tokens`, `cached_tokens`, `reasoning_tokens`).
+   - External JSON/JSONL benchmark loading for LitSearch multi-condition tasks and DORIS-MAE
+     official candidate-pool tasks (enforcing candidate-pool isolation & `query_id` binding).
+   - Presentation-ready comparison tables (`comparison_summary.md` & `comparison_summary.csv`).
+   - Full snippet audit export (`audit_snippets.jsonl` / `.csv`) PLUS deterministic 30-item
+     stratified human blind-review sample (`blind_review_30.jsonl` / `.csv`, `audit_protocol.json`,
+     `blind_review_key.json`) with `claim_supported`, `self_vs_prior_work_attribution`,
+     `undetermined`, and `unavailable_reason`.
 """
 
 from __future__ import annotations
@@ -30,14 +32,17 @@ import csv
 import json
 import math
 import os
+import random
 import re
 import time
 import urllib.error
 import urllib.request
+from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple
 
+import src.trace_logger as _trace_logger_mod
 from src.algorithms.section_locator import locate_evidence
 from src.config import (
     ConfigError,
@@ -62,12 +67,20 @@ _ANCHOR_LINE_RE = re.compile(
 
 AGENT_SYSTEM_PROMPT = (
     "You are a rigorous computer-science literature research assistant. "
-    "Use the available MCP tools to discover candidate papers, expand citation/coupling neighborhoods "
-    "to avoid missing non-obvious or recent works, and verify every required technical condition "
-    "before recommending papers. Distinguish a paper's own Method/Experiments from baselines cited in "
-    "Related Work, and never claim a paper lacks a property if only its abstract was available. "
-    "Conclude with a JSON block `{\"recommended_ids\": [\"...\"], \"notes\": \"...\"}`."
+    "Use the available MCP tools to discover candidate papers, expand citation/coupling "
+    "neighborhoods to avoid missing non-obvious or recent works, and verify every required "
+    "technical condition before recommending papers. Distinguish a paper's own Method/"
+    "Experiments from baselines cited in Related Work, and never claim a paper lacks a "
+    "property if only its abstract was available. Conclude with a JSON block "
+    '`{"recommended_ids": ["..."], "notes": "..."}`.'
 )
+
+
+def detect_payload_token_count_method() -> str:
+    """Return the exact local tokenizer method active inside `src.trace_logger`."""
+    if getattr(_trace_logger_mod, "_ENCODING", None) is not None:
+        return "tiktoken:cl100k_base"
+    return "char_heuristic_div4"
 
 
 @dataclass
@@ -78,6 +91,12 @@ class AgenticTaskSpec:
     conditions: List[str]
     gold_ids: List[str] = field(default_factory=list)
     trap_ids: List[str] = field(default_factory=list)
+    dataset: str = "custom"
+    query_id: Optional[str] = None
+    candidate_pool_ids: List[str] = field(default_factory=list)
+    doc_to_aspects: Dict[str, List[str]] = field(default_factory=dict)
+    required_aspects: List[str] = field(default_factory=list)
+    inline_citation_context: bool = False
 
 
 # Built-in 5-Query Suite for Milestone 1 Live Closed-Loop Verification
@@ -85,8 +104,9 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
     AgenticTaskSpec(
         task_id="m1_q1_kv_cache_lsh",
         prompt=(
-            "Find training-free LLM KV cache compression or sparse attention methods using heavy-hitter "
-            "eviction or locality-sensitive hashing (LSH) that report wall-clock GPU decoding throughput."
+            "Find training-free LLM KV cache compression or sparse attention methods using "
+            "heavy-hitter eviction or locality-sensitive hashing (LSH) that report wall-clock "
+            "GPU decoding throughput."
         ),
         search_queries=[
             "Heavy-Hitter Oracle KV cache eviction LLM inference",
@@ -96,12 +116,13 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
             "training-free without fine-tuning",
             "wall-clock decoding throughput",
         ],
+        dataset="live",
     ),
     AgenticTaskSpec(
         task_id="m1_q2_speculative_decoding",
         prompt=(
-            "Find lossless speculative decoding methods that avoid training a separate draft model "
-            "and report wall-clock speedup on LLaMA or Vicuna."
+            "Find lossless speculative decoding methods that avoid training a separate draft "
+            "model and report wall-clock speedup on LLaMA or Vicuna."
         ),
         search_queries=[
             "training-free speculative decoding draftless LLM acceleration",
@@ -111,12 +132,13 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
             "lossless exact distribution",
             "wall-clock speedup latency",
         ],
+        dataset="live",
     ),
     AgenticTaskSpec(
         task_id="m1_q3_gnn_oversmoothing_rewiring",
         prompt=(
-            "Find graph rewiring or curvature-based methods addressing GNN over-smoothing and over-squashing "
-            "with spectral gap or Ollivier-Ricci analysis."
+            "Find graph rewiring or curvature-based methods addressing GNN over-smoothing and "
+            "over-squashing with spectral gap or Ollivier-Ricci analysis."
         ),
         search_queries=[
             "Ollivier-Ricci curvature graph rewiring over-squashing GNN",
@@ -126,12 +148,13 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
             "over-squashing curvature rewiring",
             "long-range graph benchmark accuracy",
         ],
+        dataset="live",
     ),
     AgenticTaskSpec(
         task_id="m1_q4_streaming_heavy_hitters",
         prompt=(
-            "Find sublinear memory data stream sketching algorithms for heavy hitters or frequency estimation "
-            "leveraging learned predictions or Count-Sketch bounds."
+            "Find sublinear memory data stream sketching algorithms for heavy hitters or "
+            "frequency estimation leveraging learned predictions or Count-Sketch bounds."
         ),
         search_queries=[
             "learned Count-Min Count-Sketch heavy hitters data streams",
@@ -141,12 +164,13 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
             "heavy hitter estimation error bound",
             "memory space sublinear",
         ],
+        dataset="live",
     ),
     AgenticTaskSpec(
         task_id="m1_q5_rag_citation_attribution",
         prompt=(
-            "Find retrieval-augmented generation benchmarks or methods evaluating fine-grained sentence-level "
-            "citation attribution precision and recall."
+            "Find retrieval-augmented generation benchmarks or methods evaluating fine-grained "
+            "sentence-level citation attribution precision and recall."
         ),
         search_queries=[
             "enabling large language models to generate text with citations attribution",
@@ -156,6 +180,7 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
             "citation precision recall evaluation",
             "human evaluation or NLI entailment",
         ],
+        dataset="live",
     ),
 ]
 
@@ -164,8 +189,9 @@ FIXTURE_CLOSED_LOOP_QUERIES: List[AgenticTaskSpec] = [
     AgenticTaskSpec(
         task_id="fix_q1_sketch_and_polytope",
         prompt=(
-            "Find training-free KV cache compression or routing papers (including non-citing coupled works) "
-            "that report wall-clock GPU decoding throughput, excluding supervised LoRA fine-tuning traps."
+            "Find training-free KV cache compression or routing papers (including non-citing "
+            "coupled works) that report wall-clock GPU decoding throughput, excluding "
+            "supervised LoRA fine-tuning traps."
         ),
         search_queries=[
             "H2O heavy-hitter KV cache eviction",
@@ -177,14 +203,19 @@ FIXTURE_CLOSED_LOOP_QUERIES: List[AgenticTaskSpec] = [
         ],
         gold_ids=["oa:W_H2O_CONF", "oa:W_QSKETCH_BRIDGE", "arxiv:2611.09981"],
         trap_ids=["oa:W_FINETUNE_TRAP"],
+        dataset="fixture",
     ),
     AgenticTaskSpec(
         task_id="fix_q2_lsh_lineage_zero_cite",
-        prompt="Discover LSH / polytope key-value retrieval papers and verify zero fine-tuning + throughput.",
+        prompt=(
+            "Discover LSH / polytope key-value retrieval papers and verify zero fine-tuning "
+            "+ throughput."
+        ),
         search_queries=["MagicPIG HashAttention LSH KV cache"],
         conditions=["zero fine-tuning", "wall-clock decoding throughput"],
         gold_ids=["arxiv:2611.09981"],
         trap_ids=["oa:W_FINETUNE_TRAP"],
+        dataset="fixture",
     ),
     AgenticTaskSpec(
         task_id="fix_q3_quantization_lineage",
@@ -193,6 +224,7 @@ FIXTURE_CLOSED_LOOP_QUERIES: List[AgenticTaskSpec] = [
         conditions=["2-bit precision", "per-channel key quantization"],
         gold_ids=["oa:W_KIVI_QUANT", "oa:W_KVQUANT"],
         trap_ids=[],
+        dataset="fixture",
     ),
     AgenticTaskSpec(
         task_id="fix_q4_hardware_sram_fallback",
@@ -201,10 +233,13 @@ FIXTURE_CLOSED_LOOP_QUERIES: List[AgenticTaskSpec] = [
         conditions=["on-chip SRAM eviction", "wall-clock decoding throughput"],
         gold_ids=["oa:W_IEEE_LEGACY"],
         trap_ids=[],
+        dataset="fixture",
     ),
     AgenticTaskSpec(
         task_id="fix_q5_survey_and_kernel_versions",
-        prompt="Map KV cache compression survey parts (Part I vs Part II) and FlashKV v1/v2 kernels.",
+        prompt=(
+            "Map KV cache compression survey parts (Part I vs Part II) and FlashKV v1/v2 kernels."
+        ),
         search_queries=[
             "Comprehensive Survey Part KV Cache Compression",
             "FlashKV Sparse Attention Kernel",
@@ -212,6 +247,7 @@ FIXTURE_CLOSED_LOOP_QUERIES: List[AgenticTaskSpec] = [
         conditions=["runtime token eviction", "Hopper tensor cores"],
         gold_ids=["oa:W_SURVEY_P2", "oa:W_FLASH_V2"],
         trap_ids=[],
+        dataset="fixture",
     ),
 ]
 
@@ -224,16 +260,21 @@ def compute_aspect_coverage_at_k(
     doc_to_aspects: Mapping[str, Set[str]],
     all_required_aspects: Set[str],
     k: int = 10,
+    *,
+    official_pool_ids: Optional[Set[str]] = None,
 ) -> float:
     """
-    Compute `Aspect Coverage@K` strictly within an annotated candidate pool (`doc_to_aspects`).
-    Unannotated out-of-pool IDs are ignored rather than penalized as negative if filtered beforehand.
+    Compute `Aspect Coverage@K` strictly within an official annotated candidate pool.
+    Out-of-pool unannotated IDs are filtered BEFORE top-K evaluation so unjudged papers
+    are NEVER treated as negatives (Red Line 6).
     """
     if not all_required_aspects:
         return 1.0
+    pool = official_pool_ids if official_pool_ids is not None else set(doc_to_aspects.keys())
+    in_pool_ranked = [pid for pid in ranked_ids if pid in pool] if pool else list(ranked_ids)
     covered: Set[str] = set()
-    for pid in list(ranked_ids)[: max(1, k)]:
-        covered |= (doc_to_aspects.get(pid, set()) & all_required_aspects)
+    for pid in in_pool_ranked[: max(1, k)]:
+        covered |= doc_to_aspects.get(pid, set()) & all_required_aspects
     return round(len(covered) / len(all_required_aspects), 4)
 
 
@@ -243,12 +284,17 @@ def compute_alpha_ndcg_at_k(
     all_required_aspects: Set[str],
     k: int = 10,
     alpha: float = 0.5,
+    *,
+    official_pool_ids: Optional[Set[str]] = None,
 ) -> float:
     """
-    Compute Clarke et al. (2008) `alpha-nDCG@K` penalizing redundant aspect repetition by `(1 - alpha)^c`.
+    Compute Clarke et al. (2008) `alpha-nDCG@K` strictly within the official annotated pool,
+    penalizing redundant aspect repetition by `(1 - alpha)^c`.
     """
     if not all_required_aspects or k <= 0:
         return 0.0
+    pool = official_pool_ids if official_pool_ids is not None else set(doc_to_aspects.keys())
+    in_pool_ranked = [pid for pid in ranked_ids if pid in pool] if pool else list(ranked_ids)
 
     def _dcg(seq: Sequence[str]) -> float:
         aspect_counts: Dict[str, int] = {a: 0 for a in all_required_aspects}
@@ -263,12 +309,11 @@ def compute_alpha_ndcg_at_k(
                 val += gain / math.log2(rank_idx + 1.0)
         return val
 
-    actual_dcg = _dcg(ranked_ids)
+    actual_dcg = _dcg(in_pool_ranked)
     if actual_dcg <= 0.0:
         return 0.0
 
-    # Greedy ideal ordering over the annotated candidate pool (standard NP-hard approximation for alpha-nDCG)
-    pool_ids = list(doc_to_aspects.keys())
+    pool_ids = [pid for pid in doc_to_aspects.keys() if not pool or pid in pool]
     ideal_seq: List[str] = []
     used: Set[str] = set()
     ideal_counts: Dict[str, int] = {a: 0 for a in all_required_aspects}
@@ -319,6 +364,21 @@ class TaskRunRecord:
     verified_paper_count: int = 0
     unavailable_paper_ids: List[str] = field(default_factory=list)
     text_scope_counts: Dict[str, int] = field(default_factory=dict)
+    # Stage 2 transparent dual-caliber token accounting
+    token_count_method: str = ""
+    payload_token_count_method: str = ""
+    conversation_token_count_method: str = ""
+    api_prompt_tokens: Optional[int] = None
+    api_completion_tokens: Optional[int] = None
+    api_total_tokens: Optional[int] = None
+    api_cached_tokens: Optional[int] = None
+    api_reasoning_tokens: Optional[int] = None
+    api_usage_turns_covered: int = 0
+    local_estimated_conversation_tokens: Optional[int] = None
+    # DORIS-MAE pool-isolated metrics (None when task has no aspect annotations)
+    doris_aspect_coverage: Optional[float] = None
+    doris_alpha_ndcg: Optional[float] = None
+    doris_out_of_pool_ignored: int = 0
 
 
 def extract_paper_ids_from_text(text: str) -> List[str]:
@@ -395,6 +455,118 @@ def _inspect_candidate_text_scopes(
     return verified, unavailable, counts, errors
 
 
+def _instantiate_task_backend(
+    settings: RuntimeSettings,
+    task: AgenticTaskSpec,
+) -> Tuple[CorpusBackend, str]:
+    """Instantiate backend for `task`, forwarding `query_id` when running DORIS-MAE pool tasks."""
+    extra_kwargs: Dict[str, Any] = {}
+    is_doris = settings.backend.mode in ("doris", "doris-mae") or task.dataset in (
+        "doris",
+        "doris-mae",
+    )
+    if is_doris and (task.query_id or task.task_id):
+        extra_kwargs["query_id"] = task.query_id or task.task_id
+    return create_backend(settings=settings, **extra_kwargs)
+
+
+def _expand_id_equivalents(backend: CorpusBackend, ids: Sequence[str]) -> Set[str]:
+    """Expand IDs with backend-known canonical IDs and aliases for namespace-safe recall matching."""
+    clean = [x.strip() for x in ids if x and str(x).strip()]
+    expanded: Set[str] = set(clean)
+    if not clean:
+        return expanded
+    try:
+        batch = backend.get_papers_batch(clean)
+        missing = [x for x in clean if x not in batch]
+        if missing:
+            batch = {**batch, **backend.resolve_papers(missing)}
+        for raw_key, node in batch.items():
+            expanded.add(raw_key)
+            expanded.add(node.paper_id)
+            expanded.update(node.aliases)
+    except Exception:
+        pass
+    return expanded
+
+
+def _evaluate_task_quality_metrics(
+    backend: CorpusBackend,
+    task: AgenticTaskSpec,
+    recommended: Sequence[str],
+    k: int = 10,
+) -> Tuple[Optional[float], List[str], Optional[float], Optional[float], int]:
+    """
+    Compute `(gold_recall, hit_traps, doris_aspect_coverage, doris_alpha_ndcg, out_of_pool_ignored)`.
+    Enforces Red Line 6: DORIS metrics ignore out-of-pool IDs instead of penalizing them as negatives.
+    """
+    rec_equivalents = _expand_id_equivalents(backend, recommended)
+
+    gold_recall: Optional[float] = None
+    if task.gold_ids:
+        matched_golds = 0
+        for gid in task.gold_ids:
+            gid_eq = _expand_id_equivalents(backend, [gid])
+            if gid_eq & rec_equivalents:
+                matched_golds += 1
+        gold_recall = round(matched_golds / len(task.gold_ids), 4)
+
+    hit_traps: List[str] = []
+    for tid in task.trap_ids:
+        if _expand_id_equivalents(backend, [tid]) & rec_equivalents:
+            hit_traps.append(tid)
+    hit_traps.sort()
+
+    doris_cov: Optional[float] = None
+    doris_ndcg: Optional[float] = None
+    out_of_pool_ignored = 0
+
+    if task.doc_to_aspects:
+        doc_asp_sets: Dict[str, Set[str]] = {
+            pid: set(asps) for pid, asps in task.doc_to_aspects.items()
+        }
+        official_pool: Set[str] = (
+            set(task.candidate_pool_ids) | set(doc_asp_sets.keys())
+        )
+        req_aspects: Set[str] = (
+            set(task.required_aspects)
+            if task.required_aspects
+            else set().union(*doc_asp_sets.values()) if doc_asp_sets else set()
+        )
+        # Map recommended IDs to canonical pool IDs if aliased, then isolate official pool
+        norm_ranked: List[str] = []
+        for pid in recommended:
+            if pid in official_pool:
+                if pid not in norm_ranked:
+                    norm_ranked.append(pid)
+                continue
+            eq = _expand_id_equivalents(backend, [pid])
+            pool_hits = sorted(eq & official_pool)
+            if pool_hits:
+                for ph in pool_hits:
+                    if ph not in norm_ranked:
+                        norm_ranked.append(ph)
+            else:
+                out_of_pool_ignored += 1
+
+        doris_cov = compute_aspect_coverage_at_k(
+            norm_ranked,
+            doc_asp_sets,
+            req_aspects,
+            k=k,
+            official_pool_ids=official_pool,
+        )
+        doris_ndcg = compute_alpha_ndcg_at_k(
+            norm_ranked,
+            doc_asp_sets,
+            req_aspects,
+            k=k,
+            official_pool_ids=official_pool,
+        )
+
+    return gold_recall, hit_traps, doris_cov, doris_ndcg, out_of_pool_ignored
+
+
 def _build_arm_service(
     arm: ArmName,
     backend: CorpusBackend,
@@ -416,8 +588,61 @@ def _build_arm_service(
 
 
 def _simulate_turn_conversation_tokens(messages: Sequence[Dict[str, str]]) -> int:
-    """Count prompt + completion tokens for a single LLM turn over current message history."""
+    """Estimate prompt + completion tokens for a scripted turn over current message history."""
     return sum(count_tokens(m.get("content", "")) + 4 for m in messages)
+
+
+def _extract_provider_usage(usage: Mapping[str, Any]) -> Dict[str, Optional[int]]:
+    """
+    Extract provider-reported token usage fields without fabricating missing values or
+    double-counting `total_tokens` with its `prompt_tokens` / `completion_tokens` sub-items.
+    """
+    def _opt_nonneg_int(val: Any) -> Optional[int]:
+        if isinstance(val, bool) or val is None:
+            return None
+        if isinstance(val, int) and val >= 0:
+            return val
+        return None
+
+    prompt_tok = _opt_nonneg_int(usage.get("prompt_tokens"))
+    if prompt_tok is None:
+        prompt_tok = _opt_nonneg_int(usage.get("input_tokens"))
+
+    comp_tok = _opt_nonneg_int(usage.get("completion_tokens"))
+    if comp_tok is None:
+        comp_tok = _opt_nonneg_int(usage.get("output_tokens"))
+
+    total_tok = _opt_nonneg_int(usage.get("total_tokens"))
+    if total_tok is None and prompt_tok is not None and comp_tok is not None:
+        total_tok = prompt_tok + comp_tok
+
+    p_details = usage.get("prompt_tokens_details")
+    cached_tok = (
+        _opt_nonneg_int(p_details.get("cached_tokens"))
+        if isinstance(p_details, Mapping)
+        else None
+    )
+    if cached_tok is None:
+        cached_tok = _opt_nonneg_int(usage.get("cached_tokens"))
+    if cached_tok is None:
+        cached_tok = _opt_nonneg_int(usage.get("prompt_cache_hit_tokens"))
+
+    c_details = usage.get("completion_tokens_details")
+    reasoning_tok = (
+        _opt_nonneg_int(c_details.get("reasoning_tokens"))
+        if isinstance(c_details, Mapping)
+        else None
+    )
+    if reasoning_tok is None:
+        reasoning_tok = _opt_nonneg_int(usage.get("reasoning_tokens"))
+
+    return {
+        "prompt_tokens": prompt_tok,
+        "completion_tokens": comp_tok,
+        "total_tokens": total_tok,
+        "cached_tokens": cached_tok,
+        "reasoning_tokens": reasoning_tok,
+    }
 
 
 # --- Milestone 1 & Scripted Closed-Loop Drivers ---
@@ -433,7 +658,7 @@ def run_milestone1_closed_loop(
 ) -> Dict[str, Any]:
     """
     Execute Milestone 1 5-Query Closed-Loop (`search_and_cluster -> expand_by_coupling -> locate_evidence`)
-    using shared `src.config.load_settings` and reporting honest text availability & verified counts.
+    using shared `src.config.load_settings` and reporting honest text availability & token count method.
     """
     settings = load_settings(
         config_path,
@@ -448,18 +673,23 @@ def run_milestone1_closed_loop(
     out_log_dir = settings.log_dir
     out_log_dir.mkdir(parents=True, exist_ok=True)
     effective_mode = settings.backend.mode
+    payload_method = detect_payload_token_count_method()
 
     task_list = list(
         queries
         if queries is not None
-        else (FIXTURE_CLOSED_LOOP_QUERIES if effective_mode == "fixture" else MILESTONE_1_LIVE_QUERIES)
+        else (
+            FIXTURE_CLOSED_LOOP_QUERIES
+            if effective_mode == "fixture"
+            else MILESTONE_1_LIVE_QUERIES
+        )
     )
 
     records: List[Dict[str, Any]] = []
     failures: List[Dict[str, Any]] = []
 
     for task in task_list:
-        backend, b_name = create_backend(settings=settings)
+        backend, b_name = _instantiate_task_backend(settings, task)
         sess_id = f"m1_{b_name}_{task.task_id}"
         trace_file = out_log_dir / f"trace_{sess_id}.jsonl"
         if trace_file.exists():
@@ -483,13 +713,12 @@ def run_milestone1_closed_loop(
         unavailable_ids: List[str] = []
         scope_counts: Dict[str, int] = {"fulltext": 0, "abstract_fallback": 0, "unavailable": 0}
         paper_errors: List[str] = []
+        eff_conditions = task.conditions or [task.prompt[:120]]
 
         try:
-            # Step 1: Search & Cluster
             s1_out = svc.search_and_cluster(queries=task.search_queries, top_n_per_cluster=4)
             step1_ids = extract_paper_ids_from_text(s1_out)
 
-            # Step 2: Expand by Coupling from cross-cluster anchors discovered in Step 1
             seeds = extract_cluster_anchor_ids_from_text(s1_out, max_seeds=3)
             if seeds:
                 excl = [pid for pid in step1_ids if pid not in seeds][:3]
@@ -501,10 +730,9 @@ def run_milestone1_closed_loop(
                 )
                 step2_ids = extract_paper_ids_from_text(s2_out)
 
-            # Step 3: Horizontal Evidence Localization across top direct hits, anchors & coupled bridges
             verify_pool = list(dict.fromkeys([*step1_ids[:2], *seeds[:2], *step2_ids[:7]]))[:10]
             if verify_pool:
-                svc.locate_evidence(paper_ids=verify_pool, conditions=task.conditions)
+                svc.locate_evidence(paper_ids=verify_pool, conditions=eff_conditions)
                 (
                     actually_verified_ids,
                     unavailable_ids,
@@ -512,7 +740,9 @@ def run_milestone1_closed_loop(
                     paper_errors,
                 ) = _inspect_candidate_text_scopes(backend, verify_pool)
                 if not actually_verified_ids:
-                    err_reason = "Zero candidate papers in verify_pool had searchable fulltext or abstract."
+                    err_reason = (
+                        "Zero candidate papers in verify_pool had searchable fulltext or abstract."
+                    )
             else:
                 err_reason = "No candidate IDs returned by search_and_cluster."
         except Exception as exc:
@@ -543,6 +773,8 @@ def run_milestone1_closed_loop(
             "text_scope_counts": scope_counts,
             "paper_errors": paper_errors,
             "evidence_status_summary": ev_summary,
+            "token_count_method": payload_method,
+            "payload_token_count_method": payload_method,
             "payload_tokens_exploration": phase_totals.get("exploration", 0),
             "payload_tokens_verification": phase_totals.get("verification", 0),
             "payload_tokens_total": phase_totals.get("exploration", 0)
@@ -559,6 +791,8 @@ def run_milestone1_closed_loop(
         "mode": "milestone1_closed_loop",
         "backend": effective_mode,
         "runtime": settings.to_manifest(),
+        "token_count_method": payload_method,
+        "payload_token_count_method": payload_method,
         "num_queries": len(records),
         "completed_count": sum(1 for r in records if r["completed"]),
         "completion_rate": round(
@@ -583,16 +817,16 @@ def _select_verified_recommendations(
 ) -> List[str]:
     """
     Parse structured evidence output (`locate_evidence` or `plain_bm25`) to pick supported papers
-    while rejecting explicit negations / Related-Work-only traps when cautions or section labels are visible.
+    while rejecting explicit negations / Related-Work-only traps when cautions are visible.
     """
     selected: List[str] = []
-    blocks = verify_text.split("### [")
+    main_body = verify_text.split("\n## Unavailable Papers", 1)[0]
+    blocks = main_body.split("### [")
     for blk in blocks[1:]:
         pid = blk.split("]", 1)[0].strip()
         if "MATCH_FOUND" not in blk:
             continue
         if respect_cautions:
-            # Check if every matched snippet for a condition is contradicted or purely Related Work
             cond_sections = blk.split("  - Condition ")
             positive_conds = 0
             contradicted = False
@@ -624,14 +858,19 @@ def run_scripted_arm_task(
     audit_rows: List[Dict[str, Any]],
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
-    Execute a deterministic multi-turn agent trajectory for `arm` (`b0` | `b1` | `ours_no_sec_weight` | `ours_full`),
-    accounting BOTH payload tokens and multi-turn cumulative conversation tokens.
+    Execute a deterministic multi-turn agent trajectory for `arm`
+    (`b0` | `b1` | `ours_no_sec_weight` | `ours_full`), accounting local payload tokens
+    and local scripted multi-turn conversation estimates without masquerading as API usage.
     """
-    backend, b_name = create_backend(settings=settings)
+    backend, b_name = _instantiate_task_backend(settings, task)
     sess_id = f"scripted_{arm}_{task.task_id}"
     trace_file = log_dir / f"trace_{sess_id}.jsonl"
     if trace_file.exists():
         trace_file.unlink()
+
+    payload_method = detect_payload_token_count_method()
+    conv_method = f"local_scripted_estimate:{payload_method}"
+    eff_conditions = task.conditions or [task.prompt[:120]]
 
     svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
     messages: List[Dict[str, str]] = [
@@ -647,7 +886,6 @@ def run_scripted_arm_task(
 
     try:
         if isinstance(svc, BaselineMCPService):
-            # Baseline trajectory: per-query raw_search -> 1-hop raw_citations -> verification
             discovered: List[str] = []
             for q in task.search_queries:
                 turns += 1
@@ -666,11 +904,12 @@ def run_scripted_arm_task(
                 cum_conv_tokens += _simulate_turn_conversation_tokens(messages)
                 cit_obs = svc.raw_citations(seed0, direction="both", limit=8)
                 messages.append({"role": "tool", "content": cit_obs})
-                dedup_disc = list(dict.fromkeys([*dedup_disc, *extract_paper_ids_from_text(cit_obs)]))
+                dedup_disc = list(
+                    dict.fromkeys([*dedup_disc, *extract_paper_ids_from_text(cit_obs)])
+                )
 
             verify_targets = dedup_disc[:5]
             if svc.mode == "b0":
-                # B0 reads raw fulltext one paper at a time, inflating conversation history
                 for pid in verify_targets:
                     turns += 1
                     messages.append({"role": "assistant", "content": f"call raw_fulltext({pid!r})"})
@@ -679,26 +918,34 @@ def run_scripted_arm_task(
                     messages.append({"role": "tool", "content": ft_obs})
                     low_ft = ft_obs.lower()
                     if "not training-free" not in low_ft and any(
-                        w in low_ft for c in task.conditions for w in c.lower().split()[:2]
+                        w in low_ft for c in eff_conditions for w in c.lower().split()[:2]
                     ):
                         recommended.append(pid)
             else:
-                # B1 calls plain_bm25 (uniform weights, no section-role weighting)
                 turns += 1
                 messages.append(
-                    {"role": "assistant", "content": f"call plain_bm25({verify_targets!r}, {task.conditions!r})"}
+                    {
+                        "role": "assistant",
+                        "content": f"call plain_bm25({verify_targets!r}, {eff_conditions!r})",
+                    }
                 )
                 cum_conv_tokens += _simulate_turn_conversation_tokens(messages)
-                bm25_obs = svc.plain_bm25(verify_targets, task.conditions)
+                bm25_obs = svc.plain_bm25(verify_targets, eff_conditions)
                 messages.append({"role": "tool", "content": bm25_obs})
                 recommended = _select_verified_recommendations(
                     bm25_obs, verify_targets, respect_cautions=False
                 )
                 _collect_audit_rows(
-                    audit_rows, task, arm, backend, verify_targets, enable_section_weights=False
+                    audit_rows,
+                    task,
+                    arm,
+                    sess_id,
+                    backend,
+                    verify_targets,
+                    enable_section_weights=False,
+                    conditions_override=eff_conditions,
                 )
         else:
-            # Ours trajectory: 1 multi-query search_and_cluster -> 1 multi-seed expand_by_coupling -> 1 locate_evidence
             turns += 1
             messages.append(
                 {"role": "assistant", "content": f"call search_and_cluster({task.search_queries!r})"}
@@ -725,10 +972,13 @@ def run_scripted_arm_task(
             if verify_targets:
                 turns += 1
                 messages.append(
-                    {"role": "assistant", "content": f"call locate_evidence({verify_targets!r}, {task.conditions!r})"}
+                    {
+                        "role": "assistant",
+                        "content": f"call locate_evidence({verify_targets!r}, {eff_conditions!r})",
+                    }
                 )
                 cum_conv_tokens += _simulate_turn_conversation_tokens(messages)
-                ev_obs = svc.locate_evidence(verify_targets, task.conditions)
+                ev_obs = svc.locate_evidence(verify_targets, eff_conditions)
                 messages.append({"role": "tool", "content": ev_obs})
                 recommended = _select_verified_recommendations(
                     ev_obs,
@@ -739,12 +989,13 @@ def run_scripted_arm_task(
                     audit_rows,
                     task,
                     arm,
+                    sess_id,
                     backend,
                     verify_targets,
                     enable_section_weights=svc.enable_section_weights,
+                    conditions_override=eff_conditions,
                 )
 
-        # Final synthesis turn
         turns += 1
         final_ans = json.dumps({"recommended_ids": recommended})
         messages.append({"role": "assistant", "content": final_ans})
@@ -763,16 +1014,18 @@ def run_scripted_arm_task(
     if p_errors and err_reason is None and not verified_ids:
         err_reason = "; ".join(p_errors)
 
-    # Resolve recommended aliases against gold_ids
-    rec_set = set(recommended)
-    gold_recall: Optional[float] = None
-    if task.gold_ids:
-        hits = len(rec_set & set(task.gold_ids))
-        gold_recall = round(hits / len(task.gold_ids), 4)
-        if hits == 0 and err_reason is None:
-            err_reason = f"Zero gold targets recalled (expected any of {task.gold_ids}, got {recommended})"
+    (
+        gold_recall,
+        hit_traps,
+        doris_cov,
+        doris_ndcg,
+        out_of_pool_ignored,
+    ) = _evaluate_task_quality_metrics(backend, task, recommended)
 
-    hit_traps = sorted(rec_set & set(task.trap_ids))
+    if gold_recall == 0.0 and err_reason is None:
+        err_reason = (
+            f"Zero gold targets recalled (expected any of {task.gold_ids}, got {recommended})"
+        )
 
     return (
         TaskRunRecord(
@@ -796,6 +1049,19 @@ def run_scripted_arm_task(
             verified_paper_count=len(verified_ids),
             unavailable_paper_ids=unavail_ids,
             text_scope_counts=scope_counts,
+            token_count_method=payload_method,
+            payload_token_count_method=payload_method,
+            conversation_token_count_method=conv_method,
+            api_prompt_tokens=None,
+            api_completion_tokens=None,
+            api_total_tokens=None,
+            api_cached_tokens=None,
+            api_reasoning_tokens=None,
+            api_usage_turns_covered=0,
+            local_estimated_conversation_tokens=cum_conv_tokens,
+            doris_aspect_coverage=doris_cov,
+            doris_alpha_ndcg=doris_ndcg,
+            doris_out_of_pool_ignored=out_of_pool_ignored,
         ),
         tool_names,
     )
@@ -843,13 +1109,18 @@ def run_llm_arm_task(
     max_turns: int,
     audit_rows: List[Dict[str, Any]],
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
-    """Run genuine tool-calling LLM loop for `arm`, tracking exact API conversation tokens + TraceLogger payload tokens."""
-    backend, b_name = create_backend(settings=settings)
+    """
+    Run genuine tool-calling LLM loop for `arm`, strictly separating provider-returned
+    API usage (`prompt_tokens`, `completion_tokens`, `cached_tokens`, `reasoning_tokens`)
+    from local `TraceLogger` payload token estimates.
+    """
+    backend, b_name = _instantiate_task_backend(settings, task)
     sess_id = f"llm_{arm}_{task.task_id}"
     trace_file = log_dir / f"trace_{sess_id}.jsonl"
     if trace_file.exists():
         trace_file.unlink()
 
+    payload_method = detect_payload_token_count_method()
     svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
     tools_map: Dict[str, RegisteredTool] = {t.name: t for t in svc.registered_tools()}
     tool_schemas = svc.openai_tool_schemas()
@@ -860,6 +1131,16 @@ def run_llm_arm_task(
     ]
 
     cum_conv_tokens = 0
+    api_prompt_sum = 0
+    api_comp_sum = 0
+    api_total_sum = 0
+    api_cached_sum = 0
+    api_reasoning_sum = 0
+    saw_cached_field = False
+    saw_reasoning_field = False
+    api_turns_covered = 0
+    fallback_local_est_sum = 0
+
     turns = 0
     completed = False
     recommended: List[str] = []
@@ -877,10 +1158,26 @@ def run_llm_arm_task(
                 api_key=api_key,
                 base_url=base_url,
             )
-            usage = resp.get("usage") or {}
-            turn_tokens = int(usage.get("total_tokens") or 0)
-            if turn_tokens <= 0:
-                turn_tokens = sum(count_tokens(json.dumps(m, ensure_ascii=False)) for m in messages)
+            parsed_usage = _extract_provider_usage(resp.get("usage") or {})
+            if parsed_usage["total_tokens"] is not None and parsed_usage["total_tokens"] > 0:
+                api_turns_covered += 1
+                turn_tokens = parsed_usage["total_tokens"]
+                api_total_sum += turn_tokens
+                if parsed_usage["prompt_tokens"] is not None:
+                    api_prompt_sum += parsed_usage["prompt_tokens"]
+                if parsed_usage["completion_tokens"] is not None:
+                    api_comp_sum += parsed_usage["completion_tokens"]
+                if parsed_usage["cached_tokens"] is not None:
+                    saw_cached_field = True
+                    api_cached_sum += parsed_usage["cached_tokens"]
+                if parsed_usage["reasoning_tokens"] is not None:
+                    saw_reasoning_field = True
+                    api_reasoning_sum += parsed_usage["reasoning_tokens"]
+            else:
+                turn_tokens = sum(
+                    count_tokens(json.dumps(m, ensure_ascii=False)) for m in messages
+                )
+                fallback_local_est_sum += turn_tokens
             cum_conv_tokens += turn_tokens
 
             msg = resp["choices"][0]["message"]
@@ -891,7 +1188,9 @@ def run_llm_arm_task(
                 recommended = _parse_recommended_ids(content)
                 completed = len(recommended) > 0
                 if not completed:
-                    err_reason = "LLM finished without calling tools or outputting recommended paper IDs."
+                    err_reason = (
+                        "LLM finished without calling tools or outputting recommended paper IDs."
+                    )
                 break
 
             for tc in tool_calls:
@@ -919,15 +1218,18 @@ def run_llm_arm_task(
     except Exception as exc:
         err_reason = str(exc)
 
+    eff_conditions = task.conditions or [task.prompt[:120]]
     if verified_papers_seen:
         enable_w = isinstance(svc, OursMCPService) and svc.enable_section_weights
         _collect_audit_rows(
             audit_rows,
             task,
             arm,
+            sess_id,
             backend,
             list(dict.fromkeys(verified_papers_seen)),
             enable_section_weights=enable_w,
+            conditions_override=eff_conditions,
         )
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -938,13 +1240,23 @@ def run_llm_arm_task(
         backend, verified_papers_seen
     )
 
-    rec_set = set(recommended)
-    gold_recall = (
-        round(len(rec_set & set(task.gold_ids)) / len(task.gold_ids), 4)
-        if task.gold_ids
-        else None
-    )
-    hit_traps = sorted(rec_set & set(task.trap_ids))
+    (
+        gold_recall,
+        hit_traps,
+        doris_cov,
+        doris_ndcg,
+        out_of_pool_ignored,
+    ) = _evaluate_task_quality_metrics(backend, task, recommended)
+
+    if turns > 0 and api_turns_covered == turns:
+        conv_method = "provider_api_usage"
+        primary_method = "provider_api_usage"
+    elif api_turns_covered > 0:
+        conv_method = f"mixed_provider_api_and_{payload_method}"
+        primary_method = conv_method
+    else:
+        conv_method = f"local_fallback_estimate:{payload_method}"
+        primary_method = payload_method
 
     return (
         TaskRunRecord(
@@ -968,6 +1280,21 @@ def run_llm_arm_task(
             verified_paper_count=len(verified_ids),
             unavailable_paper_ids=unavail_ids,
             text_scope_counts=scope_counts,
+            token_count_method=primary_method,
+            payload_token_count_method=payload_method,
+            conversation_token_count_method=conv_method,
+            api_prompt_tokens=api_prompt_sum if api_turns_covered == turns and turns > 0 else None,
+            api_completion_tokens=api_comp_sum if api_turns_covered == turns and turns > 0 else None,
+            api_total_tokens=api_total_sum if api_turns_covered == turns and turns > 0 else None,
+            api_cached_tokens=api_cached_sum if saw_cached_field else None,
+            api_reasoning_tokens=api_reasoning_sum if saw_reasoning_field else None,
+            api_usage_turns_covered=api_turns_covered,
+            local_estimated_conversation_tokens=(
+                fallback_local_est_sum if fallback_local_est_sum > 0 else None
+            ),
+            doris_aspect_coverage=doris_cov,
+            doris_alpha_ndcg=doris_ndcg,
+            doris_out_of_pool_ignored=out_of_pool_ignored,
         ),
         tool_names,
     )
@@ -990,48 +1317,179 @@ def _parse_recommended_ids(text: str) -> List[str]:
     return list(dict.fromkeys(bare))
 
 
+# --- Human Attribution Audit & 30-Item Blind-Review Sampling Pipeline ---
+
+
+AUDIT_FIELDNAMES: Tuple[str, ...] = (
+    "run_id",
+    "task_id",
+    "arm",
+    "paper_id",
+    "paper_title",
+    "paper_url",
+    "condition",
+    "source_scope",
+    "snippet_rank",
+    "section_title",
+    "section_role",
+    "score",
+    "caution_note",
+    "snippet_text",
+    "unavailable_reason",
+    "claim_supported",
+    "self_vs_prior_work_attribution",
+    "undetermined",
+    "human_condition_supported",
+    "human_related_work_misattribution",
+    "reviewer_1",
+    "reviewer_2",
+    "disagreement_resolution",
+)
+
+BLIND_REVIEW_FIELDNAMES: Tuple[str, ...] = (
+    "review_id",
+    "task_id",
+    "paper_id",
+    "paper_title",
+    "paper_url",
+    "condition",
+    "source_scope",
+    "section_title",
+    "section_role",
+    "caution_note",
+    "snippet_text",
+    "unavailable_reason",
+    "claim_supported",
+    "self_vs_prior_work_attribution",
+    "undetermined",
+    "reviewer_1",
+    "reviewer_2",
+    "disagreement_resolution",
+)
+
+
 def _collect_audit_rows(
     audit_rows: List[Dict[str, Any]],
     task: AgenticTaskSpec,
     arm: str,
+    run_id: str,
     backend: CorpusBackend,
     paper_ids: Sequence[str],
     enable_section_weights: bool,
+    *,
+    conditions_override: Optional[Sequence[str]] = None,
 ) -> None:
-    """Export all `MATCH_FOUND` snippets for two-person human attribution audit."""
-    if not paper_ids or not task.conditions:
+    """
+    Export all `MATCH_FOUND` snippets AND any `unavailable_papers` records for two-person
+    human attribution audit, preserving `claim_supported`, `self_vs_prior_work_attribution`,
+    `undetermined`, and `unavailable_reason`.
+    """
+    eff_conds = list(conditions_override if conditions_override is not None else task.conditions)
+    if not paper_ids or not eff_conds:
         return
-    ev = locate_evidence(
-        backend,
-        paper_ids=paper_ids,
-        conditions=task.conditions,
-        enable_section_weights=enable_section_weights,
-    )
+    try:
+        ev = locate_evidence(
+            backend,
+            paper_ids=paper_ids,
+            conditions=eff_conds,
+            enable_section_weights=enable_section_weights,
+        )
+    except Exception as exc:
+        for pid in paper_ids:
+            audit_rows.append(
+                {
+                    "run_id": run_id,
+                    "task_id": task.task_id,
+                    "arm": arm,
+                    "paper_id": pid,
+                    "paper_title": pid,
+                    "paper_url": "",
+                    "condition": "; ".join(eff_conds),
+                    "source_scope": "unavailable",
+                    "snippet_rank": 0,
+                    "section_title": "",
+                    "section_role": "unavailable",
+                    "score": 0.0,
+                    "caution_note": "",
+                    "snippet_text": "",
+                    "unavailable_reason": f"backend_error: {exc}",
+                    "claim_supported": "undetermined",
+                    "self_vs_prior_work_attribution": "undetermined",
+                    "undetermined": "true",
+                    "human_condition_supported": "",
+                    "human_related_work_misattribution": "",
+                    "reviewer_1": "",
+                    "reviewer_2": "",
+                    "disagreement_resolution": "",
+                }
+            )
+        return
+
     for res in ev.results:
         if res.status != EvidenceStatus.MATCH_FOUND:
             continue
         for snip_idx, snip in enumerate(res.snippets, start=1):
             audit_rows.append(
                 {
+                    "run_id": run_id,
                     "task_id": task.task_id,
                     "arm": arm,
                     "paper_id": res.paper_id,
                     "paper_title": res.paper_title,
                     "paper_url": res.paper_url,
                     "condition": res.condition,
+                    "source_scope": res.source_scope.value,
                     "snippet_rank": snip_idx,
                     "section_title": snip.section_title,
                     "section_role": snip.section_role.value,
                     "score": snip.score,
                     "caution_note": snip.caution_note,
                     "snippet_text": snip.text,
+                    "unavailable_reason": "",
+                    "claim_supported": "",
+                    "self_vs_prior_work_attribution": "",
+                    "undetermined": "",
                     "human_condition_supported": "",
                     "human_related_work_misattribution": "",
+                    "reviewer_1": "",
+                    "reviewer_2": "",
+                    "disagreement_resolution": "",
                 }
             )
 
+    for unavail in ev.unavailable_papers:
+        audit_rows.append(
+            {
+                "run_id": run_id,
+                "task_id": task.task_id,
+                "arm": arm,
+                "paper_id": unavail.paper_id,
+                "paper_title": unavail.paper_title,
+                "paper_url": unavail.paper_url,
+                "condition": "; ".join(eff_conds),
+                "source_scope": "unavailable",
+                "snippet_rank": 0,
+                "section_title": "",
+                "section_role": "unavailable",
+                "score": 0.0,
+                "caution_note": "",
+                "snippet_text": "",
+                "unavailable_reason": unavail.reason,
+                "claim_supported": "undetermined",
+                "self_vs_prior_work_attribution": "undetermined",
+                "undetermined": "true",
+                "human_condition_supported": "",
+                "human_related_work_misattribution": "",
+                "reviewer_1": "",
+                "reviewer_2": "",
+                "disagreement_resolution": "",
+            }
+        )
 
-def export_audit_files(audit_rows: Sequence[Dict[str, Any]], output_dir: Path) -> Tuple[Path, Path]:
+
+def export_audit_files(
+    audit_rows: Sequence[Dict[str, Any]], output_dir: Path
+) -> Tuple[Path, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
     jsonl_path = output_dir / "audit_snippets.jsonl"
     csv_path = output_dir / "audit_snippets.csv"
@@ -1040,29 +1498,360 @@ def export_audit_files(audit_rows: Sequence[Dict[str, Any]], output_dir: Path) -
         for row in audit_rows:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-    fieldnames = [
-        "task_id",
-        "arm",
-        "paper_id",
-        "paper_title",
-        "paper_url",
-        "condition",
-        "snippet_rank",
-        "section_title",
-        "section_role",
-        "score",
-        "caution_note",
-        "snippet_text",
-        "human_condition_supported",
-        "human_related_work_misattribution",
-    ]
     with open(csv_path, "w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer = csv.DictWriter(fh, fieldnames=list(AUDIT_FIELDNAMES), extrasaction="ignore")
         writer.writeheader()
         for row in audit_rows:
             writer.writerow(row)
 
     return jsonl_path, csv_path
+
+
+def export_blind_review_pack(
+    audit_rows: Sequence[Dict[str, Any]],
+    output_dir: Path,
+    *,
+    sample_size: int = 30,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Generate deterministic stratified 30-item blind-review sheets (`blind_review_30.jsonl` & `.csv`),
+    separate arm unblinding key (`blind_review_key.json`), and pre-declared sampling denominator
+    protocol (`audit_protocol.json`).
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    target_k = max(1, int(sample_size))
+    rng = random.Random(seed)
+
+    indexed_rows = list(enumerate(audit_rows))
+    total_pop = len(indexed_rows)
+    unavailable_pop = sum(1 for _, r in indexed_rows if r.get("unavailable_reason"))
+    searchable_pop = total_pop - unavailable_pop
+
+    if total_pop <= target_k:
+        selected = list(indexed_rows)
+        sampling_method = "full_census"
+    else:
+        sampling_method = "stratified_seeded_blind_sample"
+        buckets: Dict[Tuple[str, str], List[Tuple[int, Dict[str, Any]]]] = defaultdict(list)
+        for idx, row in indexed_rows:
+            buckets[(str(row.get("arm", "")), str(row.get("task_id", "")))].append((idx, row))
+
+        # Prioritize edge cases (Related Work cautions, unavailable stubs, abstract_fallback) inside each stratum
+        for key in sorted(buckets.keys()):
+            group_items = list(buckets[key])
+            rng.shuffle(group_items)
+            group_items.sort(
+                key=lambda pair: (
+                    0
+                    if (
+                        pair[1].get("caution_note")
+                        or pair[1].get("unavailable_reason")
+                        or pair[1].get("source_scope") == "abstract_fallback"
+                    )
+                    else 1
+                )
+            )
+            buckets[key] = group_items
+
+        selected = []
+        ordered_keys = sorted(buckets.keys())
+        rng.shuffle(ordered_keys)
+        round_idx = 0
+        while len(selected) < target_k:
+            added_in_round = False
+            for key in ordered_keys:
+                if round_idx < len(buckets[key]):
+                    selected.append(buckets[key][round_idx])
+                    added_in_round = True
+                    if len(selected) >= target_k:
+                        break
+            if not added_in_round:
+                break
+            round_idx += 1
+
+    # Shuffle selected items deterministically so arm order is completely masked for blind reviewers
+    rng.shuffle(selected)
+
+    blind_rows: List[Dict[str, Any]] = []
+    unblind_key: List[Dict[str, Any]] = []
+    arm_population_counts: Dict[str, int] = defaultdict(int)
+    arm_sampled_counts: Dict[str, int] = defaultdict(int)
+
+    for _, r in indexed_rows:
+        arm_population_counts[str(r.get("arm", "unknown"))] += 1
+
+    for rank_idx, (orig_idx, row) in enumerate(selected, start=1):
+        rev_id = f"br_{rank_idx:03d}"
+        arm_name = str(row.get("arm", "unknown"))
+        arm_sampled_counts[arm_name] += 1
+        blind_entry = {
+            "review_id": rev_id,
+            "task_id": row.get("task_id", ""),
+            "paper_id": row.get("paper_id", ""),
+            "paper_title": row.get("paper_title", ""),
+            "paper_url": row.get("paper_url", ""),
+            "condition": row.get("condition", ""),
+            "source_scope": row.get("source_scope", ""),
+            "section_title": row.get("section_title", ""),
+            "section_role": row.get("section_role", ""),
+            "caution_note": row.get("caution_note", ""),
+            "snippet_text": row.get("snippet_text", ""),
+            "unavailable_reason": row.get("unavailable_reason", ""),
+            "claim_supported": row.get("claim_supported", ""),
+            "self_vs_prior_work_attribution": row.get("self_vs_prior_work_attribution", ""),
+            "undetermined": row.get("undetermined", ""),
+            "reviewer_1": row.get("reviewer_1", ""),
+            "reviewer_2": row.get("reviewer_2", ""),
+            "disagreement_resolution": row.get("disagreement_resolution", ""),
+        }
+        blind_rows.append(blind_entry)
+        unblind_key.append(
+            {
+                "review_id": rev_id,
+                "original_audit_index": orig_idx,
+                "arm": arm_name,
+                "run_id": row.get("run_id", ""),
+                "task_id": row.get("task_id", ""),
+                "paper_id": row.get("paper_id", ""),
+                "condition": row.get("condition", ""),
+                "snippet_rank": row.get("snippet_rank", 0),
+                "score": row.get("score", 0.0),
+            }
+        )
+
+    blind_jsonl = output_dir / "blind_review_30.jsonl"
+    blind_csv = output_dir / "blind_review_30.csv"
+    key_json = output_dir / "blind_review_key.json"
+    protocol_json = output_dir / "audit_protocol.json"
+
+    with open(blind_jsonl, "w", encoding="utf-8") as fh:
+        for brow in blind_rows:
+            fh.write(json.dumps(brow, ensure_ascii=False) + "\n")
+
+    with open(blind_csv, "w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(BLIND_REVIEW_FIELDNAMES))
+        writer.writeheader()
+        for brow in blind_rows:
+            writer.writerow(brow)
+
+    with open(key_json, "w", encoding="utf-8") as fh:
+        json.dump(unblind_key, fh, ensure_ascii=False, indent=2)
+
+    protocol = {
+        "sampling_method": sampling_method,
+        "is_full_census": total_pop <= target_k,
+        "target_sample_size": target_k,
+        "sampled_count": len(blind_rows),
+        "random_seed": seed,
+        "population_denominator": {
+            "total_audit_records": total_pop,
+            "searchable_snippet_records": searchable_pop,
+            "unavailable_paper_records": unavailable_pop,
+            "by_arm": dict(sorted(arm_population_counts.items())),
+        },
+        "sampled_breakdown": {
+            "by_arm": dict(sorted(arm_sampled_counts.items())),
+            "unavailable_records_in_sample": sum(
+                1 for b in blind_rows if b.get("unavailable_reason")
+            ),
+            "related_work_caution_records_in_sample": sum(
+                1 for b in blind_rows if b.get("section_role") == "related_work"
+            ),
+        },
+        "label_guide": {
+            "claim_supported": ["yes", "no", "undetermined"],
+            "self_vs_prior_work_attribution": [
+                "self_contribution",
+                "prior_related_work",
+                "both",
+                "undetermined",
+            ],
+            "undetermined": ["true", "false"],
+        },
+        "files": {
+            "blind_review_jsonl": str(blind_jsonl),
+            "blind_review_csv": str(blind_csv),
+            "blind_review_key_json": str(key_json),
+        },
+    }
+    with open(protocol_json, "w", encoding="utf-8") as fh:
+        json.dump(protocol, fh, ensure_ascii=False, indent=2)
+
+    return {
+        "blind_review_jsonl_path": str(blind_jsonl),
+        "blind_review_csv_path": str(blind_csv),
+        "blind_review_key_path": str(key_json),
+        "audit_protocol_path": str(protocol_json),
+        "sampled_count": len(blind_rows),
+        "sampling_method": sampling_method,
+    }
+
+
+def compute_human_audit_metrics(reviewed_rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+    """
+    Compute Condition Support Accuracy (both decidable-only and conservative all-reviewed
+    denominators) and Prior-Work Misattribution Rate per `docs/evaluation.md` §6.
+    """
+    total = len(reviewed_rows)
+    supported = 0
+    unsupported = 0
+    undetermined_cnt = 0
+    attributed_instances = 0
+    prior_work_misattributed = 0
+
+    for r in reviewed_rows:
+        sup = str(r.get("claim_supported") or r.get("human_condition_supported") or "").strip().lower()
+        attr = str(r.get("self_vs_prior_work_attribution") or "").strip().lower()
+        mis = str(r.get("human_related_work_misattribution") or "").strip().lower()
+        undet_flag = str(r.get("undetermined") or "").strip().lower() == "true"
+
+        if undet_flag or sup in ("undetermined", "unknown", ""):
+            undetermined_cnt += 1
+        elif sup in ("yes", "true", "1", "supported"):
+            supported += 1
+        else:
+            unsupported += 1
+
+        if attr in ("self_contribution", "prior_related_work", "both") or mis in ("yes", "no", "true", "false"):
+            attributed_instances += 1
+            if attr == "prior_related_work" or mis in ("yes", "true", "1"):
+                prior_work_misattributed += 1
+
+    decidable = supported + unsupported
+    return {
+        "total_reviewed": total,
+        "decidable_count": decidable,
+        "undetermined_count": undetermined_cnt,
+        "condition_support_accuracy_decidable": (
+            round(supported / decidable, 4) if decidable > 0 else None
+        ),
+        "condition_support_accuracy_conservative": (
+            round(supported / total, 4) if total > 0 else None
+        ),
+        "attributed_instance_denominator": attributed_instances,
+        "prior_work_misattribution_count": prior_work_misattributed,
+        "prior_work_misattribution_rate": (
+            round(prior_work_misattributed / attributed_instances, 4)
+            if attributed_instances > 0
+            else None
+        ),
+    }
+
+
+# --- Presentation Comparison Table Exporter (Markdown & CSV) ---
+
+
+COMPARISON_CSV_FIELDS: Tuple[str, ...] = (
+    "arm",
+    "tools",
+    "tasks",
+    "completion_rate",
+    "avg_gold_recall",
+    "avg_doris_aspect_coverage",
+    "avg_doris_alpha_ndcg",
+    "trap_avoidance_rate",
+    "trap_hit_count",
+    "truncation_rate",
+    "avg_verified_paper_count",
+    "avg_unavailable_paper_count",
+    "avg_turns",
+    "avg_elapsed_ms",
+    "avg_payload_tokens_exploration",
+    "avg_payload_tokens_verification",
+    "avg_payload_tokens_total",
+    "payload_token_count_method",
+    "avg_cumulative_conversation_tokens",
+    "avg_api_prompt_tokens",
+    "avg_api_completion_tokens",
+    "avg_api_cached_tokens",
+    "conversation_token_count_method",
+)
+
+
+def export_comparison_tables(
+    arm_summaries: Mapping[str, Mapping[str, Any]],
+    output_dir: Path,
+    *,
+    backend_mode: str,
+    driver: str,
+) -> Tuple[Path, Path]:
+    """Export Dec-1 presentation-ready Markdown & CSV comparison tables across evaluated arms."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = output_dir / "comparison_summary.csv"
+    md_path = output_dir / "comparison_summary.md"
+
+    with open(csv_path, "w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(COMPARISON_CSV_FIELDS))
+        writer.writeheader()
+        for arm_name, stats in arm_summaries.items():
+            row = {"arm": arm_name}
+            for col in COMPARISON_CSV_FIELDS[1:]:
+                val = stats.get(col)
+                if isinstance(val, (list, tuple)):
+                    row[col] = "+".join(str(x) for x in val)
+                else:
+                    row[col] = "" if val is None else val
+            writer.writerow(row)
+
+    def _fmt_pct(val: Any) -> str:
+        return f"{float(val) * 100:.1f}%" if isinstance(val, (int, float)) else "—"
+
+    def _fmt_num(val: Any, digits: int = 1) -> str:
+        return f"{float(val):.{digits}f}" if isinstance(val, (int, float)) else "—"
+
+    md_lines: List[str] = [
+        f"# CiteLode Controlled Arm Comparison (`backend={backend_mode}`, `driver={driver}`)",
+        "",
+        "| Arm | Completion | Gold Recall | Aspect Cov@K | α-nDCG@K | Trap Avoidance | Truncation | Payload Tok (Exp+Ver) | Conv Tok | Latency (ms) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    payload_methods: Set[str] = set()
+    conv_methods: Set[str] = set()
+    for arm_name, s in arm_summaries.items():
+        if s.get("payload_token_count_method"):
+            payload_methods.add(str(s["payload_token_count_method"]))
+        if s.get("conversation_token_count_method"):
+            conv_methods.add(str(s["conversation_token_count_method"]))
+        p_tot = _fmt_num(s.get("avg_payload_tokens_total"), 1)
+        p_exp = _fmt_num(s.get("avg_payload_tokens_exploration"), 0)
+        p_ver = _fmt_num(s.get("avg_payload_tokens_verification"), 0)
+        conv_str = _fmt_num(s.get("avg_cumulative_conversation_tokens"), 1)
+        if s.get("avg_api_prompt_tokens") is not None:
+            conv_str += (
+                f" (in:{_fmt_num(s.get('avg_api_prompt_tokens'), 0)}"
+                f"/out:{_fmt_num(s.get('avg_api_completion_tokens'), 0)})"
+            )
+        md_lines.append(
+            f"| `{arm_name}` | {_fmt_pct(s.get('completion_rate'))} | "
+            f"{_fmt_pct(s.get('avg_gold_recall'))} | "
+            f"{_fmt_pct(s.get('avg_doris_aspect_coverage'))} | "
+            f"{_fmt_num(s.get('avg_doris_alpha_ndcg'), 3)} | "
+            f"{_fmt_pct(s.get('trap_avoidance_rate'))} (hits={s.get('trap_hit_count', 0)}) | "
+            f"{_fmt_pct(s.get('truncation_rate'))} | "
+            f"{p_tot} ({p_exp}+{p_ver}) | {conv_str} | {_fmt_num(s.get('avg_elapsed_ms'), 1)} |"
+        )
+
+    md_lines.extend(
+        [
+            "",
+            "## Token Accounting & Evaluation Scope Notes",
+            f"- **Tool Payload Token Method**: `{', '.join(sorted(payload_methods)) or 'unknown'}` "
+            "(local measurement over serialized MCP tool return strings; NOT provider billing).",
+            f"- **Conversation Token Method**: `{', '.join(sorted(conv_methods)) or 'unknown'}` "
+            "(only `provider_api_usage` represents genuine LLM API `prompt_tokens + completion_tokens`; "
+            "local scripted estimates never masquerade as provider invoices).",
+            "- **DORIS-MAE Candidate Pool Isolation**: `Aspect Cov@K` and `α-nDCG@K` are evaluated "
+            "strictly within each query's official annotated candidate pool; unjudged out-of-pool "
+            "papers are never penalized as negatives.",
+        ]
+    )
+
+    md_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    return md_path, csv_path
+
+
+# --- Multi-Arm Orchestrator ---
 
 
 def evaluate_four_arms(
@@ -1078,8 +1867,13 @@ def evaluate_four_arms(
     config_path: Optional[str | Path] = None,
     evaluation_config_path: Optional[str | Path] = None,
     environ: Optional[Mapping[str, str]] = None,
+    blind_review_size: int = 30,
+    seed: int = 42,
 ) -> Dict[str, Any]:
-    """Run controlled multi-arm agentic evaluation using `src.config` and persist summary + audit sheets."""
+    """
+    Run controlled multi-arm agentic evaluation using `src.config` and persist summary JSON,
+    Markdown/CSV presentation tables, full audit sheets, and 30-item blind-review pack.
+    """
     env_map = os.environ if environ is None else environ
     eval_cfg = load_evaluation(evaluation_config_path, environ=env_map)
     configured_group_names = tuple(g.name for g in eval_cfg.groups)
@@ -1105,18 +1899,25 @@ def evaluate_four_arms(
     eff_log_dir.mkdir(parents=True, exist_ok=True)
     eff_out_dir.mkdir(parents=True, exist_ok=True)
     effective_mode = base_settings.backend.mode
+    payload_method = detect_payload_token_count_method()
 
     task_list = list(
         tasks
         if tasks is not None
-        else (FIXTURE_CLOSED_LOOP_QUERIES if effective_mode == "fixture" else MILESTONE_1_LIVE_QUERIES)
+        else (
+            FIXTURE_CLOSED_LOOP_QUERIES
+            if effective_mode == "fixture"
+            else MILESTONE_1_LIVE_QUERIES
+        )
     )
+    task_map = {t.task_id: t for t in task_list}
 
     api_key = env_map.get("OPENAI_API_KEY", "")
     base_url = env_map.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
     if driver == "llm" and not api_key:
         raise RuntimeError(
-            "Driver 'llm' requires `OPENAI_API_KEY` environment variable (and optional `OPENAI_BASE_URL`)."
+            "Driver 'llm' requires `OPENAI_API_KEY` environment variable "
+            "(and optional `OPENAI_BASE_URL`)."
         )
 
     all_runs: List[TaskRunRecord] = []
@@ -1135,7 +1936,9 @@ def evaluate_four_arms(
         )
         for task in task_list:
             if driver == "scripted":
-                rec, t_names = run_scripted_arm_task(arm, task, arm_settings, eff_log_dir, audit_rows)
+                rec, t_names = run_scripted_arm_task(
+                    arm, task, arm_settings, eff_log_dir, audit_rows
+                )
             else:
                 rec, t_names = run_llm_arm_task(
                     arm=arm,
@@ -1159,6 +1962,28 @@ def evaluate_four_arms(
         if not arm_recs:
             continue
         recalls = [r.gold_recall for r in arm_recs if r.gold_recall is not None]
+        doris_covs = [
+            r.doris_aspect_coverage for r in arm_recs if r.doris_aspect_coverage is not None
+        ]
+        doris_ndcgs = [r.doris_alpha_ndcg for r in arm_recs if r.doris_alpha_ndcg is not None]
+        trap_bearing_recs = [r for r in arm_recs if task_map[r.task_id].trap_ids]
+        trap_avoidance = (
+            round(
+                sum(1 for r in trap_bearing_recs if not r.hit_trap_ids) / len(trap_bearing_recs),
+                4,
+            )
+            if trap_bearing_recs
+            else None
+        )
+        api_prompts = [r.api_prompt_tokens for r in arm_recs if r.api_prompt_tokens is not None]
+        api_comps = [
+            r.api_completion_tokens for r in arm_recs if r.api_completion_tokens is not None
+        ]
+        api_tots = [r.api_total_tokens for r in arm_recs if r.api_total_tokens is not None]
+        api_cached = [r.api_cached_tokens for r in arm_recs if r.api_cached_tokens is not None]
+        conv_methods = sorted({r.conversation_token_count_method for r in arm_recs})
+        prim_methods = sorted({r.token_count_method for r in arm_recs})
+
         arm_summaries[arm] = {
             "tools": arm_tools.get(arm, []),
             "tasks": len(arm_recs),
@@ -1166,12 +1991,28 @@ def evaluate_four_arms(
                 sum(1 for r in arm_recs if r.completed) / len(arm_recs), 4
             ),
             "avg_gold_recall": round(sum(recalls) / len(recalls), 4) if recalls else None,
+            "avg_doris_aspect_coverage": (
+                round(sum(doris_covs) / len(doris_covs), 4) if doris_covs else None
+            ),
+            "avg_doris_alpha_ndcg": (
+                round(sum(doris_ndcgs) / len(doris_ndcgs), 4) if doris_ndcgs else None
+            ),
             "trap_hit_count": sum(len(r.hit_trap_ids) for r in arm_recs),
+            "trap_avoidance_rate": trap_avoidance,
+            "truncation_rate": round(
+                sum(1 for r in arm_recs if r.truncated_any) / len(arm_recs), 4
+            ),
             "avg_verified_paper_count": round(
                 sum(r.verified_paper_count for r in arm_recs) / len(arm_recs), 2
             ),
+            "avg_unavailable_paper_count": round(
+                sum(len(r.unavailable_paper_ids) for r in arm_recs) / len(arm_recs), 2
+            ),
             "avg_turns": round(sum(r.turns for r in arm_recs) / len(arm_recs), 2),
             "avg_elapsed_ms": round(sum(r.elapsed_ms for r in arm_recs) / len(arm_recs), 2),
+            "token_count_method": "+".join(prim_methods),
+            "payload_token_count_method": payload_method,
+            "conversation_token_count_method": "+".join(conv_methods),
             "avg_payload_tokens_total": round(
                 sum(r.payload_tokens_total for r in arm_recs) / len(arm_recs), 1
             ),
@@ -1184,6 +2025,24 @@ def evaluate_four_arms(
             "avg_cumulative_conversation_tokens": round(
                 sum(r.cumulative_conversation_tokens for r in arm_recs) / len(arm_recs), 1
             ),
+            "avg_api_prompt_tokens": (
+                round(sum(api_prompts) / len(api_prompts), 1)
+                if len(api_prompts) == len(arm_recs)
+                else None
+            ),
+            "avg_api_completion_tokens": (
+                round(sum(api_comps) / len(api_comps), 1)
+                if len(api_comps) == len(arm_recs)
+                else None
+            ),
+            "avg_api_total_tokens": (
+                round(sum(api_tots) / len(api_tots), 1)
+                if len(api_tots) == len(arm_recs)
+                else None
+            ),
+            "avg_api_cached_tokens": (
+                round(sum(api_cached) / len(api_cached), 1) if api_cached else None
+            ),
         }
 
     for r in all_runs:
@@ -1191,16 +2050,47 @@ def evaluate_four_arms(
             failure_cases.append(asdict(r))
 
     audit_jsonl, audit_csv = export_audit_files(audit_rows, eff_out_dir)
+    blind_pack = export_blind_review_pack(
+        audit_rows,
+        eff_out_dir,
+        sample_size=blind_review_size,
+        seed=seed,
+    )
+    comp_md, comp_csv = export_comparison_tables(
+        arm_summaries,
+        eff_out_dir,
+        backend_mode=effective_mode,
+        driver=driver,
+    )
+
+    all_exact_api = bool(
+        driver == "llm"
+        and all_runs
+        and all(r.conversation_token_count_method == "provider_api_usage" for r in all_runs)
+    )
     report = {
         "backend": effective_mode,
         "driver": driver,
         "runtime": base_settings.to_manifest(),
         "evaluation_config_path": str(eval_cfg.config_path),
+        "token_accounting": {
+            "payload_token_count_method": payload_method,
+            "conversation_token_count_methods": sorted(
+                {r.conversation_token_count_method for r in all_runs}
+            ),
+            "is_exact_provider_billing": all_exact_api,
+        },
         "arms": arm_summaries,
         "runs": [asdict(r) for r in all_runs],
         "failure_cases": failure_cases,
         "audit_jsonl_path": str(audit_jsonl),
         "audit_csv_path": str(audit_csv),
+        "blind_review_jsonl_path": blind_pack["blind_review_jsonl_path"],
+        "blind_review_csv_path": blind_pack["blind_review_csv_path"],
+        "blind_review_key_path": blind_pack["blind_review_key_path"],
+        "audit_protocol_path": blind_pack["audit_protocol_path"],
+        "comparison_markdown_path": str(comp_md),
+        "comparison_csv_path": str(comp_csv),
     }
 
     summary_path = eff_out_dir / "agentic_summary.json"
@@ -1209,25 +2099,180 @@ def evaluate_four_arms(
     return report
 
 
-def load_tasks_from_jsonl(path: Path) -> List[AgenticTaskSpec]:
-    tasks: List[AgenticTaskSpec] = []
-    with open(path, "r", encoding="utf-8") as fh:
-        for line in fh:
+# --- External Benchmark Loader (LitSearch / DORIS-MAE / Custom JSON & JSONL) ---
+
+
+def _normalize_benchmark_record(obj: Mapping[str, Any], index: int) -> AgenticTaskSpec:
+    """
+    Normalize a raw JSON/JSONL benchmark item from LitSearch, DORIS-MAE, or custom suites
+    into `AgenticTaskSpec`, preserving official DORIS candidate-pool isolation metadata.
+    """
+    raw_tid = obj.get("task_id") or obj.get("query_id") or obj.get("id") or f"q_{index:03d}"
+    task_id = str(raw_tid).strip()
+
+    prompt_val = (
+        obj.get("prompt")
+        or obj.get("query")
+        or obj.get("question")
+        or obj.get("query_text")
+        or ""
+    )
+    prompt = str(prompt_val).strip()
+    if not prompt:
+        raise ValueError(f"Benchmark item {task_id!r} has no non-empty prompt/query field.")
+
+    raw_aspects = obj.get("doc_to_aspects") or obj.get("aspect_annotations") or {}
+    doc_to_aspects: Dict[str, List[str]] = {}
+    if isinstance(raw_aspects, Mapping):
+        for doc_id, asps in raw_aspects.items():
+            if isinstance(asps, (list, tuple, set)):
+                doc_to_aspects[str(doc_id).strip()] = [
+                    str(a).strip() for a in asps if str(a).strip()
+                ]
+
+    cand_pool = [
+        str(x).strip()
+        for x in (obj.get("candidate_pool_ids") or obj.get("candidate_pool") or [])
+        if str(x).strip()
+    ]
+    if doc_to_aspects and not cand_pool:
+        cand_pool = list(doc_to_aspects.keys())
+
+    req_aspects = [
+        str(x).strip()
+        for x in (obj.get("required_aspects") or obj.get("aspects") or [])
+        if str(x).strip()
+    ]
+    if doc_to_aspects and not req_aspects:
+        req_aspects = sorted({a for asps in doc_to_aspects.values() for a in asps})
+
+    dataset = str(obj.get("dataset") or "").strip().lower()
+    if not dataset:
+        if doc_to_aspects or cand_pool:
+            dataset = "doris-mae"
+        elif "corpusids" in obj or "specificity" in obj or "quality" in obj:
+            dataset = "litsearch"
+        else:
+            dataset = "custom"
+
+    raw_golds = (
+        obj.get("gold_ids")
+        or obj.get("target_ids")
+        or obj.get("relevant_ids")
+        or obj.get("corpusids")
+        or []
+    )
+    gold_ids: List[str] = []
+    for g in raw_golds:
+        gs = str(g).strip()
+        if not gs:
+            continue
+        if dataset == "litsearch" and gs.isdigit():
+            gold_ids.append(f"s2:{gs}")
+        else:
+            gold_ids.append(gs)
+
+    trap_ids = [str(x).strip() for x in (obj.get("trap_ids") or []) if str(x).strip()]
+    search_queries = [
+        str(q).strip()
+        for q in (obj.get("search_queries") or obj.get("subqueries") or [])
+        if str(q).strip()
+    ] or [prompt]
+    conditions = [
+        str(c).strip()
+        for c in (
+            obj.get("conditions")
+            or obj.get("requirements")
+            or obj.get("aspect_descriptions")
+            or []
+        )
+        if str(c).strip()
+    ]
+    if not conditions:
+        # Derive concise verification condition phrases when raw LitSearch only supplies `query`
+        clauses = [
+            seg.strip()
+            for seg in re.split(r"[.;]|(?:\band\b)|(?:\bthat\b)|(?:\bwith\b)", prompt)
+            if len(seg.strip()) >= 10
+        ]
+        conditions = clauses[:2] if clauses else [prompt[:120]]
+
+    explicit_qid = obj.get("query_id")
+    query_id = (
+        str(explicit_qid).strip()
+        if explicit_qid is not None and str(explicit_qid).strip()
+        else (task_id if dataset in ("doris", "doris-mae") else None)
+    )
+    inline_flag = bool(
+        obj.get("inline_citation_context")
+        or str(obj.get("query_type") or "").lower() == "inline"
+    )
+
+    return AgenticTaskSpec(
+        task_id=task_id,
+        prompt=prompt,
+        search_queries=search_queries,
+        conditions=conditions,
+        gold_ids=gold_ids,
+        trap_ids=trap_ids,
+        dataset=dataset,
+        query_id=query_id,
+        candidate_pool_ids=cand_pool,
+        doc_to_aspects=doc_to_aspects,
+        required_aspects=req_aspects,
+        inline_citation_context=inline_flag,
+    )
+
+
+def load_tasks_from_file(
+    path: Path,
+    *,
+    max_tasks: Optional[int] = None,
+    seed: int = 42,
+) -> List[AgenticTaskSpec]:
+    """
+    Load benchmark tasks from `.jsonl` or `.json` (list or `{"tasks"|"queries"|"data": [...]}`).
+    Optionally sample `max_tasks` deterministically with `seed` when a large suite (e.g. 597-item
+    LitSearch) is supplied for controlled 25-30 question agentic runs.
+    """
+    raw_text = path.read_text(encoding="utf-8").strip()
+    if not raw_text:
+        return []
+
+    raw_items: List[Mapping[str, Any]] = []
+    if path.suffix.lower() == ".json" or raw_text.startswith(("[", "{")):
+        try:
+            parsed = json.loads(raw_text)
+            if isinstance(parsed, list):
+                raw_items = [x for x in parsed if isinstance(x, Mapping)]
+            elif isinstance(parsed, Mapping):
+                for container_key in ("tasks", "queries", "data", "items"):
+                    seq = parsed.get(container_key)
+                    if isinstance(seq, list):
+                        raw_items = [x for x in seq if isinstance(x, Mapping)]
+                        break
+                else:
+                    raw_items = [parsed]
+        except json.JSONDecodeError:
+            raw_items = []
+
+    if not raw_items:
+        for line in raw_text.splitlines():
             s = line.strip()
-            if not s:
-                continue
-            obj = json.loads(s)
-            tasks.append(
-                AgenticTaskSpec(
-                    task_id=str(obj["task_id"]),
-                    prompt=str(obj["prompt"]),
-                    search_queries=list(obj.get("search_queries") or [obj["prompt"]]),
-                    conditions=list(obj.get("conditions") or []),
-                    gold_ids=list(obj.get("gold_ids") or []),
-                    trap_ids=list(obj.get("trap_ids") or []),
-                )
-            )
+            if s:
+                raw_items.append(json.loads(s))
+
+    tasks = [_normalize_benchmark_record(item, idx + 1) for idx, item in enumerate(raw_items)]
+    if max_tasks is not None and max_tasks > 0 and len(tasks) > max_tasks:
+        rng = random.Random(seed)
+        indices = sorted(rng.sample(range(len(tasks)), k=max_tasks))
+        tasks = [tasks[i] for i in indices]
     return tasks
+
+
+def load_tasks_from_jsonl(path: Path) -> List[AgenticTaskSpec]:
+    """Backward-compatible entry point accepting both `.jsonl` and `.json` benchmark files."""
+    return load_tasks_from_file(path)
 
 
 def main(
@@ -1248,7 +2293,7 @@ def main(
         "--driver",
         choices=("milestone1", "scripted", "llm"),
         default="milestone1",
-        help="Execution mode: milestone1 (5-query closed-loop) | scripted (4-arm deterministic) | llm (real API agent)",
+        help="Execution mode: milestone1 | scripted (4-arm deterministic) | llm (real API agent)",
     )
     parser.add_argument(
         "--backend",
@@ -1259,9 +2304,33 @@ def main(
         "--arms",
         nargs="+",
         default=None,
-        help="Optional subset of arms for scripted/llm evaluation (b0 b1 ours_no_sec_weight ours_full).",
+        help="Optional subset of arms (b0 b1 ours_no_sec_weight ours_full).",
     )
-    parser.add_argument("--queries-jsonl", type=Path, default=None)
+    parser.add_argument(
+        "--queries-jsonl",
+        type=Path,
+        default=None,
+        help="External JSON/JSONL benchmark file (LitSearch, DORIS-MAE, or custom).",
+    )
+    parser.add_argument(
+        "--queries-file",
+        type=Path,
+        default=None,
+        help="Alias for `--queries-jsonl` accepting `.json` or `.jsonl` benchmark files.",
+    )
+    parser.add_argument(
+        "--max-tasks",
+        type=int,
+        default=None,
+        help="Optional deterministic subsample size when loading large external suites.",
+    )
+    parser.add_argument(
+        "--blind-review-size",
+        type=int,
+        default=30,
+        help="Target sample size for stratified blind human review sheet (default: 30).",
+    )
+    parser.add_argument("--seed", type=int, default=42, help="Deterministic sampling seed.")
     parser.add_argument("--log-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--model", default=None)
@@ -1270,7 +2339,12 @@ def main(
 
     env_map = os.environ if environ is None else environ
     resolved_model = args.model or env_map.get("CITELODE_LLM_MODEL", "gpt-4o-mini")
-    custom_tasks = load_tasks_from_jsonl(args.queries_jsonl) if args.queries_jsonl else None
+    q_file = args.queries_file or args.queries_jsonl
+    custom_tasks = (
+        load_tasks_from_file(q_file, max_tasks=args.max_tasks, seed=args.seed)
+        if q_file is not None
+        else None
+    )
 
     try:
         if args.driver == "milestone1":
@@ -1295,6 +2369,8 @@ def main(
                 config_path=args.config,
                 evaluation_config_path=args.evaluation_config,
                 environ=env_map,
+                blind_review_size=args.blind_review_size,
+                seed=args.seed,
             )
             print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
     except ConfigError as exc:
