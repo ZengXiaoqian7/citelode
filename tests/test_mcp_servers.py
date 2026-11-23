@@ -148,6 +148,73 @@ class TestMCPServers(unittest.TestCase):
             self.assertTrue(events[0]["truncated"])
             self.assertIn("mock_track_a_truncated", events[0]["truncation_notes"])
 
+            # Verify full CouplingExpansionResult contract (offset > 0, ranking_snapshot_id, shared_reference_ids)
+            from eval.run_agentic import extract_paper_ids_from_text
+            from src.algorithms.coupling_contracts import (
+                CouplingCandidate,
+                CouplingExpansionResult,
+            )
+            from src.trace_logger import TraceEdgeSnapshot, TraceNodeSnapshot
+
+            cand_node = backend.get_papers_batch(["oa:W_QSKETCH_BRIDGE"])["oa:W_QSKETCH_BRIDGE"]
+
+            def mock_contract_coupling(
+                backend: FixtureBackend,
+                seeds: list[str],
+                exclude_ids: list[str] = [],
+                limit: int = 12,
+                offset: int = 0,
+            ) -> CouplingExpansionResult:
+                return CouplingExpansionResult(
+                    formatted_text=(
+                        "=== Coupling & multi-seed PPR: local observed graph ===\n"
+                        "Ranking snapshot: coupling-test-snap-1\n"
+                        f"4. [{cand_node.paper_id}] {cand_node.title} ({cand_node.year}) | score=0.22\n"
+                        "   Shared references with seeds (2): oa:W_H2O_CONF, oa:W_NICHE_COUNT_SKETCH\n"
+                        "Observation note: bridge_citations[oa:W_STREAM_BASE]: fetched 6/10; truncated"
+                    ),
+                    items=[
+                        CouplingCandidate(
+                            node=cand_node,
+                            score=0.22,
+                            shared_reference_ids=["oa:W_H2O_CONF", "oa:W_NICHE_COUNT_SKETCH"],
+                        )
+                    ],
+                    truncated=True,
+                    truncation_notes=["bridge_citations[oa:W_STREAM_BASE]: fetched 6/10; truncated"],
+                    trace_nodes=[TraceNodeSnapshot(cand_node.paper_id, cand_node.title, role="candidate")],
+                    trace_edges=[
+                        TraceEdgeSnapshot(
+                            "oa:W_H2O_CONF",
+                            cand_node.paper_id,
+                            "bib_coupling",
+                            0.22,
+                            "oa:W_NICHE_COUNT_SKETCH",
+                        )
+                    ],
+                    offset=offset,
+                    limit=limit,
+                    remaining_count=5,
+                    ranking_snapshot_id="coupling-test-snap-1",
+                )
+
+            svc_contract = OursMCPService(
+                backend,
+                log_dir=Path(tmpdir),
+                session_id="contract_page2",
+                coupling_fn=mock_contract_coupling,
+            )
+            p2_text = svc_contract.expand_by_coupling(seeds=["oa:W_H2O_CONF"], limit=3, offset=3)
+            self.assertEqual(extract_paper_ids_from_text(p2_text), [cand_node.paper_id])
+            c_ev = read_trace_events(svc_contract.logger.trace_path)[0]
+            self.assertEqual(c_ev["status_summary"]["offset"], 3)
+            self.assertEqual(c_ev["status_summary"]["limit"], 3)
+            self.assertEqual(c_ev["status_summary"]["returned_candidates"], 1)
+            self.assertEqual(c_ev["status_summary"]["remaining_count"], 5)
+            self.assertEqual(c_ev["status_summary"]["shared_ref_candidates"], 1)
+            self.assertEqual(c_ev["status_summary"]["shared_ref_links"], 2)
+            self.assertEqual(c_ev["status_summary"]["has_ranking_snapshot"], 1)
+
     def test_baseline_b0_and_b1_services_and_jsonrpc_protocol(self) -> None:
         """Verify B0 vs B1 toolsets, phase accounting, and JSON-RPC 2.0 handler."""
         with tempfile.TemporaryDirectory() as tmpdir:

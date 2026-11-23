@@ -46,6 +46,7 @@ class _NormalizedCouplingResult:
     truncation_notes: List[str] = field(default_factory=list)
     trace_nodes: List[TraceNodeSnapshot] = field(default_factory=list)
     trace_edges: List[TraceEdgeSnapshot] = field(default_factory=list)
+    status_summary: Dict[str, int] = field(default_factory=dict)
 
 
 # --- Dynamic Plugin Loader & Spec-Compliant Fallback for Tool 2 ---
@@ -103,6 +104,32 @@ def _call_external_coupling_fn(
     t_nodes = list(getattr(raw_out, "trace_nodes", None) or getattr(raw_out, "nodes", None) or [])
     t_edges = list(getattr(raw_out, "trace_edges", None) or getattr(raw_out, "edges", None) or [])
 
+    items_seq = getattr(raw_out, "items", None)
+    if items_seq is None and isinstance(raw_out, (list, tuple)):
+        items_seq = raw_out
+
+    eff_off = getattr(raw_out, "offset", offset)
+    eff_lim = getattr(raw_out, "limit", limit)
+    coupling_summary: Dict[str, int] = {
+        "offset": int(eff_off) if isinstance(eff_off, int) and not isinstance(eff_off, bool) else int(offset),
+        "limit": int(eff_lim) if isinstance(eff_lim, int) and not isinstance(eff_lim, bool) else int(limit),
+    }
+    if isinstance(items_seq, (list, tuple)):
+        coupling_summary["returned_candidates"] = len(items_seq)
+        shared_cands = sum(1 for item in items_seq if getattr(item, "shared_reference_ids", None))
+        shared_links = sum(len(getattr(item, "shared_reference_ids", None) or ()) for item in items_seq)
+        if shared_cands > 0:
+            coupling_summary["shared_ref_candidates"] = shared_cands
+        if shared_links > 0:
+            coupling_summary["shared_ref_links"] = shared_links
+
+    rem_cnt = getattr(raw_out, "remaining_count", None)
+    if isinstance(rem_cnt, int) and not isinstance(rem_cnt, bool) and rem_cnt >= 0:
+        coupling_summary["remaining_count"] = rem_cnt
+    snap_id = getattr(raw_out, "ranking_snapshot_id", None)
+    if isinstance(snap_id, str) and snap_id.strip():
+        coupling_summary["has_ranking_snapshot"] = 1
+
     for text_attr in ("formatted_text", "output_text", "text", "markdown"):
         val = getattr(raw_out, text_attr, None)
         if isinstance(val, str) and val.strip():
@@ -112,12 +139,11 @@ def _call_external_coupling_fn(
                 truncation_notes=notes,
                 trace_nodes=t_nodes,
                 trace_edges=t_edges,
+                status_summary=coupling_summary,
             )
 
     # Adapt `PagedResult` or sequence of scored nodes if Track A returns structured items without formatting
-    items = getattr(raw_out, "items", None)
-    if items is None and isinstance(raw_out, (list, tuple)):
-        items = raw_out
+    items = items_seq
     if items is not None:
         lines = [f"=== Coupling & Citation Expansion ({len(items)} candidates, offset={offset}, limit={limit}) ==="]
         converted_nodes: List[TraceNodeSnapshot] = []
@@ -149,9 +175,15 @@ def _call_external_coupling_fn(
             truncation_notes=notes,
             trace_nodes=t_nodes or converted_nodes,
             trace_edges=t_edges,
+            status_summary=coupling_summary,
         )
 
-    return _NormalizedCouplingResult(formatted_text=str(raw_out), truncated=truncated, truncation_notes=notes)
+    return _NormalizedCouplingResult(
+        formatted_text=str(raw_out),
+        truncated=truncated,
+        truncation_notes=notes,
+        status_summary=coupling_summary,
+    )
 
 
 def _builtin_coupling_ppr_fallback(
@@ -503,6 +535,12 @@ def _builtin_coupling_ppr_fallback(
         truncation_notes=truncation_notes,
         trace_nodes=trace_nodes,
         trace_edges=trace_edges,
+        status_summary={
+            "returned_candidates": len(sliced),
+            "offset": effective_offset,
+            "limit": effective_limit,
+            "remaining_count": remaining_after_page,
+        },
     )
 
 
@@ -628,6 +666,7 @@ class OursMCPService:
                 truncation_notes=norm_res.truncation_notes,
                 nodes=norm_res.trace_nodes,
                 edges=norm_res.trace_edges,
+                status_summary=norm_res.status_summary,
                 phase="exploration",
             )
             return norm_res.formatted_text

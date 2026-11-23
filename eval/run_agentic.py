@@ -322,8 +322,23 @@ class TaskRunRecord:
 
 
 def extract_paper_ids_from_text(text: str) -> List[str]:
-    """Extract ordered unique canonical paper IDs `[oa:...]` / `[s2:...]` / `[arxiv:...]` from tool output."""
-    return list(dict.fromkeys(_PAPER_ID_RE.findall(text or "")))
+    """
+    Extract ordered unique canonical paper IDs `[oa:...]` / `[s2:...]` / `[doris:...]` / `[arxiv:...]`
+    from candidate listings while ignoring upstream observation/truncation notes (e.g.
+    `Observation note: bridge_citations[oa:...]`) and trailing `## Unavailable Papers` sections.
+    """
+    if not text:
+        return []
+    body = text.split("\n## Unavailable Papers", 1)[0]
+    filtered_lines: List[str] = []
+    for raw_line in body.splitlines():
+        stripped = raw_line.strip()
+        if stripped.startswith(
+            ("Observation note:", "Pagination/Truncation Note:", "Truncation Note:")
+        ):
+            continue
+        filtered_lines.append(raw_line)
+    return list(dict.fromkeys(_PAPER_ID_RE.findall("\n".join(filtered_lines))))
 
 
 def extract_cluster_anchor_ids_from_text(text: str, max_seeds: int = 3) -> List[str]:
