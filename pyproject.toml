@@ -9,6 +9,7 @@ description = "Low-overhead literature exploration, citation coupling, and evide
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "tomli>=2.0.1; python_version < '3.11'",
     "mcp>=1.0.0",
     "tiktoken>=0.7.0",
     "beautifulsoup4>=4.12.0",

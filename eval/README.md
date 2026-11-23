@@ -2,6 +2,8 @@
 
 Track A 负责 `eval/run_deterministic.py`（模块消融），Track B 负责 `eval/run_agentic.py`（端到端对照与双口径 Token 记账）。评测协议参考 [`docs/ARCHITECTURE_AND_PLAN.md`](../docs/ARCHITECTURE_AND_PLAN.md) 与 [`docs/evaluation.md`](../docs/evaluation.md)，组配置参考 [`configs/evaluation.toml`](../configs/evaluation.toml)。
 
+共享解析入口为 src.config.load_settings/load_evaluation，四组构造参数和工具名校验由公共组定义提供，具体见 [`configs/README.md`](../configs/README.md)。B 现有运行器尚未接入，A 确定性入口尚未实现；协议加载／校验通过不等于配置已控制真实实验。
+
 ## 建议的本地产物
 
 ```text
@@ -16,10 +18,10 @@ outputs/audits/
   evidence_reviews.jsonl
 ```
 
-以上为目标文件约定，不是现有实验结果。原始参考答案只在评测侧保存，禁止交给 Agent 可见工具。
+以上为目标文件约定，不是现有实验结果。当前 TraceEvent 没有独立 run_id，运行器需在 manifest 中记录 session 对应关系；日志字段见 logs/README.md。原始参考答案只在评测侧保存，禁止交给 Agent 可见工具。
 
 ## 每条人工核查字段
 
 `run_id`、`question_id`、`group`、`paper_id`、`condition`、`snippet`、`section_title`、`source_record_id`、`document_version`、`source_url`、`supports_condition`（是／否／无法判定）、`attribution`（本文／前人／无法判定）、`agent_attribution`、`reviewer`、`disagreement_resolution`。
 
-先双人独立核查重叠样本，再解决分歧。构造样例、真实检索样本和基准评测不能混在同一个质量指标中。
+先双人独立核查重叠样本，再解决分歧。上述来源版本字段是审计目标，当前共享结果尚不完整导出，需由后端来源／版本清单补齐，不能伪造。构造样例、真实检索样本和基准评测不能混在同一个质量指标中。
