@@ -1,7 +1,5 @@
-# 最小轨迹查看器（待实现）
+# 轨迹与局部图生长查看器
 
-Track B 负责，先完成真实数据闭环再完善展示。只读 `logs/trace_<session_id>.jsonl`，按 sequence 展示工具调用、节点／边观察增量、簇标签、来源、分页截断、耗时与净荷。
+Track B 负责（实现位于 `track-b` 分支 `inspector_ui/server.py` 与 `inspector_ui/index.html`）。只读消费 `logs/trace_<session_id>.jsonl`，按步骤回放工具调用、节点／边观察增量、Louvain 簇导电率与 Lift 短语、分页截断、耗时与双阶段净荷 Token。
 
-按 paper_id 合并观察，但保留来源版本与首次／最近出现时间。不同 run/session 不混合；引用、耦合和语义边用不同标记。片段点击查看章节、版本与 paper_url。
-
-目标是回放“按需获取到哪些局部图信息”，不表示 MCP 服务维护了一张自动生长的可复用会话图。当前无页面或前端依赖，也无可启动 UI 命令。
+按 `paper_id` 合并观察并保留首次／最近出现步骤；不同 session 互不混合；直接引用、两跳耦合和混合相似度边以不同线型区分。目标是透明回放每次无状态 MCP 工具调用获取到的局部图信息，无需宿主传递 `graph_id`。

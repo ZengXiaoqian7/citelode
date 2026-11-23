@@ -26,13 +26,11 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*", "eval*"]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+include = ["src*", "eval*", "inspector_ui*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["."]
 
 [tool.ruff]
 target-version = "py311"

@@ -1,6 +1,6 @@
-# 接口契约 v0.1
+# 接口契约早期设计草案（归档）
 
-此文与 [`contracts.py`](../src/scholar_dm_mcp/contracts.py) 一起构成共享草案。Python 仅声明数据类型与 Protocol；运行时验证、JSON 序列化、异常类、配置加载和实际工具注册均待实现。v0.1 不表示运行契约已经验收冻结。
+> **重要对齐声明（Single Source of Truth）**：本文为 Milestone 0 早期演进草案归档（留存供期末《AI 使用说明报告》参考）。项目**实际冻结的权威运行契约与方法签名统一以 [`src/contracts.py`](../src/contracts.py)、[`src/trace_logger.py`](../src/trace_logger.py)、[`src/backends/fixture_backend.py`](../src/backends/fixture_backend.py) 与 [`docs/ARCHITECTURE_AND_PLAN.md`](ARCHITECTURE_AND_PLAN.md) 为准**（包根路径为 `src.*`，不再使用 `src/scholar_dm_mcp/`）。
 
 ## 1. 标识与合并
 

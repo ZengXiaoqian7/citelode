@@ -1,6 +1,6 @@
 # 测试与七类边界场景
 
-本轮只有场景说明，**没有自动化测试，未声称业务测试通过**。下一轮先实现 `test_contracts_and_fixture.py` 和 FixtureBackend，再补算法行为测试。
+主干冻结基座已包含零外部依赖的可执行契约测试 [`test_contracts_and_fixture.py`](test_contracts_and_fixture.py) 与覆盖以下 7 类场景的 [`FixtureBackend`](../src/backends/fixture_backend.py)，可直接通过 `python3 -m unittest discover -s tests -v` 运行。
 
 1. **同文异号与修订**：同一工作有 arXiv 与 OpenAlex 身份；保留主图 ID、幂等登记别名，所有旧 ID 均可解析；同一 arXiv v1/v2 归一工作但保留文档版本和证据来源。
 2. **近标题不同工作**：Part I/II、Llama 2/3 等即使同桶也不直接合并；记录拒绝合并依据。

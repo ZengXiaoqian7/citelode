@@ -1,6 +1,6 @@
-# 整体架构
+# 整体架构（早期演进草案归档）
 
-状态：M0 架构草案。下文描述目标实现；除共享类型声明外，模块均未实现。
+> **重要对齐声明**：本文为前期架构推演归档，实际冻结执行规范与模块分工见 [`docs/ARCHITECTURE_AND_PLAN.md`](ARCHITECTURE_AND_PLAN.md)，冻结代码基座见 [`src/contracts.py`](../src/contracts.py) 与 [`src/backends/fixture_backend.py`](../src/backends/fixture_backend.py)。
 
 ## 1. 问题与分层
 

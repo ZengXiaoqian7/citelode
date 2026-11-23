@@ -25,7 +25,9 @@ Thumbs.db
 # Runtime data; each directory keeps its tracked documentation
 /data/*
 !/data/README.md
+!/data/.gitkeep
 /logs/*
 !/logs/README.md
+!/logs/.gitkeep
 /outputs/*
 !/outputs/README.md

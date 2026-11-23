@@ -34,9 +34,9 @@ B1 与 Ours-NoSecWeight 使用同一个无章节权重定位器；Full 仅加章
 
 LitSearch 主检索，DORIS 限官方候选池，inline 不冒充片段真值。核心 Agent 输出默认全量核查；若规模超出能力，在分析前声明分层抽样与范围，避免计划里“抽检”和“全量”混用。
 
-## D08：采用标准 Python 包布局，少写功能代码
+## D08：代码包路径统一归口至 `src/`
 
-将计划中的 `src/contracts.py` 映射至 `src/scholar_dm_mcp/contracts.py`，其余模块同理。当前只写类型声明和文档占位，未实现后端、算法、服务或 UI。没有注册假启动命令，也没有空测试冒充通过。
+早期草案曾将模块映射至 `src/scholar_dm_mcp/`；合入主干冻结基座后，全仓统一采用 [`src/contracts.py`](../src/contracts.py)、`src/backends/`、`src/algorithms/`、`src/servers/` 布局，避免双包并存。
 
 ## D09：不设人为 Token 硬上限，完整记账
 

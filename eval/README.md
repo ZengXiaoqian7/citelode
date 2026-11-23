@@ -1,6 +1,6 @@
 # 评测入口与人工核查
 
-`run_deterministic.py` 与 `run_agentic.py` 当前仅标记职责，尚不能执行实验。正式协议见 [`docs/evaluation.md`](../docs/evaluation.md)，组配置见 [`configs/evaluation.toml`](../configs/evaluation.toml)。
+Track A 负责 `eval/run_deterministic.py`（模块消融），Track B 负责 `eval/run_agentic.py`（端到端对照与双口径 Token 记账）。评测协议参考 [`docs/ARCHITECTURE_AND_PLAN.md`](../docs/ARCHITECTURE_AND_PLAN.md) 与 [`docs/evaluation.md`](../docs/evaluation.md)，组配置参考 [`configs/evaluation.toml`](../configs/evaluation.toml)。
 
 ## 建议的本地产物
 
