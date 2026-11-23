@@ -2,7 +2,7 @@
 
 Track A 负责 `eval/run_deterministic.py`（模块消融），Track B 负责 `eval/run_agentic.py`（端到端对照与双口径 Token 记账）。评测协议参考 [`docs/ARCHITECTURE_AND_PLAN.md`](../docs/ARCHITECTURE_AND_PLAN.md) 与 [`docs/evaluation.md`](../docs/evaluation.md)，组配置参考 [`configs/evaluation.toml`](../configs/evaluation.toml)。
 
-共享解析入口为 src.config.load_settings/load_evaluation，四组构造参数和工具名校验由公共组定义提供，具体见 [`configs/README.md`](../configs/README.md)。B 现有运行器尚未接入，A 确定性入口尚未实现；协议加载／校验通过不等于配置已控制真实实验。
+共享解析入口为 src.config.load_settings/load_evaluation，四组构造参数和工具名校验由公共组定义提供，具体见 [`configs/README.md`](../configs/README.md)。B 的 cbbc53e 已接入运行器与文本可用性统计；A 确定性入口仍待实现，正式实验尚未执行。Live 的来源／规范文本可通过 [`LiveBackend 辅助方法`](../docs/live_backend.md) 取出，当前快照缓存不等于永久实验归档。
 
 ## 建议的本地产物
 
