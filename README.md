@@ -4,11 +4,16 @@
 
 完整架构设计与双线并行规范见 [`docs/ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)。
 
+当前开发统一在 CiteLode 的 `track-a` / `track-b` 分支推进。同步运行契约以 `src/contracts.py` 为准；早期归档不再作为实现依据。当前主干包含 M0 基座，Track B 的算法／MCP／运行器仍在其开发分支，不能将分支实现视为已合入主干。
+
+Track A 的构造参数、耦合返回类型及挂载验收见 [`docs/track_a_integration.md`](docs/track_a_integration.md)，当前日志字段见 [`logs/README.md`](logs/README.md)，实际进度见 [`docs/plan.md`](docs/plan.md)。
+
 ## 目录与双线分工边界
 
 - `src/contracts.py`：**开局冻结契约**（ID 命名空间、合并规则、`PaperNode`、`SectionPassage`、`PagedResult`、三态证据枚举与 `CorpusBackend` 抽象基类）。
 - `src/trace_logger.py`：**开局冻结轨迹记录器**（按会话输出 `logs/trace_<session>.jsonl`，供评测统计与 `inspector_ui` 共用）。
 - `src/backends/fixture_backend.py`：**开局冻结测试桩**（覆盖 7 类边界场景，零外部依赖）。
+- `src/algorithms/coupling_contracts.py`：Track A 的结构化候选／返回类型和同步调用签名，兼容 B 的动态适配器；不包含 PPR 实现。
 - **Track A 负责**：
   - `src/backends/bench_backend.py`（`LitSearch` 混合索引与 S2ORC 段落规范化、`DORIS-MAE` 官方候选池加载）
   - `src/backends/live_backend.py`（`OpenAlex + export.arxiv + ar5iv` 获取与段落规范化、SQLite 缓存及分页截断记录）
@@ -25,3 +30,7 @@
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+未合入 Track B 时，动态挂载测试会明确跳过；真实耦合算法尚未实现时，对应真实算法测试也跳过。其余接口／数据契约测试可在当前分支执行。
+
+`configs/` 当前两份 TOML 均为未加载的模板。配置整改与缺文本处理方案已列入接入文档，本轮不改变其实现。此仓库当前不保存 AI 使用记录；课程要求的 AI 使用报告在开发完成后另行整理。

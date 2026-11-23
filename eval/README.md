@@ -16,10 +16,10 @@ outputs/audits/
   evidence_reviews.jsonl
 ```
 
-以上为目标文件约定，不是现有实验结果。原始参考答案只在评测侧保存，禁止交给 Agent 可见工具。
+以上为目标文件约定，不是现有实验结果。当前 TraceEvent 没有独立 run_id，运行器需在 manifest 中记录 session 对应关系；日志字段见 logs/README.md。原始参考答案只在评测侧保存，禁止交给 Agent 可见工具。
 
 ## 每条人工核查字段
 
 `run_id`、`question_id`、`group`、`paper_id`、`condition`、`snippet`、`section_title`、`source_record_id`、`document_version`、`source_url`、`supports_condition`（是／否／无法判定）、`attribution`（本文／前人／无法判定）、`agent_attribution`、`reviewer`、`disagreement_resolution`。
 
-先双人独立核查重叠样本，再解决分歧。构造样例、真实检索样本和基准评测不能混在同一个质量指标中。
+先双人独立核查重叠样本，再解决分歧。上述来源版本字段是审计目标，当前共享结果尚不完整导出，需由后端来源／版本清单补齐，不能伪造。构造样例、真实检索样本和基准评测不能混在同一个质量指标中。
