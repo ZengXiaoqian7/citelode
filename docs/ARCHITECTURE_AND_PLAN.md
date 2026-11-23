@@ -12,7 +12,7 @@
 
 早期归档不作为开发依据；已删除的执行方案副本、来源清单与历史讨论不再是文档依赖。以代码签名、本文及接入文档共同维护当前基线，出现不一致时先核对实际调用方并更新文档。
 
-当前 main 基线已统一同步 CorpusBackend、Fixture 和 TraceLogger。本轮在 track-a 补充结构化耦合结果与挂载协议测试，尚未实现 A 的四个核心文件。Track B 的算法、MCP、Agent 运行器与 inspector 已存在于其开发分支，不能当作已合入当前主干。尚无五题真实 Live 或正式质量实验结果。
+共享契约与配置已通过 PR #1 合入 main，当前开发基线为 047443e。track-a 已实现结构化耦合算法、离线数值／边界测试和进程内排名快照；LiveBackend、BenchBackend 与确定性评测入口仍待实现。Track B 的算法、MCP、Agent 运行器与 inspector 存在于其开发分支。A 的本轮新增实现也尚未合入 main；尚无五题真实 Live 或正式质量实验结果。
 
 ## 二、分层与职责
 
@@ -76,7 +76,7 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 
 三个工具不要求宿主传 graph_id。宿主维护多轮探索上下文，后端可共享响应缓存和别名。日志记录观察历史，UI 回放其节点和边；这不等于服务器自动复用一张有状态会话图。
 
-工具 offset 应切片同一固定排名，真实排名快照缓存属于 A 后续算法实现。本轮结果模型只验证 offset 页携带快照标识，尚未实现缓存。
+工具 offset 切片同一固定排名。当前耦合实现按后端实例、规范化输入种子／排除集合和算法参数缓存完整排序，默认 TTL 900 秒、最多 32 份快照，返回独立副本。续页不重新取数；缓存缺失／过期时显式报错，从 offset=0 重启。当前接口未接收快照 ID，同参数调用共享活动快照，尚不支持跨进程或按客户端旧快照 ID 校验续页。
 
 日志由调用方提供观测数据，使用 step_index、payload_chars、payload_tokens 等当前字段；没有独立 run_id 字段。运行器另存 run/session 映射，详见日志说明。
 
@@ -92,7 +92,11 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 
 A 的函数接收 backend、seeds、可选 exclude_ids、limit、offset，返回 [CouplingExpansionResult](../src/algorithms/coupling_contracts.py)。具体挂载规范见接入文档第 2 项。
 
-目标过程是种子引文取数、低度基石两跳桥接、度惩罚耦合、每种子 PPR 和多源聚合。PPR 的 0.75 明确定义为继续游走概率，重启为 0.25；聚合为 `(sum sqrt(pi_s(v)))^2`，同时保留普通求和消融。
+实现位于 [`coupling_ppr.py`](../src/algorithms/coupling_ppr.py)。先取种子引用／施引和低度基石的施引者，再在已观察论文集合上构建对称传播图。每条引用贡献 `w(r)=1/ln(e+degree(r))`，共享参考文献另贡献这些 w 的和；同一论文对的引用与耦合贡献相加。参考文献集合去重，忽略自环，trace 分别记录两类贡献。
+
+基石默认最多 15 篇，按被引数及 ID 排序，排除被引数大于 10000 的基石；每个基石单独查询施引者，单次请求 limit 默认 100，以免联合查询页被热门基石占满。显式报告后端截断、基石预算与未知全局度数；未知度数使用观测局部入度下界并标注，真实零被引保留为零，不伪造未解析论文。
+
+PPR 的 0.75 是继续游走概率，重启与悬空质量回到当前种子；每个 canonical 种子单独求解，聚合为 `(sum sqrt(pi_s(v)))^2`，不附加得分门槛。CouplingOptions 可关闭度惩罚或切换普通求和，供固定候选图消融；结果分数不是相关性概率。参数由调用方显式传入，当前 TOML 不读取耦合选项。
 
 exclude_ids 只过滤推荐输出，不阻断图上传播。上游截断、已知剩余推荐与固定排序快照分别表达。Trace 图节点／边使用当前公共快照类，不返回另一套字段。科学意义上的“桥梁论文”仍需证据和人工判断。
 
@@ -125,6 +129,6 @@ EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONL
 
 ## 七、推进与交付
 
-共享接入说明、配置层与边界测试先经独立 PR 合入 main，双方同步；A/B 功能继续在各自分支完成后合并。B 缺文本修复与配置消费者接入留在 track-b，A 优先 Live + 耦合，再推进 Bench 和确定性评测。联合验收可用独立集成分支，不要求提前整体合入 B。操作顺序见 [`branch_workflow.md`](branch_workflow.md)，完整待办持续维护在 plan.md。
+共享基座已合入 main。A 的耦合算法先在 Fixture 验证，下一步实现 LiveBackend 并与 B 完成真实五题闭环，再推进 Bench 和确定性评测。B 的缺文本修复与配置消费者接入仍由 B 负责。完整进度和验收待办维护在 [plan.md](plan.md)。
 
 预计展示日期与提交要求以课程说明及后续通知为准。展示材料、源代码和 AI 使用说明报告仍是最终材料；当前开发仓库不保存 AI 使用记录，报告在开发完成后另行整理。

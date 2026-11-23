@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-23。当前依据为 `src/contracts.py`、`src/trace_logger.py` 及本地已取得的 `citelode/track-b` 提交 `9b37eff`。第 1、2 项与第 4 项公共配置层已完成；第 3 项实现和第 4 项 A/B 消费者接入仍待各分支推进。
+更新：2026-11-23。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，B 适配器依据为已取得的快照 9b37eff。公共配置层与 A 的耦合算法已完成；真实后端、缺文本消费者修正与 A/B 配置接入仍待推进。
 
 ## 1. 共享契约：同步、单一包路径
 
@@ -37,7 +37,7 @@ Track B 的 `src/servers/_runtime.py` 与 `ours_mcp.py` 尚在 `track-b` 分支�
 
 ### 耦合模块
 
-正式算法未来放在 `src/algorithms/coupling_ppr.py`，导出以下同步函数；本轮没有创建假算法占位。
+正式算法已放在 [`src/algorithms/coupling_ppr.py`](../src/algorithms/coupling_ppr.py)，导出以下同步函数：
 
 ```python
 def expand_by_coupling(
@@ -57,15 +57,26 @@ def expand_by_coupling(
 - `truncated`／`truncation_notes`：上游观察范围未取尽及其原因。
 - `trace_nodes`／`trace_edges`：使用当前 `TraceNodeSnapshot`／`TraceEdgeSnapshot`，供日志与 UI 消费。
 - `offset`／`limit`／`remaining_count`：推荐视图分页；已知剩余推荐数与上游截断分别报告。
-- `ranking_snapshot_id`：固定排序结果的标识；offset 大于零必须携带。这里只验证标识存在，不代表排名缓存已经实现。
+- `ranking_snapshot_id`：固定排序结果的标识；offset 大于零必须携带。算法现已缓存完整排序，结果类型本身只验证标识存在。
 
 应直接返回结果对象。`.to_dict()` 仅供评测导出，不传给现有 MCP 适配器：该适配器不解析普通字典，返回字符串则无法携带图与截断元信息。算法不能反向导入服务器的私有 fallback；fallback 只作联调参照。
+
+### 已实现的算法与分页
+
+- 默认取最多 15 个被引数不超过 10000 的种子参考文献，按被引数和 ID 排序，各自查询施引者，单次 limit=100；避免联合页把小领域新论文挤出。后台请求失败向上传递，不缓存成空成功结果。
+- 在已观察论文集合上构建对称图：引用边贡献 `w(r)=1/ln(e+degree(r))`，耦合边贡献共享参考文献的 w 之和，两类贡献相加。trace 分别保留 cites 和 bib_coupling；shared_via 只示例一条参考 ID，结构化候选保留与种子的全部共享参考 ID。
+- global degree 缺失时使用已观察局部入度下界并说明，真实零被引仍是零。未解析参考 ID 可参与耦合，不创建假论文节点。基石预算、API 截断与缺失度数均进入范围说明。
+- 每个去重后的 canonical 种子单独做 PPR；重启与悬空质量返回该种子。无额外分数门槛，exclude_ids 只影响输出；后端已登记的别名用于统一排除，不自行做标题去重。
+- 纯计算函数 build_coupling_graph / personalized_pagerank / aggregate_ppr_scores 可独立验证。CouplingExpander + CouplingOptions 接收显式消融参数，算法不重读配置文件或环境。
+- 文本每个候选展示共享参考文献数量及最多三个示例；结构化候选保留完整共享集合，减少重复长清单，不裁剪图或更改分数。
+- 默认快照 TTL 900 秒、LRU 最多 32 份，按同一后端实例、规范化输入集合与选项区分；limit 不参与键。第一页在快照有效期内复用排序，后续页直接切片且返回独立副本。更改种子／排除集合后必须从第一页开始。
+- 缓存缺失、过期、被淘汰或换后端实例时，offset>0 抛 RankingSnapshotError。输入没有快照 ID，同参数客户端共享活动快照，不能独立校验旧客户端 ID；跨进程恢复和持久化仍未实现。
 
 ### 挂载验收
 
 [`tests/test_track_a_integration.py`](../tests/test_track_a_integration.py) 验证字典键、同步方法、结构化结果及元信息；在 Track B 模块可用时，额外调用真实工厂和适配器，通过受控探针验证动态发现、参数传递、trace 与禁用 fallback。真实 A 算法出现后，再自动启用真实算法挂载测试。
 
-主干未合入 B 时，这些 B 专属测试会明确跳过。可以在隔离临时目录叠加 B 快照与本轮接入文件验证，不能把跳过或探针通过写成真实 Live／PPR 已完成。
+主干未合入 B 时，四项 B 专属测试会明确跳过。隔离叠加 B 快照时，应验证真实 A 函数被发现并禁用 fallback；离线算法验收不等于真实 Live 或检索质量评测。
 
 ## 3. 待处理：完全缺文本不是“仅摘要未匹配”
 
@@ -93,13 +104,13 @@ def expand_by_coupling(
 
 后续分工：
 
-1. **共享 PR**：本轮配置、公共结果契约、测试与文档先由 shared-foundation 合入 main；A/B 分别 merge main，不整体合并未完成功能线。
+1. **共享基线**：公共配置、结果契约与测试已随 PR #1 合入 main；A/B 在此基础上接入各自消费者。
 2. **B — `_runtime.py`、两套 MCP CLI、`run_agentic.py`**：采用同一解析结果，显式 CLI 未提供时使用 None，工厂收到设置后不再二次读环境；按 group.service_kwargs 创建服务，调用 group.tool_names 写入实际工具清单。补真正的 CLI→加载器→工厂／运行器参数传递测试。
 3. **A — 四个实现文件**：后端显式接收 backend_kwargs；确定性入口加载设置并逐题传 query_id；耦合新增可调项须同时扩展公共 schema 和测试。Bench 另记模型 revision、预处理及维度，不恢复未经核验的 revision 占位。
 4. **联合验收**：在 integration/ab 检查两条线接入后的真实行为；A/B 功能各自完成后再合入 main。
 
-当前 B 原有工厂／CLI 尚未采用此入口，A 四个文件仍待实现。公共加载器通过不等于消费者配置已生效，也不等于消融或实验已经执行。
+当前 B 原有工厂／CLI 尚未采用此入口，A 已实现耦合模块，其余三个文件仍待实现。公共加载器通过不等于消费者配置已生效，也不等于真实语料消融或实验已经执行。
 
 ## 5. 当前边界
 
-本轮不修改既有六方法、证据枚举、Fixture 或 trace 序列化实现。第 3 项实现与第 4 项 A/B 消费者接入仍是 Live／正式评测前的待办。日志当前规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)，分支与提交步骤见 [`branch_workflow.md`](branch_workflow.md)。
+既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。第 3 项消费者实现与第 4 项 A/B 配置接入仍是 Live／正式评测前的待办。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。

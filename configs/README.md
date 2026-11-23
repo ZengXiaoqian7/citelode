@@ -66,15 +66,15 @@ manifest = settings.to_manifest()
 
 ## 从活动配置移出的参数
 
-这些是算法目标、实现常量或尚未验证的能力，不再作为“修改即生效”的开关；后续接入时逐项增加类型、消费者与测试：
+这些是算法参数、实现常量或尚未验证的能力，不作为“修改 TOML 即生效”的开关；后续接入配置时逐项增加类型、消费者与测试：
 
 - 检索：预选 BAAI/bge-small-en-v1.5、float16；模型 revision 与查询预处理必须经 A 核验并写入索引清单，移除 `UNVERIFIED` 活动占位。
 - 搜索／分簇：seed 42、top_n_per_cluster 5、direct_hits 6、labels 3、anchors 2、RRF k 60；当前 B 的具体参数／常量由实现负责，统一可调参数尚未接入。
 - 去重：4-shingle、64 维 MinHash、16×4 LSH、Jaccard 0.80，以及数字／Part 和 arXiv 版本保留规则。身份规则是必须遵守的契约，不做随意关闭的运行开关。
 - 社区：Louvain、导电率诊断，不自动剪枝／并簇；当前不是由 TOML 控制。
-- 耦合：基石上限 15、排除 cited_by_count > 10000 的通用枢纽、PPR 继续概率 0.75、默认输出 12、global degree 与缺失标记策略、半方和平方聚合。这些保留为 A 的实现／消融目标。
+- 耦合：基石上限 15、排除 cited_by_count > 10000 的基石、PPR 继续概率 0.75、默认输出 12、global degree 与缺失标记策略、半方和平方聚合已由 CouplingOptions／默认入口实现，尚未映射到 TOML。
 - 证据：Method/Experiments 1.2、Related Work 0.6、其他 1.0、每条件最多 2 个片段、4-shingle；当前 B 实现维护，不由此 TOML 覆盖。
-- `snapshot_policy=pin_per_run`、`require_ranking_snapshot_for_offset=true`：快照与排序缓存需 A 实现，不伪装成配置已提供该能力。
+- `snapshot_policy=pin_per_run`、`require_ranking_snapshot_for_offset=true`：不作为 TOML 开关。算法现有进程内排名快照；它不等于后端数据按 run 持久化固定，也不支持跨进程恢复。
 - `unknown_token_count=null`、`include_graph_observations=true`：当前 logger 未读取这些开关，图由调用方传入，计量方法标记仍待共同补充。
 - stdio 是目前服务运行方式；未支持其他传输时不提供可选 transport 字段。
 
@@ -82,7 +82,7 @@ manifest = settings.to_manifest()
 
 本轮已完成模板、公共加载器、参数转换、组约束、校验 CLI 和测试；尚未接入 A/B 运行器。
 
-1. 共享文件经 `shared-foundation` PR 提前进入 main，A/B 各 merge 最新 main。具体命令见 [`docs/branch_workflow.md`](../docs/branch_workflow.md)。
+1. 共享配置已随 PR #1 合入 main，A/B 消费者接入同一解析结果。
 2. **B**：在 track-b 修改 `_runtime.create_backend`，可保留旧签名并增加可选 settings；提供 settings 时禁止再次从环境覆盖。两套 MCP CLI 与 run_agentic 只解析显式 CLI，入口统一 load_settings/load_evaluation，组服务通过 service_kwargs 创建，实际工具清单通过 tool_names 写入 manifest。扩展 B 的工厂／CLI／运行器测试。
-3. **A**：在 track-a 的 Live／Bench 构造器接收显式参数；确定性评测入口加载设置，逐题传 query_id。耦合先明确算法可调参数，再扩展共享 schema，禁止在四个文件中各读一遍环境或 TOML。
+3. **A**：Live／Bench 构造器接收显式参数；确定性评测入口加载设置，逐题传 query_id。当前可用 `CouplingExpander(backend, CouplingOptions(...)).expand(...)` 显式选择度惩罚／聚合消融；MCP 默认函数保持既定签名。耦合参数尚未加入共享 TOML schema，算法不自行读文件或环境。
 4. 独立功能继续保留各自分支；联合验收可在 integration/ab 完成，A/B 功能完成后再分别 PR 到 main。B 尚未合入主干的服务缺文本修复无需为此提前整体合入 main。
