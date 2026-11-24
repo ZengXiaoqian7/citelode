@@ -194,6 +194,14 @@ class TestLiveParsers(unittest.TestCase):
                 passage.text,
             )
 
+    def test_gapped_abstract_preserves_graph_metadata_without_fabricating_text(self):
+        raw = work(7, refs=[8], count=19)
+        raw["abstract_inverted_index"] = {"without": [0], "training": [2]}
+        node = parse_openalex_work(raw)
+        self.assertEqual(node.abstract, "")
+        self.assertEqual(node.references, ["oa:W8"])
+        self.assertEqual(node.cited_by_count, 19)
+
     def test_interstitials_and_empty_conversion_are_not_fulltext(self):
         for content in (
             b"<html>Just a moment</html>",
@@ -214,6 +222,61 @@ class TestLiveParsers(unittest.TestCase):
 
 
 class TestLiveBackend(unittest.TestCase):
+    def test_gapped_source_abstract_is_auditable_and_not_used_as_evidence(self):
+        raw = work(77, refs=[8])
+        raw["abstract_inverted_index"] = {"without": [0], "training": [2]}
+        backend = LiveBackend(":memory:", transport=Router(lambda *args: raw))
+        self.addCleanup(backend.close)
+        self.assertEqual(backend.resolve_papers(["oa:W77"])["oa:W77"].abstract, "")
+        self.assertIn(
+            "text_withheld", backend.get_source_records("oa:W77")[0]["reason"]
+        )
+        passages = backend.get_paper_passages("oa:W77")
+        self.assertEqual(passages.items, [])
+        self.assertIn("openalex_abstract_withheld_incomplete", passages.source_note)
+
+    def test_explicit_no_content_html_200_falls_back_and_is_rechecked(self):
+        clock = [0.0]
+        empty = b'<html><title> No content available </title><article class="ltx_document"></article></html>'
+
+        def handler(host, path, query):
+            if host == "api.openalex.org":
+                return work(arxiv="1812.08434")
+            if host == "arxiv.org":
+                return 404
+            return empty if clock[0] < 600 else HTML
+
+        backend = self.backend(Router(handler), clock=lambda: clock[0])
+        result = backend.get_paper_passages("oa:W1")
+        self.assertEqual(
+            result.items[0].source_scope, PassageSourceScope.ABSTRACT_FALLBACK
+        )
+        self.assertIn("html_explicitly_unavailable", result.source_note)
+        record = next(
+            row
+            for row in backend.get_source_records("oa:W1")
+            if row.get("reason") == "explicit_no_html_content"
+        )
+        self.assertEqual(record["http_status"], 200)
+        self.assertEqual(record["sha256"], hashlib.sha256(empty).hexdigest())
+        clock[0] = 601
+        recovered = backend.get_paper_passages("oa:W1")
+        self.assertEqual(recovered.items[0].source_scope, PassageSourceScope.FULLTEXT)
+
+    def test_empty_article_without_explicit_unavailability_is_still_parse_failure(self):
+        raw = b'<html><title>Unexpected document</title><article class="ltx_document"></article></html>'
+        backend = self.backend(
+            Router(
+                lambda host, path, query: (
+                    work(arxiv="1812.08434")
+                    if host == "api.openalex.org"
+                    else (404 if host == "arxiv.org" else raw)
+                )
+            )
+        )
+        with self.assertRaises(LiveParseError):
+            backend.get_paper_passages("oa:W1")
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -239,6 +302,48 @@ class TestLiveBackend(unittest.TestCase):
         self.assertFalse(LiveBackend.__abstractmethods__)
         for name in CorpusBackend.__abstractmethods__:
             self.assertFalse(inspect.iscoroutinefunction(getattr(LiveBackend, name)))
+
+    def test_shared_arxiv_identity_coalesces_openalex_records_and_preserves_union(self):
+        router = Router(
+            lambda *args: page(
+                [
+                    work(1, refs=[7], arxiv="1412.6980", count=9),
+                    work(2, refs=[8], arxiv="1412.6980", count=12),
+                ]
+            )
+        )
+        backend = self.backend(router, include_arxiv_search=False)
+        result = backend.search_papers("optimizer")
+        self.assertEqual(len(result.items), 1)
+        self.assertEqual(result.total_estimate, 1)
+        nodes = backend.get_papers_batch(["oa:W1", "oa:W2", "arxiv:1412.6980"])
+        self.assertEqual({node.paper_id for node in nodes.values()}, {"oa:W1"})
+        self.assertEqual(nodes["oa:W1"].references, ["oa:W7", "oa:W8"])
+        self.assertEqual(nodes["oa:W2"].cited_by_count, 12)
+        self.assertEqual(len(router.calls), 1)
+        self.close(backend)
+        reopened = self.backend(router)
+        self.assertEqual(
+            reopened.resolve_papers(["oa:W2"])["oa:W2"].references, ["oa:W7", "oa:W8"]
+        )
+
+    def test_legacy_conflicting_alias_cache_is_repaired_before_returning_nodes(self):
+        backend = self.backend(Router(lambda *args: self.fail("No request expected")))
+        first = parse_openalex_work(work(1, refs=[7], arxiv="1412.6980"))
+        second = parse_openalex_work(work(2, refs=[8], arxiv="1412.6980"))
+        backend.store.put_json_many(
+            [
+                ("papers", "oa:W1", first.to_dict(), None),
+                ("papers", "oa:W2", second.to_dict(), None),
+                ("aliases", "oa:w1", "oa:W1", None),
+                ("aliases", "oa:w2", "oa:W2", None),
+                ("aliases", "arxiv:1412.6980", "oa:W2", None),
+            ]
+        )
+        nodes = backend.get_papers_batch(["oa:W1", "oa:W2"])
+        self.assertEqual({node.paper_id for node in nodes.values()}, {"oa:W2"})
+        self.assertEqual(nodes["oa:W1"].references, ["oa:W7", "oa:W8"])
+        self.assertIn("oa:W1", nodes["oa:W2"].aliases)
 
     def test_resolve_original_keys_aliases_and_cache_copies(self):
         router = Router(
@@ -285,6 +390,69 @@ class TestLiveBackend(unittest.TestCase):
         failure = self.backend(router)
         with self.assertRaises(LiveRequestError):
             failure.resolve_papers(["oa:W998"])
+
+    def test_complete_batch_uses_reported_merges_and_avoids_per_missing_id_requests(
+        self,
+    ):
+        response = page([work(2)])
+        response["meta"]["merged_ids"] = [
+            {
+                "id": "https://openalex.org/W1",
+                "merge_into_id": "https://openalex.org/W2",
+            }
+        ]
+        router = Router(lambda host, path, query: response if path == "/works" else 503)
+        backend = self.backend(router)
+        result = backend.get_papers_batch(["oa:W1", "oa:W2", "oa:W404"])
+        self.assertEqual(set(result), {"oa:W1", "oa:W2"})
+        self.assertEqual({node.paper_id for node in result.values()}, {"oa:W2"})
+        self.assertEqual(len(router.calls), 1)
+        records = backend.get_source_records("oa:W404")
+        self.assertEqual(records[0]["http_status"], 200)
+        self.assertEqual(records[0]["reason"], "not_returned_by_complete_id_filter")
+        # A later explicit lookup still requests the entity and propagates its actual error.
+        with self.assertRaises(LiveRequestError):
+            backend.resolve_papers(["oa:W404"])
+
+    def test_incomplete_batch_retains_single_entity_recovery(self):
+        router = Router(
+            lambda host, path, query: (
+                page([work(1)], total=2, cursor="next") if path == "/works" else work(2)
+            )
+        )
+        backend = self.backend(router)
+        result = backend.get_papers_batch(["oa:W1", "oa:W2"])
+        self.assertEqual(set(result), {"oa:W1", "oa:W2"})
+        self.assertEqual(len(router.calls), 2)
+
+    def test_cached_batch_absence_is_rechecked_after_ten_minutes(self):
+        clock = [0.0]
+        router = Router(lambda *args: page([] if clock[0] < 600 else [work(8)]))
+        backend = self.backend(router, clock=lambda: clock[0])
+        self.assertEqual(backend.get_papers_batch(["oa:W8"]), {})
+        clock[0] = 601
+        self.assertEqual(backend.get_papers_batch(["oa:W8"])["oa:W8"].paper_id, "oa:W8")
+        self.assertEqual(len(router.calls), 2)
+
+    def test_batch_merge_cycles_and_unrequested_results_are_errors(self):
+        cyclic = page([work(2)])
+        cyclic["meta"]["merged_ids"] = [
+            {
+                "id": "https://openalex.org/W1",
+                "merge_into_id": "https://openalex.org/W2",
+            },
+            {
+                "id": "https://openalex.org/W2",
+                "merge_into_id": "https://openalex.org/W1",
+            },
+        ]
+        backend = self.backend(Router(lambda *args: cyclic))
+        with self.assertRaisesRegex(LiveParseError, "Cycle"):
+            backend.get_papers_batch(["oa:W1"])
+        self.close(backend)
+        other = self.backend(Router(lambda *args: page([work(3)])))
+        with self.assertRaisesRegex(LiveParseError, "unrequested"):
+            other.get_papers_batch(["oa:W1"])
 
     def test_exact_title_does_not_merge_part_i_and_part_ii(self):
         records = [work(1, title="A Study Part I"), work(2, title="A Study Part II")]

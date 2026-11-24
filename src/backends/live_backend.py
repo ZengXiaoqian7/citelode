@@ -129,6 +129,14 @@ def _limit_and_date(limit: int, date_to: Optional[str]) -> None:
         date.fromisoformat(date_to)
 
 
+class _HTMLUnavailableError(LiveBackendError):
+    """A recognized provider page explicitly reports that HTML content is unavailable."""
+
+
+class _IncompleteAbstractError(LiveParseError):
+    """Valid token positions leave gaps, so the text is unsafe as verbatim evidence."""
+
+
 def reconstruct_abstract(index: Optional[dict]) -> str:
     if index is None:
         return ""
@@ -147,8 +155,37 @@ def reconstruct_abstract(index: Optional[dict]) -> str:
                 raise LiveParseError("Invalid abstract token positions")
             positions[offset] = token
     if positions and max(positions) + 1 != len(positions):
-        raise LiveParseError("Abstract index has missing token positions")
+        raise _IncompleteAbstractError("Abstract index has missing token positions")
     return _text(" ".join(token for _, token in sorted(positions.items())))
+
+
+def _merged_openalex_aliases(metadata: dict) -> dict[str, list[str]]:
+    redirects = {}
+    entries = metadata.get("merged_ids", [])
+    if not isinstance(entries, list):
+        raise LiveParseError("Invalid OpenAlex merged ID metadata")
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise LiveParseError("Invalid OpenAlex merged ID metadata")
+        pair = []
+        for field in ("id", "merge_into_id"):
+            value = entry.get(field)
+            if not isinstance(value, str) or _identifier(value)[0] != "oa":
+                raise LiveParseError("Invalid OpenAlex merged work ID")
+            pair.append("oa:" + _identifier(value)[1])
+        if pair[0] in redirects and redirects[pair[0]] != pair[1]:
+            raise LiveParseError("Conflicting OpenAlex merged IDs")
+        redirects[pair[0]] = pair[1]
+    by_target: dict[str, list[str]] = {}
+    for old in redirects:
+        target, seen = old, set()
+        while target in redirects:
+            if target in seen:
+                raise LiveParseError("Cycle in OpenAlex merged IDs")
+            seen.add(target)
+            target = redirects[target]
+        by_target.setdefault(target, []).append(old)
+    return by_target
 
 
 def parse_openalex_work(raw: dict) -> PaperNode:
@@ -221,6 +258,12 @@ def parse_openalex_work(raw: dict) -> PaperNode:
         relevance = 0.0
     if type(relevance) not in (int, float) or not math.isfinite(relevance):
         raise LiveParseError("Invalid OpenAlex relevance score")
+    try:
+        abstract = reconstruct_abstract(raw.get("abstract_inverted_index"))
+    except _IncompleteAbstractError:
+        # A missing abstract must not discard otherwise valid citation metadata.
+        # Do not join across absent positions and manufacture a verbatim phrase.
+        abstract = ""
     return PaperNode(
         paper_id="oa:" + identifier,
         title=_text(title),
@@ -229,7 +272,7 @@ def parse_openalex_work(raw: dict) -> PaperNode:
         pub_date=publication_date,
         venue=source.get("display_name") or "",
         doi=doi,
-        abstract=reconstruct_abstract(raw.get("abstract_inverted_index")),
+        abstract=abstract,
         cited_by_count=count,
         references=sorted({"oa:" + _identifier(ref)[1] for ref in references}),
         aliases=sorted(set(aliases)),
@@ -286,6 +329,15 @@ def normalize_arxiv_html(
     article = soup.select_one("article.ltx_document")
     if article is None:
         raise LiveParseError("HTML does not contain an article body")
+    if (
+        soup.title is not None
+        and _text(soup.title.get_text()).casefold() == "no content available"
+        and not article.get_text(strip=True)
+        and not article.find()
+    ):
+        raise _HTMLUnavailableError(
+            "Provider explicitly reports no HTML content available"
+        )
     for element in article.select(
         "script,style,nav,footer,.ltx_bibliography,.ltx_abstract,[hidden],[aria-hidden='true']"
     ):
@@ -411,40 +463,91 @@ class LiveBackend(CorpusBackend):
         node.code_urls = sorted(
             set(node.code_urls) | set(self.store.get_json("code_urls", canonical) or [])
         )
+        for alias in [*node.aliases, *([node.doi] if node.doi else [])]:
+            target = self.store.get_json("aliases", _alias_key(alias))
+            if target is not None and self._canonical(target) != canonical:
+                return self._save(node, identifier)
         return node
 
     def _save(self, node: PaperNode, *identifiers: str) -> PaperNode:
         node = deepcopy(node)
         original_id = node.paper_id
         canonical = self._canonical(original_id)
-        if canonical != original_id:
+        identities = [*node.aliases, *identifiers, *([node.doi] if node.doi else [])]
+        targets = []
+        for identity in identities:
+            if _identifier(identity)[0] == "title":
+                continue
+            target = self.store.get_json("aliases", _alias_key(identity))
+            if target is not None:
+                targets.append(self._canonical(target))
+        # Keep a previously chosen canonical ID; a shared typed identity may also
+        # repair legacy caches that once assigned the same arXiv ID twice.
+        if canonical == original_id:
+            canonical = next(
+                (target for target in targets if target != original_id), canonical
+            )
+        absorbed = {original_id, *targets} - {canonical}
+        known_aliases = set()
+        overlay_present = False
+
+        def attach(other):
+            nonlocal node
+            other = deepcopy(other)
+            if other.paper_id != canonical:
+                other.aliases = sorted(set(other.aliases) | {other.paper_id})
+                other.paper_id = canonical
+            node = merge_paper_nodes(node, other)
+
+        if node.paper_id != canonical:
+            node.aliases = sorted(set(node.aliases) | {node.paper_id})
             node.paper_id = canonical
-            node.aliases = sorted(set(node.aliases) | {original_id})
-        known_aliases = set(self.store.get_json("known_aliases", node.paper_id) or [])
+        for target in sorted({canonical, *absorbed}):
+            known_aliases.update(self.store.get_json("known_aliases", target) or [])
+            if absorbed:
+                previous = self.store.get_json("papers", target)
+                if previous is not None:
+                    old_node = PaperNode(**previous)
+                    old_node.code_urls = sorted(
+                        set(old_node.code_urls)
+                        | set(self.store.get_json("code_urls", target) or [])
+                    )
+                    attach(old_node)
+            overlay = self.store.get_json("merges", target)
+            if overlay is not None:
+                attach(PaperNode(**overlay))
+                overlay_present = True
+        known_aliases.update(absorbed)
         for identifier in identifiers:
             kind, value = _identifier(identifier)
-            if kind in ("oa", "arxiv"):
-                alias = kind + ":" + value
-                if alias != node.paper_id:
-                    known_aliases.add(alias)
-        node.aliases = sorted(set(node.aliases) | known_aliases)
-        overlay = self.store.get_json("merges", node.paper_id)
-        if overlay is not None:
-            node = merge_paper_nodes(node, PaperNode(**overlay))
-        aliases = [node.paper_id, *node.aliases, *identifiers]
+            if kind in ("oa", "arxiv") and kind + ":" + value != canonical:
+                known_aliases.add(kind + ":" + value)
+        node.aliases = sorted((set(node.aliases) | known_aliases) - {canonical})
+        node.references = sorted(set(node.references))
+        aliases = [canonical, *node.aliases, *identifiers]
         if node.doi:
             aliases.append(node.doi)
-        self.store.put_json_many(
-            [
-                ("papers", node.paper_id, node.to_dict(), self.ttl),
-                ("known_aliases", node.paper_id, node.aliases, None),
-                *[
-                    ("aliases", _alias_key(alias), node.paper_id, None)
-                    for alias in aliases
-                ],
-            ]
-        )
+        entries = [
+            ("papers", canonical, node.to_dict(), self.ttl),
+            ("known_aliases", canonical, node.aliases, None),
+            *[("aliases", _alias_key(alias), canonical, None) for alias in aliases],
+        ]
+        if absorbed or overlay_present:
+            entries.append(("merges", canonical, node.to_dict(), None))
+        self.store.put_json_many(entries)
         return deepcopy(node)
+
+    def _coalesce_nodes(self, nodes):
+        nodes = list(nodes)
+        for node in nodes:
+            self._cached(node.paper_id)
+        return list(
+            {
+                current.paper_id: current
+                for node in nodes
+                if (current := self._cached(node.paper_id)) is not None
+            }.values()
+        )
 
     def _source(
         self,
@@ -492,6 +595,11 @@ class LiveBackend(CorpusBackend):
             source_url,
             "openalex_metadata",
             version=raw.get("updated_date"),
+            reason=(
+                "abstract_not_reconstructable; text_withheld"
+                if raw.get("abstract_inverted_index") and not node.abstract
+                else None
+            ),
         )
         return node
 
@@ -528,8 +636,17 @@ class LiveBackend(CorpusBackend):
             if type(total) is not int or total < 0:
                 raise LiveParseError("OpenAlex list lacks a nonnegative result count")
             source_url = self.http.url(OPENALEX, query)
+            try:
+                merged_aliases = _merged_openalex_aliases(raw["meta"])
+            except LiveParseError:
+                self.http.evict(source_url)
+                raise
             for record in raw["results"]:
-                node = self._work(record, source_url)
+                raw_id = record.get("id") if isinstance(record, dict) else None
+                identity = (
+                    "oa:" + _identifier(raw_id)[1] if isinstance(raw_id, str) else ""
+                )
+                node = self._work(record, source_url, *merged_aliases.get(identity, []))
                 nodes[node.paper_id] = node
             raw_seen += len(raw["results"])
             next_cursor = raw["meta"].get("next_cursor")
@@ -549,7 +666,7 @@ class LiveBackend(CorpusBackend):
             query["cursor"] = next_cursor
         else:
             notes.append("max_pages observation budget reached")
-        items = list(nodes.values())
+        items = self._coalesce_nodes(nodes.values())
         truncated = not complete or len(items) > limit
         if truncated:
             notes.insert(
@@ -669,10 +786,47 @@ class LiveBackend(CorpusBackend):
                 and _identifier(self._canonical(raw))[0] == "oa"
             }
         )
+        completely_observed = set()
         for start in range(0, len(missing), 100):
             chunk = missing[start : start + 100]
-            self._list({"filter": "ids.openalex:" + "|".join(chunk)}, len(chunk))
-        return self.resolve_papers(originals)
+            params = {"filter": "ids.openalex:" + "|".join(chunk)}
+            url = self.http.url(
+                OPENALEX, dict(params, corpus="all", per_page=len(chunk), cursor="*")
+            )
+            page = self._list(params, len(chunk))
+            absent = [value for value in chunk if self._cached("oa:" + value) is None]
+            provenance = self.http.provenance(url)
+            if (
+                not page.truncated
+                and absent
+                and self.store.clock() - provenance.get("fetched_at", 0) >= 600
+            ):
+                # An old cached list must not conceal a newly available record.
+                self.http.evict(url)
+                page = self._list(params, len(chunk))
+            expected = {self._canonical("oa:" + value) for value in chunk}
+            if any(node.paper_id not in expected for node in page.items):
+                self.http.evict(url)
+                raise LiveParseError("ID-filter response contains an unrequested work")
+            if not page.truncated:
+                completely_observed.update(chunk)
+                for value in chunk:
+                    if self._cached("oa:" + value) is None:
+                        self._source(
+                            "oa:" + value,
+                            url,
+                            "openalex_id_lookup",
+                            reason="not_returned_by_complete_id_filter",
+                        )
+        result = {}
+        for original in originals:
+            node = self._cached(original)
+            kind, value = _identifier(self._canonical(original))
+            if node is None and not (kind == "oa" and value in completely_observed):
+                node = self._resolve(original)
+            if node is not None:
+                result[original] = node
+        return result
 
     def search_papers(
         self, query: str, limit: int = 50, date_to: Optional[str] = None
@@ -738,7 +892,7 @@ class LiveBackend(CorpusBackend):
         nodes = {}
         scores: dict[str, float] = {}
         for page in pages:
-            for rank, node in enumerate(page, 1):
+            for rank, node in enumerate(self._coalesce_nodes(page), 1):
                 if date_to and node.pub_date and node.pub_date > date_to:
                     continue
                 nodes[node.paper_id] = node
@@ -821,8 +975,9 @@ class LiveBackend(CorpusBackend):
             )
         merged = {
             node.paper_id: node
-            for page in pages
-            for node in page.items
+            for node in self._coalesce_nodes(
+                node for page in pages for node in page.items
+            )
             if not date_to or not node.pub_date or node.pub_date <= date_to
         }
         ranked = sorted(
@@ -967,6 +1122,18 @@ class LiveBackend(CorpusBackend):
                             "code_urls", node.paper_id, sorted(code_urls)
                         )
                     return self._passage_result(record)
+                except _HTMLUnavailableError:
+                    self._source(
+                        node.paper_id,
+                        url,
+                        "fulltext_attempt",
+                        version=version_label,
+                        reason="explicit_no_html_content",
+                    )
+                    self.http.cap_cache_lifetime(url, 600)
+                    attempts.append(
+                        "html_explicitly_unavailable:" + urlsplit(url).netloc
+                    )
                 except LiveBackendError as error:
                     failures.append(error)
                     self._source(
@@ -983,6 +1150,11 @@ class LiveBackend(CorpusBackend):
             raise failures[0]
         reason = "; ".join(attempts) if arxiv_ids else "no_supported_arxiv_html_source"
         abstract = _text(node.abstract)
+        if not abstract and any(
+            source.get("reason") == "abstract_not_reconstructable; text_withheld"
+            for source in self.get_source_records(node.paper_id)
+        ):
+            reason += "; openalex_abstract_withheld_incomplete"
         passages = (
             [
                 SectionPassage(
