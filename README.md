@@ -8,7 +8,7 @@
 
 Track A 的构造参数、耦合返回类型及挂载验收见 [`docs/track_a_integration.md`](docs/track_a_integration.md)，当前日志字段见 [`logs/README.md`](logs/README.md)，实际进度见 [`docs/plan.md`](docs/plan.md)。
 
-联合版已通过 139 项测试，并执行五题真实 Live 试跑。当前修复版前四题复验通过，第五题受 OpenAlex HTTP 429 限制，统一 5/5 仍待补验；来源、完整输出与失败保存在本地忽略目录。尚无正式检索质量或宿主 Agent 对照结论。
+联合分支归档修复后通过 152 项测试。此前真实五题修复版前四题通过，第五题遇 OpenAlex HTTP 429；当前用户要求暂停补验，尚无统一 5/5 或正式质量／Agent 结论。默认按内容去重 gzip 留存响应，逐题不复制全库，整轮副本仅由 --backup-cache 显式开启，见 [存储约定](docs/live_artifact_storage.md)。
 
 ## 目录与双线分工边界
 
@@ -17,7 +17,7 @@ Track A 的构造参数、耦合返回类型及挂载验收见 [`docs/track_a_in
 - `src/backends/fixture_backend.py`：**开局冻结测试桩**（覆盖 7 类边界场景，零外部依赖）。
 - `src/algorithms/coupling_contracts.py`：Track A 的结构化候选／返回类型和同步调用签名，兼容 B 的动态适配器；不包含 PPR 实现。
 - `src/algorithms/coupling_ppr.py`：已实现引用／文献耦合图、每种子 PPR、多源聚合和进程内排名快照；已验证数学与挂载边界，真实检索质量仍待评测。
-- `src/backends/live_backend.py`：已实现六方法、SQLite 观察缓存／别名、OpenAlex／arXiv 来源融合、HTML 规范化与来源记录；HTTP 限速和缓存支撑见 live_http.py，范围与失败约定见 [`LiveBackend 说明`](docs/live_backend.md)。Bench 与正式评测仍待实现。
+- `src/backends/live_backend.py`：已实现六方法、SQLite 观察缓存／别名、OpenAlex／arXiv 来源融合、HTML 规范化与来源记录；HTTP 限速和缓存支撑见 live_http.py，范围与失败约定见 [`LiveBackend 说明`](docs/live_backend.md)。Bench／确定性入口已在 track-a 的 cf4ecb8 完成本地实现，当前暂停且尚未合入本联合分支；真实质量评测仍待推进。
 - **Track A 负责**：
   - `src/backends/bench_backend.py`（`LitSearch` 混合索引与 S2ORC 段落规范化、`DORIS-MAE` 官方候选池加载）
   - `src/backends/live_backend.py`（`OpenAlex + export.arxiv + ar5iv` 获取与段落规范化、SQLite 缓存及分页截断记录）

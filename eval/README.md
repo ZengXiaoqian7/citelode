@@ -6,7 +6,7 @@ Track A 负责 `eval/run_deterministic.py`（模块消融），Track B 负责 `e
 
 ## 单题预检与五题真实 Live 闭环
 
-联合分支已提供固定顺序的 milestone1 入口；它直接调用服务对象，不调用 LLM，也不包含 MCP stdio 握手或宿主决策验收。先运行一题，再运行内置五题：
+联合分支已提供固定顺序的 milestone1 入口；它直接调用服务对象，不调用 LLM，也不包含 MCP stdio 握手或宿主决策验收。当前 Live 补验暂停，以下命令仅供之后恢复时使用：
 
 ```powershell
 python -X utf8 -m eval.run_agentic --driver milestone1 --backend live --question-limit 1 --output-dir outputs/runs --log-dir logs/live_m1
@@ -26,12 +26,17 @@ tasks/<序号与安全题目名>/
   passages.json
   sources.json
   documents.json
+  http_requests.jsonl              # 实际 HTTP 读取事件，含缓存命中与错误响应
+  raw_sources.json                 # 关联本轮共享 gzip 对象及历史缺口
   snapshot.json
-  cache_snapshot.sqlite3            # Live 时的完整一致性缓存备份，包含原始 HTTP 字节
   result.json
 ```
 
-同名题目每次使用独立 session，不删除旧日志；失败步骤、部分结果与初始化错误仍落盘。运行目录和缓存均在忽略目录内；源码哈希用于追踪未提交的联调代码，导出不包含 API key 或请求认证头。manifest 的 cache_before 记录启动前文件存在性与大小，复用缓存还需结合来源 fetched_at 解释，不能仅凭文件存在就声称整题全热或全冷。缓存备份可能同时包含此前采集条目；它不是自动离线重放器。大文件校验使用分块读取。
+schema 1.1 默认取消逐题全库复制，原始响应按未压缩 SHA 保存至 run 内 objects/http/*.bin.gz，跨题去重，raw_objects.json 列出对象与两种校验值。元数据／段落／来源／规范文档仍保留完整 JSON，使用紧凑序列化。HTTP 在读取时留存字节，不能用同 URL 的较新页面代替旧版本；暖缓存仅有哈希而缺字节的历史来源会明确标为 unavailable。
+
+只有显式添加 --backup-cache，才在整轮结束保存 run 根目录唯一的 cache_snapshot.sqlite3.gz；SQLite 在线备份包含已提交 WAL，原始临时副本随后回收。该选项要求一份共享文件型缓存；备份失败保留题目结果，但 summary.artifact_errors 非空、all_complete=false，CLI 返回非零。它表示整轮末状态，不是每题历史，仍不是自动回放器。
+
+同名题目每次使用独立 session，不删除旧日志；失败步骤、部分结果与初始化错误仍落盘。源码哈希追踪联调代码，导出不含 API key 或认证请求头。cache_before 记录缓存存在性与大小，复用条件结合 fetched_at 解释；默认不为可变主库另扫完整 SHA。gzip 对象复用写入时校验值，避免收尾重复读取大文件。完整格式、范围与旧产物保留约定见 [存储说明](../docs/live_artifact_storage.md)。
 
 Live 模式显式挂载 A 的真实 expand_by_coupling，不能退回 B 的 fallback。完成要求三步 trace 顺序正确、有实际取得的可检索文本且没有调用／单篇／归档错误；取得部分可用结果但有错误时为 partial，没有可用核验结果时为 failed。范围截断与摘要回退单列，不自动算调用失败。CLI 存在不完整题目时返回非零退出码。
 

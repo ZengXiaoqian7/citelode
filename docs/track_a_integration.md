@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-23。共享基线为 PR #1 的 047443e，运行依据为 src/contracts.py、src/trace_logger.py。35c2095 联合分支已组合 A 的 21976aa 与 B 的 cbbc53e，包含耦合、Live、搜索／定位及 MCP／运行器。139 项测试通过，真实五题已试跑；修复版前四题通过，第五题受 OpenAlex HTTP 429 限制待补验。Bench 与确定性评测仍待实现。
+更新：2026-11-24。共享基线为 PR #1 的 047443e，运行依据为 src/contracts.py、src/trace_logger.py。联合分支组合 A 的 21976aa 与 B 的 cbbc53e，当前存储修复后 152 项通过。Live 第五题与 A 开发均按用户要求暂停；A 的 cf4ecb8 已完成 Bench／确定性入口本地实现，尚未合入本分支。原始响应归档／可选整轮备份见 [存储说明](live_artifact_storage.md)，不改变六方法和 trace。
 
 ## 1. 共享契约：同步、单一包路径
 

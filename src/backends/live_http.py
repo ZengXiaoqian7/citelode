@@ -140,13 +140,17 @@ class LiveStore:
         )
         self.connection.commit()
 
-    def get(self, namespace: str, key: str) -> Optional[bytes]:
+    def get(
+        self, namespace: str, key: str, *, include_expired: bool = False
+    ) -> Optional[bytes]:
         with self.lock:
             row = self.connection.execute(
                 "SELECT value, expires_at FROM live_cache WHERE namespace=? AND key=?",
                 (namespace, key),
             ).fetchone()
-        if row is None or (row[1] is not None and row[1] <= self.clock()):
+        if row is None or (
+            not include_expired and row[1] is not None and row[1] <= self.clock()
+        ):
             return None
         return bytes(row[0])
 
@@ -239,6 +243,7 @@ class CachedHTTPClient:
         ] = urllib_transport,
         slot: Callable[[str], ContextManager] = request_slot,
         sleeper: Callable[[float], None] = time.sleep,
+        response_observer: Optional[Callable[[HTTPResponse, dict], None]] = None,
     ):
         if (
             type(timeout) not in (int, float)
@@ -262,6 +267,79 @@ class CachedHTTPClient:
         self.transport = transport
         self.slot = slot
         self.sleeper = sleeper
+        self.response_observer = response_observer
+
+    def cached_response(
+        self,
+        url: str,
+        *,
+        include_expired: bool = False,
+        expected_sha256: Optional[str] = None,
+    ) -> Optional[tuple[HTTPResponse, dict]]:
+        """Read cache bytes for audit without refreshing, rewriting or network access."""
+
+        def read(key):
+            metadata = self.store.get("http_meta", key, include_expired=include_expired)
+            body = self.store.get("http_body", key, include_expired=include_expired)
+            if metadata is None or body is None:
+                return None
+            try:
+                metadata = json.loads(metadata)
+                response = HTTPResponse(
+                    metadata["status"], body, metadata["headers"], metadata["url"]
+                )
+            except (ValueError, UnicodeError, KeyError, TypeError) as exc:
+                raise LiveParseError("Invalid cached HTTP metadata") from exc
+            if (
+                expected_sha256 is not None
+                and hashlib.sha256(body).hexdigest() != expected_sha256
+            ):
+                return None
+            return response, metadata
+
+        direct_key = self._key(url)
+        direct = read(direct_key)
+        if direct is not None or not include_expired:
+            return direct
+        # Provenance stores final URLs, but redirects are cached under request URLs.
+        # Read metadata only; load body bytes only for matching final URLs.
+        with self.store.lock:
+            rows = self.store.connection.execute(
+                "SELECT key,value FROM live_cache WHERE namespace='http_meta'"
+            ).fetchall()
+        for key, raw in rows:
+            if key == direct_key:
+                continue
+            try:
+                metadata = json.loads(raw)
+            except (ValueError, UnicodeError):
+                continue
+            if isinstance(metadata, dict) and metadata.get("url") == url:
+                candidate = read(key)
+                if candidate is not None:
+                    return candidate
+        return None
+
+    def _observe(
+        self,
+        response: HTTPResponse,
+        *,
+        request_url: str,
+        fetched_at: float,
+        cache_hit: bool,
+        attempt: Optional[int],
+    ) -> None:
+        if self.response_observer is not None:
+            self.response_observer(
+                response,
+                {
+                    "request_url": request_url,
+                    "response_url": response.url,
+                    "fetched_at": fetched_at,
+                    "cache_hit": cache_hit,
+                    "attempt": attempt,
+                },
+            )
 
     @staticmethod
     def url(base: str, params: Optional[Mapping[str, object]] = None) -> str:
@@ -307,9 +385,17 @@ class CachedHTTPClient:
         metadata = self.store.get_json("http_meta", key)
         body = self.store.get("http_body", key)
         if metadata is not None and body is not None:
-            return HTTPResponse(
+            response = HTTPResponse(
                 metadata["status"], body, metadata["headers"], metadata["url"]
             )
+            self._observe(
+                response,
+                request_url=url,
+                fetched_at=metadata["fetched_at"],
+                cache_hit=True,
+                attempt=None,
+            )
+            return response
         headers = {
             "User-Agent": "CiteLode/0.1"
             + (f" (mailto:{self.mailto})" if self.mailto else "")
@@ -334,6 +420,16 @@ class CachedHTTPClient:
             response = HTTPResponse(
                 response.status, response.body, safe_headers, response.url
             )
+            fetched_at = self.store.clock()
+            # Capture each actual response before a retry, cache eviction or overwrite.
+            # Observer errors must propagate rather than trigger another HTTP request.
+            self._observe(
+                response,
+                request_url=url,
+                fetched_at=fetched_at,
+                cache_hit=False,
+                attempt=attempt,
+            )
             if response.status in (200, 404, 410):
                 ttl = self.ttl if response.status == 200 else min(self.ttl, 600)
                 self.store.put("http_body", key, response.body, ttl)
@@ -344,7 +440,7 @@ class CachedHTTPClient:
                         "status": response.status,
                         "headers": safe_headers,
                         "url": response.url,
-                        "fetched_at": self.store.clock(),
+                        "fetched_at": fetched_at,
                     },
                     ttl,
                 )

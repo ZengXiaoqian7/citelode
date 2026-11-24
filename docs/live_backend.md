@@ -72,6 +72,8 @@ date_to 分别过滤 OpenAlex 的 publication_date 和 arXiv 的 submittedDate�
 
 缓存不是永久历史归档。正式评测仍需固定并另存运行所依赖的来源／规范文档与参数快照；这些辅助记录不代表当前共享结果已经具备完整 SourceRecord 模型或跨进程排名快照。
 
+联合 milestone1 现通过 CachedHTTPClient.response_observer 在实际响应／缓存命中时按原始字节 SHA 留存 run 内共享 gzip，包含收到的错误响应；仅保留白名单响应头，不改变缓存读写格式或重试规则。cached_response(..., include_expired=True, expected_sha256=...) 只读匹配历史字节及重定向后的来源 URL，不联网或刷新 TTL；普通运行仍按原 TTL。逐题不再复制全库，整轮压缩备份仅由 --backup-cache 开启，范围与缺失说明见 [存储约定](live_artifact_storage.md)。
+
 ## 当前验证范围
 
 离线测试使用合成 HTTP 响应与真实 SQLite／HTML 解析，覆盖身份、分页、来源失败、缓存刷新／重开、版本边界和字符偏移。B 可用时额外调用真实工厂及真实 A 耦合算法跑三工具链路。

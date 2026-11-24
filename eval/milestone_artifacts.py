@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import gzip
 import json
 import platform
 import re
 import sqlite3
 import subprocess
 import sys
+import time
 import uuid
 from contextlib import closing
 from copy import deepcopy
@@ -16,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from eval.source_archive import SourceArchive
 from src.contracts import CorpusBackend, PassageSourceScope
 from src import trace_logger
 
@@ -158,7 +161,18 @@ class ObservedBackend(CorpusBackend):
 
 
 class MilestoneArtifacts:
-    def __init__(self, base_dir: Path, runtime: dict, tasks: list[dict]):
+    def __init__(
+        self,
+        base_dir: Path,
+        runtime: dict,
+        tasks: list[dict],
+        *,
+        backup_cache: bool = False,
+    ):
+        if type(backup_cache) is not bool:
+            raise ValueError("backup_cache must be boolean")
+        self._started = time.perf_counter()
+        self.backup_cache = backup_cache
         self.run_id = (
             "m1_"
             + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ_")
@@ -166,10 +180,13 @@ class MilestoneArtifacts:
         )
         self.directory = base_dir.expanduser().resolve() / self.run_id
         self.directory.mkdir(parents=True, exist_ok=False)
+        self.sources = SourceArchive(self.directory)
+        self._cache_paths: set[str] = set()
+        self._known_checksums: dict[str, str] = {}
         backend = runtime.get("backend", {})
         cache = Path(backend["cache_path"]) if backend.get("mode") == "live" else None
         self.manifest = {
-            "schema_version": "1.0",
+            "schema_version": "1.1",
             "run_id": self.run_id,
             "started_at": utc_now(),
             "state": "running",
@@ -187,18 +204,43 @@ class MilestoneArtifacts:
             "tasks": tasks,
             "code": code_manifest(),
             "sessions": [],
+            "storage_policy": {
+                "raw_responses": "run_local_content_addressed_gzip",
+                "task_cache_backup": False,
+                "run_cache_backup_requested": backup_cache,
+                "database_format": "unchanged",
+            },
         }
         self.write_json("manifest.json", self.manifest)
 
-    def write_json(self, relative: str | Path, value: Any) -> Path:
+    def write_json(
+        self, relative: str | Path, value: Any, *, compact: bool = False
+    ) -> Path:
         target = self.directory / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_suffix(target.suffix + ".tmp")
         temporary.write_text(
-            json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            json.dumps(
+                value,
+                ensure_ascii=False,
+                indent=None if compact else 2,
+                separators=(",", ":") if compact else None,
+            )
+            + "\n",
+            encoding="utf-8",
         )
         temporary.replace(target)
         return target
+
+    def watch_backend(self, backend, task_path: Path):
+        store = getattr(backend, "store", None)
+        if store is not None and isinstance(
+            getattr(store, "connection", None), sqlite3.Connection
+        ):
+            with store.lock:
+                database = store.connection.execute("PRAGMA database_list").fetchone()
+            self._cache_paths.add(database[2] or ":memory:")
+        return self.sources.watch(backend, task_path)
 
     def task_path(self, index: int, task_id: str) -> Path:
         safe = re.sub(r"[^A-Za-z0-9_-]", "_", task_id)[:64] or "task"
@@ -209,6 +251,7 @@ class MilestoneArtifacts:
         self.write_json(
             task_path / "papers.json",
             {pid: n.to_dict() for pid, n in observed.nodes.items()},
+            compact=True,
         )
         self.write_json(
             task_path / "passages.json",
@@ -221,6 +264,7 @@ class MilestoneArtifacts:
                 }
                 for pid, res in observed.passages.items()
             },
+            compact=True,
         )
         backend = observed.backend
         errors = []
@@ -247,33 +291,143 @@ class MilestoneArtifacts:
                         documents[paper_id] = record
             except Exception as exc:
                 errors.append(f"{paper_id}: {exc}")
-        self.write_json(task_path / "sources.json", sources)
-        self.write_json(task_path / "documents.json", documents)
-        store = getattr(backend, "store", None)
-        if store is not None and isinstance(
-            getattr(store, "connection", None), sqlite3.Connection
-        ):
-            # Consistent backup includes raw HTTP bytes; it does not copy request headers.
-            destination = self.directory / task_path / "cache_snapshot.sqlite3"
-            with store.lock, closing(sqlite3.connect(destination)) as backup:
-                store.connection.backup(backup)
+        self.write_json(task_path / "sources.json", sources, compact=True)
+        self.write_json(task_path / "documents.json", documents, compact=True)
+        raw_sources = self.sources.link_sources(backend, sources, task_path)
+        self.write_json(task_path / "raw_sources.json", raw_sources, compact=True)
         self.write_json(
             task_path / "snapshot.json",
             {
                 "source_helper_available": callable(source_reader),
                 "document_helper_available": callable(document_reader),
+                "raw_object_count": len(raw_sources["objects"]),
+                "unavailable_historical_source_count": len(
+                    raw_sources["unavailable_historical_sources"]
+                ),
+                "observed_request_count": raw_sources["observed_request_count"],
+                "unhashed_source_record_count": raw_sources[
+                    "unhashed_source_record_count"
+                ],
+                "cache_backup": "disabled_per_task",
                 "errors": errors,
             },
         )
         return errors
 
+    def _backup_final_cache(self) -> dict:
+        if not self._cache_paths:
+            return {"status": "not_applicable", "reason": "no_sqlite_backend"}
+        if len(self._cache_paths) != 1 or ":memory:" in self._cache_paths:
+            raise ValueError(
+                "--backup-cache requires one shared file-backed SQLite cache"
+            )
+        source_path = Path(next(iter(self._cache_paths))).resolve()
+        raw_path = self.directory / ".cache_snapshot.sqlite3.tmp"
+        temporary = self.directory / ".cache_snapshot.sqlite3.gz.tmp"
+        destination = self.directory / "cache_snapshot.sqlite3.gz"
+        snapshot_started_at = utc_now()
+        try:
+            # Snapshot the final logical database, including committed WAL pages.
+            with closing(
+                sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True)
+            ) as source:
+                with closing(sqlite3.connect(raw_path)) as target:
+                    source.backup(target)
+            snapshot_finished_at = utc_now()
+            raw_hash, raw_bytes = hashlib.sha256(), 0
+            with raw_path.open("rb") as source, temporary.open("wb") as stream:
+                with gzip.GzipFile(
+                    filename="", mode="wb", fileobj=stream, mtime=0, compresslevel=6
+                ) as compressed:
+                    for block in iter(lambda: source.read(1024 * 1024), b""):
+                        raw_hash.update(block)
+                        raw_bytes += len(block)
+                        compressed.write(block)
+            temporary.replace(destination)
+            compressed_hash = file_sha256(destination)
+            self._known_checksums[destination.name] = compressed_hash
+            return {
+                "status": "complete",
+                "path": destination.name,
+                "codec": "gzip",
+                "source_path": str(source_path),
+                "captured_at": utc_now(),
+                "snapshot_started_at": snapshot_started_at,
+                "snapshot_finished_at": snapshot_finished_at,
+                "raw_sha256": raw_hash.hexdigest(),
+                "raw_bytes": raw_bytes,
+                "stored_sha256": compressed_hash,
+                "stored_bytes": destination.stat().st_size,
+                "scope": "final_run_cache_state; not_per_question_history",
+            }
+        finally:
+            for owned in (raw_path, temporary):
+                if owned.parent.resolve() != self.directory.resolve():
+                    raise ValueError("Temporary backup path escaped run directory")
+                owned.unlink(missing_ok=True)
+
     def finish(self, summary: dict) -> None:
+        finalization_started = time.perf_counter()
+        errors = []
+        try:
+            backup = (
+                self._backup_final_cache()
+                if self.backup_cache
+                else {"status": "not_requested"}
+            )
+        except Exception as exc:
+            errors.append(f"run_cache_backup: {exc}")
+            backup = {"status": "failed", "error": str(exc)}
+        self.manifest["cache_backup"] = backup
+        self.manifest["cache_after"] = [
+            {
+                "path": path,
+                "bytes": (
+                    Path(path).stat().st_size
+                    if path != ":memory:" and Path(path).is_file()
+                    else None
+                ),
+            }
+            for path in sorted(self._cache_paths)
+        ]
+        self.manifest["raw_response_archive"] = {
+            "object_count": len(self.sources.objects),
+            "raw_bytes_unique": sum(
+                row["raw_bytes"] for row in self.sources.objects.values()
+            ),
+            "stored_bytes_unique": sum(
+                row["stored_bytes"] for row in self.sources.objects.values()
+            ),
+        }
+        summary["artifact_errors"] = errors
+        summary["all_complete"] = (
+            summary["completed_count"] == summary["num_queries"] and not errors
+        )
+        self.write_json("raw_objects.json", self.sources.objects, compact=True)
         self.write_json("summary.json", summary)
         self.manifest.update(state="finished", finished_at=utc_now())
         self.write_json("manifest.json", self.manifest)
+        known = {**self.sources.checksums, **self._known_checksums}
         checksums = {
-            path.relative_to(self.directory).as_posix(): file_sha256(path)
+            path.relative_to(self.directory).as_posix(): (
+                known[path.relative_to(self.directory).as_posix()]
+                if path.relative_to(self.directory).as_posix() in known
+                else file_sha256(path)
+            )
             for path in sorted(self.directory.rglob("*"))
             if path.is_file() and path.name != "checksums.json"
         }
+        # Include backup/compression and the expensive checksum pass in run timing.
+        # Only final metadata writes follow; never rehash immutable large objects.
+        summary["finalization_elapsed_ms"] = round(
+            (time.perf_counter() - finalization_started) * 1000, 2
+        )
+        summary["run_elapsed_ms"] = round(
+            (time.perf_counter() - self._started) * 1000, 2
+        )
+        self.manifest["finished_at"] = utc_now()
+        self.write_json("summary.json", summary)
+        self.write_json("manifest.json", self.manifest)
+        for name in ("summary.json", "manifest.json"):
+            checksums[name] = file_sha256(self.directory / name)
         self.write_json("checksums.json", checksums)

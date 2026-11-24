@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import gzip
 import io
 import json
-import sqlite3
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -223,17 +223,13 @@ class TestMilestoneArtifacts(unittest.TestCase):
                     self.assertEqual(
                         text[start : start + len(passage["text"])], passage["text"]
                     )
-            from contextlib import closing
-
-            with closing(
-                sqlite3.connect(task / "cache_snapshot.sqlite3")
-            ) as connection:
-                self.assertGreater(
-                    connection.execute(
-                        "SELECT count(*) FROM live_cache WHERE namespace='http_body'"
-                    ).fetchone()[0],
-                    0,
-                )
+            root = Path(result["artifact_directory"])
+            self.assertFalse(list(root.rglob("*.sqlite3")))
+            raw = json.loads((task / "raw_sources.json").read_text(encoding="utf-8"))
+            self.assertTrue(raw["objects"])
+            for digest, entry in raw["objects"].items():
+                content = gzip.decompress((root / entry["path"]).read_bytes())
+                self.assertEqual(hashlib.sha256(content).hexdigest(), digest)
 
     def test_cli_question_limit_and_output_directory_are_effective(self):
         with tempfile.TemporaryDirectory() as directory:

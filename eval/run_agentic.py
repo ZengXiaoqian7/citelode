@@ -424,6 +424,7 @@ def run_milestone1_closed_loop(
     environ: Optional[Mapping[str, str]] = None,
     output_dir: Optional[Path] = None,
     question_limit: Optional[int] = None,
+    backup_cache: bool = False,
 ) -> Dict[str, Any]:
     """Run fixed-order integration attempts and preserve failures, outputs and source snapshots."""
     if question_limit is not None and (
@@ -458,6 +459,7 @@ def run_milestone1_closed_loop(
         output_dir if output_dir is not None else out_log_dir / "milestone_runs",
         settings.to_manifest(),
         [asdict(task) for task in task_list],
+        backup_cache=backup_cache,
     )
     records, failures = [], []
     expected_tools = ["search_and_cluster", "expand_by_coupling", "locate_evidence"]
@@ -484,6 +486,7 @@ def run_milestone1_closed_loop(
         exception_error, artifact_errors = None, []
         registered_tools, steps = [], []
         coupling_implementation = None
+        unwatch_http = None
         started_at, t0 = utc_now(), time.perf_counter()
 
         def call_tool(name: str, **inputs):
@@ -520,6 +523,7 @@ def run_milestone1_closed_loop(
 
         try:
             backend, backend_name = create_backend(settings=settings)
+            unwatch_http = artifacts.watch_backend(backend, task_path)
             observed = ObservedBackend(backend)
             coupling_fn = None
             if effective_mode == "live":
@@ -574,6 +578,8 @@ def run_milestone1_closed_loop(
                     artifact_errors.extend(artifacts.snapshot(observed, task_path))
                 except Exception as exc:
                     artifact_errors.append(f"snapshot: {exc}")
+            if unwatch_http is not None:
+                unwatch_http()
             close = getattr(backend, "close", None)
             if callable(close):
                 try:
@@ -1369,8 +1375,15 @@ def main(
         help="For milestone1, run only the first N tasks (e.g. 1 for a live preflight).",
     )
     parser.add_argument("--model", default=None)
+    parser.add_argument(
+        "--backup-cache",
+        action="store_true",
+        help="milestone1 only: save one final run-level SQLite backup compressed with gzip",
+    )
     parser.add_argument("--max-turns", type=int, default=8)
     args = parser.parse_args(argv)
+    if args.backup_cache and args.driver != "milestone1":
+        parser.error("--backup-cache is only supported with --driver milestone1")
     if args.question_limit is not None and (
         args.question_limit < 1 or args.driver != "milestone1"
     ):
@@ -1392,9 +1405,10 @@ def main(
                 environ=env_map,
                 output_dir=args.output_dir,
                 question_limit=args.question_limit,
+                backup_cache=args.backup_cache,
             )
             print(json.dumps(res, ensure_ascii=False, indent=2))
-            return 0 if res["completed_count"] == res["num_queries"] else 1
+            return 0 if res["all_complete"] else 1
         else:
             res = evaluate_four_arms(
                 arms=[a for a in args.arms] if args.arms is not None else None,  # type: ignore[misc]
