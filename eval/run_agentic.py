@@ -38,6 +38,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple
 
+from eval.milestone_artifacts import MilestoneArtifacts, ObservedBackend, utc_now
 from src.algorithms.section_locator import locate_evidence
 from src.config import (
     ConfigError,
@@ -94,6 +95,7 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
         ],
         conditions=[
             "training-free without fine-tuning",
+            "heavy-hitter eviction or locality-sensitive hashing",
             "wall-clock decoding throughput",
         ],
     ),
@@ -109,6 +111,8 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
         ],
         conditions=[
             "lossless exact distribution",
+            "without training a separate draft model",
+            "LLaMA or Vicuna experiments",
             "wall-clock speedup latency",
         ],
     ),
@@ -124,7 +128,8 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
         ],
         conditions=[
             "over-squashing curvature rewiring",
-            "long-range graph benchmark accuracy",
+            "over-smoothing message passing",
+            "spectral gap or Ollivier-Ricci analysis",
         ],
     ),
     AgenticTaskSpec(
@@ -140,6 +145,7 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
         conditions=[
             "heavy hitter estimation error bound",
             "memory space sublinear",
+            "learned predictions or Count-Sketch bounds",
         ],
     ),
     AgenticTaskSpec(
@@ -153,6 +159,7 @@ MILESTONE_1_LIVE_QUERIES: List[AgenticTaskSpec] = [
             "fine-grained citation attribution evaluation retrieval augmented generation",
         ],
         conditions=[
+            "fine-grained sentence-level citation attribution",
             "citation precision recall evaluation",
             "human evaluation or NLI entailment",
         ],
@@ -415,11 +422,14 @@ def run_milestone1_closed_loop(
     *,
     config_path: Optional[str | Path] = None,
     environ: Optional[Mapping[str, str]] = None,
+    output_dir: Optional[Path] = None,
+    question_limit: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """
-    Execute Milestone 1 5-Query Closed-Loop (`search_and_cluster -> expand_by_coupling -> locate_evidence`)
-    using shared `src.config.load_settings` and reporting honest text availability & verified counts.
-    """
+    """Run fixed-order integration attempts and preserve failures, outputs and source snapshots."""
+    if question_limit is not None and (
+        type(question_limit) is not int or question_limit < 1
+    ):
+        raise ValueError("question_limit must be a positive integer")
     settings = load_settings(
         config_path,
         group="ours_full",
@@ -433,121 +443,223 @@ def run_milestone1_closed_loop(
     out_log_dir = settings.log_dir
     out_log_dir.mkdir(parents=True, exist_ok=True)
     effective_mode = settings.backend.mode
-
     task_list = list(
         queries
         if queries is not None
-        else (FIXTURE_CLOSED_LOOP_QUERIES if effective_mode == "fixture" else MILESTONE_1_LIVE_QUERIES)
-    )
-
-    records: List[Dict[str, Any]] = []
-    failures: List[Dict[str, Any]] = []
-
-    for task in task_list:
-        backend, b_name = create_backend(settings=settings)
-        sess_id = f"m1_{b_name}_{task.task_id}"
-        trace_file = out_log_dir / f"trace_{sess_id}.jsonl"
-        if trace_file.exists():
-            trace_file.unlink()
-
-        svc = OursMCPService(
-            backend=backend,
-            backend_name=b_name,
-            log_dir=out_log_dir,
-            session_id=sess_id,
-            **settings.group.service_kwargs(),
+        else (
+            FIXTURE_CLOSED_LOOP_QUERIES
+            if effective_mode == "fixture"
+            else MILESTONE_1_LIVE_QUERIES
         )
-        registered_tools = list(settings.group.tool_names(svc))
+    )
+    if question_limit is not None:
+        task_list = task_list[:question_limit]
+    artifacts = MilestoneArtifacts(
+        output_dir if output_dir is not None else out_log_dir / "milestone_runs",
+        settings.to_manifest(),
+        [asdict(task) for task in task_list],
+    )
+    records, failures = [], []
+    expected_tools = ["search_and_cluster", "expand_by_coupling", "locate_evidence"]
 
-        t0 = time.perf_counter()
-        err_reason: Optional[str] = None
-        step1_ids: List[str] = []
-        step2_ids: List[str] = []
-        verify_pool: List[str] = []
-        actually_verified_ids: List[str] = []
-        unavailable_ids: List[str] = []
-        scope_counts: Dict[str, int] = {"fulltext": 0, "abstract_fallback": 0, "unavailable": 0}
-        paper_errors: List[str] = []
+    for index, task in enumerate(task_list, start=1):
+        task_path = artifacts.task_path(index, task.task_id)
+        session_id = artifacts.run_id + f"_{index:02d}"
+        trace_path = out_log_dir / f"trace_{session_id}.jsonl"
+        artifacts.manifest["sessions"].append(
+            {
+                "task_id": task.task_id,
+                "session_id": session_id,
+                "trace_path": str(trace_path),
+                "artifact_path": task_path.as_posix(),
+            }
+        )
+        artifacts.write_json("manifest.json", artifacts.manifest)
+        artifacts.write_json(task_path / "task.json", asdict(task))
+        backend, observed, service = None, None, None
+        backend_name = effective_mode
+        step1_ids, step2_ids, verify_pool, seeds = [], [], [], []
+        verified, unavailable, paper_errors = [], [], []
+        scope_counts = {"fulltext": 0, "abstract_fallback": 0, "unavailable": 0}
+        exception_error, artifact_errors = None, []
+        registered_tools, steps = [], []
+        coupling_implementation = None
+        started_at, t0 = utc_now(), time.perf_counter()
+
+        def call_tool(name: str, **inputs):
+            started = utc_now()
+            output, call_error = None, None
+            step_path = task_path / "steps" / f"{len(steps) + 1:02d}_{name}.json"
+            artifacts.write_json(
+                step_path,
+                {
+                    "tool_name": name,
+                    "inputs": inputs,
+                    "started_at": started,
+                    "state": "running",
+                },
+            )
+            try:
+                output = getattr(service, name)(**inputs)
+                return output
+            except Exception as exc:
+                call_error = str(exc)
+                raise
+            finally:
+                row = {
+                    "tool_name": name,
+                    "inputs": inputs,
+                    "output_text": output,
+                    "error": call_error,
+                    "started_at": started,
+                    "finished_at": utc_now(),
+                    "state": "failed" if call_error else "returned",
+                }
+                steps.append(row)
+                artifacts.write_json(step_path, row)
 
         try:
-            # Step 1: Search & Cluster
-            s1_out = svc.search_and_cluster(queries=task.search_queries, top_n_per_cluster=4)
+            backend, backend_name = create_backend(settings=settings)
+            observed = ObservedBackend(backend)
+            coupling_fn = None
+            if effective_mode == "live":
+                # A live integration run must never silently substitute B's fallback algorithm.
+                from src.algorithms.coupling_ppr import expand_by_coupling
+
+                coupling_fn = expand_by_coupling
+            service = OursMCPService(
+                backend=observed,
+                backend_name=backend_name,
+                log_dir=out_log_dir,
+                session_id=session_id,
+                coupling_fn=coupling_fn,
+                **settings.group.service_kwargs(),
+            )
+            mounted = service._coupling_fn
+            coupling_implementation = (
+                f"{mounted.__module__}.{mounted.__name__}"
+                if mounted is not None
+                else "builtin_fallback"
+            )
+            registered_tools = list(settings.group.tool_names(service))
+            s1_out = call_tool(
+                "search_and_cluster", queries=task.search_queries, top_n_per_cluster=4
+            )
             step1_ids = extract_paper_ids_from_text(s1_out)
-
-            # Step 2: Expand by Coupling from cross-cluster anchors discovered in Step 1
             seeds = extract_cluster_anchor_ids_from_text(s1_out, max_seeds=3)
-            if seeds:
-                excl = [pid for pid in step1_ids if pid not in seeds][:3]
-                s2_out = svc.expand_by_coupling(
-                    seeds=seeds,
-                    exclude_ids=excl,
-                    limit=8,
-                    offset=0,
-                )
-                step2_ids = extract_paper_ids_from_text(s2_out)
-
-            # Step 3: Horizontal Evidence Localization across top direct hits, anchors & coupled bridges
-            verify_pool = list(dict.fromkeys([*step1_ids[:2], *seeds[:2], *step2_ids[:7]]))[:10]
-            if verify_pool:
-                svc.locate_evidence(paper_ids=verify_pool, conditions=task.conditions)
-                (
-                    actually_verified_ids,
-                    unavailable_ids,
-                    scope_counts,
-                    paper_errors,
-                ) = _inspect_candidate_text_scopes(backend, verify_pool)
-                if not actually_verified_ids:
-                    err_reason = "Zero candidate papers in verify_pool had searchable fulltext or abstract."
-            else:
-                err_reason = "No candidate IDs returned by search_and_cluster."
+            if not seeds:
+                raise RuntimeError("Search returned no usable seed IDs")
+            s2_out = call_tool(
+                "expand_by_coupling",
+                seeds=seeds,
+                exclude_ids=[pid for pid in step1_ids if pid not in seeds][:3],
+                limit=8,
+                offset=0,
+            )
+            step2_ids = extract_paper_ids_from_text(s2_out)
+            verify_pool = list(
+                dict.fromkeys([*step1_ids[:2], *seeds[:2], *step2_ids[:7]])
+            )[:10]
+            call_tool(
+                "locate_evidence", paper_ids=verify_pool, conditions=task.conditions
+            )
         except Exception as exc:
-            err_reason = str(exc)
+            exception_error = str(exc)
+        finally:
+            if observed is not None:
+                verified, unavailable, scope_counts, paper_errors = (
+                    observed.text_scopes()
+                )
+                try:
+                    artifact_errors.extend(artifacts.snapshot(observed, task_path))
+                except Exception as exc:
+                    artifact_errors.append(f"snapshot: {exc}")
+            close = getattr(backend, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception as exc:
+                    artifact_errors.append(f"backend_close: {exc}")
 
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        events = read_trace_events(svc.logger.trace_path)
-        phase_totals = svc.logger.phase_token_totals
-        truncated_any = any(bool(e.get("truncated")) for e in events)
-        ev_summary = events[-1].get("status_summary", {}) if events else {}
-        trace_errors = [e.get("error") for e in events if e.get("error")]
-        if trace_errors and err_reason is None and not actually_verified_ids:
-            err_reason = "; ".join(str(x) for x in trace_errors)
-
-        rec = {
+        events = read_trace_events(trace_path)
+        artifacts.write_json(task_path / "trace.json", events)
+        phase_totals = service.logger.phase_token_totals if service else {}
+        trace_errors = [str(e["error"]) for e in events if e.get("error")]
+        ev_summary = next(
+            (
+                e.get("status_summary", {})
+                for e in reversed(events)
+                if e["tool_name"] == "locate_evidence"
+            ),
+            {},
+        )
+        errors = list(
+            dict.fromkeys(
+                ([exception_error] if exception_error else [])
+                + trace_errors
+                + paper_errors
+                + artifact_errors
+            )
+        )
+        chain_ok = [e["tool_name"] for e in events] == expected_tools
+        if not chain_ok and not errors:
+            errors.append("Expected all three tool calls in order")
+        if not verified and not errors:
+            errors.append("Zero candidate papers had searchable fulltext or abstract")
+        completed = chain_ok and bool(verified) and not errors
+        status = "complete" if completed else ("partial" if verified else "failed")
+        record = {
             "task_id": task.task_id,
-            "backend": b_name,
+            "session_id": session_id,
+            "backend": backend_name,
             "tools": registered_tools,
-            "completed": err_reason is None and len(events) == 3 and len(actually_verified_ids) > 0,
+            "coupling_implementation": coupling_implementation,
+            "completed": completed,
+            "status": status,
             "steps_logged": len(events),
+            "started_at": started_at,
+            "finished_at": utc_now(),
             "elapsed_ms": elapsed_ms,
             "step1_search_ids_count": len(step1_ids),
+            "step1_search_ids": step1_ids,
+            "seed_ids": seeds,
             "step2_coupled_ids_count": len(step2_ids),
+            "step2_coupled_ids": step2_ids,
             "requested_verify_ids": verify_pool,
-            "step3_verified_ids": actually_verified_ids,
-            "verified_paper_count": len(actually_verified_ids),
-            "unavailable_paper_ids": unavailable_ids,
+            "step3_verified_ids": verified,
+            "verified_paper_count": len(verified),
+            "unavailable_paper_ids": unavailable,
             "text_scope_counts": scope_counts,
             "paper_errors": paper_errors,
             "evidence_status_summary": ev_summary,
             "payload_tokens_exploration": phase_totals.get("exploration", 0),
             "payload_tokens_verification": phase_totals.get("verification", 0),
-            "payload_tokens_total": phase_totals.get("exploration", 0)
-            + phase_totals.get("verification", 0),
-            "truncated_any": truncated_any,
-            "trace_path": str(svc.logger.trace_path),
-            "error": err_reason,
+            "payload_tokens_total": sum(phase_totals.values()),
+            "truncated_any": any(bool(e.get("truncated")) for e in events),
+            "trace_path": str(trace_path),
+            "artifact_path": str(artifacts.directory / task_path),
+            "error": "; ".join(errors) or None,
+            "errors": errors,
         }
-        records.append(rec)
-        if not rec["completed"]:
-            failures.append(rec)
+        records.append(record)
+        if not completed:
+            failures.append(record)
+        artifacts.write_json(task_path / "result.json", record)
+        artifacts.write_json("attempts.json", records)
 
     summary = {
         "mode": "milestone1_closed_loop",
+        "run_id": artifacts.run_id,
         "backend": effective_mode,
         "runtime": settings.to_manifest(),
+        "artifact_directory": str(artifacts.directory),
         "num_queries": len(records),
-        "completed_count": sum(1 for r in records if r["completed"]),
+        "completed_count": sum(r["completed"] for r in records),
+        "partial_count": sum(r["status"] == "partial" for r in records),
+        "failed_count": sum(r["status"] == "failed" for r in records),
         "completion_rate": round(
-            sum(1 for r in records if r["completed"]) / max(1, len(records)), 4
+            sum(r["completed"] for r in records) / max(1, len(records)), 4
         ),
         "avg_elapsed_ms": round(
             sum(r["elapsed_ms"] for r in records) / max(1, len(records)), 2
@@ -558,6 +670,7 @@ def run_milestone1_closed_loop(
         "runs": records,
         "failure_cases": failures,
     }
+    artifacts.finish(summary)
     return summary
 
 
@@ -1249,13 +1362,25 @@ def main(
     parser.add_argument("--queries-jsonl", type=Path, default=None)
     parser.add_argument("--log-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
+    parser.add_argument(
+        "--question-limit",
+        type=int,
+        default=None,
+        help="For milestone1, run only the first N tasks (e.g. 1 for a live preflight).",
+    )
     parser.add_argument("--model", default=None)
     parser.add_argument("--max-turns", type=int, default=8)
     args = parser.parse_args(argv)
+    if args.question_limit is not None and (
+        args.question_limit < 1 or args.driver != "milestone1"
+    ):
+        parser.error("--question-limit requires milestone1 and a positive integer")
 
     env_map = os.environ if environ is None else environ
     resolved_model = args.model or env_map.get("CITELODE_LLM_MODEL", "gpt-4o-mini")
-    custom_tasks = load_tasks_from_jsonl(args.queries_jsonl) if args.queries_jsonl else None
+    custom_tasks = (
+        load_tasks_from_jsonl(args.queries_jsonl) if args.queries_jsonl else None
+    )
 
     try:
         if args.driver == "milestone1":
@@ -1265,8 +1390,11 @@ def main(
                 log_dir=args.log_dir,
                 config_path=args.config,
                 environ=env_map,
+                output_dir=args.output_dir,
+                question_limit=args.question_limit,
             )
             print(json.dumps(res, ensure_ascii=False, indent=2))
+            return 0 if res["completed_count"] == res["num_queries"] else 1
         else:
             res = evaluate_four_arms(
                 arms=[a for a in args.arms] if args.arms is not None else None,  # type: ignore[misc]

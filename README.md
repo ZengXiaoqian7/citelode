@@ -4,9 +4,11 @@
 
 完整架构设计与双线并行规范见 [`docs/ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)。
 
-当前开发统一在 CiteLode 的 `track-a` / `track-b` 分支推进。同步运行契约以 `src/contracts.py` 为准；早期归档不再作为实现依据。当前主干包含 M0 基座，Track B 的算法／MCP／运行器仍在其开发分支，不能将分支实现视为已合入主干。
+开发在 CiteLode 的 track-a／track-b 推进；联合分支 integration/ab-live 的 35c2095 已组合 A 的 21976aa 与 B 的 cbbc53e，用于真实 Live 验收。主干尚未包含这些功能。同步运行契约以 src/contracts.py 为准；早期归档不再作为实现依据。
 
 Track A 的构造参数、耦合返回类型及挂载验收见 [`docs/track_a_integration.md`](docs/track_a_integration.md)，当前日志字段见 [`logs/README.md`](logs/README.md)，实际进度见 [`docs/plan.md`](docs/plan.md)。
+
+联合版已通过 139 项测试，并执行五题真实 Live 试跑。当前修复版前四题复验通过，第五题受 OpenAlex HTTP 429 限制，统一 5/5 仍待补验；来源、完整输出与失败保存在本地忽略目录。尚无正式检索质量或宿主 Agent 对照结论。
 
 ## 目录与双线分工边界
 
@@ -37,6 +39,6 @@ python3 -m unittest discover -s tests -v
 
 未合入 Track B 时，四项真实服务／挂载测试会明确跳过。耦合数值、取数边界和分页测试直接运行；跨分支隔离验收时使用真实算法并禁用服务器 fallback。离线测试通过不表示已完成真实 Live 或检索质量评测。
 
-共享配置入口为 [`src/config.py`](src/config.py)，运行参数和实验协议分别从两份 TOML 加载。可用 `python -m src.config --group b1` 校验优先级和组约束；详细变量与接入边界见 [`configs/README.md`](configs/README.md)。B 的 cbbc53e 已接入工厂／CLI／运行器，当前 A 分支和 main 尚未包含其模块；跨分支验收注明使用的 B 快照。
+共享配置入口为 [`src/config.py`](src/config.py)，运行参数和实验协议分别从两份 TOML 加载。可用 `python -m src.config --group b1` 校验优先级和组约束；详细变量与接入边界见 [`configs/README.md`](configs/README.md)。联合分支已包含 B 的工厂／CLI／运行器；单题预检、五题闭环及产物说明见 [评测入口](eval/README.md)。
 
 共享契约与配置已通过 PR #1 进入 main；A/B 继续基于同一接口开发，功能完成后集成。此仓库当前不保存 AI 使用记录；课程要求的 AI 使用报告在开发完成后另行整理。

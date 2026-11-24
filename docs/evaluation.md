@@ -17,7 +17,7 @@
 四组是自行实现的对照配置，复用同一代码底座，不是声称已有四个现成产品。
 
 1. **B0 Raw MCP**：`raw_search`、`raw_citations`、`raw_fulltext`。全文由宿主按需请求，不强迫每题读取全文。
-2. **B1 Chunk-RAG MCP**：相同基础搜索和引文能力，正文工具换为 `plain_bm25_snippets`，关闭章节权重。
+2. **B1 Chunk-RAG MCP**：相同基础搜索和引文能力，正文工具换为 `plain_bm25`，关闭章节权重。
 3. **Ours-NoSecWeight**：搜索分簇、文献耦合与输出组织，使用和 B1 完全相同的普通片段定位器，关闭章节权重。
 4. **Ours-Full**：在上一组基础上仅打开章节权重。
 

@@ -8,7 +8,9 @@
 - OpenAlex ID／URL、DOI、现代及旧格式 arXiv ID／URL解析；修订版本从工作身份中分离。字典始终以原输入为键。
 - 标题查询使用 OpenAlex 的 scoped exact search，再做完整标题核对；保留数字、Part I/II 等差别。多篇同名或查询范围不完整时报明确错误，不随意取第一篇。
 - 元数据批量查询与联合施引查询，每个 OR 过滤器最多 100 个目标。跨分块施引集合去重；范围不完整时不把各块总数相加冒充联合总数。
+- ID 批量查询读取 meta.merged_ids 的官方旧 ID → 存续 ID 映射。完整 ID 过滤未返回的项记录为该次查询未观察到，不为每个缺失 ID 再发一次请求；截断批次仍保留单条补查。用于判断缺失的缓存列表超过 600 秒会重查，不将 HTTP 200 的空列表伪记为 404；显式 resolve_papers 仍独立解析并传播真实错误。[官方合并规则](https://help.openalex.org/api/get-single-entities/)
 - SQLite 缓存响应、论文、身份别名、合并覆盖、规范化文档与来源记录。别名合并原子写入，刷新元数据仍保留登记的引用／别名合并结果。
+- 同一 arXiv／DOI 的多条 OpenAlex 记录归入已登记的 canonical ID，保存引用／别名并集；读取时修复旧缓存中的冲突别名。只使用已证明的类型化身份，不依靠相似标题合并。不同来源页面与联合列表返回前再次按 canonical ID 去重。
 - native arXiv／ar5iv HTML 段落解析、真实摘要回退和明确无文本状态。全文中的仓库链接被动提取至缓存节点，正文获取不访问这些仓库。
 
 ## 配置与调用
@@ -26,7 +28,7 @@ with LiveBackend(**settings.backend_kwargs()) as backend:
 
 推荐构造参数为 cache_path、mailto、api_key，匹配 B 当前动态工厂。timeout、cache_ttl_seconds、max_retries、max_pages 和 include_arxiv_search 是显式 Python 参数；它们尚未映射到共享 TOML schema。默认缓存 TTL 为 86400 秒，单个列表查询最多 100 页，arXiv 搜索单次最多观察 100 个候选。缓存为 `:memory:` 时不生成数据文件；磁盘缓存位于默认忽略的 data/cache。
 
-B 的 cbbc53e 已接入共享设置，可调用 `create_backend(settings=settings)`；显式 `create_backend("live", **settings.backend_kwargs())` 也保留兼容。当前 A 分支尚未包含 B 模块；不能因为 `.env` 文件存在就认为 API key 已传入。
+B 的 cbbc53e 已接入共享设置，可调用 create_backend(settings=settings)；显式 create_backend("live", **settings.backend_kwargs()) 也保留兼容。35c2095 联合分支已包含 B 模块。API key 来自进程环境，.env 不自动读取。
 
 ## 已核验的官方请求规则
 
@@ -38,9 +40,13 @@ B 的 cbbc53e 已接入共享设置，可调用 `create_backend(settings=setting
 
 默认至多重试两次暂时性传输错误、429 或部分 5xx；尊重 Retry-After。冷却时间超过 10 秒时直接报告 retry_after，由调用方之后重试，不在冷却结束前重发。成功与明确的 404／410 响应可缓存；404／410 响应及摘要／无文本回退记录最多缓存 600 秒，避免长期掩盖后来可用的正文。暂时错误不会缓存为成功。请求头不入缓存，跨主机重定向不转发认证头。
 
+真实 ar5iv 页面也可能以 HTTP 200 返回标题为 No content available 的空 article。仅对这一明确不可用模板回退真实摘要；保存原始 200、哈希与 explicit_no_html_content 原因，不改写成 404。该响应按原获取时间限制缓存最多 600 秒。普通空文章／其他解析错误仍报错，防止误把转换故障当作无正文。
+
 ## 元数据不足与失败规则
 
-OpenAlex 响应必须明确含有非负被引数及参考文献列表。缺字段、损坏 JSON／Atom、网络／认证失败都抛出 LiveBackendError 子类；只有明确的记录不存在才可从解析结果字典省略。
+OpenAlex 响应必须明确含有非负被引数及参考文献列表。缺字段、损坏 JSON／Atom、网络／认证失败都抛出 LiveBackendError 子类。字典可省略明确不存在的单条记录，或完整 ID 过滤未返回的条目；后者保留查询范围与来源说明，截断查询不能据此省略。
+
+真实扩图中观察到摘要倒排索引位置缺口。按 [OpenAlex 字段说明](https://help.openalex.org/data/works/attributes/)，它只提供词项及其位置；本实现保守地停用无法完整重建的该条摘要，并在来源 reason 标注 text_withheld，仍保留有效引用元数据。负数／非整数／冲突位置仍报错。arXiv 正文或 Atom 摘要可独立补齐文本；不跨缺口拼接出可引用原话。
 
 当前 PaperNode.cited_by_count 为整数，没有未知值表示。对已存在但尚未被 OpenAlex 收录的 arXiv 论文，缓存 Atom 来源后抛 LiveMetadataUnavailableError；联邦搜索若还有可用条目，则返回这些条目并标注遗漏范围。不会为未收录条目编造被引数 0。**把这些论文作为完整图候选需要先共同扩展未知度数契约**；已被 OpenAlex 收录且真实被引数为 0 的论文可正常处理。
 
@@ -70,4 +76,6 @@ date_to 分别过滤 OpenAlex 的 publication_date 和 arXiv 的 submittedDate�
 
 离线测试使用合成 HTTP 响应与真实 SQLite／HTML 解析，覆盖身份、分页、来源失败、缓存刷新／重开、版本边界和字符偏移。B 可用时额外调用真实工厂及真实 A 耦合算法跑三工具链路。
 
-已对少量公开来源做真实请求：OpenAlex 示例元数据、arXiv 身份映射、搜索与施引截断、arXiv HTML 规范化，以及默认 OpenAlex／arXiv 联邦搜索。该验证使用匿名请求和内存缓存，没有下载基准数据、调用宿主 LLM 或完成五题真实任务闭环，也不作为检索质量结论。
+独立 A 阶段验证过少量 OpenAlex／arXiv 请求与 HTML；联合阶段已执行真实五题试跑并保存磁盘缓存、逐题来源与完整输出。首轮 4 complete／1 partial，修复版前四题 complete、第五题在扩图时遇 HTTP 429（当次 Retry-After 为 31372 秒）。用户选择先收尾、稍后补验；不能声称同版整批已全通过。具体运行 ID 和校验结果见 [进度](plan.md)。
+
+两轮均未调用宿主 LLM 或下载正式基准，不作为检索质量实验。首题真实快照另通过禁用网络的 MCP stdio 回放；本机无 MCP SDK，SDK 路径仍待独立验证。匿名限流时遵守服务端冷却；API key 可按 [官方认证方式](https://help.openalex.org/api/authentication/)在本地配置，具体 429 原因与处理见 [官方错误说明](https://help.openalex.org/api/errors/)。

@@ -12,7 +12,7 @@
 
 早期归档不作为开发依据；已删除的执行方案副本、来源清单与历史讨论不再是文档依赖。以代码签名、本文及接入文档共同维护当前基线，出现不一致时先核对实际调用方并更新文档。
 
-共享契约与配置已通过 PR #1 合入 main，公共基线为 047443e。track-a 已实现结构化耦合算法、进程内排名快照与 LiveBackend 六方法；BenchBackend 和确定性评测入口仍待实现。B 的 cbbc53e 已同步公共基线，接入配置并分离完全缺文本项；其模块尚未合入当前 A 或 main。已有少量真实公开来源请求验证，尚无五题真实 Live 或正式质量实验结论。
+共享契约与配置已通过 PR #1 合入 main，公共基线为 047443e。A 的 21976aa 已实现耦合与 LiveBackend，B 的 cbbc53e 已实现搜索／定位、服务与运行器；35c2095 已将两者组合到联合分支，功能尚未合入 main。联合运行器保存独立尝试、完整输出和来源快照；139 项测试通过，五题已真实试跑。修复版前四题复验通过，第五题受 OpenAlex HTTP 429 限制，同版 5/5 待补验。Bench／确定性评测和正式质量实验仍待推进。
 
 ## 二、分层与职责
 
@@ -67,7 +67,7 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 ### 2. 段落与数据范围
 
 - get_paper_passages 返回 PagedResult，定位器消费其 items；正文成功标 fulltext，否则在确有摘要时标 abstract_fallback。
-- 全文、摘要皆无的结果解释仍需按接入文档第 3 项修正，本轮未改变该实现。
+- 全文、摘要皆无时作为不可用项；请求失败单列，三态证据只描述取得的文本。联合分支已包含该修正，详见接入文档第 3 项。
 - SectionPassage 保存 paper_id、section_title、text、source_scope、passage_index、char_offset。真实解析应固定规范文本和文档版本，并核对 Unicode 字符偏移。
 - fetched_count 表示当前返回数量，total_estimate 为估计或 None，truncated/source_note 如实说明范围。现有 dataclass 不提供完整运行时校验，各实现和测试仍需维护这些不变量。
 - 当前六方法没有 cursor 入参，next_cursor 为保留字段。首版可内部逐页获取至 limit；外部续取若要启用，需共同扩展协议，不能把字段存在当作已支持续取。
@@ -131,6 +131,6 @@ EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONL
 
 ## 七、推进与交付
 
-共享基座已合入 main。A 的耦合与 LiveBackend 已有离线／少量公开来源验收，下一步与 B 的 cbbc53e 联合验证真实五题闭环，再推进 Bench 和确定性评测。未收录 arXiv 条目的未知被引数表示仍需共同设计，当前不填零伪造图元数据。完整进度和待办维护在 [plan.md](plan.md)。
+共享基座已合入 main。A/B 已完成真实五题试跑及首题真实来源的 MCP 缓存回放；修复版第五题因 OpenAlex 限流待补验，尚未取得同版全通过结果。用户选择先收尾，后续解除限制后补验，再推进 Bench／确定性评测；首次引用补齐成本、人工证据核查与 SDK 路径仍需单独验收。未知被引数表示继续共同设计，不填零伪造图元数据。完整状态见 [plan.md](plan.md)。
 
 预计展示日期与提交要求以课程说明及后续通知为准。展示材料、源代码和 AI 使用说明报告仍是最终材料；当前开发仓库不保存 AI 使用记录，报告在开发完成后另行整理。

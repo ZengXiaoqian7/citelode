@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-23。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，当前 B 验收快照为 cbbc53e。A 的耦合算法与 LiveBackend 已实现；B 已在其分支接入共享配置和无文本分类。Bench、确定性评测与真实五题联合验收仍待推进。
+更新：2026-11-23。共享基线为 PR #1 的 047443e，运行依据为 src/contracts.py、src/trace_logger.py。35c2095 联合分支已组合 A 的 21976aa 与 B 的 cbbc53e，包含耦合、Live、搜索／定位及 MCP／运行器。139 项测试通过，真实五题已试跑；修复版前四题通过，第五题受 OpenAlex HTTP 429 限制待补验。Bench 与确定性评测仍待实现。
 
 ## 1. 共享契约：同步、单一包路径
 
@@ -26,7 +26,7 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 
 ## 2. 动态挂载：后端构造与耦合结果
 
-Track B 的 `src/servers/_runtime.py` 与 `ours_mcp.py` 尚在 `track-b` 分支，当前主干不含这些文件。以下约定与该分支实际适配器兼容。
+Track B 的 src/servers/_runtime.py 与 ours_mcp.py 已进入 35c2095 联合分支，主干尚未包含。以下约定与实际适配器兼容。
 
 ### 后端类
 
@@ -57,7 +57,7 @@ def expand_by_coupling(
 - `truncated`／`truncation_notes`：上游观察范围未取尽及其原因。
 - `trace_nodes`／`trace_edges`：使用当前 `TraceNodeSnapshot`／`TraceEdgeSnapshot`，供日志与 UI 消费。
 - `offset`／`limit`／`remaining_count`：推荐视图分页；已知剩余推荐数与上游截断分别报告。
-- `ranking_snapshot_id`：固定排序结果的标识；offset 大于零必须携带。算法现已缓存完整排序，结果类型本身只验证标识存在。
+- `ranking_snapshot_id`：固定排序结果的标识；offset 大于零时返回结果必须包含它。当前输入签名不接收该标识，不能独立核验客户端携带的旧快照；算法现已缓存完整排序，结果类型只验证返回标识存在。
 
 应直接返回结果对象。`.to_dict()` 仅供评测导出，不传给现有 MCP 适配器：该适配器不解析普通字典，返回字符串则无法携带图与截断元信息。算法不能反向导入服务器的私有 fallback；fallback 只作联调参照。
 
@@ -80,7 +80,7 @@ def expand_by_coupling(
 
 ## 3. 文本可用性：A 已实现，B 快照已对齐
 
-Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本。B 的 cbbc53e 已将此类论文放入 unavailable_papers，不再生成摘要未匹配结论；普通／加权服务与运行器分别统计可用文本、真实核验与错误。该实现尚未合入当前 A 分支。
+Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本。B 的 cbbc53e 已将此类论文放入 unavailable_papers，不再生成摘要未匹配结论；普通／加权服务与运行器分别统计可用文本、真实核验与错误。联合分支已包含该实现。
 
 - B 定位器／服务：全文、摘要、无文本和单篇错误分开处理；三个 EvidenceStatus 只描述已获取文本中的检索。混合批次保留可用结果，全批请求失败仍抛错。
 - B 运行器：执行完成、文本可用范围和真实核验论文数分别记录；三条日志不等于所有候选已核验。
@@ -103,8 +103,8 @@ Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本�
 3. **A — 四个实现文件**：后端显式接收 backend_kwargs；确定性入口加载设置并逐题传 query_id；耦合新增可调项须同时扩展公共 schema 和测试。Bench 另记模型 revision、预处理及维度，不恢复未经核验的 revision 占位。
 4. **联合验收**：在 integration/ab 检查两条线接入后的真实行为；A/B 功能各自完成后再合入 main。
 
-A 已实现耦合和 Live，Bench 与确定性入口仍待实现。B 消费者位于其开发分支；代码接入和离线通过不等于真实语料消融或正式实验已执行。
+A 已实现耦合和 Live，Bench 与确定性入口仍待实现。联合分支已包含 B 消费者；代码接入和离线通过不等于真实语料消融或正式实验已执行。
 
 ## 5. 当前边界
 
-既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。真实五题 Live、未收录论文的未知度数表示和后续评测仍待验收／共同设计。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。
+既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。真实五题已试跑，同一修复版 5/5 因第五题限流待补验；未收录论文的未知度数表示和正式评测继续验收／共同设计。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。
