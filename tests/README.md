@@ -6,7 +6,9 @@
 python -m unittest discover -s tests -v
 ```
 
-M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 边界，test_config.py 验证共享配置，test_coupling_ppr.py 验证真实耦合算法，test_live_backend.py 以模拟 HTTP 验证 Live；均不下载数据、模型或访问真实服务。
+M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 边界，test_config.py 验证共享配置，test_coupling_ppr.py 验证真实耦合算法，test_live_backend.py 以模拟 HTTP 验证 Live，test_bench_backend.py 验证本地基准后端；均不下载数据、模型或访问真实服务。
+
+2026-11-24 当前 A 分支全量 145 项：140 通过、5 项因 B 模块未合入而跳过，包含 33 项 Bench 测试；联合分支先前的 139 项结果属于另一组文件集合，不能与此混用。
 
 ## 七类 Fixture 场景
 
@@ -48,7 +50,7 @@ B 快照可用时，原有真实挂载测试应启用实际 expand_by_coupling�
 
 ## LiveBackend 验收
 
-test_live_backend.py 包含 39 项测试，其中 38 项在当前分支运行，一项依赖 B 模块：
+test_live_backend.py 随 9623cb5 同步联合修复后包含 49 项测试，其中 48 项在当前分支运行，一项依赖 B 模块：
 
 - OpenAlex／DOI／arXiv 身份、修订版本与原输入字典键；标题相近工作不误合，同名歧义不取第一篇。
 - 100-ID 分块、分页认证、游标循环／页预算、联合施引去重与未知联合总数、日期和空请求范围。
@@ -57,11 +59,25 @@ test_live_backend.py 包含 39 项测试，其中 38 项在当前分支运行，
 - native HTML／ar5iv 版本边界、数学与 Unicode 偏移、仓库链接、摘要／无文本回退，以及负缓存到期后重查正文。
 - B 的 cbbc53e 可用时，从共享设置经真实工厂构造 LiveBackend，运行真实 A 耦合及三工具链路，服务器 fallback 被调用即失败。
 
-单独的少量公开来源请求验收记录在 [live_backend.md](../docs/live_backend.md)，不随 unittest 自动运行，也不等于真实五题任务或正式实验。
+单独的公开来源请求与联合 Live 试跑记录见 [计划](../docs/plan.md)，不随 unittest 自动运行，也不等于正式质量实验；当前 Live 补验暂停。
+
+## BenchBackend 验收
+
+test_bench_backend.py 的 33 项使用临时目录及手工二维向量，并禁止 socket 连接；显式编码器测试替身只返回常量数组，不加载模型：
+
+- 手算 BM25 两路排序对应的 RRF 分数、稳定切片、日期未知排除、查询向量缺失报错和编码器配置匹配。
+- 同源文档输入／行序指纹、文件哈希、向量形状／归一化、固定 revision 与严格元数据字段。
+- 原输入字典键、DOI／arXiv／CorpusID URL、标题歧义、联合施引去重、外部引用与真实零被引。
+- DORIS 所有接口和别名合并的候选池限制，题号不可切换、跨题持久缓存隔离、额外标签拒绝及 qrels 不被读取。
+- 身份合并后的唯一排序、引用并集、重开恢复和 SQLite 写失败回滚；冻结数据包不被改写。
+- 现代 S2ORC 标注、经典段落、Unicode 偏移、正文代码链接、摘要／无文本区分，解析失败和文件变更不伪装为摘要回退。
+- 共享 RuntimeSettings 构造与真实 A 耦合算法使用本地后端，未解析外部参考文献不生成假节点。
+
+正式基准的许可、规模、覆盖、真实模型空间与召回／MRR 仍待独立验收，见 [Bench 说明](../docs/bench_backend.md)。
 
 ## 后续配套测试
 
-- A：真实 Live 多题边界、Bench 六方法／候选池隔离、真实语料耦合与确定性评测。
+- A：获准后的 Live 补验、真实基准数据适配／模型空间、真实语料耦合与确定性评测。
 - B：完全缺文本、混合可用批次、普通与加权定位、MCP／运行器的不可用统计。
 - 共享：A/B 运行器实际采用配置的集成验证、计量方式、真实五题集成。
 

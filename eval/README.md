@@ -4,6 +4,8 @@ Track A 负责 `eval/run_deterministic.py`（模块消融），Track B 负责 `e
 
 共享解析入口为 src.config.load_settings/load_evaluation，四组构造参数和工具名校验由公共组定义提供，具体见 [`configs/README.md`](../configs/README.md)。B 的 cbbc53e 已接入运行器与文本可用性统计；A 确定性入口仍待实现，正式实验尚未执行。Live 的来源／规范文本可通过 [`LiveBackend 辅助方法`](../docs/live_backend.md) 取出，当前快照缓存不等于永久实验归档。
 
+BenchBackend 已实现；数据包与向量空间约定见 [Bench 说明](../docs/bench_backend.md)。未来 A 入口须先校验固定数据包、为 DORIS 逐题传 query_id，再导出 get_index_manifest()；不得把未标注池外结果判为负例。当前仅完成构造语料测试，真实数据与模型尚未准备。Agent／LLM 实验须先报模型、强度、服务、提示词／工具、样本及预算并取得用户明确批准；Live 补验当前暂停。
+
 ## 建议的本地产物
 
 ```text

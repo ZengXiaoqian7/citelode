@@ -6,7 +6,7 @@
 - [`evaluation.toml`](evaluation.toml)：启用的实验组、题集范围、公平对照约束、消融与试跑规模。它是实验协议，加载成功不表示实验已执行。
 - [`.env.example`](../.env.example)：环境变量说明。加载器**不自动读取 `.env`**；由 shell 或启动器设置进程环境。
 
-当前 schema_version 为 `0.2`；旧 `0.1` 文件需按本规范更新，未知字段会报错。B 的 cbbc53e 已将配置接入 CLI／工厂／运行器，当前 A 分支尚未包含这些模块。A 的 LiveBackend 接收解析后的显式参数，耦合使用显式选项；Bench／确定性评测仍待实现。接入分工见下文。
+当前 schema_version 为 `0.2`；旧 `0.1` 文件需按本规范更新，未知字段会报错。B 的 cbbc53e 已将配置接入 CLI／工厂／运行器，当前 A 分支尚未包含这些模块。A 的 LiveBackend／BenchBackend 接收解析后的显式参数，耦合使用显式选项；确定性评测仍待实现。接入分工见下文。
 
 ## 加载与校验
 
@@ -84,5 +84,5 @@ manifest = settings.to_manifest()
 
 1. 共享配置已随 PR #1 合入 main，A/B 消费者接入同一解析结果。
 2. **B**：cbbc53e 的 `_runtime.create_backend` 接受 settings，提供时不二次读环境；CLI／run_agentic 采用同一入口和组约束。旧的显式 backend_spec／kwargs 调用保留兼容。A/B 联合验收须使用包含该修正的 B 版本。
-3. **A**：Live 已实现 `LiveBackend(**settings.backend_kwargs())`；B 工厂可用 `create_backend(settings=settings)`，在当前 A 单独运行时直接构造后端。Bench 与确定性入口继续接入同一结果并逐题传 query_id。耦合用 `CouplingExpander(backend, CouplingOptions(...)).expand(...)` 显式消融，不自行读文件／环境。
+3. **A**：Live／Bench 已可用 settings.backend_kwargs() 直接构造；B 工厂可用 create_backend(settings=settings)，当前 A 单独运行时直接构造后端。DORIS 必须另外传 query_id，不能从全局环境隐式继承；向量配置来自 [冻结数据包](../docs/bench_backend.md)，不新增未接入的 TOML 参数。确定性入口下一步接入同一设置。耦合用 CouplingExpander(backend, CouplingOptions(...)).expand(...) 显式消融，不自行读文件／环境。
 4. 独立功能继续保留各自分支；联合验收可在 integration/ab 完成，A/B 功能完成后再分别 PR 到 main。B 尚未合入主干的服务缺文本修复无需为此提前整体合入 main。

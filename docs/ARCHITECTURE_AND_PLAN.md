@@ -1,6 +1,6 @@
 # CiteLode 系统架构与双线开发基线
 
-更新：2026-11-23。开发与集成在 CiteLode 仓库进行，包根为 `src.*`。
+更新：2026-11-24。开发与集成在 CiteLode 仓库进行，包根为 `src.*`。
 
 ## 一、当前依据与实际进度
 
@@ -12,7 +12,7 @@
 
 早期归档不作为开发依据；已删除的执行方案副本、来源清单与历史讨论不再是文档依赖。以代码签名、本文及接入文档共同维护当前基线，出现不一致时先核对实际调用方并更新文档。
 
-共享契约与配置已通过 PR #1 合入 main，公共基线为 047443e。track-a 已实现结构化耦合算法、进程内排名快照与 LiveBackend 六方法；BenchBackend 和确定性评测入口仍待实现。B 的 cbbc53e 已同步公共基线，接入配置并分离完全缺文本项；其模块尚未合入当前 A 或 main。已有少量真实公开来源请求验证，尚无五题真实 Live 或正式质量实验结论。
+共享契约与配置已通过 PR #1 合入 main，公共基线为 047443e。track-a 已实现耦合、Live 和本地 BenchBackend 六方法，联合后端修复已同步至 9623cb5；真实基准准备和确定性评测入口仍待完成。B 的 cbbc53e 已接入配置并分离缺文本项，其模块尚未合入当前 A 或 main。联合 Live 修复版完成前四题，第五题受 429 影响且当前暂停补验；未执行正式质量或 Agent 实验。
 
 ## 二、分层与职责
 
@@ -112,7 +112,7 @@ EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONL
 
 `configs/default.toml` 保存运行参数，`configs/evaluation.toml` 保存实验协议；[`src/config.py`](../src/config.py) 提供公共加载器与校验 CLI。优先级为 Python 默认值 < TOML < 环境变量 < 显式 CLI，受控组在最后检查显式权重冲突。`.env` 不自动读取，密钥不放入 TOML 或运行清单。
 
-工具清单从实际服务注册表取得，四组定义在公共配置代码中，模板不重复维护工具名。未接入的算法参数移到 [`configs/README.md`](../configs/README.md) 的计划说明。公共层已实现，B 的 cbbc53e 已将工厂／MCP CLI／Agent 运行器接入同一解析结果，A Live 接收显式设置。Bench 与未来 A 评测入口仍需接入，不能声称修改 TOML 已影响尚未接入的消费者。
+工具清单从实际服务注册表取得，四组定义在公共配置代码中，模板不重复维护工具名。未接入的算法参数移到 [`configs/README.md`](../configs/README.md) 的计划说明。B 的 cbbc53e 已接入同一解析结果，A Live／Bench 接收显式设置；DORIS 题号由逐题调用方传入。Bench 的向量与预处理来自 [数据包清单](bench_backend.md)，模型不自动运行。未来 A 评测入口仍需接入。
 
 工具净荷与全对话 usage 分开统计。当前 logger 使用 cl100k_base 或字符估算，但尚未标记计数方法，不能一概称为精确账单。正式评测前按实际统计来源补齐记录。
 
@@ -131,6 +131,6 @@ EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONL
 
 ## 七、推进与交付
 
-共享基座已合入 main。A 的耦合与 LiveBackend 已有离线／少量公开来源验收，下一步与 B 的 cbbc53e 联合验证真实五题闭环，再推进 Bench 和确定性评测。未收录 arXiv 条目的未知被引数表示仍需共同设计，当前不填零伪造图元数据。完整进度和待办维护在 [plan.md](plan.md)。
+共享基座已合入 main。当前 A 本地 BenchBackend 与离线回归已完成，下一步实现确定性入口并准备真实基准；Live 补验暂停。未知被引数表示仍需共同设计，Bench 当前要求补充有来源的全局计数，不填零或冒用局部入度。Agent／LLM 实验先说明模型、强度及完整配置并获得用户批准。完整进度和待办维护在 [plan.md](plan.md)。
 
 预计展示日期与提交要求以课程说明及后续通知为准。展示材料、源代码和 AI 使用说明报告仍是最终材料；当前开发仓库不保存 AI 使用记录，报告在开发完成后另行整理。
