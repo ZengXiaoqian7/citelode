@@ -281,6 +281,23 @@ class CachedHTTPClient:
         self.store.delete("http_meta", key)
         self.store.delete("http_body", key)
 
+    def cap_cache_lifetime(self, base: str, seconds: float) -> None:
+        """Bound an explicit no-content response by its original acquisition time."""
+        key = self._key(base)
+        metadata = self.store.get_json("http_meta", key)
+        if metadata is None:
+            return
+        deadline = metadata["fetched_at"] + seconds
+        with self.store.lock, self.store.connection:
+            self.store.connection.executemany(
+                "UPDATE live_cache SET expires_at=CASE WHEN expires_at IS NULL OR expires_at>? "
+                "THEN ? ELSE expires_at END WHERE namespace=? AND key=?",
+                [
+                    (deadline, deadline, namespace, key)
+                    for namespace in ("http_meta", "http_body")
+                ],
+            )
+
     def get(
         self, base: str, params: Optional[Mapping[str, object]] = None
     ) -> HTTPResponse:

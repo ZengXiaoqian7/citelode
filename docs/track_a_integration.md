@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-23。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，当前 B 验收快照为 cbbc53e。A 的耦合算法与 LiveBackend 已实现；B 已在其分支接入共享配置和无文本分类。Bench、确定性评测与真实五题联合验收仍待推进。
+更新：2026-11-24。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，B 接入快照为 cbbc53e。A 已实现耦合、Live、本地 BenchBackend 与确定性入口；联合后端修复已同步至 9623cb5。真实基准准备及正式质量评测尚未完成；Live 修复版第五题受限流影响，用户已要求暂缓补验。
 
 ## 1. 共享契约：同步、单一包路径
 
@@ -31,7 +31,7 @@ Track B 的 `src/servers/_runtime.py` 与 `ours_mcp.py` 尚在 `track-b` 分支�
 ### 后端类
 
 - LiveBackend 已实现六方法，构造器接受可选 cache_path、mailto、api_key，无新增必填参数；来源与缓存约定见 [live_backend.md](live_backend.md)。
-- `src.backends.bench_backend.BenchBackend(CorpusBackend)`：接受 `dataset="litsearch"`、`data_dir`，DORIS 确定性评测可额外传入 `query_id` 绑定官方候选池。不能在缺少池范围时默认做全库负例评测。
+- BenchBackend 已实现，接受 dataset="litsearch"、data_dir；DORIS 必须显式传 query_id，缺少池范围时拒绝构造。可选 query_encoder／alias_cache_path 负责获准编码器注入与隔离合并缓存；默认不运行模型。数据包、同空间校验和来源约定见 [bench_backend.md](bench_backend.md)。
 - 当前工厂按构造签名筛选参数：Live 传入 `cache_path`／`db_path` 与 `mailto`；Bench 传入 `dataset`／`mode` 与 `data_dir`。按推荐参数命名即可接入，不必同时接收两个路径别名。
 - 环境变量、API key 和 TOML 的统一读取已放入 `src/config.py`；调用 `RuntimeSettings.backend_kwargs()` 得到显式构造参数。B 的 cbbc53e 工厂支持 create_backend(settings=settings)，不再二次读取环境覆盖；A 可直接构造 LiveBackend(**settings.backend_kwargs())。DORIS 的 query_id 仍由逐题调用方传入。
 
@@ -85,7 +85,7 @@ Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本�
 - B 定位器／服务：全文、摘要、无文本和单篇错误分开处理；三个 EvidenceStatus 只描述已获取文本中的检索。混合批次保留可用结果，全批请求失败仍抛错。
 - B 运行器：执行完成、文本可用范围和真实核验论文数分别记录；三条日志不等于所有候选已核验。
 - A LiveBackend：已实现 fulltext／abstract_fallback／no_text_available。只有明确不支持或 404／410 才可回退；其他来源也未成功时，超时、认证／服务或解析错误不能伪装为空结果。
-- A BenchBackend：后续沿用相同规则；缺失段落不转成条件不成立，评测标签与工具可见数据隔离。
+- A BenchBackend：已实现全文／摘要／无文本区分，损坏正文明确报错；缺失段落不转成条件不成立，评测标签与工具可见数据隔离。
 - 验收：A 模拟来源测试和真实工厂／三工具链路已验证；真实多题数据与混合失败仍独立验收。六方法与三态枚举保持，新增未知度数字段需共同评审。
 
 ## 4. 公共配置与已接入消费者
@@ -103,8 +103,8 @@ Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本�
 3. **A — 四个实现文件**：后端显式接收 backend_kwargs；确定性入口加载设置并逐题传 query_id；耦合新增可调项须同时扩展公共 schema 和测试。Bench 另记模型 revision、预处理及维度，不恢复未经核验的 revision 占位。
 4. **联合验收**：在 integration/ab 检查两条线接入后的真实行为；A/B 功能各自完成后再合入 main。
 
-A 已实现耦合和 Live，Bench 与确定性入口仍待实现。B 消费者位于其开发分支；代码接入和离线通过不等于真实语料消融或正式实验已执行。
+A 四个目标模块的本地实现已完成，真实基准准备与正式质量实验仍待推进。[确定性入口说明](deterministic_evaluation.md)记录五种扩图变体、条件挂载 B 章节／组织模块、标签隔离与失败分母。当前 A 的三个 B 评测检查因模块未合入而跳过；固定 B 源码只读内存加载后已验证真实消费者，不代表实际数据收益。
 
 ## 5. 当前边界
 
-既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。真实五题 Live、未收录论文的未知度数表示和后续评测仍待验收／共同设计。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。
+既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。Live 同版五题完整验收仍暂缓，未收录论文的未知度数表示需共同设计；Bench 当前要求另行补全真实全局度数，不私改共享模型。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。
