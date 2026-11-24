@@ -1,6 +1,6 @@
 # 评测设计
 
-状态：正式实验协议草案。BenchBackend 本地实现及构造测试已完成，正式基准尚未准备，未执行正式 Agent 质量实验；Live 工程联调的实际状态见 [计划](plan.md)，当前补验暂停。参数模板为 [`configs/evaluation.toml`](../configs/evaluation.toml)。预期改进均为待检验假设。
+状态：正式实验协议草案。BenchBackend、确定性入口和构造测试已完成，正式基准尚未准备，未执行正式 Agent 质量实验；Live 工程联调状态见 [计划](plan.md)，当前补验暂停。参数模板为 [`configs/evaluation.toml`](../configs/evaluation.toml)。预期改进均为待检验假设。
 
 ## 1. 数据与可支持的结论
 
@@ -32,6 +32,8 @@
 ## 3. 第一级：确定性模块评测
 
 先开发样本验证数据与指标，再冻结测试配置、跑全量；调参不看最终测试集。
+
+入口和当前可执行口径见 [确定性评测说明](deterministic_evaluation.md)：默认 Recall@10/20，RR 的均值为 MRR@输出深度（默认 200）；alpha-nDCG 明确采用贪心理想分母，不强裁到 1。零正例／零理想增益记 null，失败／无文本单列，并报告有效分母和同题完整配对结果。构造数据通过不等于已执行以下真实实验。
 
 ### 扩图与聚合
 

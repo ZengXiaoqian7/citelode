@@ -2,9 +2,13 @@
 
 Track A 负责 `eval/run_deterministic.py`（模块消融），Track B 负责 `eval/run_agentic.py`（端到端对照与双口径 Token 记账）。评测协议参考 [`docs/ARCHITECTURE_AND_PLAN.md`](../docs/ARCHITECTURE_AND_PLAN.md) 与 [`docs/evaluation.md`](../docs/evaluation.md)，组配置参考 [`configs/evaluation.toml`](../configs/evaluation.toml)。
 
-共享解析入口为 src.config.load_settings/load_evaluation，四组构造参数和工具名校验由公共组定义提供，具体见 [`configs/README.md`](../configs/README.md)。B 的 cbbc53e 已接入运行器与文本可用性统计；A 确定性入口仍待实现，正式实验尚未执行。Live 的来源／规范文本可通过 [`LiveBackend 辅助方法`](../docs/live_backend.md) 取出，当前快照缓存不等于永久实验归档。
+共享解析入口为 src.config.load_settings/load_evaluation，四组构造参数和工具名校验由公共组定义提供，具体见 [`configs/README.md`](../configs/README.md)。A 的 run_deterministic.py 已接入设置与协议，B 的 cbbc53e 已接入 Agent 运行器与文本可用性统计；正式质量实验尚未执行。Live 来源／规范文本可通过 [`LiveBackend 辅助方法`](../docs/live_backend.md) 取出，当前快照缓存不等于永久实验归档。
 
-BenchBackend 已实现；数据包与向量空间约定见 [Bench 说明](../docs/bench_backend.md)。未来 A 入口须先校验固定数据包、为 DORIS 逐题传 query_id，再导出 get_index_manifest()；不得把未标注池外结果判为负例。当前仅完成构造语料测试，真实数据与模型尚未准备。Agent／LLM 实验须先报模型、强度、服务、提示词／工具、样本及预算并取得用户明确批准；Live 补验当前暂停。
+BenchBackend 数据包与向量空间约定见 [Bench 说明](../docs/bench_backend.md)。A 入口已校验固定数据包、为 DORIS 逐题传 query_id 并导出 get_index_manifest()；不得把未标注池外结果判为负例。当前仅完成构造语料测试，真实数据与模型尚未准备。Agent／LLM 实验须先报模型、强度、服务、提示词／工具、样本及预算并取得用户明确批准；Live 补验当前暂停。
+
+## 已实现的第一级入口
+
+[确定性评测说明](../docs/deterministic_evaluation.md)列出独立 queries／judgments JSONL、三个 suite、共同种子／图观察、失败统计、MRR 深度和贪心 alpha-nDCG 分母。默认只使用预计算查询向量，不运行模型或 Agent；expansion 在当前 A 可用，section／diversity 需要 B 的实际算法。运行会创建独立 outputs/deterministic/det_<UTC>_<uuid>，保留预测、真实后端观察、逐题指标及完整配对差值；不覆盖先前尝试。
 
 ## 建议的本地产物
 

@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-24。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，B 接入快照为 cbbc53e。A 已实现耦合、Live 与本地 BenchBackend；联合后端修复已同步至 9623cb5。真实基准准备、确定性评测尚未完成；联合 Live 修复版第五题受限流影响，用户已要求暂缓补验。
+更新：2026-11-24。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，B 接入快照为 cbbc53e。A 已实现耦合、Live、本地 BenchBackend 与确定性入口；联合后端修复已同步至 9623cb5。真实基准准备及正式质量评测尚未完成；Live 修复版第五题受限流影响，用户已要求暂缓补验。
 
 ## 1. 共享契约：同步、单一包路径
 
@@ -103,7 +103,7 @@ Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本�
 3. **A — 四个实现文件**：后端显式接收 backend_kwargs；确定性入口加载设置并逐题传 query_id；耦合新增可调项须同时扩展公共 schema 和测试。Bench 另记模型 revision、预处理及维度，不恢复未经核验的 revision 占位。
 4. **联合验收**：在 integration/ab 检查两条线接入后的真实行为；A/B 功能各自完成后再合入 main。
 
-A 已实现耦合、Live 和本地 Bench，真实基准准备与确定性入口仍待完成。B 消费者位于其开发分支；代码接入和离线通过不等于真实语料消融或正式实验已执行。
+A 四个目标模块的本地实现已完成，真实基准准备与正式质量实验仍待推进。[确定性入口说明](deterministic_evaluation.md)记录五种扩图变体、条件挂载 B 章节／组织模块、标签隔离与失败分母。当前 A 的三个 B 评测检查因模块未合入而跳过；固定 B 源码只读内存加载后已验证真实消费者，不代表实际数据收益。
 
 ## 5. 当前边界
 

@@ -8,7 +8,7 @@ python -m unittest discover -s tests -v
 
 M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 边界，test_config.py 验证共享配置，test_coupling_ppr.py 验证真实耦合算法，test_live_backend.py 以模拟 HTTP 验证 Live，test_bench_backend.py 验证本地基准后端；均不下载数据、模型或访问真实服务。
 
-2026-11-24 当前 A 分支全量 145 项：140 通过、5 项因 B 模块未合入而跳过，包含 33 项 Bench 测试；联合分支先前的 139 项结果属于另一组文件集合，不能与此混用。
+2026-11-24 当前 A 分支全量 171 项：163 通过、8 项因 B 模块未合入而跳过，包含 33 项 Bench 与 26 项确定性指标／入口测试；联合分支先前的 139 项结果属于另一组文件集合，不能与此混用。
 
 ## 七类 Fixture 场景
 
@@ -75,9 +75,21 @@ test_bench_backend.py 的 33 项使用临时目录及手工二维向量，并禁
 
 正式基准的许可、规模、覆盖、真实模型空间与召回／MRR 仍待独立验收，见 [Bench 说明](../docs/bench_backend.md)。
 
+## 确定性评测验收
+
+test_deterministic_metrics.py 与 test_deterministic_eval.py 共 26 项，均使用构造数据与手工向量，禁止真实 socket 连接：
+
+- 手算 Recall／RR、方面覆盖、alpha-DCG 与贪心理想序列、导电率；重复论文不占多个 K，空分母为 null。
+- 五种扩图的共同初检／种子，三种耦合的同图指纹和观察重放；改标签不会改变预测。
+- 查询文件不能夹带答案，标签来源／二值化显式；DORIS 完整已判池及无池外负例，缺失相关 ID 不缩分母。
+- 独立 attempt、CLI 与参数优先级、密钥不导出、失败题之后继续、factory／close 错误及产物哈希。
+- B 缺失时不 fallback；B 实际模块可用时，验证章节候选／段落完全相同、缺文本为 partial，组织输出在同一官方池内计分。当前 A 的这三个检查跳过；只读内存载入固定 cbbc53e 后，18 项运行器检查全部通过，未改工作树或 B 分支。
+
+运行口径、文件格式和待完成的真实验证见 [确定性评测说明](../docs/deterministic_evaluation.md)。
+
 ## 后续配套测试
 
-- A：获准后的 Live 补验、真实基准数据适配／模型空间、真实语料耦合与确定性评测。
+- A：获准后的 Live 补验、真实基准数据适配／模型空间、真实数据上的确定性质量与性能验证。
 - B：完全缺文本、混合可用批次、普通与加权定位、MCP／运行器的不可用统计。
 - 共享：A/B 运行器实际采用配置的集成验证、计量方式、真实五题集成。
 
