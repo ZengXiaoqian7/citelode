@@ -105,16 +105,11 @@ class TestTrackBMounting(unittest.TestCase):
         module.expand_by_coupling = expand_by_coupling
         with tempfile.TemporaryDirectory() as temporary:
             with patch.dict("sys.modules", {module.__name__: module}):
-                with patch.object(
-                    ours_mcp,
-                    "_builtin_coupling_ppr_fallback",
-                    side_effect=AssertionError("fallback must not be called"),
-                ):
-                    service = ours_mcp.OursMCPService(backend, log_dir=Path(temporary))
-                    self.assertIs(service._coupling_fn, expand_by_coupling)
-                    output = service.expand_by_coupling(
-                        [paper.paper_id], ["oa:W_MAGICPIG"], limit=3
-                    )
+                service = ours_mcp.OursMCPService(backend, log_dir=Path(temporary))
+                self.assertIs(service._coupling_fn, expand_by_coupling)
+                output = service.expand_by_coupling(
+                    [paper.paper_id], ["oa:W_MAGICPIG"], limit=3
+                )
             self.assertEqual(output, result.formatted_text)
             self.assertEqual(calls, [(backend, [paper.paper_id], ["oa:W_MAGICPIG"], 3, 0)])
             events = read_trace_events(service.logger.trace_path)
@@ -158,20 +153,16 @@ class TestTrackBMounting(unittest.TestCase):
     @unittest.skipUnless(
         HAS_TRACK_A_ALGORITHM, "Real Track A coupling algorithm is not implemented yet"
     )
-    def test_real_track_a_algorithm_is_used_instead_of_the_fallback(self) -> None:
+    def test_real_track_a_algorithm_is_mounted_by_default(self) -> None:
         from src.algorithms.coupling_ppr import expand_by_coupling
         from src.servers import ours_mcp
 
+        self.assertFalse(hasattr(ours_mcp, "_builtin_coupling_ppr_fallback"))
         with tempfile.TemporaryDirectory() as temporary:
-            with patch.object(
-                ours_mcp,
-                "_builtin_coupling_ppr_fallback",
-                side_effect=AssertionError("real algorithm must be mounted"),
-            ):
-                service = ours_mcp.OursMCPService(FixtureBackend(), log_dir=Path(temporary))
-                self.assertIs(service._coupling_fn, expand_by_coupling)
-                output = service.expand_by_coupling(["oa:W_H2O_CONF"], limit=3)
-                self.assertTrue(output.strip())
+            service = ours_mcp.OursMCPService(FixtureBackend(), log_dir=Path(temporary))
+            self.assertIs(service._coupling_fn, expand_by_coupling)
+            output = service.expand_by_coupling(["oa:W_H2O_CONF"], limit=3)
+            self.assertTrue(output.strip())
         self.assertFalse(inspect.iscoroutinefunction(expand_by_coupling))
 
 

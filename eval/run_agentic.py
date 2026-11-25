@@ -774,26 +774,15 @@ def run_milestone1_closed_loop(
             backend, backend_name = _instantiate_task_backend(settings, task)
             unwatch_http = artifacts.watch_backend(backend, task_path)
             observed = ObservedBackend(backend)
-            coupling_fn = None
-            if effective_mode == "live":
-                # A live integration run must never silently substitute B's fallback algorithm.
-                from src.algorithms.coupling_ppr import expand_by_coupling
-
-                coupling_fn = expand_by_coupling
             service = OursMCPService(
                 backend=observed,
                 backend_name=backend_name,
                 log_dir=out_log_dir,
                 session_id=session_id,
-                coupling_fn=coupling_fn,
                 **settings.group.service_kwargs(),
             )
             mounted = service._coupling_fn
-            coupling_implementation = (
-                f"{mounted.__module__}.{mounted.__name__}"
-                if mounted is not None
-                else "builtin_fallback"
-            )
+            coupling_implementation = f"{mounted.__module__}.{mounted.__name__}"
             registered_tools = list(settings.group.tool_names(service))
             s1_out = call_tool(
                 "search_and_cluster", queries=task.search_queries, top_n_per_cluster=4

@@ -10,7 +10,6 @@ import tempfile
 import unittest
 from contextlib import nullcontext
 from pathlib import Path
-from unittest.mock import patch
 from urllib.parse import parse_qs, unquote, urlsplit
 from xml.etree.ElementTree import Element, SubElement, tostring
 
@@ -937,22 +936,18 @@ class TestRealLiveMounting(unittest.TestCase):
             )
             try:
                 self.assertIsInstance(backend, LiveBackend)
-                with patch.object(
-                    ours_mcp,
-                    "_builtin_coupling_ppr_fallback",
-                    side_effect=AssertionError("real algorithm must run"),
-                ):
-                    service = ours_mcp.OursMCPService(
-                        backend, backend_name=name, log_dir=Path(temporary)
-                    )
-                    self.assertIn("oa:W1", service.search_and_cluster(["sketch"]))
-                    self.assertIn("[oa:W2]", service.expand_by_coupling(["oa:W1"]))
-                    self.assertIn(
-                        "MATCH_FOUND", service.locate_evidence(["oa:W2"], ["sketch"])
-                    )
-                    self.assertEqual(
-                        len(read_trace_events(service.logger.trace_path)), 3
-                    )
+                service = ours_mcp.OursMCPService(
+                    backend, backend_name=name, log_dir=Path(temporary)
+                )
+                self.assertIs(service._coupling_fn, expand_by_coupling)
+                self.assertIn("oa:W1", service.search_and_cluster(["sketch"]))
+                self.assertIn("[oa:W2]", service.expand_by_coupling(["oa:W1"]))
+                self.assertIn(
+                    "MATCH_FOUND", service.locate_evidence(["oa:W2"], ["sketch"])
+                )
+                self.assertEqual(
+                    len(read_trace_events(service.logger.trace_path)), 3
+                )
             finally:
                 backend.close()
 

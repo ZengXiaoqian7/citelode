@@ -10,7 +10,6 @@ import unittest
 from pathlib import Path
 
 from src.backends.fixture_backend import FixtureBackend
-from src.contracts import PagedResult
 from src.servers._runtime import handle_jsonrpc_message, has_mcp_sdk
 from src.servers.baseline_mcp import BaselineMCPService
 from src.servers.ours_mcp import OursMCPService
@@ -116,7 +115,12 @@ class TestMCPServers(unittest.TestCase):
             self.assertGreater(totals["verification"], 0)
 
     def test_track_a_coupling_plugin_injection(self) -> None:
-        """Verify `OursMCPService` seamlessly adapts Track A's external coupling callable."""
+        """Verify `OursMCPService` adapts an injected coupling callable's contract result."""
+        from src.algorithms.coupling_contracts import (
+            CouplingCandidate,
+            CouplingExpansionResult,
+        )
+
         backend = FixtureBackend()
 
         def mock_track_a_coupling(
@@ -125,14 +129,14 @@ class TestMCPServers(unittest.TestCase):
             exclude_ids: list[str] = [],
             limit: int = 12,
             offset: int = 0,
-        ) -> PagedResult:
-            papers = list(backend.get_papers_batch(["arxiv:2611.09981"]).values())
-            return PagedResult(
-                items=papers,
+        ) -> CouplingExpansionResult:
+            paper = backend.get_papers_batch(["arxiv:2611.09981"])["arxiv:2611.09981"]
+            return CouplingExpansionResult(
+                formatted_text=f"1. [{paper.paper_id}] {paper.title}",
+                items=[CouplingCandidate(node=paper, score=0.1)],
                 truncated=True,
-                fetched_count=1,
-                total_estimate=5,
-                source_note="mock_track_a_truncated",
+                truncation_notes=["mock_track_a_truncated"],
+                limit=limit,
             )
 
         with tempfile.TemporaryDirectory() as tmpdir:

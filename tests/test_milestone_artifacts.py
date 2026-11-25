@@ -194,17 +194,13 @@ class TestMilestoneArtifacts(unittest.TestCase):
             with patch(
                 "eval.run_agentic.create_backend", return_value=(backend, "live")
             ):
-                with patch(
-                    "src.servers.ours_mcp._builtin_coupling_ppr_fallback",
-                    side_effect=AssertionError("fallback must not run"),
-                ):
-                    result = run_milestone1_closed_loop(
-                        "live",
-                        queries=FIXTURE_CLOSED_LOOP_QUERIES[:1],
-                        environ={},
-                        log_dir=Path(directory) / "logs",
-                        output_dir=Path(directory) / "runs",
-                    )
+                result = run_milestone1_closed_loop(
+                    "live",
+                    queries=FIXTURE_CLOSED_LOOP_QUERIES[:1],
+                    environ={},
+                    log_dir=Path(directory) / "logs",
+                    output_dir=Path(directory) / "runs",
+                )
             record = result["runs"][0]
             self.assertEqual(result["completed_count"], 1, record["error"])
             self.assertEqual(
