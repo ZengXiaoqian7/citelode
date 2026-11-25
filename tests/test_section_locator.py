@@ -60,7 +60,11 @@ class TestSectionLocator(unittest.TestCase):
         self.assertTrue(r_leg_hit.paper_url.startswith("https://doi.org/"))
 
     def test_scenario_7b_related_work_trap_and_section_weighting_ablation(self) -> None:
-        """Section weighting promotes §3 Methodology ('NOT training-free') over §2 Related Work trap."""
+        """
+        The trap paper's lexical hits are NOT support: its own §3 says "NOT training-free"
+        (verdict `negated`) and its throughput claim is a Related Work quote plus a §4
+        future-work deferral; the genuinely training-free paper is `supported_own_work`.
+        """
         conds = ["training-free without fine-tuning", "wall-clock decoding throughput"]
         weighted_out = locate_evidence(
             self.backend,
@@ -78,16 +82,31 @@ class TestSectionLocator(unittest.TestCase):
         w_map = {(r.paper_id, r.condition): r for r in weighted_out.results}
         u_map = {(r.paper_id, r.condition): r for r in uniform_out.results}
 
-        # Under section weighting, W_FINETUNE_TRAP top snippet for training-free MUST be §3 Methodology ("NOT training-free")
-        trap_w = w_map[("oa:W_FINETUNE_TRAP", "training-free without fine-tuning")]
-        self.assertEqual(trap_w.status, EvidenceStatus.MATCH_FOUND)
-        self.assertEqual(trap_w.snippets[0].section_role, SectionRole.METHOD)
-        self.assertIn("NOT training-free", trap_w.snippets[0].text)
+        # Lexical status stays MATCH_FOUND (frozen contract), but the verdict exposes the negation.
+        for mapping in (w_map, u_map):
+            trap_tf = mapping[("oa:W_FINETUNE_TRAP", "training-free without fine-tuning")]
+            self.assertEqual(trap_tf.status, EvidenceStatus.MATCH_FOUND)
+            self.assertEqual(trap_tf.verdict, "negated")
+            self.assertEqual(trap_tf.snippets[0].section_role, SectionRole.METHOD)
+            self.assertEqual(trap_tf.snippets[0].attribution, "negated")
+            self.assertIn("NOT training-free", trap_tf.snippets[0].text)
+            self.assertIn("CAUTION", trap_tf.snippets[0].caution_note)
 
-        # Under uniform BM25 (NoSecWeight), §2 Related Work competes more strongly; any Related Work snippet carries caution
-        trap_u_tp = u_map[("oa:W_FINETUNE_TRAP", "wall-clock decoding throughput")]
-        rw_snips = [s for s in trap_u_tp.snippets if s.section_role == SectionRole.RELATED_WORK]
-        self.assertTrue(all("CAUTION" in s.caution_note for s in rw_snips))
+            # Throughput: Related Work quote is prior-work context; §4 defers to future work.
+            trap_tp = mapping[("oa:W_FINETUNE_TRAP", "wall-clock decoding throughput")]
+            self.assertNotEqual(trap_tp.verdict, "supported_own_work")
+            rw_snips = [s for s in trap_tp.snippets if s.section_role == SectionRole.RELATED_WORK]
+            self.assertTrue(rw_snips)
+            self.assertTrue(all(s.attribution == "prior_work_context" for s in rw_snips))
+            self.assertTrue(all("CAUTION" in s.caution_note for s in rw_snips))
+
+            qs_tf = mapping[("oa:W_QSKETCH_BRIDGE", "training-free without fine-tuning")]
+            self.assertEqual(qs_tf.verdict, "supported_own_work")
+            self.assertEqual(qs_tf.snippets[0].attribution, "own_work")
+
+        self.assertEqual(weighted_out.status_summary["negated"], 2)
+        self.assertEqual(weighted_out.status_summary["supported_own_work"], 2)
+        self.assertEqual(weighted_out.status_summary["match_found"], 4)
 
         # True training-free + throughput paper (W_QSKETCH_BRIDGE) outscores trap paper when weighted
         qsketch_results = [r for r in weighted_out.results if r.paper_id == "oa:W_QSKETCH_BRIDGE"]
@@ -148,9 +167,17 @@ class TestSectionLocator(unittest.TestCase):
 
     def test_section_role_classifier(self) -> None:
         self.assertEqual(classify_section_role("2 Related Work"), SectionRole.RELATED_WORK)
-        self.assertEqual(classify_section_role("3.1 Sublinear Count-Sketch Key Tracking"), SectionRole.METHOD)
+        # Topic words (tracking / eviction / quantization ...) no longer imply METHOD.
+        self.assertEqual(classify_section_role("3.1 Sublinear Count-Sketch Key Tracking"), SectionRole.OTHER)
+        self.assertEqual(classify_section_role("3 Proposed Method > 3.1 Key Tracking"), SectionRole.METHOD)
         self.assertEqual(classify_section_role("4.2 Wall-Clock Throughput Experiments"), SectionRole.EXPERIMENTS)
         self.assertEqual(classify_section_role("Abstract"), SectionRole.ABSTRACT_CONCLUSION)
+        # Any Related-Work ancestor wins over a method-like child heading.
+        self.assertEqual(
+            classify_section_role("2 Related Work > 2.1 Eviction Algorithms"), SectionRole.RELATED_WORK
+        )
+        # Background / Introduction ancestors never receive the METHOD boost.
+        self.assertEqual(classify_section_role("2 Background > 2.2 Attention Mechanism"), SectionRole.OTHER)
 
     def test_no_text_available_and_mixed_batch_error_isolation(self) -> None:
         """

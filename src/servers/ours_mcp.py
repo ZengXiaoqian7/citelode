@@ -3,7 +3,7 @@ CiteLode Formal MCP Server (`src/servers/ours_mcp.py`).
 
 Exposes ONLY the 3 stateless MCP tools defined in `docs/ARCHITECTURE_AND_PLAN.md`:
 1. `search_and_cluster(queries: list[str], top_n_per_cluster: int = 5)`
-2. `expand_by_coupling(seeds: list[str], exclude_ids: list[str] = [], limit: int = 12, offset: int = 0)`
+2. `expand_by_coupling(seeds, exclude_ids=[], limit=12, offset=0, relation_filter="all")`
 3. `locate_evidence(paper_ids: list[str], conditions: list[str])`
 
 Design Red Lines Enforced:
@@ -173,10 +173,11 @@ class OursMCPService:
         exclude_ids: list[str] = [],
         limit: int = 12,
         offset: int = 0,
+        relation_filter: str = "all",
     ) -> str:
         """
-        Two-hop niche foundation coupling + degree-penalized multi-seed Personalized PageRank
-        expansion (`S(v) = (sum sqrt(pi_s(v)))^2`). `exclude_ids` filters output without blocking walks.
+        Coupling + degree-penalized multi-seed PPR expansion. `exclude_ids` filters output
+        without blocking walks; `relation_filter="coupling_only"` keeps non-adjacent papers.
         """
         t0 = time.perf_counter()
         safe_seeds = list(seeds or [])
@@ -187,13 +188,21 @@ class OursMCPService:
             "limit": int(limit),
             "offset": int(offset),
         }
+        if relation_filter not in ("all", "coupling_only"):
+            raise ValueError("relation_filter must be 'all' or 'coupling_only'")
+        if relation_filter != "all":
+            inputs["relation_filter"] = relation_filter
         try:
+            extra: Dict[str, Any] = (
+                {"relation_filter": relation_filter} if relation_filter != "all" else {}
+            )
             raw_out = self._coupling_fn(
                 self.backend,
                 safe_seeds,
                 exclude_ids=safe_excl,
                 limit=int(limit),
                 offset=int(offset),
+                **extra,
             )
             norm_res = _normalize_coupling_result(raw_out, offset=int(offset), limit=int(limit))
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -276,8 +285,10 @@ class OursMCPService:
             RegisteredTool(
                 name="search_and_cluster",
                 description=(
-                    "Search literature across multiple aspect/synonym queries, deduplicate cross-source "
-                    "versions, and organize results into top direct hits plus Louvain research clusters."
+                    "Start here when exploring an unfamiliar topic. Give 1-4 short keyword queries "
+                    "(synonyms or distinct sub-aspects). Returns deduplicated papers grouped into "
+                    "research clusters; each paper appears once as [paper_id] Title (year, cited by K). "
+                    "Pass the bracketed IDs to expand_by_coupling or locate_evidence."
                 ),
                 parameters_schema={
                     "type": "object",
@@ -285,12 +296,12 @@ class OursMCPService:
                         "queries": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "1-4 search queries covering topic synonyms or distinct sub-aspects.",
+                            "description": "1-4 short keyword queries, e.g. [\"KV cache eviction\", \"heavy-hitter attention\"].",
                         },
                         "top_n_per_cluster": {
                             "type": "integer",
                             "default": 5,
-                            "description": "Max compact directory entries shown per cluster.",
+                            "description": "Maximum papers listed per cluster (default 5).",
                         },
                     },
                     "required": ["queries"],
@@ -300,8 +311,12 @@ class OursMCPService:
             RegisteredTool(
                 name="expand_by_coupling",
                 description=(
-                    "Expand from seed paper IDs via two-hop niche foundation coupling and degree-penalized "
-                    "multi-seed Personalized PageRank (`S(v) = (sum sqrt(pi_s(v)))^2`)."
+                    "Call after search_and_cluster with 2-3 seed papers to find papers built on the same "
+                    "foundations (shared references), including ones that neither cite nor are cited by "
+                    "the seeds, which keyword search usually misses. Each result is labelled "
+                    "'no direct citation link' or 'direct neighbour' and lists the shared foundation "
+                    "titles. Use relation_filter='coupling_only' to keep only non-adjacent papers; page "
+                    "with offset."
                 ),
                 parameters_schema={
                     "type": "object",
@@ -309,23 +324,29 @@ class OursMCPService:
                         "seeds": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Canonical or alias paper IDs (`oa:...`, `s2:...`, `arxiv:...`) to expand from.",
+                            "description": "2-3 seed papers: [paper_id]s from earlier results, DOIs, arXiv IDs or exact titles.",
                         },
                         "exclude_ids": {
                             "type": "array",
                             "items": {"type": "string"},
                             "default": [],
-                            "description": "Already-seen paper IDs excluded from output without blocking graph walks.",
+                            "description": "Paper IDs you have already seen; hidden from the output only.",
                         },
                         "limit": {
                             "type": "integer",
                             "default": 12,
-                            "description": "Number of coupled candidates to return.",
+                            "description": "Number of papers to return (default 12).",
                         },
                         "offset": {
                             "type": "integer",
                             "default": 0,
-                            "description": "Pagination offset into ranked coupled candidates.",
+                            "description": "Skip this many ranked papers (use the value suggested at the end of the previous page).",
+                        },
+                        "relation_filter": {
+                            "type": "string",
+                            "enum": ["all", "coupling_only"],
+                            "default": "all",
+                            "description": "'coupling_only' keeps only papers with no direct citation link to the seeds.",
                         },
                     },
                     "required": ["seeds"],
@@ -335,8 +356,13 @@ class OursMCPService:
             RegisteredTool(
                 name="locate_evidence",
                 description=(
-                    "Horizontally verify technical conditions across candidate papers; returns 1-2 short "
-                    "evidence snippets per `(paper_id, condition)` with honest three-state status and `paper_url`."
+                    "Check specific conditions or claims across several papers at once without reading "
+                    "them in full. Returns a paper x condition matrix with short quotes and section paths: "
+                    "✓ matched in the paper's own sections (method, experiments, ...); ⚠ only mentioned in "
+                    "Related Work/Introduction, likely describing prior work, so do not attribute it to this "
+                    "paper; ✗ matched but negated; ? match in an unlabeled section; · no lexical match "
+                    "(not proof of absence); ∅ no text. "
+                    "Use paper_url for deep reading."
                 ),
                 parameters_schema={
                     "type": "object",
@@ -344,12 +370,12 @@ class OursMCPService:
                         "paper_ids": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Candidate paper IDs to verify horizontally.",
+                            "description": "Up to ~10 paper IDs, DOIs, arXiv IDs or exact titles.",
                         },
                         "conditions": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Specific technical conditions or experimental claims to check.",
+                            "description": "Short keyword phrases, one per condition; write alternatives as \"training-free | no fine-tuning\".",
                         },
                     },
                     "required": ["paper_ids", "conditions"],

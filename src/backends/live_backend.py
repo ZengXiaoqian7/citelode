@@ -48,7 +48,32 @@ from src.contracts import (
 
 OPENALEX = "https://api.openalex.org/works"
 ARXIV_API = "https://export.arxiv.org/api/query"
-NORMALIZATION_VERSION = "citelode-html-v1"
+NORMALIZATION_VERSION = "citelode-html-v2"
+# v1 documents carry identical normalized text/offsets but flat (last-seen) headings;
+# they are upgraded in memory from the cached HTML bytes when available.
+_LEGACY_HTML_NORMALIZATIONS = frozenset({"citelode-html-v1"})
+# Root-level OpenAlex work fields actually read by `parse_openalex_work` / `_work`.
+# `relevance_score` is search-only and is never requested via `select=`.
+OPENALEX_WORK_SELECT = ",".join(
+    (
+        "id",
+        "doi",
+        "display_name",
+        "title",
+        "publication_year",
+        "publication_date",
+        "authorships",
+        "primary_location",
+        "locations",
+        "best_oa_location",
+        "ids",
+        "type",
+        "cited_by_count",
+        "referenced_works",
+        "abstract_inverted_index",
+        "updated_date",
+    )
+)
 _ARXIV = re.compile(
     r"^(?:arxiv:)?(?P<base>\d{4}\.\d{4,5}|[a-z][a-z.\-]*/\d{7})(?P<version>v[1-9]\d*)?$",
     re.I,
@@ -352,6 +377,9 @@ def normalize_arxiv_html(
         formula.replace_with(" " + replacement + " ")
     for image in article.find_all("img"):
         image.replace_with(" " + (image.get("alt") or "") + " ")
+    # Hierarchical heading stack: "2 Related Work > 2.1 KV Cache Eviction" so that
+    # downstream attribution can see every ancestor section, not only the last heading.
+    heading_stack: list[tuple[int, str]] = []
     heading = "Body"
     passages = []
     texts = []
@@ -361,7 +389,13 @@ def normalize_arxiv_html(
         ["h2", "h3", "h4", "h5", "h6", *sorted(block_tags)]
     ):
         if element.name.startswith("h"):
-            heading = _text(element.get_text(" ", strip=True)) or heading
+            title = _text(element.get_text(" ", strip=True))
+            if title:
+                level = int(element.name[1])
+                while heading_stack and heading_stack[-1][0] >= level:
+                    heading_stack.pop()
+                heading_stack.append((level, title))
+                heading = " > ".join(text for _, text in heading_stack)
             continue
         if any(
             parent.name in block_tags
@@ -409,14 +443,16 @@ class LiveBackend(CorpusBackend):
         slot: Callable[[str], ContextManager] = request_slot,
         sleeper: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.time,
+        openalex_select: bool = True,
     ) -> None:
         if (
             type(max_pages) is not int
             or max_pages <= 0
             or type(include_arxiv_search) is not bool
+            or type(openalex_select) is not bool
         ):
             raise ValueError(
-                "max_pages must be positive and include_arxiv_search boolean"
+                "max_pages must be positive; include_arxiv_search and openalex_select boolean"
             )
         self.store = LiveStore(cache_path, clock)
         self.http = CachedHTTPClient(
@@ -433,6 +469,10 @@ class LiveBackend(CorpusBackend):
         self.ttl = cache_ttl_seconds
         self.max_pages = max_pages
         self.include_arxiv_search = include_arxiv_search
+        # `select=` trims OpenAlex payloads for work/batch/citing lookups. Cache keys are
+        # URL-based, so offline replays of pre-`select` caches pass `openalex_select=False`.
+        self.openalex_select = openalex_select
+        self._upgraded_documents: dict[tuple[str, str], dict] = {}
 
     def close(self) -> None:
         self.store.close()
@@ -603,9 +643,21 @@ class LiveBackend(CorpusBackend):
         )
         return node
 
+    def _selected(self, params: Mapping[str, str]) -> dict:
+        """Add the OpenAlex `select=` field list when enabled (work/batch/citing lookups)."""
+        values = dict(params)
+        if self.openalex_select:
+            values["select"] = OPENALEX_WORK_SELECT
+        return values
+
+    def _list_query(self, params: Mapping[str, str], limit: int) -> dict:
+        return dict(params, corpus="all", per_page=min(limit, 100), cursor="*")
+
     def _single(self, endpoint: str, *identifiers: str) -> Optional[PaperNode]:
-        url = OPENALEX + "/" + quote(endpoint, safe=":/")
-        raw = self.http.get_json(url)
+        base = OPENALEX + "/" + quote(endpoint, safe=":/")
+        params = self._selected({})
+        raw = self.http.get_json(base, params or None)
+        url = self.http.url(base, params)
         return self._work(raw, url, *identifiers) if raw is not None else None
 
     def _list(self, params: Mapping[str, str], limit: int) -> PagedResult[PaperNode]:
@@ -613,7 +665,7 @@ class LiveBackend(CorpusBackend):
             return PagedResult(
                 [], truncated=True, source_note="requested_limit=0; not fetched"
             )
-        query = dict(params, corpus="all", per_page=min(limit, 100), cursor="*")
+        query = self._list_query(params, limit)
         nodes: dict[str, PaperNode] = {}
         raw_seen = 0
         total = None
@@ -749,7 +801,10 @@ class LiveBackend(CorpusBackend):
                 "LiveBackend cannot resolve this namespace without a registered alias"
             )
         page = self._list(
-            {"search.title.exact": '"' + value.replace('"', " ") + '"'}, 100
+            self._selected(
+                {"search.title.exact": '"' + value.replace('"', " ") + '"'}
+            ),
+            100,
         )
         matches = {
             node.paper_id: node
@@ -789,10 +844,8 @@ class LiveBackend(CorpusBackend):
         completely_observed = set()
         for start in range(0, len(missing), 100):
             chunk = missing[start : start + 100]
-            params = {"filter": "ids.openalex:" + "|".join(chunk)}
-            url = self.http.url(
-                OPENALEX, dict(params, corpus="all", per_page=len(chunk), cursor="*")
-            )
+            params = self._selected({"filter": "ids.openalex:" + "|".join(chunk)})
+            url = self.http.url(OPENALEX, self._list_query(params, len(chunk)))
             page = self._list(params, len(chunk))
             absent = [value for value in chunk if self._cached("oa:" + value) is None]
             provenance = self.http.provenance(url)
@@ -966,10 +1019,12 @@ class LiveBackend(CorpusBackend):
                 filters.append("to_publication_date:" + date_to)
             pages.append(
                 self._list(
-                    {
-                        "filter": ",".join(filters),
-                        "sort": "cited_by_count:desc,publication_date:desc",
-                    },
+                    self._selected(
+                        {
+                            "filter": ",".join(filters),
+                            "sort": "cited_by_count:desc,publication_date:desc",
+                        }
+                    ),
                     limit,
                 )
             )
@@ -1049,7 +1104,7 @@ class LiveBackend(CorpusBackend):
         key = self._document_key(paper_id)
         cached = self.store.get_json("documents", key)
         if cached is not None:
-            return self._passage_result(cached)
+            return self._passage_result(self._upgrade_legacy_document(key, cached))
         requested = arxiv_identifier(paper_id)
         arxiv_ids = sorted(
             {
@@ -1181,6 +1236,52 @@ class LiveBackend(CorpusBackend):
         }
         self.store.put_json("documents", key, record, min(self.ttl, 600))
         return self._passage_result(record)
+
+    def _upgrade_legacy_document(self, key: str, record: dict) -> dict:
+        """
+        Re-derive hierarchical section titles for documents normalized by a legacy HTML
+        parser, using only the cached HTML bytes (no network). The upgrade is accepted only
+        if the normalized text and every passage text/offset are byte-identical, so offset
+        validation is unaffected; otherwise the cached record is returned unchanged.
+        """
+        if record.get("normalization_version") not in _LEGACY_HTML_NORMALIZATIONS:
+            return record
+        source_url = record.get("source_url")
+        digest = record.get("sha256")
+        if not isinstance(source_url, str) or not isinstance(digest, str):
+            return record
+        memo_key = (key, digest)
+        if memo_key in self._upgraded_documents:
+            return self._upgraded_documents[memo_key]
+        upgraded = record
+        try:
+            hit = self.http.cached_response(
+                source_url, include_expired=True, expected_sha256=digest
+            )
+            if hit is not None:
+                passages, normalized = normalize_arxiv_html(
+                    hit[0].body, record["paper_id"]
+                )
+                old = record.get("passages") or []
+                if normalized == record.get("normalized_text") and len(old) == len(
+                    passages
+                ) and all(
+                    raw.get("text") == item.text
+                    and raw.get("char_offset") == item.char_offset
+                    for raw, item in zip(old, passages)
+                ):
+                    upgraded = dict(
+                        record,
+                        normalization_version=NORMALIZATION_VERSION,
+                        passages=[
+                            dict(raw, section_title=item.section_title)
+                            for raw, item in zip(old, passages)
+                        ],
+                    )
+        except LiveBackendError:
+            upgraded = record
+        self._upgraded_documents[memo_key] = upgraded
+        return upgraded
 
     @staticmethod
     def _passage_result(record: dict) -> PagedResult[SectionPassage]:

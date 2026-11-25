@@ -1,9 +1,9 @@
 ---
 name: citelode-b1
-description: Controlled B1 (Strong Chunk-RAG) literature search, 1-hop citation traversal, and horizontal BM25 snippet verification guide (`raw_search`, `raw_citations`, `plain_bm25`).
+description: Controlled B1 (plain BM25 snippets) literature search, 1-hop citation traversal, and horizontal BM25 snippet verification guide (`raw_search`, `raw_citations`, `plain_bm25`).
 ---
 
-# B1 (Strong Chunk-RAG) Literature Exploration & Verification Guide
+# B1 (Plain BM25 Snippets) Literature Exploration & Verification Guide
 
 You have access to three stateless MCP tools over the scholarly corpus:
 

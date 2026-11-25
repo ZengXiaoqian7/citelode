@@ -6,7 +6,7 @@ Implements the two controlled baseline arms specified in `docs/ARCHITECTURE_AND_
     1. `raw_search(query: str, limit: int = 10)`
     2. `raw_citations(paper_id: str, direction: str = "both", limit: int = 20)`
     3. `raw_fulltext(paper_id: str)`
-- `b1` (`B1: Strong Chunk-RAG`):
+- `b1` (`B1: plain BM25 snippets`):
     1. `raw_search(query: str, limit: int = 10)`
     2. `raw_citations(paper_id: str, direction: str = "both", limit: int = 20)`
     3. `plain_bm25(paper_ids: list[str], conditions: list[str])`
@@ -37,7 +37,7 @@ BaselineMode = Literal["b0", "b1"]
 
 
 class BaselineMCPService:
-    """Stateless baseline MCP service (`b0` Raw MCP or `b1` Strong Chunk-RAG)."""
+    """Stateless baseline MCP service (`b0` Raw MCP or `b1` plain BM25 snippets)."""
 
     def __init__(
         self,
@@ -318,8 +318,8 @@ class BaselineMCPService:
 
     def plain_bm25(self, paper_ids: list[str], conditions: list[str]) -> str:
         """
-        `B1: Strong Chunk-RAG` snippet locator using the exact same `locate_evidence`
-        implementation with `enable_section_weights=False` for single-variable attribution.
+        `B1: plain BM25 snippets` snippet locator using the exact same `locate_evidence`
+        implementation with section weights and attribution labels disabled (plain BM25).
         """
         t0 = time.perf_counter()
         safe_pids = list(paper_ids or [])
@@ -331,6 +331,7 @@ class BaselineMCPService:
                 paper_ids=safe_pids,
                 conditions=safe_conds,
                 enable_section_weights=False,
+                attribution_aware=False,
             )
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             self.logger.log_call(
@@ -362,12 +363,19 @@ class BaselineMCPService:
         common = [
             RegisteredTool(
                 name="raw_search",
-                description="Search papers for a single query string and return raw metadata + abstracts.",
+                description=(
+                    "Search the literature for one keyword query; returns papers as [paper_id] with "
+                    "title, year, citation count and abstract. Use the IDs with the other tools."
+                ),
                 parameters_schema={
                     "type": "object",
                     "properties": {
-                        "query": {"type": "string", "description": "Search query string."},
-                        "limit": {"type": "integer", "default": 10},
+                        "query": {"type": "string", "description": "One short keyword query."},
+                        "limit": {
+                            "type": "integer",
+                            "default": 10,
+                            "description": "Maximum number of papers to return.",
+                        },
                     },
                     "required": ["query"],
                 },
@@ -375,17 +383,28 @@ class BaselineMCPService:
             ),
             RegisteredTool(
                 name="raw_citations",
-                description="Fetch 1-hop references and/or citing papers for a single paper ID.",
+                description=(
+                    "List the references (out) and/or citing papers (in) of one paper to explore "
+                    "its direct citation neighbourhood."
+                ),
                 parameters_schema={
                     "type": "object",
                     "properties": {
-                        "paper_id": {"type": "string", "description": "Paper ID to inspect."},
+                        "paper_id": {
+                            "type": "string",
+                            "description": "Paper ID, DOI, arXiv ID or exact title.",
+                        },
                         "direction": {
                             "type": "string",
                             "enum": ["both", "in", "out"],
                             "default": "both",
+                            "description": "out = references, in = citing papers, both = both.",
                         },
-                        "limit": {"type": "integer", "default": 20},
+                        "limit": {
+                            "type": "integer",
+                            "default": 20,
+                            "description": "Maximum papers per direction.",
+                        },
                     },
                     "required": ["paper_id"],
                 },
@@ -396,11 +415,17 @@ class BaselineMCPService:
             common.append(
                 RegisteredTool(
                     name="raw_fulltext",
-                    description="Fetch all available raw full-text sections (or abstract fallback) of a paper.",
+                    description=(
+                        "Read the full text of one paper (all sections, or the abstract when no "
+                        "full text is available)."
+                    ),
                     parameters_schema={
                         "type": "object",
                         "properties": {
-                            "paper_id": {"type": "string", "description": "Paper ID to read."}
+                            "paper_id": {
+                                "type": "string",
+                                "description": "Paper ID, DOI, arXiv ID or exact title.",
+                            }
                         },
                         "required": ["paper_id"],
                     },
@@ -411,12 +436,23 @@ class BaselineMCPService:
             common.append(
                 RegisteredTool(
                     name="plain_bm25",
-                    description="Locate top 1-2 plain BM25 passage snippets per `(paper_id, condition)`.",
+                    description=(
+                        "Check conditions across several papers: returns the top 1-2 BM25-ranked "
+                        "passages per (paper, condition) with their section titles."
+                    ),
                     parameters_schema={
                         "type": "object",
                         "properties": {
-                            "paper_ids": {"type": "array", "items": {"type": "string"}},
-                            "conditions": {"type": "array", "items": {"type": "string"}},
+                            "paper_ids": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": "Paper IDs to check.",
+                            },
+                            "conditions": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": "Short keyword phrases describing each condition.",
+                            },
                         },
                         "required": ["paper_ids", "conditions"],
                     },
@@ -461,7 +497,7 @@ def build_baseline_service_from_argv(
         "--mode",
         choices=("b0", "b1"),
         default=None,
-        help="Baseline arm: b0 (Raw MCP) | b1 (Strong Chunk-RAG).",
+        help="Baseline arm: b0 (Raw MCP) | b1 (plain BM25 snippets).",
     )
     parser.add_argument(
         "--backend",

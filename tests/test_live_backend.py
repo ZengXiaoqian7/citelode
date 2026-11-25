@@ -178,7 +178,9 @@ class TestLiveParsers(unittest.TestCase):
         passages, normalized = normalize_arxiv_html(HTML, "oa:W1")
         self.assertEqual(len(passages), 5)
         self.assertEqual(passages[0].section_title, "2 Related Work")
-        self.assertEqual(passages[-1].section_title, "3.1 Unicode")
+        # Hierarchical heading stack: subsection titles keep their parent section.
+        self.assertEqual(passages[1].section_title, "3 Method")
+        self.assertEqual(passages[-1].section_title, "3 Method > 3.1 Unicode")
         self.assertIn("x+y", normalized)
         self.assertIn("中文 and café", normalized)
         self.assertEqual(normalized.count("One list item."), 1)
@@ -192,6 +194,41 @@ class TestLiveParsers(unittest.TestCase):
                 ],
                 passage.text,
             )
+
+    def test_heading_stack_pops_by_level_and_keeps_offsets(self):
+        html = b"""<html><body><article class="ltx_document">
+<h2>2 Related Work</h2><p>Prior methods are training-free.</p>
+<h3>2.1 KV Cache Eviction</h3><p>H2O evicts tokens.</p>
+<h4>Heavy hitters</h4><p>Scores accumulate.</p>
+<h3>2.2 Quantization</h3><p>KIVI quantizes keys.</p>
+<h2>3 Method</h2><p>Our sketch is new.</p>
+<h4>Skipped level</h4><p>Deep paragraph.</p>
+<h3>3.1 Update</h3><p>We update counters.</p>
+</article></body></html>"""
+        passages, normalized = normalize_arxiv_html(html, "oa:W1")
+        self.assertEqual(
+            [p.section_title for p in passages],
+            [
+                "2 Related Work",
+                "2 Related Work > 2.1 KV Cache Eviction",
+                "2 Related Work > 2.1 KV Cache Eviction > Heavy hitters",
+                "2 Related Work > 2.2 Quantization",
+                "3 Method",
+                "3 Method > Skipped level",
+                "3 Method > 3.1 Update",
+            ],
+        )
+        for passage in passages:
+            self.assertEqual(
+                normalized[passage.char_offset : passage.char_offset + len(passage.text)],
+                passage.text,
+            )
+        # Flat parsing would have made "2.1 KV Cache Eviction" look like an own-method section.
+        from src.algorithms.section_locator import classify_attribution_context
+
+        self.assertEqual(
+            classify_attribution_context(passages[1].section_title), "prior_work_context"
+        )
 
     def test_gapped_abstract_preserves_graph_metadata_without_fabricating_text(self):
         raw = work(7, refs=[8], count=19)
@@ -746,7 +783,7 @@ class TestLiveBackend(unittest.TestCase):
         )
         record = backend.get_document_record("oa:W1")
         self.assertEqual(record["sha256"], hashlib.sha256(HTML).hexdigest())
-        self.assertEqual(record["normalization_version"], "citelode-html-v1")
+        self.assertEqual(record["normalization_version"], "citelode-html-v2")
         self.assertIn(
             "https://github.com/example/live-code",
             backend.resolve_papers(["oa:W1"])["oa:W1"].code_urls,
@@ -762,6 +799,82 @@ class TestLiveBackend(unittest.TestCase):
         reopened = self.backend(router)
         self.assertEqual(reopened.get_paper_passages("oa:W1").items, result.items)
         self.assertEqual(len(router.calls), count)
+
+    def test_legacy_flat_heading_documents_are_upgraded_from_cached_html_only(self):
+        router = Router(
+            lambda host, path, query: (
+                work(arxiv="2305.18290") if host == "api.openalex.org" else HTML
+            )
+        )
+        backend = self.backend(router)
+        fresh = backend.get_paper_passages("arxiv:2305.18290").items
+        key = backend._document_key("oa:W1")
+        legacy = backend.get_document_record("oa:W1")
+        legacy["normalization_version"] = "citelode-html-v1"
+        legacy["passages"] = [
+            dict(raw, section_title=raw["section_title"].split(" > ")[-1])
+            for raw in legacy["passages"]
+        ]
+        backend.store.put_json("documents", key, legacy, 3600)
+        count = len(router.calls)
+        self.close(backend)
+
+        reopened = self.backend(router)
+        upgraded = reopened.get_paper_passages("oa:W1").items
+        self.assertEqual(
+            [p.section_title for p in upgraded], [p.section_title for p in fresh]
+        )
+        self.assertIn("3 Method > 3.1 Unicode", [p.section_title for p in upgraded])
+        self.assertEqual([p.char_offset for p in upgraded], [p.char_offset for p in fresh])
+        self.assertEqual(len(router.calls), count)  # cache-only upgrade, no network
+
+        # Without the cached HTML bytes the legacy record is served unchanged.
+        reopened.http.evict(legacy["source_url"])
+        self.close(reopened)
+        offline = self.backend(Router(lambda *args: 503))
+        flat = offline.get_paper_passages("oa:W1").items
+        self.assertEqual(flat[-1].section_title, "3.1 Unicode")
+
+    def test_openalex_select_trims_work_batch_and_citing_requests_only_when_enabled(self):
+        def handler(host, path, query):
+            if host != "api.openalex.org":
+                return 404
+            if path.startswith("/works/"):
+                return work(1)
+            if "filter" in query and query["filter"].startswith("ids.openalex:"):
+                return page([work(2), work(3)])
+            return page([work(4)])
+
+        for enabled in (True, False):
+            with self.subTest(openalex_select=enabled):
+                router = Router(handler)
+                backend = self.backend(router, openalex_select=enabled, include_arxiv_search=False)
+                backend.resolve_papers(["oa:W1"])
+                backend.get_papers_batch(["oa:W2", "oa:W3"])
+                backend.get_citing_papers(["oa:W1"], limit=5)
+                backend.search_papers("sketch eviction", limit=5)
+                queries = [
+                    {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+                    for url, _, _ in router.calls
+                ]
+                lookups = [q for q in queries if "search" not in q]
+                self.assertEqual(len(lookups), 3)
+                for query in lookups:
+                    if enabled:
+                        fields = set(query["select"].split(","))
+                        self.assertTrue(
+                            {"id", "cited_by_count", "referenced_works", "abstract_inverted_index"}
+                            <= fields
+                        )
+                        self.assertNotIn("relevance_score", fields)
+                    else:
+                        self.assertNotIn("select", query)
+                search_query = next(q for q in queries if "search" in q)
+                self.assertNotIn("select", search_query)
+                self.close(backend)
+                self.path.unlink()
+        with self.assertRaises(ValueError):
+            LiveBackend(self.path, openalex_select="yes")
 
     def test_ar5iv_fallback_never_claims_an_exact_document_revision(self):
         router = Router(

@@ -577,7 +577,7 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
         instr_full = load_arm_skill_instructions("ours_full")
         self.assertEqual(instr_no_sec, instr_full)
         self.assertIn("search_and_cluster", instr_full)
-        self.assertIn("UNAVAILABLE_PAPERS", instr_full)
+        self.assertIn("no text available", instr_full)
         self.assertIn("raw_fulltext", instr_b0)
         self.assertIn("plain_bm25", instr_b1)
 

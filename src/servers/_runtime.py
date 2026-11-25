@@ -17,7 +17,7 @@ import json
 import os
 import sys
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional, Sequence, Tuple
+from typing import Annotated, Any, Callable, Dict, List, Literal, Optional, Sequence, Tuple
 
 from src.backends.fixture_backend import FixtureBackend
 from src.config import RuntimeSettings
@@ -161,6 +161,69 @@ def create_backend(
     raise ValueError(f"Unsupported backend specification: {spec!r}. Expected fixture | live | bench.")
 
 
+_JSON_SCALAR_TYPES: Dict[str, Any] = {
+    "string": str,
+    "integer": int,
+    "number": float,
+    "boolean": bool,
+}
+
+
+def _python_type_for_schema(prop: Dict[str, Any]) -> Any:
+    """Map a small JSON-schema subset (scalars, enums, arrays of scalars) to a Python type."""
+    enum = prop.get("enum")
+    if isinstance(enum, list) and enum:
+        return Literal[tuple(enum)]  # type: ignore[valid-type]
+    json_type = prop.get("type")
+    if json_type == "array":
+        item_type = _python_type_for_schema(prop.get("items") or {"type": "string"})
+        return List[item_type]  # type: ignore[valid-type]
+    return _JSON_SCALAR_TYPES.get(json_type, Any)
+
+
+def _schema_bound_handler(tool: RegisteredTool) -> Callable[..., str]:
+    """
+    Wrap `tool.handler` with a signature derived from `tool.parameters_schema`.
+
+    SDK servers build their `inputSchema` from the Python signature; attaching
+    `Annotated[..., Field(description=...)]` keeps the hand-written parameter
+    descriptions and defaults visible to real MCP hosts.
+    """
+    from pydantic import Field  # pydantic ships with the mcp SDK
+
+    schema = tool.parameters_schema or {}
+    properties: Dict[str, Any] = schema.get("properties") or {}
+    required = set(schema.get("required") or [])
+    params: List[inspect.Parameter] = []
+    for name, prop in properties.items():
+        annotation = Annotated[
+            _python_type_for_schema(prop), Field(description=prop.get("description", ""))
+        ]
+        if name in required or "default" not in prop:
+            default = inspect.Parameter.empty if name in required else None
+        else:
+            default = prop["default"]
+        params.append(
+            inspect.Parameter(
+                name,
+                inspect.Parameter.KEYWORD_ONLY,
+                default=default,
+                annotation=annotation,
+            )
+        )
+    # Required parameters first keeps the signature valid for keyword-only ordering clarity.
+    params.sort(key=lambda p: p.default is not inspect.Parameter.empty)
+    handler = tool.handler
+
+    def bound(**kwargs: Any) -> str:
+        return handler(**{k: v for k, v in kwargs.items() if v is not None})
+
+    bound.__name__ = tool.name
+    bound.__doc__ = tool.description
+    bound.__signature__ = inspect.Signature(params, return_annotation=str)  # type: ignore[attr-defined]
+    return bound
+
+
 def build_sdk_mcp_server(
     server_name: str,
     description: str,
@@ -175,7 +238,7 @@ def build_sdk_mcp_server(
     else:
         srv = _SDKMCPServer(server_name)
     for t in tools:
-        srv.tool(name=t.name, description=t.description)(t.handler)
+        srv.tool(name=t.name, description=t.description)(_schema_bound_handler(t))
     return srv
 
 

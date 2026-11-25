@@ -70,6 +70,8 @@ _PAPER_ID_RE = re.compile(r"\[((?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+)\]")
 _ANCHOR_LINE_RE = re.compile(
     r"(?:Centrality Anchor|Query-Top Anchor):\s*\[((?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+)\]"
 )
+_CLUSTER_HEADER_RE = re.compile(r"^(C\d+) \(\d+ papers?\)")
+_DIRECT_HIT_CLUSTER_RE = re.compile(r"^\s*\d+\.\s+(C\d+)\b")
 
 AGENT_SYSTEM_PROMPT = (
     "You are a rigorous computer-science literature research assistant. "
@@ -417,7 +419,28 @@ def extract_cluster_anchor_ids_from_text(text: str, max_seeds: int = 3) -> List[
     """Combine Top Direct Hits (anti-miss channel) with distinct Louvain cluster anchors."""
     anchors = list(dict.fromkeys(_ANCHOR_LINE_RE.findall(text or "")))
     all_ids = extract_paper_ids_from_text(text)
-    merged = list(dict.fromkeys([*all_ids[:1], *anchors[:2], *all_ids[1:]]))
+    # Prefer anchors from distinct clusters so seeds span sub-directions.
+    cluster_of: Dict[str, str] = {}
+    current = ""
+    for line in (text or "").splitlines():
+        header = _CLUSTER_HEADER_RE.match(line)
+        if header:
+            current = header.group(1)
+            continue
+        tagged = _DIRECT_HIT_CLUSTER_RE.match(line)
+        anchor = _ANCHOR_LINE_RE.search(line)
+        if anchor:
+            cluster_of.setdefault(anchor.group(1), tagged.group(1) if tagged else current)
+    picked: List[str] = all_ids[:1]
+    seen_clusters = {cluster_of.get(pid, "") for pid in picked} - {""}
+    for pid in anchors:
+        cluster = cluster_of.get(pid, "")
+        if pid in picked or (cluster and cluster in seen_clusters):
+            continue
+        picked.append(pid)
+        if cluster:
+            seen_clusters.add(cluster)
+    merged = list(dict.fromkeys([*picked, *anchors, *all_ids]))
     return merged[:max_seeds]
 
 
@@ -927,43 +950,34 @@ def run_milestone1_closed_loop(
     return summary
 
 
+_MATRIX_ROW_RE = re.compile(
+    r"^\[((?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+)\][^|]*\|(?P<cells>[^|]*)\|"
+)
+
+
 def _select_verified_recommendations(
     verify_text: str,
     candidate_ids: Sequence[str],
     respect_cautions: bool = True,
 ) -> List[str]:
     """
-    Parse structured evidence output (`locate_evidence` or `plain_bm25`) to pick supported papers
-    while rejecting explicit negations / Related-Work-only traps when cautions are visible.
+    Pick supported papers from an evidence matrix (`locate_evidence` or `plain_bm25`).
+
+    With `respect_cautions`, a paper needs at least one own-work `✓` cell and no `✗` cell;
+    Related-Work-only `⚠` and unlabeled `?` matches do not count. Without it (plain BM25),
+    any lexical hit counts.
     """
     selected: List[str] = []
-    main_body = verify_text.split("\n## Unavailable Papers", 1)[0]
-    blocks = main_body.split("### [")
-    for blk in blocks[1:]:
-        pid = blk.split("]", 1)[0].strip()
-        if "MATCH_FOUND" not in blk:
+    for line in verify_text.split("\n## Unavailable Papers", 1)[0].splitlines():
+        match = _MATRIX_ROW_RE.match(line)
+        if not match:
             continue
+        cells = match.group("cells")
         if respect_cautions:
-            cond_sections = blk.split("  - Condition ")
-            positive_conds = 0
-            contradicted = False
-            for csec in cond_sections[1:]:
-                if "**MATCH_FOUND**" not in csec:
-                    continue
-                lines = [ln.strip() for ln in csec.splitlines() if ln.strip().startswith("[")]
-                if not lines:
-                    continue
-                top_snip = lines[0]
-                if "NOT training-free" in top_snip or "left to future work" in top_snip:
-                    contradicted = True
-                elif "role=related_work" not in top_snip:
-                    positive_conds += 1
-            if contradicted:
-                continue
-            if positive_conds > 0:
-                selected.append(pid)
-        else:
-            selected.append(pid)
+            if "✓" in cells and "✗" not in cells:
+                selected.append(match.group(1))
+        elif any(symbol in cells for symbol in ("+", "✓", "⚠", "✗", "?")):
+            selected.append(match.group(1))
     return selected or list(candidate_ids[:2])
 
 
@@ -1100,7 +1114,7 @@ def run_scripted_arm_task(
                 recommended = _select_verified_recommendations(
                     ev_obs,
                     verify_targets,
-                    respect_cautions=svc.enable_section_weights,
+                    respect_cautions=True,
                 )
                 _collect_audit_rows(
                     audit_rows,
@@ -1110,6 +1124,7 @@ def run_scripted_arm_task(
                     backend,
                     verify_targets,
                     enable_section_weights=svc.enable_section_weights,
+                    attribution_aware=True,
                     conditions_override=eff_conditions,
                 )
 
@@ -1346,6 +1361,7 @@ def run_llm_arm_task(
             backend,
             list(dict.fromkeys(verified_papers_seen)),
             enable_section_weights=enable_w,
+            attribution_aware=isinstance(svc, OursMCPService),
             conditions_override=eff_conditions,
         )
 
@@ -1968,6 +1984,7 @@ def run_host_cli_arm_task(
                 eval_backend,
                 list(dict.fromkeys(verified_papers_seen)),
                 enable_section_weights=enable_w,
+                attribution_aware=arm in ("ours_no_sec_weight", "ours_full"),
                 conditions_override=eff_conditions,
             )
         verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
@@ -2066,6 +2083,8 @@ AUDIT_FIELDNAMES: Tuple[str, ...] = (
     "section_role",
     "score",
     "caution_note",
+    "system_attribution",
+    "system_verdict",
     "snippet_text",
     "unavailable_reason",
     "claim_supported",
@@ -2109,6 +2128,7 @@ def _collect_audit_rows(
     paper_ids: Sequence[str],
     enable_section_weights: bool,
     *,
+    attribution_aware: bool = False,
     conditions_override: Optional[Sequence[str]] = None,
 ) -> None:
     """
@@ -2125,6 +2145,7 @@ def _collect_audit_rows(
             paper_ids=paper_ids,
             conditions=eff_conds,
             enable_section_weights=enable_section_weights,
+            attribution_aware=attribution_aware,
         )
     except Exception as exc:
         for pid in paper_ids:
@@ -2176,6 +2197,8 @@ def _collect_audit_rows(
                     "section_role": snip.section_role.value,
                     "score": snip.score,
                     "caution_note": snip.caution_note,
+                    "system_attribution": getattr(snip, "attribution", ""),
+                    "system_verdict": getattr(res, "verdict", ""),
                     "snippet_text": snip.text,
                     "unavailable_reason": "",
                     "claim_supported": "",

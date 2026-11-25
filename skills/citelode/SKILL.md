@@ -1,41 +1,37 @@
 ---
 name: citelode
-description: Low-overhead scholarly literature exploration, two-hop citation coupling expansion, and horizontal condition evidence verification using CiteLode stateless MCP tools (`search_and_cluster`, `expand_by_coupling`, `locate_evidence`). Use when discovering research papers, mapping technical lineages, finding non-obvious or recent zero-citation works, or checking experimental/methodological claims across candidate papers.
+description: Explore an unfamiliar research topic with low context cost using CiteLode MCP tools (search_and_cluster, expand_by_coupling, locate_evidence). Use when you need the core papers of a topic, papers that share foundations with known papers but do not cite them directly, or a quick check of whether specific conditions hold across several papers without reading them in full.
 ---
 
-# CiteLode Stateless Literature Exploration & Verification Workflow
+# CiteLode: literature exploration and condition checking
 
-CiteLode provides three stateless MCP tools designed to map a research neighborhood and verify multi-condition claims without dumping full papers into context or passing stateful `graph_id` tokens:
+Three stateless tools. Every call is independent; you keep the exploration context.
 
-1. `search_and_cluster(queries: list[str], top_n_per_cluster: int = 5)`
-2. `expand_by_coupling(seeds: list[str], exclude_ids: list[str] = [], limit: int = 12, offset: int = 0)`
-3. `locate_evidence(paper_ids: list[str], conditions: list[str])`
+| Tool | Call it when | Input |
+|---|---|---|
+| `search_and_cluster` | Starting on a topic | 1–4 short keyword queries (synonyms or sub-aspects) |
+| `expand_by_coupling` | You have 2–3 good papers and want related work keyword search misses | `seeds`: paper IDs, DOIs, arXiv IDs or exact titles |
+| `locate_evidence` | You need to know which papers satisfy specific conditions | `paper_ids` (≤ ~10) and short keyword `conditions` |
 
----
+## Workflow
 
-## Standard 4-Stage Orchestration Strategy
+1. **Map the topic.** Run `search_and_cluster` with 2–4 complementary queries. Each paper appears once as `[paper_id] Title (year, cited by K)`. Read the cluster labels to see the sub-directions. Papers under "Unclustered but relevant" are often recent or niche; do not ignore them.
+2. **Find same-foundation papers.** Pick 2–3 seeds from *different* clusters and call `expand_by_coupling`. Results are labelled:
+   - **no direct citation link**: shares foundations with the seeds but neither cites nor is cited by them. This is the main value of the tool.
+   - **direct neighbour**: cites or is cited by a seed.
 
-### Stage 1 — Multi-Query Retrieval & Lineage Mapping (`search_and_cluster`)
-- Decompose the user's research question into **2 to 4 complementary search queries** covering terminology synonyms, sub-mechanisms, or alternative formulations (do not issue a single narrow keyword string when multiple aspects exist).
-- Inspect **both** output channels:
-  - **Top Direct Hits**: High-consensus candidates ranked by multi-query RRF so obvious targets are never buried inside clusters.
-  - **Clustered Research Lineages**: Deterministic Louvain communities with `Lift Phrases`, `Centrality Anchor`, and `Query-Top Anchor` IDs (`[oa:...]`, `[s2:...]`, `[doris:...]`, `[arxiv:...]`).
+   Each result lists the shared foundation titles; use them to judge whether the link is substantive. Use `relation_filter="coupling_only"` to see only non-adjacent papers. If the output says `More: ... offset=X`, call again with that offset and the same seeds.
+3. **Check conditions.** Call `locate_evidence` with your shortlist and atomic conditions, e.g. `["training-free | no fine-tuning", "wall-clock speedup"]`. Conditions are labelled C1, C2, ... in the order given. Read the matrix:
+   - `✓` matched in the paper's own sections (method, experiments, results). Still lexical evidence, so read the quote.
+   - `⚠` only mentioned in Related Work / Introduction. Usually describes *prior* work: **do not attribute it to this paper**.
+   - `✗` matched but negated (e.g. "is not training-free").
+   - `?` matched in a section whose role is unclear. Read the quote before counting it.
+   - `·` no lexical match. Wording may differ, so this is not proof of absence. If only the abstract was available, say so.
+   - `∅` no text available. The paper is unverified, not negative.
+4. **Hand off deep reading.** For final candidates, cite the paper IDs, the supporting quotes with their section paths, and `paper_url` for the user or your own reader.
 
-### Stage 2 — Two-Hop Coupling & Multi-Seed PPR Expansion (`expand_by_coupling`)
-- Select **2 to 3 diverse `seeds`** (combining top direct hits and distinct cluster anchors from Stage 1) to bridge across sub-communities and uncover recent or zero-citation papers (`s -> r* <- u`) that share niche foundations without citing each other yet.
-- Pass already-inspected non-seed candidate IDs in `exclude_ids` so the output page surfaces **new** candidates (excluding an ID only filters the output list and never blocks graph random walks).
-- If `remaining > 0` and top candidates warrant deeper recall, paginate with `offset=limit` using the same `seeds` and `exclude_ids` within the active session.
-- Treat `Observation note:` / `Pagination/Truncation Note:` lines as honest scope boundaries: upstream citation APIs may cap union pages, so absence from a truncated neighborhood is not proof a paper does not exist.
+## Honesty rules
 
-### Stage 3 — Horizontal Condition Verification (`locate_evidence`)
-- Batch your shortlisted candidate `paper_ids` (typically 4 to 10 papers combining direct hits, anchors, and coupled bridges) together with concise, atomic `conditions` (e.g., `["training-free without fine-tuning", "wall-clock decoding throughput"]`).
-- Apply **strict three-state + availability interpretation** to every `(paper_id, condition)` entry:
-  1. **`MATCH_FOUND`**: Inspect the 1–2 verbatim snippets, section title, `role=...`, and any `! CAUTION:` note.
-     - **Anti-Misattribution Rule (`Related Work` vs Own Contribution)**: A lexical match inside `Related Work` (`role=related_work`) frequently describes a **prior baseline** rather than the candidate paper's own method or experiments. Likewise, check for explicit negation (`is not training-free`, `left to future work`). Only endorse a paper when its own contribution satisfies all required conditions.
-  2. **`NO_MATCH_IN_FULLTEXT`**: Full text was searched without meeting lexical coverage; the concept may be absent or phrased with different terminology.
-  3. **`ABSTRACT_ONLY_NO_MATCH`**: Full text was unavailable and **only the abstract** was checked. **Never** claim the paper lacks a condition solely from `ABSTRACT_ONLY_NO_MATCH`.
-  4. **`UNAVAILABLE_PAPERS` (`TEXT_UNAVAILABLE` / `BACKEND_ERROR`)**: Listed separately at the bottom when neither full text nor abstract could be retrieved. Treat these papers as **unverified due to missing text**, never as negative evidence.
-
-### Stage 4 — Single-Paper Deep Reading Handoff (`paper_url`)
-- CiteLode intentionally omits a "read full paper / dump full section" MCP tool to prevent context bloat during multi-paper screening.
-- Once Stage 3 narrows candidates to the verified winners, include their canonical IDs (`oa:...` / `arxiv:...` / `s2:...`), supporting evidence snippets, and `paper_url` links so the user (or downstream single-document reader) can inspect equations, proofs, or full tables directly.
+- Never claim a paper lacks a property because of `·` on abstract-only text or `∅`.
+- Never present a `⚠` quote as the paper's own contribution.
+- Truncation notes mean the upstream sources were incomplete; absence from results is not evidence of non-existence.

@@ -17,6 +17,41 @@ from src.trace_logger import read_trace_events
 
 
 class TestMCPServers(unittest.TestCase):
+    @unittest.skipUnless(has_mcp_sdk(), "official mcp SDK is not installed")
+    def test_sdk_server_exposes_parameter_descriptions_and_defaults(self) -> None:
+        """SDK hosts build inputSchema from the handler signature; descriptions must survive."""
+        import asyncio
+
+        from src.servers._runtime import build_sdk_mcp_server
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for svc in (
+                OursMCPService(FixtureBackend(), log_dir=Path(tmpdir), session_id="sdk_o"),
+                BaselineMCPService(FixtureBackend(), mode="b0", log_dir=Path(tmpdir)),
+                BaselineMCPService(FixtureBackend(), mode="b1", log_dir=Path(tmpdir)),
+            ):
+                registered = {t.name: t for t in svc.registered_tools()}
+                server = build_sdk_mcp_server("t", "t", list(registered.values()))
+                listed = asyncio.run(server.list_tools())
+                self.assertEqual({t.name for t in listed}, set(registered))
+                for tool in listed:
+                    schema = getattr(tool, "input_schema", None) or getattr(tool, "inputSchema")
+                    expected = registered[tool.name].parameters_schema
+                    self.assertEqual(set(schema["required"]), set(expected["required"]))
+                    for name, prop in expected["properties"].items():
+                        self.assertIn(name, schema["properties"])
+                        got = schema["properties"][name]
+                        self.assertTrue(got.get("description"), (tool.name, name))
+                        if "default" in prop:
+                            self.assertEqual(got.get("default"), prop["default"])
+                        if "enum" in prop:
+                            self.assertEqual(got.get("enum"), prop["enum"])
+            ours = OursMCPService(FixtureBackend(), log_dir=Path(tmpdir), session_id="sdk_c")
+            server = build_sdk_mcp_server("t", "t", ours.registered_tools())
+            result = asyncio.run(
+                server.call_tool("expand_by_coupling", {"seeds": ["oa:W_H2O_CONF"], "limit": 3})
+            )
+            self.assertIn("[", str(result))
     def test_ours_mcp_stateless_signatures_and_red_lines(self) -> None:
         """Enforce Red Lines 1, 2, 3: exact 3 tools, no graph_id, no token_budget, no fulltext reader."""
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -42,7 +77,7 @@ class TestMCPServers(unittest.TestCase):
             sig_t2 = list(inspect.signature(svc.expand_by_coupling).parameters.keys())
             sig_t3 = list(inspect.signature(svc.locate_evidence).parameters.keys())
             self.assertEqual(sig_t1, ["queries", "top_n_per_cluster"])
-            self.assertEqual(sig_t2, ["seeds", "exclude_ids", "limit", "offset"])
+            self.assertEqual(sig_t2, ["seeds", "exclude_ids", "limit", "offset", "relation_filter"])
             self.assertEqual(sig_t3, ["paper_ids", "conditions"])
 
             if has_mcp_sdk():
