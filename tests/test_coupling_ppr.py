@@ -175,14 +175,17 @@ class TestCouplingNumerics(unittest.TestCase):
             node.paper_id: node
             for node in [paper("s", ["r", "h", "r"]), paper("a", ["r", "h"])]
         }
-        graph = build_coupling_graph(nodes, {"r": 0, "h": 50000})
+        graph = build_coupling_graph(nodes, {"r": 0, "h": 50000}, normalization="none")
         expected = 1 + 1 / math.log(math.e + 50000)
         self.assertAlmostEqual(graph.adjacency["s"]["a"], expected)
         self.assertEqual(graph.adjacency["s"]["a"], graph.adjacency["a"]["s"])
         self.assertEqual(graph.shared_references[("a", "s")], ("h", "r"))
         self.assertEqual(graph.degree_notes, [])
         self.assertEqual(
-            build_coupling_graph(nodes, degree_penalty=False).adjacency["s"]["a"], 2
+            build_coupling_graph(
+                nodes, degree_penalty=False, normalization="none"
+            ).adjacency["s"]["a"],
+            2,
         )
 
     def test_missing_degree_uses_observed_lower_bound_instead_of_real_zero(self):
@@ -190,10 +193,10 @@ class TestCouplingNumerics(unittest.TestCase):
             node.paper_id: node
             for node in [paper("s", ["missing"]), paper("a", ["missing"])]
         }
-        graph = build_coupling_graph(nodes)
+        graph = build_coupling_graph(nodes, normalization="none")
         self.assertAlmostEqual(graph.adjacency["s"]["a"], 1 / math.log(math.e + 2))
         self.assertIn("missing=2", graph.degree_notes[0])
-        known = build_coupling_graph(nodes, {"missing": 0})
+        known = build_coupling_graph(nodes, {"missing": 0}, normalization="none")
         self.assertEqual(known.adjacency["s"]["a"], 1)
         self.assertEqual(known.degree_notes, [])
 
@@ -206,8 +209,8 @@ class TestCouplingNumerics(unittest.TestCase):
                 paper("hub_peer", ["h"]),
             ]
         }
-        weighted = build_coupling_graph(nodes, {"r": 0, "h": 50000})
-        plain = build_coupling_graph(nodes, degree_penalty=False)
+        weighted = build_coupling_graph(nodes, {"r": 0, "h": 50000}, normalization="none")
+        plain = build_coupling_graph(nodes, degree_penalty=False, normalization="none")
         scores = personalized_pagerank(weighted.adjacency, "s")
         unweighted = personalized_pagerank(plain.adjacency, "s")
         self.assertGreater(scores["niche"], scores["hub_peer"])
@@ -218,7 +221,7 @@ class TestCouplingNumerics(unittest.TestCase):
             node.paper_id: node
             for node in [paper("s", ["a", "r", "s"]), paper("a", ["r"])]
         }
-        graph = build_coupling_graph(nodes, {"r": 0})
+        graph = build_coupling_graph(nodes, {"r": 0}, normalization="none")
         self.assertEqual(graph.adjacency["s"]["a"], 2)
         self.assertNotIn("s", graph.adjacency["s"])
         self.assertEqual(
@@ -297,7 +300,8 @@ class TestCouplingAcquisition(unittest.TestCase):
         self.assertEqual([item.node.paper_id for item in result.items], ["oa:A"])
         self.assertEqual(result.items[0].shared_reference_ids, ["oa:unknown"])
         self.assertNotIn("oa:unknown", [node.paper_id for node in result.trace_nodes])
-        self.assertTrue(result.truncated)
+        # Degree lower bounds are informational: kept as notes, not source truncation.
+        self.assertFalse(result.truncated)
         self.assertTrue(
             any(
                 "observed_local_lower_bound" in note for note in result.truncation_notes
@@ -388,8 +392,11 @@ class TestCouplingAcquisition(unittest.TestCase):
         result = CouplingExpander(backend).expand(["oa:S"], limit=100)
         candidate = next(item for item in result.items if item.node.paper_id == "oa:A")
         self.assertEqual(candidate.shared_reference_ids, references)
-        self.assertIn("Shared references with seeds (10):", result.formatted_text)
-        self.assertIn("7 additional shared references", result.formatted_text)
+        # Text names shared foundations by title (never bracketed IDs), two at most.
+        self.assertIn(
+            "Shared foundations: oa:R00; oa:R01 (+8 more)", result.formatted_text
+        )
+        self.assertNotIn("Shared foundations: [", result.formatted_text)
 
     def test_unknown_seeds_and_invalid_inputs_fail_before_misleading_output(self):
         engine = CouplingExpander(small_corpus())

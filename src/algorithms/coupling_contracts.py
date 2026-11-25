@@ -13,19 +13,56 @@ from typing import Any, Dict, List, Optional, Protocol, Sequence
 from src.contracts import CorpusBackend, PaperNode
 from src.trace_logger import TraceEdgeSnapshot, TraceNodeSnapshot
 
+# How a candidate is linked to the seed set.
+#   cites_seed               the candidate cites at least one seed
+#   cited_by_seed            the candidate is in a seed's reference list
+#   cites_and_cited_by_seed  both of the above (possible across several seeds)
+#   coupling_only            no direct citation link; reached through shared foundations
+#   unspecified              legacy default for callers that do not compute relations
+CANDIDATE_RELATIONS = (
+    "cites_seed",
+    "cited_by_seed",
+    "cites_and_cited_by_seed",
+    "coupling_only",
+    "unspecified",
+)
+DIRECT_RELATIONS = frozenset({"cites_seed", "cited_by_seed", "cites_and_cited_by_seed"})
+
 
 def _nonnegative_integer(value: Any, name: str) -> None:
     if type(value) is not int or value < 0:
         raise ValueError(f"{name} must be a nonnegative integer")
 
 
+def _string_list(values: Any, name: str, *, allow_blank: bool = False) -> None:
+    if not isinstance(values, list) or any(
+        not isinstance(value, str) or (not allow_blank and not value.strip())
+        for value in values
+    ):
+        raise ValueError(f"{name} must contain nonempty strings")
+
+
 @dataclass
 class CouplingCandidate:
-    """A canonical paper, its propagation score and supporting reference identities."""
+    """A canonical paper, its propagation score and supporting reference identities.
+
+    relation / flags / shared_foundation_titles / sibling_ids are optional
+    annotations with backward-compatible defaults:
+      flags: e.g. "survey" (title looks like a survey/review), "sibling_group"
+        (this record represents near-identical sibling records, see sibling_ids).
+      shared_foundation_titles: human-readable titles of the shared references,
+        rarest first, for agent-facing text.
+      sibling_ids: canonical IDs folded into this representative because their
+        reference lists are near-identical (e.g. chapters of one book).
+    """
 
     node: PaperNode
     score: float
     shared_reference_ids: List[str] = field(default_factory=list)
+    relation: str = "unspecified"
+    flags: List[str] = field(default_factory=list)
+    shared_foundation_titles: List[str] = field(default_factory=list)
+    sibling_ids: List[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.validate()
@@ -40,6 +77,15 @@ class CouplingCandidate:
             for identifier in self.shared_reference_ids
         ):
             raise ValueError("shared_reference_ids must contain nonempty ID strings")
+        if self.relation not in CANDIDATE_RELATIONS:
+            raise ValueError(
+                "relation must be one of " + ", ".join(CANDIDATE_RELATIONS)
+            )
+        _string_list(self.flags, "flags")
+        _string_list(self.shared_foundation_titles, "shared_foundation_titles")
+        _string_list(self.sibling_ids, "sibling_ids")
+        if self.node.paper_id in self.sibling_ids:
+            raise ValueError("sibling_ids must not contain the representative itself")
 
 
 @dataclass
@@ -48,6 +94,9 @@ class CouplingExpansionResult:
 
     truncated concerns incomplete source observations; remaining_count concerns known
     recommendations outside the current output page. Keep those two facts separate.
+    truncation_notes may also carry purely informational notes (e.g. degree lower
+    bounds); those never set truncated on their own. backend_calls counts the
+    backend method invocations made while building the (possibly cached) ranking.
     """
 
     formatted_text: str
@@ -60,6 +109,7 @@ class CouplingExpansionResult:
     limit: int = 12
     remaining_count: Optional[int] = None
     ranking_snapshot_id: Optional[str] = None
+    backend_calls: Optional[int] = None
 
     def __post_init__(self) -> None:
         self.validate()
@@ -82,6 +132,8 @@ class CouplingExpansionResult:
             raise ValueError("limit must be positive and cover the returned items")
         if self.remaining_count is not None:
             _nonnegative_integer(self.remaining_count, "remaining_count")
+        if self.backend_calls is not None:
+            _nonnegative_integer(self.backend_calls, "backend_calls")
         if type(self.truncated) is not bool:
             raise ValueError("truncated must be boolean")
         if not isinstance(self.truncation_notes, list) or any(
@@ -113,7 +165,11 @@ class CouplingExpansionResult:
 
 
 class CouplingExpansionCallable(Protocol):
-    """Signature for src.algorithms.coupling_ppr.expand_by_coupling when implemented."""
+    """Signature for src.algorithms.coupling_ppr.expand_by_coupling.
+
+    The real implementation additionally accepts keyword-only
+    ``relation_filter`` ("all" | "coupling_only") and ``options``.
+    """
 
     def __call__(
         self,

@@ -1,26 +1,35 @@
 """Bounded citation acquisition, weighted bibliographic coupling and seed-wise PPR.
 
-The MCP entry point uses the frozen five-argument interface. CouplingExpander
-also accepts explicit options for deterministic ablations, without reading env
-or TOML inside the algorithm. Snapshot caches contain copies of observations,
-not backend objects; the default cache expires with its owning backend.
+The MCP entry point keeps the frozen five-argument interface and adds optional
+keyword-only ``relation_filter`` / ``options``. CouplingExpander also accepts
+explicit options for deterministic ablations, without reading env or TOML inside
+the algorithm. Snapshot caches contain copies of observations, not backend
+objects; the default cache expires with its owning backend.
+
+Production defaults (see CouplingOptions) are tuned for interactive use:
+Salton-normalized coupling, hub-reference pruning, sibling-record collapse,
+survey down-weighting, a 45 s acquisition budget, and metadata lookups only for
+references shared by at least two observed papers (the only references whose
+global degree enters an edge weight).
 """
 
 from __future__ import annotations
 
 import math
+import re
 import threading
 import time
 import uuid
 from collections import Counter, OrderedDict, defaultdict
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations
 from typing import Callable, Mapping, Optional, Sequence
 from weakref import ReferenceType, ref
 
 from src.algorithms.coupling_contracts import CouplingCandidate, CouplingExpansionResult
-from src.contracts import CorpusBackend, PaperNode, PagedResult, merge_paper_nodes
+from src.algorithms.search_cluster import one_sentence_summary
+from src.contracts import CorpusBackend, PagedResult, PaperNode, merge_paper_nodes
 from src.trace_logger import TraceEdgeSnapshot, TraceNodeSnapshot
 
 
@@ -30,6 +39,24 @@ class RankingSnapshotError(ValueError):
 
 class PPRConvergenceError(RuntimeError):
     """The numerical iteration did not reach its declared tolerance."""
+
+
+RELATION_FILTERS = ("all", "coupling_only")
+NORMALIZATIONS = ("none", "salton")
+
+_SURVEY_TITLE_RE = re.compile(
+    r"\b(?:surveys?|reviews?|overviews?|tutorials?)\b"
+    r"|\ba comprehensive\b|\bsystematic literature\b",
+    re.IGNORECASE,
+)
+
+_RELATION_TEXT = {
+    "coupling_only": "shares foundations with the seeds, no direct citation link",
+    "cites_seed": "cites a seed",
+    "cited_by_seed": "cited by a seed (in a seed's reference list)",
+    "cites_and_cited_by_seed": "cites and is cited by the seeds",
+    "unspecified": "linked through the local citation graph",
+}
 
 
 def _integer(value: int, name: str, minimum: int = 0) -> None:
@@ -42,24 +69,103 @@ def _real(value: float, name: str) -> None:
         raise ValueError(f"{name} must be a finite number")
 
 
+_NON_ALNUM_RE = re.compile(r"[^0-9a-z]+")
+
+
+def normalized_title(title: str) -> str:
+    """Casefold, keep alphanumerics only, collapse whitespace."""
+    return " ".join(_NON_ALNUM_RE.sub(" ", (title or "").casefold()).split())
+
+
+def _jaccard(left: set, right: set) -> float:
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
+
+def is_duplicate_of_seed(candidate: PaperNode, seed: PaperNode) -> bool:
+    """Same work under another record ID.
+
+    Either an identical normalized title that is specific enough (>= 4 tokens, so short
+    generic titles such as "Count sketch" never match on their own), or reference-set
+    Jaccard >= 0.9 over >= 5 references together with title-token Jaccard >= 0.8.
+    """
+    title, seed_title = normalized_title(candidate.title), normalized_title(seed.title)
+    if title and title == seed_title and len(title.split()) >= 4:
+        return True
+    refs, seed_refs = set(candidate.references), set(seed.references)
+    return (
+        min(len(refs), len(seed_refs)) >= 5
+        and _jaccard(refs, seed_refs) >= 0.9
+        and _jaccard(set(title.split()), set(seed_title.split())) >= 0.8
+    )
+
+
+def is_survey_title(title: str) -> bool:
+    """Heuristic survey/review/overview/tutorial detector used for down-weighting."""
+    return bool(_SURVEY_TITLE_RE.search(title or ""))
+
+
 @dataclass(frozen=True)
 class CouplingOptions:
-    bridge_reference_limit: int = 15
+    """Explicit algorithm settings; instances are hashable ranking-cache keys.
+
+    Acquisition (demo-friendly defaults; one citing query per foundation):
+      bridge_reference_limit=10  lowest-degree seed references ("foundations")
+          whose citing papers are fetched; was 15.
+      citing_limit=40  citing papers requested per query; was 100. Together these
+          bound a cold expansion to ~1 + 10 citing queries and 2-3 metadata batches.
+      time_budget_s=45  wall-clock acquisition budget. Once exceeded, no further
+          foundations (nor the shared-reference degree lookup) are fetched; the
+          partial ranking is returned with exactly one truncation note. None disables.
+    Graph weighting:
+      degree_penalty  w(r)=1/log(e+global_degree(r)) (False: w=1).
+      normalization="salton"  coupling-channel weight between u and v is divided by
+          sqrt(|R(u)|*|R(v)|) (known reference-list lengths); the citation channel is
+          untouched. "none" reproduces the raw sum of w(r).
+      hub_ref_max_candidates=150  a reference cited by more observed papers than
+          this is skipped when building coupling pairs (one note). It sits well above
+          citing_limit so that foundations themselves are never pruned. None disables.
+    Ranking presentation:
+      survey_penalty=0.5  score multiplier for survey-like titles (flag "survey");
+          1.0 flags without penalising.
+      collapse_sibling_chapters=True  candidates whose reference sets have Jaccard
+          >= sibling_jaccard (0.9) over >= sibling_min_references (8) references and
+          the same venue (when both venues are known) are folded into the
+          best-scoring representative (flag "sibling_group").
+      min_coupling_share=0.5  coupling-only candidates take at least this share of
+          every ranking prefix while any remain (rank 1 is the best coupling-only
+          candidate); otherwise the higher score wins. 0 gives pure score order.
+      group_page_by_relation=True  each output page lists coupling-only candidates
+          before the other (direct-neighbour) candidates; items follow the text order.
+    """
+
+    bridge_reference_limit: int = 10
     exclude_above_cited_by_count: int = 10000
-    citing_limit: int = 100
+    citing_limit: int = 40
     degree_penalty: bool = True
     aggregation: str = "sqrt_sum_squared"
     continuation_probability: float = 0.75
     tolerance: float = 1e-12
     max_iterations: int = 300
+    normalization: str = "salton"
+    hub_ref_max_candidates: Optional[int] = 150
+    collapse_sibling_chapters: bool = True
+    sibling_min_references: int = 8
+    sibling_jaccard: float = 0.9
+    survey_penalty: float = 0.5
+    time_budget_s: Optional[float] = 45.0
+    group_page_by_relation: bool = True
+    min_coupling_share: float = 0.5
 
     def __post_init__(self) -> None:
         _integer(self.bridge_reference_limit, "bridge_reference_limit")
         _integer(self.exclude_above_cited_by_count, "exclude_above_cited_by_count")
         _integer(self.citing_limit, "citing_limit", 1)
         _integer(self.max_iterations, "max_iterations", 1)
-        if type(self.degree_penalty) is not bool:
-            raise ValueError("degree_penalty must be boolean")
+        for name in ("degree_penalty", "collapse_sibling_chapters", "group_page_by_relation"):
+            if type(getattr(self, name)) is not bool:
+                raise ValueError(f"{name} must be boolean")
         if self.aggregation not in ("sum", "sqrt_sum_squared"):
             raise ValueError("aggregation must be sum or sqrt_sum_squared")
         _real(self.continuation_probability, "continuation_probability")
@@ -68,6 +174,24 @@ class CouplingOptions:
         _real(self.tolerance, "tolerance")
         if self.tolerance <= 0:
             raise ValueError("tolerance must be positive")
+        if self.normalization not in NORMALIZATIONS:
+            raise ValueError("normalization must be none or salton")
+        if self.hub_ref_max_candidates is not None:
+            _integer(self.hub_ref_max_candidates, "hub_ref_max_candidates", 2)
+        _integer(self.sibling_min_references, "sibling_min_references", 1)
+        _real(self.sibling_jaccard, "sibling_jaccard")
+        if not 0 < self.sibling_jaccard <= 1:
+            raise ValueError("sibling_jaccard must be in (0, 1]")
+        _real(self.survey_penalty, "survey_penalty")
+        if not 0 < self.survey_penalty <= 1:
+            raise ValueError("survey_penalty must be in (0, 1]")
+        _real(self.min_coupling_share, "min_coupling_share")
+        if not 0 <= self.min_coupling_share <= 1:
+            raise ValueError("min_coupling_share must be in [0, 1]")
+        if self.time_budget_s is not None:
+            _real(self.time_budget_s, "time_budget_s")
+            if self.time_budget_s <= 0:
+                raise ValueError("time_budget_s must be positive")
 
 
 @dataclass
@@ -76,6 +200,7 @@ class CouplingGraph:
     trace_edges: list[TraceEdgeSnapshot]
     shared_references: dict[tuple[str, str], tuple[str, ...]]
     degree_notes: list[str]
+    pruned_hub_references: list[str] = field(default_factory=list)
 
 
 def _known_degree(value: object) -> bool:
@@ -88,17 +213,26 @@ def build_coupling_graph(
     reference_degrees: Optional[Mapping[str, Optional[int]]] = None,
     *,
     degree_penalty: bool = True,
+    normalization: str = "salton",
+    hub_ref_max_candidates: Optional[int] = None,
 ) -> CouplingGraph:
     """Build a symmetric graph over observed canonical papers.
 
     A directed observed citation contributes w(ref) to the undirected pair.
-    Bibliographic coupling contributes sum(w(ref)) over shared reference IDs.
+    Bibliographic coupling contributes sum(w(ref)) over shared reference IDs,
+    divided by sqrt(|R(u)|*|R(v)|) when normalization="salton".
     These channels add; w(r)=1/log(e+global_degree(r)), or 1 in the ablation.
     Unresolved external references still contribute coupling. Their degree uses
     the observed local incoming count as a lower bound, with an explicit note.
+    References cited by more than hub_ref_max_candidates papers are skipped for
+    coupling pairs (listed in pruned_hub_references).
     """
     if type(degree_penalty) is not bool:
         raise ValueError("degree_penalty must be boolean")
+    if normalization not in NORMALIZATIONS:
+        raise ValueError("normalization must be none or salton")
+    if hub_ref_max_candidates is not None:
+        _integer(hub_ref_max_candidates, "hub_ref_max_candidates", 2)
     for key, paper in papers.items():
         if not isinstance(paper, PaperNode) or key != paper.paper_id or not key:
             raise ValueError("papers must be keyed by their canonical paper_id")
@@ -144,11 +278,18 @@ def build_coupling_graph(
         for reference in sorted(refs[paper_id]):
             inverted[reference].append(paper_id)
     shared: dict[tuple[str, str], list[str]] = defaultdict(list)
+    pruned: list[str] = []
     for reference in sorted(inverted):
-        for pair in combinations(inverted[reference], 2):
+        holders = inverted[reference]
+        if hub_ref_max_candidates is not None and len(holders) > hub_ref_max_candidates:
+            pruned.append(reference)
+            continue
+        for pair in combinations(holders, 2):
             shared[pair].append(reference)
     for (source, target), references in sorted(shared.items()):
         value = math.fsum(weight(reference) for reference in references)
+        if normalization == "salton":
+            value /= math.sqrt(len(refs[source]) * len(refs[target]))
         connect(source, target, value)
         # shared_via is one illustrative ID; the structured pair map keeps all IDs.
         trace_edges.append(
@@ -159,6 +300,7 @@ def build_coupling_graph(
         trace_edges,
         {pair: tuple(values) for pair, values in shared.items()},
         [degree_notes[key] for key in sorted(degree_notes)],
+        pruned,
     )
 
 
@@ -238,22 +380,65 @@ def aggregate_ppr_scores(
     }
 
 
+class _CountingBackend:
+    """Delegates the three acquisition calls and counts each invocation."""
+
+    def __init__(self, backend: CorpusBackend) -> None:
+        self.backend = backend
+        self.counts: Counter[str] = Counter()
+        self.batch_ids = 0
+
+    @property
+    def total(self) -> int:
+        return sum(self.counts.values())
+
+    def resolve_papers(self, identifiers: Sequence[str]) -> dict[str, PaperNode]:
+        self.counts["resolve"] += 1
+        return self.backend.resolve_papers(identifiers)
+
+    def get_papers_batch(self, paper_ids: Sequence[str]) -> dict[str, PaperNode]:
+        self.counts["batch"] += 1
+        self.batch_ids += len(paper_ids)
+        return self.backend.get_papers_batch(paper_ids)
+
+    def get_citing_papers(
+        self, paper_ids: Sequence[str], limit: int
+    ) -> PagedResult[PaperNode]:
+        self.counts["citing"] += 1
+        return self.backend.get_citing_papers(paper_ids, limit=limit)
+
+
 @dataclass
 class _Corpus:
     seeds: tuple[str, ...]
     papers: dict[str, PaperNode]
     degrees: dict[str, Optional[int]]
     foundations: tuple[str, ...]
-    notes: list[str]
+    notes: list[str]  # genuine source truncation (fetched < available, budget)
+    info_notes: list[str] = field(default_factory=list)  # informational only
+    seed_citers: set[str] = field(default_factory=set)
+    titles: dict[str, str] = field(default_factory=dict)
 
 
 def _collect_corpus(
-    backend: CorpusBackend, seeds: tuple[str, ...], options: CouplingOptions
+    backend: _CountingBackend,
+    seeds: tuple[str, ...],
+    options: CouplingOptions,
+    clock: Callable[[], float] = time.monotonic,
 ) -> _Corpus:
+    started = clock()
     metadata: dict[str, PaperNode] = {}
     aliases: dict[str, str] = {}
     candidate_ids: set[str] = set()
+    seed_citers: set[str] = set()
     notes: list[str] = []
+    info_notes: list[str] = []
+
+    def over_budget() -> bool:
+        return (
+            options.time_budget_s is not None
+            and clock() - started >= options.time_budget_s
+        )
 
     def accept(records: Mapping[str, PaperNode], *, candidates: bool) -> None:
         for raw, record in records.items():
@@ -298,7 +483,7 @@ def _collect_corpus(
         degree = metadata[reference].cited_by_count if reference in metadata else None
         if not _known_degree(degree):
             degree = local_degrees[reference]
-            notes.append(
+            info_notes.append(
                 f"bridge degree_source=observed_local_lower_bound: {reference}={degree}"
             )
         if degree <= options.exclude_above_cited_by_count:
@@ -309,12 +494,13 @@ def _collect_corpus(
     )
     if len(eligible) > options.bridge_reference_limit:
         notes.append(
-            f"bridge_reference_limit: expanded {len(foundations)}/{len(eligible)} eligible references"
+            f"bridge_reference_limit: expanded {len(foundations)}/{len(eligible)} "
+            "eligible references"
         )
 
-    def accept_citing(targets: Sequence[str], label: str) -> None:
+    def accept_citing(targets: Sequence[str], label: str) -> list[str]:
         if not targets:
-            return
+            return []
         page: PagedResult[PaperNode] = backend.get_citing_papers(
             targets, limit=options.citing_limit
         )
@@ -326,24 +512,61 @@ def _collect_corpus(
                 and page.total_estimate > len(page.items)
             )
         ):
+            total = page.total_estimate if page.total_estimate is not None else "?"
             notes.append(
-                f"{label}: fetched {len(page.items)}/{page.total_estimate if page.total_estimate is not None else '?'}; "
+                f"{label}: fetched {len(page.items)}/{total}; "
                 f"{page.source_note or 'upstream observation incomplete'}"
             )
+        accepted = []
         for node in page.items:
             accept({node.paper_id: node}, candidates=True)
+            accepted.append(node.paper_id)
+        return accepted
 
-    accept_citing(canonical_seeds, "seed_citations")
+    seed_citers.update(accept_citing(canonical_seeds, "seed_citations"))
     # Query foundations separately: a busy reference must not consume another
     # foundation's entire union page and hide its low-citation peers.
+    expanded = 0
+    budget_hit = False
     for reference in foundations:
+        if over_budget():
+            budget_hit = True
+            break
         accept_citing((reference,), f"bridge_citations[{reference}]")
-    all_references = sorted(
-        {ref for cid in candidate_ids for ref in metadata[cid].references if ref}
+        expanded += 1
+
+    # Cost control: a reference's global degree only matters when it becomes a
+    # coupling edge, i.e. when >= 2 observed papers cite it (and it is not a
+    # pruned hub). Everything else is never looked up.
+    reference_counts: Counter[str] = Counter()
+    for cid in candidate_ids:
+        reference_counts.update(
+            {aliases.get(ref, ref) for ref in metadata[cid].references if ref} - {cid}
+        )
+    hub_cap = options.hub_ref_max_candidates
+    needed = sorted(
+        reference
+        for reference, count in reference_counts.items()
+        if count >= 2
+        and (hub_cap is None or count <= hub_cap)
+        and reference not in aliases
     )
-    unresolved = [ref for ref in all_references if ref not in aliases]
-    if unresolved:
-        accept(backend.get_papers_batch(unresolved), candidates=False)
+    skipped_lookup = 0
+    if needed:
+        if budget_hit or over_budget():
+            budget_hit = True
+            skipped_lookup = len(needed)
+        else:
+            accept(backend.get_papers_batch(needed), candidates=False)
+    if budget_hit:
+        message = (
+            f"time_budget_s={options.time_budget_s:g} exceeded: expanded "
+            f"{expanded}/{len(foundations)} foundations; partial ranking"
+        )
+        if skipped_lookup:
+            message += f"; skipped degree lookup for {skipped_lookup} shared references"
+        notes.append(message)
+
     papers = {}
     for cid in sorted(candidate_ids):
         paper = deepcopy(metadata[cid])
@@ -352,7 +575,19 @@ def _collect_corpus(
         )
         papers[cid] = paper
     degrees = {cid: paper.cited_by_count for cid, paper in metadata.items()}
-    return _Corpus(canonical_seeds, papers, degrees, foundations, notes)
+    titles = {
+        cid: paper.title for cid, paper in metadata.items() if paper.title.strip()
+    }
+    return _Corpus(
+        canonical_seeds,
+        papers,
+        degrees,
+        foundations,
+        notes,
+        info_notes,
+        {aliases.get(cid, cid) for cid in seed_citers},
+        titles,
+    )
 
 
 def _identifiers(
@@ -380,7 +615,10 @@ class _Ranking:
     items: list[CouplingCandidate]
     nodes: list[TraceNodeSnapshot]
     edges: list[TraceEdgeSnapshot]
-    notes: list[str]
+    notes: list[str]  # genuine truncation first, then informational notes
+    truncated: bool = False
+    backend_calls: int = 0
+    relation_filter: str = "all"
 
 
 class _SnapshotCache:
@@ -403,6 +641,79 @@ class _SnapshotCache:
         self.namespace = uuid.uuid4().hex
 
 
+def _relation(cid: str, paper: PaperNode, corpus: _Corpus, seed_refs: set[str]) -> str:
+    cites = bool(set(paper.references) & set(corpus.seeds)) or cid in corpus.seed_citers
+    cited = cid in seed_refs
+    if cites and cited:
+        return "cites_and_cited_by_seed"
+    if cites:
+        return "cites_seed"
+    if cited:
+        return "cited_by_seed"
+    return "coupling_only"
+
+
+def _collapse_siblings(
+    candidates: list[CouplingCandidate], options: CouplingOptions
+) -> tuple[list[CouplingCandidate], int]:
+    """Fold near-identical reference lists (e.g. chapters of one book) greedily
+    into the best-scoring representative; candidates must be sorted by rank."""
+    kept: list[CouplingCandidate] = []
+    representatives: list[tuple[CouplingCandidate, frozenset[str], str]] = []
+    folded = 0
+    for candidate in candidates:
+        references = frozenset(candidate.node.references)
+        if len(references) < options.sibling_min_references:
+            kept.append(candidate)
+            continue
+        venue = (candidate.node.venue or "").strip().lower()
+        for representative, rep_refs, rep_venue in representatives:
+            if venue and rep_venue and venue != rep_venue:
+                continue
+            small, large = sorted((len(references), len(rep_refs)))
+            if small < options.sibling_jaccard * large:
+                continue
+            union = len(references | rep_refs)
+            if len(references & rep_refs) >= options.sibling_jaccard * union:
+                representative.sibling_ids.append(candidate.node.paper_id)
+                if "sibling_group" not in representative.flags:
+                    representative.flags.append("sibling_group")
+                folded += 1
+                break
+        else:
+            representatives.append((candidate, references, venue))
+            kept.append(candidate)
+    return kept, folded
+
+
+def _prioritize_coupling_only(
+    candidates: list[CouplingCandidate], share: float
+) -> list[CouplingCandidate]:
+    """Merge two rank-sorted lists so coupling-only candidates fill at least
+    ``share`` of every prefix while any remain; ties otherwise go to the score."""
+    if share <= 0:
+        return candidates
+    coupling = [c for c in candidates if c.relation == "coupling_only"]
+    others = [c for c in candidates if c.relation != "coupling_only"]
+    merged: list[CouplingCandidate] = []
+    i = j = 0
+    while i < len(coupling) or j < len(others):
+        position = len(merged) + 1
+        take_coupling = i < len(coupling) and (
+            j >= len(others)
+            or i < share * position - 1e-9
+            or (-coupling[i].score, coupling[i].node.paper_id)
+            <= (-others[j].score, others[j].node.paper_id)
+        )
+        if take_coupling:
+            merged.append(coupling[i])
+            i += 1
+        else:
+            merged.append(others[j])
+            j += 1
+    return merged
+
+
 def _make_ranking(
     backend: CorpusBackend,
     seeds: tuple[str, ...],
@@ -410,10 +721,17 @@ def _make_ranking(
     options: CouplingOptions,
     snapshot_id: str,
     created_at: float,
+    relation_filter: str = "all",
+    clock: Callable[[], float] = time.monotonic,
 ) -> _Ranking:
-    corpus = _collect_corpus(backend, seeds, options)
+    counter = _CountingBackend(backend)
+    corpus = _collect_corpus(counter, seeds, options, clock)
     graph = build_coupling_graph(
-        corpus.papers, corpus.degrees, degree_penalty=options.degree_penalty
+        corpus.papers,
+        corpus.degrees,
+        degree_penalty=options.degree_penalty,
+        normalization=options.normalization,
+        hub_ref_max_candidates=options.hub_ref_max_candidates,
     )
     vectors = [
         personalized_pagerank(
@@ -427,7 +745,7 @@ def _make_ranking(
     ]
     scores = aggregate_ppr_scores(vectors, options.aggregation)
     # Exclude resolution must not enrich or prune the graph used for propagation.
-    resolved_excludes = backend.resolve_papers(excludes) if excludes else {}
+    resolved_excludes = counter.resolve_papers(excludes) if excludes else {}
     blocked = (
         set(excludes)
         | set(corpus.seeds)
@@ -436,21 +754,70 @@ def _make_ranking(
     for cid, paper in corpus.papers.items():
         if set(paper.aliases) & set(excludes):
             blocked.add(cid)
+    seed_refs = {
+        reference for seed in corpus.seeds for reference in corpus.papers[seed].references
+    }
+
+    def rarity(reference: str) -> tuple:
+        degree = corpus.degrees.get(reference)
+        return (0, degree, reference) if _known_degree(degree) else (1, 0, reference)
+
+    relations: dict[str, str] = {}
     candidates = []
+    seed_duplicates = 0
     for cid, paper in corpus.papers.items():
+        if cid in corpus.seeds:
+            continue
+        shared = sorted(set(paper.references) & seed_refs)
+        relations[cid] = _relation(cid, paper, corpus, seed_refs)
+        if relations[cid] == "coupling_only" and not shared:
+            # Reached only through other candidates: no shared foundation to show.
+            relations[cid] = "unspecified"
         if cid in blocked or scores[cid] <= 0 or not paper.title.strip():
             continue
-        shared = sorted(
-            {
-                reference
-                for seed in corpus.seeds
-                for reference in graph.shared_references.get(
-                    tuple(sorted((cid, seed))), ()
-                )
-            }
+        if any(is_duplicate_of_seed(paper, corpus.papers[seed]) for seed in corpus.seeds):
+            # Kept in propagation; a second record of a seed is not a recommendation.
+            seed_duplicates += 1
+            continue
+        if relation_filter == "coupling_only" and relations[cid] != "coupling_only":
+            continue
+        flags = []
+        score = scores[cid]
+        if is_survey_title(paper.title):
+            flags.append("survey")
+            score *= options.survey_penalty
+        titles = [
+            corpus.titles.get(reference, reference)
+            for reference in sorted(shared, key=rarity)[:3]
+        ]
+        candidates.append(
+            CouplingCandidate(
+                paper,
+                score,
+                shared,
+                relation=relations[cid],
+                flags=flags,
+                shared_foundation_titles=titles,
+            )
         )
-        candidates.append(CouplingCandidate(paper, scores[cid], shared))
     candidates.sort(key=lambda item: (-item.score, item.node.paper_id))
+    info_notes = [*corpus.info_notes, *graph.degree_notes]
+    if seed_duplicates:
+        info_notes.append(f"dropped {seed_duplicates} duplicate record(s) of seeds")
+    if graph.pruned_hub_references:
+        info_notes.append(
+            f"hub_ref_max_candidates={options.hub_ref_max_candidates}: "
+            f"{len(graph.pruned_hub_references)} hub references cited by more observed "
+            "papers were skipped when building coupling pairs"
+        )
+    if options.collapse_sibling_chapters:
+        candidates, folded = _collapse_siblings(candidates, options)
+        if folded:
+            info_notes.append(
+                f"sibling_collapse: {folded} records with near-identical reference "
+                "lists were folded into their best-ranked sibling"
+            )
+    candidates = _prioritize_coupling_only(candidates, options.min_coupling_share)
     trace_nodes = [
         TraceNodeSnapshot(
             paper_id=cid,
@@ -460,12 +827,16 @@ def _make_ranking(
             role=(
                 "seed"
                 if cid in corpus.seeds
-                else ("bridge" if cid in corpus.foundations else "candidate")
+                else ("bridge" if cid in corpus.foundations else relations[cid])
             ),
             score=scores[cid],
             source_origin="coupling_ppr_local_observation",
         )
         for cid, paper in sorted(corpus.papers.items())
+    ]
+    truncating = list(dict.fromkeys(corpus.notes))
+    informational = [
+        note for note in dict.fromkeys(info_notes) if note not in truncating
     ]
     return _Ranking(
         snapshot_id,
@@ -474,8 +845,49 @@ def _make_ranking(
         candidates,
         trace_nodes,
         graph.trace_edges,
-        list(dict.fromkeys([*corpus.notes, *graph.degree_notes])),
+        [*truncating, *informational],
+        truncated=bool(truncating),
+        backend_calls=counter.total,
+        relation_filter=relation_filter,
     )
+
+
+_MAX_TEXT_NOTES = 3
+
+
+def _summary(abstract: str, limit: int = 220) -> str:
+    if not (abstract or "").strip():
+        return ""
+    sentence = one_sentence_summary(abstract)
+    return sentence if len(sentence) <= limit else sentence[: limit - 1].rstrip() + "…"
+
+
+def _candidate_lines(index: int, item: CouplingCandidate) -> list[str]:
+    node = item.node
+    line = (
+        f"{index}. [{node.paper_id}] {node.title} "
+        f"({node.year or 'n.d.'}, cited by {node.cited_by_count}) — "
+        f"{_RELATION_TEXT[item.relation]}"
+    )
+    if item.flags:
+        line += f" [{', '.join(item.flags)}]"
+    if item.sibling_ids:
+        line += (
+            f" (+{len(item.sibling_ids)} sibling records sharing the same reference list)"
+        )
+    lines = [line]
+    if item.shared_reference_ids:
+        shown = item.shared_foundation_titles[:2] or item.shared_reference_ids[:2]
+        extra = len(item.shared_reference_ids) - len(shown)
+        lines.append(
+            "   Shared foundations: "
+            + "; ".join(shown)
+            + (f" (+{extra} more)" if extra > 0 else "")
+        )
+    summary = _summary(node.abstract)
+    if summary:
+        lines.append("   Summary: " + summary)
+    return lines
 
 
 def _page(
@@ -483,34 +895,63 @@ def _page(
 ) -> CouplingExpansionResult:
     items = deepcopy(ranking.items[offset : offset + limit])
     remaining = max(0, len(ranking.items) - offset - len(items))
+    if options.group_page_by_relation:
+        items = [i for i in items if i.relation == "coupling_only"] + [
+            i for i in items if i.relation != "coupling_only"
+        ]
+    total = len(ranking.items)
+    scope = (
+        "coupling-only candidates"
+        if ranking.relation_filter == "coupling_only"
+        else "candidates"
+    )
     lines = [
-        "=== Coupling & multi-seed PPR: local observed graph ===",
+        "=== expand_by_coupling: papers sharing foundations with the seeds ===",
         f"Seeds: {', '.join(ranking.seeds)}",
-        f"Ranking snapshot: {ranking.snapshot_id}",
-        f"Aggregation: {options.aggregation}; scores are ranking scores, not probabilities of relevance.",
-        f"Showing {len(items)}/{len(ranking.items)} recommendations; offset={offset}; remaining={remaining}.",
-    ]
-    for index, item in enumerate(items, offset + 1):
-        lines.append(
-            f"{index}. [{item.node.paper_id}] {item.node.title} ({item.node.year or 'n.d.'}) | score={item.score:.8g}"
+        (
+            f"Showing {offset + 1}-{offset + len(items)} of {total} {scope}."
+            if items
+            else f"Showing 0 of {total} {scope} (offset={offset})."
         )
-        if item.shared_reference_ids:
-            examples = item.shared_reference_ids[:3]
-            extra = len(item.shared_reference_ids) - len(examples)
-            lines.append(
-                f"   Shared references with seeds ({len(item.shared_reference_ids)}): "
-                + ", ".join(examples)
-                + (f"; {extra} additional shared references" if extra else "")
-            )
-        if item.node.paper_url:
-            lines.append("   URL: " + item.node.paper_url)
+        + f" Backend calls: {ranking.backend_calls}.",
+    ]
+    index = offset + 1
+    if options.group_page_by_relation:
+        groups = [
+            (
+                "## Same foundations, no direct citation link",
+                [i for i in items if i.relation == "coupling_only"],
+            ),
+            (
+                "## Direct neighbours of the seeds",
+                [i for i in items if i.relation != "coupling_only"],
+            ),
+        ]
+    else:
+        groups = [("", items)]
+    for header, members in groups:
+        if not members:
+            continue
+        if header:
+            lines.append(f"{header} ({len(members)})")
+        for item in members:
+            lines.extend(_candidate_lines(index, item))
+            index += 1
     if not items:
         lines.append("No recommendations on this page of the observed graph.")
-    lines.extend("Observation note: " + note for note in ranking.notes)
+    shown_notes = ranking.notes[:_MAX_TEXT_NOTES]
+    lines.extend("Observation note: " + note for note in shown_notes)
+    if len(ranking.notes) > len(shown_notes):
+        lines.append(f"(+{len(ranking.notes) - len(shown_notes)} more notes in trace)")
+    if remaining:
+        follow = f"offset={offset + len(items)}"
+        if ranking.relation_filter != "all":
+            follow += f", relation_filter={ranking.relation_filter}"
+        lines.append(f"More: call expand_by_coupling again with {follow}")
     return CouplingExpansionResult(
         formatted_text="\n".join(lines),
         items=items,
-        truncated=bool(ranking.notes),
+        truncated=ranking.truncated,
         truncation_notes=list(ranking.notes),
         trace_nodes=deepcopy(ranking.nodes),
         trace_edges=deepcopy(ranking.edges),
@@ -518,6 +959,7 @@ def _page(
         limit=limit,
         remaining_count=remaining,
         ranking_snapshot_id=ranking.snapshot_id,
+        backend_calls=ranking.backend_calls,
     )
 
 
@@ -529,6 +971,7 @@ def _expand(
     offset: int,
     options: CouplingOptions,
     cache: _SnapshotCache,
+    relation_filter: str = "all",
 ) -> CouplingExpansionResult:
     seed_ids = _identifiers(seeds, "seeds", allow_empty=False)
     excluded = _identifiers(
@@ -536,7 +979,9 @@ def _expand(
     )
     _integer(limit, "limit", 1)
     _integer(offset, "offset")
-    key = (seed_ids, excluded, options)
+    if relation_filter not in RELATION_FILTERS:
+        raise ValueError("relation_filter must be all or coupling_only")
+    key = (seed_ids, excluded, options, relation_filter)
     with cache.lock:
         now = cache.clock()
         ranking = cache.entries.get(key)
@@ -552,7 +997,14 @@ def _expand(
             # IDs are process-local identifiers, not persistent dataset identities.
             snapshot_id = f"coupling-{cache.namespace}-{cache.serial}"
             ranking = _make_ranking(
-                backend, seed_ids, excluded, options, snapshot_id, now
+                backend,
+                seed_ids,
+                excluded,
+                options,
+                snapshot_id,
+                now,
+                relation_filter,
+                cache.clock,
             )
             ranking.created_at = cache.clock()
             cache.entries[key] = ranking
@@ -586,9 +1038,18 @@ class CouplingExpander:
         exclude_ids: Optional[Sequence[str]] = None,
         limit: int = 12,
         offset: int = 0,
+        *,
+        relation_filter: str = "all",
     ) -> CouplingExpansionResult:
         return _expand(
-            self.backend, seeds, exclude_ids, limit, offset, self.options, self._cache
+            self.backend,
+            seeds,
+            exclude_ids,
+            limit,
+            offset,
+            self.options,
+            self._cache,
+            relation_filter,
         )
 
 
@@ -603,8 +1064,20 @@ def expand_by_coupling(
     exclude_ids: Optional[Sequence[str]] = None,
     limit: int = 12,
     offset: int = 0,
+    *,
+    relation_filter: str = "all",
+    options: Optional[CouplingOptions] = None,
 ) -> CouplingExpansionResult:
-    """MCP-compatible entry point; pagination requires the same backend instance."""
+    """MCP-compatible entry point; pagination requires the same backend instance.
+
+    relation_filter="coupling_only" keeps only candidates with no direct citation
+    link to any seed (the snapshot is keyed by the filter, so paginate with the
+    same value). options defaults to the production CouplingOptions().
+    """
+    if options is None:
+        options = _DEFAULT_OPTIONS
+    elif not isinstance(options, CouplingOptions):
+        raise ValueError("options must be CouplingOptions")
     key = id(backend)
     with _DEFAULT_CACHE_LOCK:
         entry = _DEFAULT_CACHES.get(key)
@@ -620,4 +1093,6 @@ def expand_by_coupling(
             _DEFAULT_CACHES[key] = (ref(backend, discard), cache)
         else:
             cache = entry[1]
-    return _expand(backend, seeds, exclude_ids, limit, offset, _DEFAULT_OPTIONS, cache)
+    return _expand(
+        backend, seeds, exclude_ids, limit, offset, options, cache, relation_filter
+    )
