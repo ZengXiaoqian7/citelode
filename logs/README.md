@@ -25,6 +25,10 @@
 
 当前有 tiktoken 编码器时使用 cl100k_base；否则使用字符启发式估算。事件尚未记录计数方法，所以 payload_tokens 不能一概称为宿主模型的精确 Token 用量。它也不是 API 账单或全对话累计 usage。
 
+milestone1 在独立 manifest 中记录实际计数方法与 run/session 映射，并另存三步完整输出、来源和规范文档；现有 TraceEvent 字段保持。产物与失败判定见 [评测入口](../eval/README.md)。该驱动不调用 LLM，model_usage 为 null。
+
+schema 1.1 的 HTTP 原始字节位于 run 内共享 gzip 对象，逐题来源索引保留版本／缺口；默认不复制 SQLite，全库备份为显式整轮选项。新旧归档均不改变 trace 格式，详见 [存储说明](../docs/live_artifact_storage.md)。
+
 cumulative_payload_tokens 是同一 logger 实例的工具返回量累加；phase_token_totals 是其分阶段统计。正式评测前需要单独记录计数方法、API usage 与失败／缺失范围。logger 未接入计量开关，当前 TOML 不能改变这一限制。
 
 ## 版本管理

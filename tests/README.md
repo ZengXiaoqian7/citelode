@@ -6,9 +6,7 @@
 python -m unittest discover -s tests -v
 ```
 
-M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 边界，test_config.py 验证共享配置，test_coupling_ppr.py 验证真实耦合算法，test_live_backend.py 以模拟 HTTP 验证 Live，test_bench_backend.py 验证本地基准后端；均不下载数据、模型或访问真实服务。
-
-2026-11-24 当前 A 分支全量 171 项：163 通过、8 项因 B 模块未合入而跳过，包含 33 项 Bench 与 26 项确定性指标／入口测试；联合分支先前的 139 项结果属于另一组文件集合，不能与此混用。
+M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 边界，test_config.py 验证共享配置，test_coupling_ppr.py 验证真实耦合算法，test_live_backend.py 以模拟 HTTP 验证 Live；均不下载数据、模型或访问真实服务。
 
 ## 七类 Fixture 场景
 
@@ -20,7 +18,7 @@ M0 的 test_contracts_and_fixture.py 覆盖七类构造场景及基础 trace。t
 6. 有正文但目标条件词不在构造文本中；不等于条件事实已否定。
 7. 无直接引用但共引基石的拓扑，以及 Related Work 干扰；原 M0 拓扑样例与后续耦合算法测试分别验收，证据归属仍由 B 的定位器和人工核查处理。
 
-Fixture 含构造或示例内容，用于处理逻辑，不作为真实质量、论文版本或检索性能真值。完全无文本消费者修正已存在于 B 的 cbbc53e；当前 A 不含其模块，联合验收注明所用快照，不将构造语料结论解释为真实质量。
+Fixture 含构造或示例内容，用于处理逻辑，不作为真实质量、论文版本或检索性能真值。联合分支 35c2095 已包含 B 的 cbbc53e 及其无文本修正；构造语料结论不解释为真实质量。
 
 ## A/B 接入测试
 
@@ -34,7 +32,7 @@ B 或真实 A 算法未实现时，会显示有原因的 skip；不能将 skip �
 
 test_config.py 验证两份实际 TOML、默认／TOML／环境／CLI 覆盖顺序、配置路径与项目相对路径、类型和未知键、实验组冲突、公平对照／候选池约束、旧环境变量兼容、密钥缺失及安全导出，并将解析参数传入真实 FixtureBackend。
 
-B 可用时额外创建四组真实服务，核验构造参数与实际 registered_tools，包括 B1 的 plain_bm25。该测试在当前未合入 B 的分支跳过；不代表配置层测试失败。现有测试尚不代替未来 B CLI／运行器的完整配置接入测试。
+B 可用时额外创建四组真实服务，核验构造参数与实际 registered_tools，包括 B1 的 plain_bm25。联合分支会运行这些测试；单独缺少 B 的分支则跳过。运行器 CLI 与配置传递另由 test_agentic_and_ui.py 验证。
 
 ## 耦合算法验收
 
@@ -50,7 +48,7 @@ B 快照可用时，原有真实挂载测试应启用实际 expand_by_coupling�
 
 ## LiveBackend 验收
 
-test_live_backend.py 随 9623cb5 同步联合修复后包含 49 项测试，其中 48 项在当前分支运行，一项依赖 B 模块：
+test_live_backend.py 包含 49 项测试；联合分支全部运行，单独缺少 B 的分支会跳过一项：
 
 - OpenAlex／DOI／arXiv 身份、修订版本与原输入字典键；标题相近工作不误合，同名歧义不取第一篇。
 - 100-ID 分块、分页认证、游标循环／页预算、联合施引去重与未知联合总数、日期和空请求范围。
@@ -58,38 +56,26 @@ test_live_backend.py 随 9623cb5 同步联合修复后包含 49 项测试，其�
 - 限速重试、长 Retry-After、凭据不落缓存、损坏响应恢复，以及原始解析失败不伪装为空成功。
 - native HTML／ar5iv 版本边界、数学与 Unicode 偏移、仓库链接、摘要／无文本回退，以及负缓存到期后重查正文。
 - B 的 cbbc53e 可用时，从共享设置经真实工厂构造 LiveBackend，运行真实 A 耦合及三工具链路，服务器 fallback 被调用即失败。
+- 真实请求暴露的摘要位置缺口：有效引用元数据保留，缺损摘要停用并记录来源原因，不跨缺口制造证据原话。
+- 真实请求暴露的多条 OpenAlex 记录共享 arXiv 身份：返回前统一 canonical ID，保留引用并集，支持重开和旧冲突缓存修复。
+- 批量合并映射、完整查询缺失与逐条错误的区分、截断时的单条恢复、600 秒缺失重查，以及合并环／未请求记录拒绝。
+- 明确 No content available 的 HTTP 200 空文章可回退摘要，原状态／哈希保留且 600 秒后重查；普通空文章仍是解析错误。
 
-单独的公开来源请求与联合 Live 试跑记录见 [计划](../docs/plan.md)，不随 unittest 自动运行，也不等于正式质量实验；当前 Live 补验暂停。
+单独的少量公开来源请求验收记录在 [live_backend.md](../docs/live_backend.md)，不随 unittest 自动运行，也不等于真实五题任务或正式实验。
 
-## BenchBackend 验收
+## 联合运行产物与失败判定
 
-test_bench_backend.py 的 33 项使用临时目录及手工二维向量，并禁止 socket 连接；显式编码器测试替身只返回常量数组，不加载模型：
+test_milestone_artifacts.py 的 7 项测试覆盖重复尝试不覆盖旧文件、三步原始输出／校验值、早期 trace 错误不被后续成功掩盖、混合失败标为 partial、正文仅按实际调用观察、初始化失败保留并继续后题、CLI 单题限制／输出目录／失败退出码，以及真实 Live 类和 A 算法的离线挂载、规范文档与 gzip 原始响应对象。全部使用构造语料或模拟 HTTP，不访问公开网络。
 
-- 手算 BM25 两路排序对应的 RRF 分数、稳定切片、日期未知排除、查询向量缺失报错和编码器配置匹配。
-- 同源文档输入／行序指纹、文件哈希、向量形状／归一化、固定 revision 与严格元数据字段。
-- 原输入字典键、DOI／arXiv／CorpusID URL、标题歧义、联合施引去重、外部引用与真实零被引。
-- DORIS 所有接口和别名合并的候选池限制，题号不可切换、跨题持久缓存隔离、额外标签拒绝及 qrels 不被读取。
-- 身份合并后的唯一排序、引用并集、重开恢复和 SQLite 写失败回滚；冻结数据包不被改写。
-- 现代 S2ORC 标注、经典段落、Unicode 偏移、正文代码链接、摘要／无文本区分，解析失败和文件变更不伪装为摘要回退。
-- 共享 RuntimeSettings 构造与真实 A 耦合算法使用本地后端，未解析外部参考文献不生成假节点。
+test_source_archive.py 新增 13 项：同响应跨题去重、同 URL 两版本、缓存命中、过期／重定向来源读取、429 字节与凭据过滤、归档失败不触发 HTTP 重试；默认零数据库副本、显式整轮一份 gzip、包含已提交 WAL、内存缓存无法备份、备份失败及 CLI 非零。只使用临时文件／构造响应，不访问公开网络，不改历史运行目录。
 
-正式基准的许可、规模、覆盖、真实模型空间与召回／MRR 仍待独立验收，见 [Bench 说明](../docs/bench_backend.md)。
+test_mcp_stdio.py 启动实际服务器子进程，执行 initialize／tools/list／三个工具调用并检查 trace；本机没有 MCP SDK，当前实际覆盖内置 stdio JSON-RPC 路径，安装 SDK 后由相同 CLI 选择 SDK 路径。
 
-## 确定性评测验收
-
-test_deterministic_metrics.py 与 test_deterministic_eval.py 共 26 项，均使用构造数据与手工向量，禁止真实 socket 连接：
-
-- 手算 Recall／RR、方面覆盖、alpha-DCG 与贪心理想序列、导电率；重复论文不占多个 K，空分母为 null。
-- 五种扩图的共同初检／种子，三种耦合的同图指纹和观察重放；改标签不会改变预测。
-- 查询文件不能夹带答案，标签来源／二值化显式；DORIS 完整已判池及无池外负例，缺失相关 ID 不缩分母。
-- 独立 attempt、CLI 与参数优先级、密钥不导出、失败题之后继续、factory／close 错误及产物哈希。
-- B 缺失时不 fallback；B 实际模块可用时，验证章节候选／段落完全相同、缺文本为 partial，组织输出在同一官方池内计分。当前 A 的这三个检查跳过；只读内存载入固定 cbbc53e 后，18 项运行器检查全部通过，未改工作树或 B 分支。
-
-运行口径、文件格式和待完成的真实验证见 [确定性评测说明](../docs/deterministic_evaluation.md)。
+联合合并基线为 121 项；首轮修复为 139 项；2026-11-24 归档瘦身后共 152 项全部通过、无跳过。真实请求独立记录，不能以测试总数替代五题验收。新旧归档边界见 [存储约定](../docs/live_artifact_storage.md)。
 
 ## 后续配套测试
 
-- A：获准后的 Live 补验、真实基准数据适配／模型空间、真实数据上的确定性质量与性能验证。
+- A：真实 Live 多题边界、Bench 六方法／候选池隔离、真实语料耦合与确定性评测。
 - B：完全缺文本、混合可用批次、普通与加权定位、MCP／运行器的不可用统计。
 - 共享：A/B 运行器实际采用配置的集成验证、计量方式、真实五题集成。
 
