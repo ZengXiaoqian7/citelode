@@ -1,8 +1,8 @@
 # BenchBackend：本地语料、混合检索与候选池
 
-更新：2026-11-24。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
+更新：2026-11-25。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
 
-当前完成的是本地数据包后端与构造语料回归。正式基准尚未下载、转换或编码，编码器版本和数据许可尚未冻结，也未执行确定性质量评测或 Agent 实验。
+当前完成本地数据包后端与构造语料回归；LitSearch 已下载固定版本并导出准备中间文件，但尚缺全局被引数、空标题接入、许可确认及向量，不能作为正式数据包使用。DORIS 未准备，也未执行确定性质量评测或 Agent 实验。实际获取命令、抽查范围与缺口见 [LitSearch 数据准备](litsearch_preparation.md)。
 
 ## 调用与共享配置
 
@@ -85,7 +85,7 @@ documents.jsonl 每行包含 paper_id，另且仅含以下一种正文字段：
 - body_text：经典 S2ORC 段落列表，每项含 section 与 text。
 - full_text：已提取的纯文本；按空行分段，章节记为 Body，不凭词项猜测章节角色。用于 corpus_clean.full_paper 等无结构正文。
 
-现代 S2ORC 标注按原文本字符范围解析，剔除已标注的标题／摘要／书目，保留章节名称；经典段落剔除明确 References/Bibliography 节。规范化仅做 NFC 和空白折叠，按双换行拼接为规范文档。每段 char_offset 都能在 get_document_record() 的 normalized_text 中切片复核。
+现代 S2ORC 标注按原文本字符范围解析，剔除已标注的标题／摘要／书目，保留章节名称；相同起止位置的重复 paragraph 标注只处理一次，不同范围的重叠仍报错。经典段落剔除明确 References/Bibliography 节。规范化仅做 NFC 和空白折叠，按双换行拼接为规范文档。每段 char_offset 都能在 get_document_record() 的 normalized_text 中切片复核。
 
 文件初始化只保留正文行偏移及哈希，按需读取正文，不把整批多 GB 正文留在内存中。正文记录损坏、越界或运行中被改写均报错；不借摘要回退掩盖解析失败。已明确缺失／为空的正文才可回退真实 abstract，摘要也为空则返回空 PagedResult，source_note 以 no_text_available 开头。正文中的代码仓库链接只做被动提取。
 
@@ -97,7 +97,7 @@ documents.jsonl 每行包含 paper_id，另且仅含以下一种正文字段：
 - [DORIS 官方数据处理代码](https://github.com/Real-Doris-Mae/Doris-Mae-Dataset/blob/main/benchmarking/dataset_util.py)：Query 列表位置用于 query_id，candidate_pool 为成员 ID，Corpus 使用 original_abstract。doris_record() 与 doris_pools() 只选取元数据及成员，不复制 masked_abstract、方面答案或分数。[官方说明](https://github.com/Real-Doris-Mae/Doris-Mae-Dataset)说明数据与代码的许可不同，实际归档版本、规模和条款仍须取得数据后逐项清点。
 - [S2ORC 官方说明](https://github.com/allenai/s2orc)：S2ORC 与图元数据是不同数据来源；不能假定每份正文记录必含全局被引数。
 
-下一阶段需选择实际版本、核验许可、补全图元数据、导出上述包并生成获准编码器的真实向量；保留获取来源／时间和原始文件哈希。当前构造数据只证明实现行为，不能报告正式 Recall、MRR 或速度收益。
+2026-11-25 已在本地清点上述固定 LitSearch 版本，清点脚本与中间产物见 [数据准备说明](litsearch_preparation.md)。原始文件较多时默认只抽查 3 个文件哈希，其余记录已有来源声明。下一阶段需解决实际许可、图元数据与空标题，导出正式数据包并生成获准编码器的真实向量。当前构造数据及真实数据清点不能报告正式 Recall、MRR 或速度收益。
 
 ## 验收
 

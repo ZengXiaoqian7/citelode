@@ -6,6 +6,8 @@ BenchBackend 只读取 processed/litsearch/ 或 processed/doris/ 下显式清单
 
 为每个数据版本保存来源、获取方式与时间、官方版本／子集、许可说明、文件校验值、截断状态、模型／tokenizer 固定 revision 和预处理／索引版本；可公开的清单经检查后放入版本管理目录。正文不保证包含全局被引数，缺失计数需另行补充有来源的元数据，不填零或用局部入度冒充。
 
+LitSearch 已下载固定版本，原始文件位于 raw/litsearch/，本地清点与中间导出位于 staging/litsearch/，见 [数据准备说明](../docs/litsearch_preparation.md)。默认仅抽查 3／15 个原始文件哈希；来源缓存声明与本地重算结果分别记录。中间语料保留空字段和 null 被引数，查询／标签分离，不复制整批全文；正式 processed 数据包与模型向量尚未生成。
+
 基准标签和人工审计答案只供评测侧读取，不进入 Agent 工具可见数据。DORIS 的候选池成员范围与相关性／方面标签分开保存。密钥由进程环境或启动器提供，不进入数据清单；公共配置入口不自动加载本地 `.env`。
 
 确定性入口使用独立 evaluation/<split>_queries.jsonl 与 <split>_judgments.jsonl，格式和二值化来源要求见 [评测说明](../docs/deterministic_evaluation.md)。只有查询字符串与公开条件进入算法；标签在预测保存后才参与计分。DORIS 对所有官方池成员要求显式判断，不把未知标签或池外项当作负例。

@@ -1,8 +1,8 @@
 # 确定性评测入口
 
-更新：2026-11-24。入口为 [`eval/run_deterministic.py`](../eval/run_deterministic.py)，输入／观察归档支撑为 [deterministic_support.py](../eval/deterministic_support.py)，指标为 [deterministic_metrics.py](../eval/deterministic_metrics.py)。只执行本地算法与预计算查询向量检索，没有模型驱动 Agent、提示词推理或联网取数。
+更新：2026-11-25。入口为 [`eval/run_deterministic.py`](../eval/run_deterministic.py)，输入／观察归档支撑为 [deterministic_support.py](../eval/deterministic_support.py)，指标为 [deterministic_metrics.py](../eval/deterministic_metrics.py)。只执行本地算法与预计算查询向量检索，没有模型驱动 Agent、提示词推理或联网取数。
 
-本轮使用构造语料和手工二维向量验证实现，没有准备正式基准或报告真实 Recall／MRR 收益。Live 补验仍暂停。数据准备及模型编码是后续单独步骤，Agent／LLM 实验必须事先报告配置并取得批准。
+实现验收使用构造语料和手工二维向量，没有报告真实 Recall／MRR 收益。[LitSearch 数据准备](litsearch_preparation.md)已导出符合入口 schema 的全量查询／标签池，但缺少正式图元数据、冻结题集和模型向量，尚未执行真实确定性评测。Live 补验仍暂停。模型编码是后续单独步骤，Agent／LLM 实验必须事先报告配置并取得批准。
 
 ## 入口与依赖
 

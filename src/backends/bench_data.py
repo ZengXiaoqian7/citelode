@@ -98,8 +98,12 @@ def _s2orc_sections(record: dict) -> list[tuple[str, str]]:
         ]
     )
     paragraphs = _spans(annotations, "paragraph", text)
+    # Official LitSearch records can repeat exactly the same annotation range.
+    # Collapse those identical spans, while retaining errors for distinct overlaps.
     ranges = (
-        [(s["start"], s["end"]) for s in paragraphs] if paragraphs else [(0, len(text))]
+        sorted({(s["start"], s["end"]) for s in paragraphs})
+        if paragraphs
+        else [(0, len(text))]
     )
     result = []
     last_end = -1
