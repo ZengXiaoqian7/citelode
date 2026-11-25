@@ -119,23 +119,32 @@ class TestSearchAndCluster(unittest.TestCase):
         self.assertEqual(sig1, sig2)
         self.assertGreaterEqual(len(out1.clusters), 2)
 
-        # Off-topic medical/protein papers sharing ONLY Attention+Adam are stripped as loose noise
-        stripped_ids = {rp.node.paper_id for rp in out1.stripped_noise}
-        self.assertIn("oa:W_NOISE_VIT", stripped_ids)
-        self.assertIn("oa:W_NOISE_PROTEIN", stripped_ids)
+        # Off-topic medical/protein papers sharing ONLY Attention+Adam stay out of every cluster,
+        # but are never discarded: they are listed (with titles) as unclustered candidates.
+        clustered_ids = {rp.node.paper_id for c in out1.clusters for rp in c.members}
+        unclustered_ids = {rp.node.paper_id for rp in out1.unclustered}
+        self.assertEqual(out1.stripped_noise, [])
+        for noise_id in ("oa:W_NOISE_VIT", "oa:W_NOISE_PROTEIN"):
+            self.assertNotIn(noise_id, clustered_ids)
+            self.assertIn(noise_id, unclustered_ids)
+            self.assertIn(f"[{noise_id}]", out1.formatted_text)
 
-        # Compact directory enforces top_n_per_cluster=3 and reports remaining count + truncation note
+        # Compact directory enforces top_n_per_cluster=3 (direct hits are referenced, not re-listed)
+        direct_ids = {rp.node.paper_id for rp in out1.direct_hits}
         large_clusters = [c for c in out1.clusters if len(c.members) > 3]
         self.assertGreaterEqual(len(large_clusters), 1)
         for lc in large_clusters:
-            self.assertEqual(len(lc.displayed_members), 3)
-            self.assertEqual(lc.remaining_count, len(lc.members) - 3)
+            n_direct = sum(1 for rp in lc.members if rp.node.paper_id in direct_ids)
+            self.assertLessEqual(len(lc.displayed_members), 3)
+            self.assertEqual(lc.remaining_count, len(lc.members) - n_direct - len(lc.displayed_members))
             self.assertGreaterEqual(lc.conductance, 0.0)
             self.assertLessEqual(lc.conductance, 1.0)
             self.assertTrue(len(lc.lift_phrases) >= 1)
+        self.assertTrue(any(c.remaining_count > 0 for c in out1.clusters))
         self.assertTrue(out1.truncated)
-        self.assertIn("Top Direct Hits", out1.formatted_text)
-        self.assertIn("Clustered Research Lineages", out1.formatted_text)
+        self.assertIn("## Top direct hits", out1.formatted_text)
+        self.assertIn("## Clusters", out1.formatted_text)
+        self.assertEqual(out1.formatted_text.count("Pagination/Truncation Note:"), 1)
 
     def test_empty_queries_graceful(self) -> None:
         out = search_and_cluster(self.backend, queries=["", "   "])

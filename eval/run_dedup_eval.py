@@ -33,6 +33,7 @@ from src.algorithms.search_cluster import (
     is_verified_duplicate,
     normalize_title_content_compact,
     normalize_title_raw,
+    shares_explicit_identity,
     shingle_jaccard,
 )
 from src.config import ConfigError, load_settings
@@ -102,10 +103,11 @@ class _UnionFind:
 
 def _classify_merge_reason(node_a: PaperNode, node_b: PaperNode) -> Tuple[bool, str, float, float, bool]:
     """
-    Return `(merged, reason, jaccard_raw, jaccard_compact, version_conflict)` using the
-    exact `search_cluster` verification pipeline.
+    Return `(merged, reason, jaccard_raw, jaccard_compact, guard_rejected)` mirroring the exact
+    `search_cluster.is_verified_duplicate` order: explicit ID/alias or DOI identity is checked
+    first; the version/part guard can only reject pairs WITHOUT explicit identity.
+    `guard_rejected` is True only when the version/part guard is what rejected the pair.
     """
-    ver_conflict = has_conflicting_version_or_part(node_a.title, node_b.title)
     j_raw = round(
         shingle_jaccard(
             char_k_shingles(normalize_title_raw(node_a.title), k=4),
@@ -121,19 +123,14 @@ def _classify_merge_reason(node_a: PaperNode, node_b: PaperNode) -> Tuple[bool, 
         4,
     )
 
-    if ver_conflict:
-        return False, "rejected_version_or_part_conflict", j_raw, j_comp, True
-
-    ids_a = {x.lower() for x in [node_a.paper_id, *node_a.aliases] if x}
-    ids_b = {x.lower() for x in [node_b.paper_id, *node_b.aliases] if x}
-    if ids_a & ids_b:
+    identity = shares_explicit_identity(node_a, node_b)
+    if identity == "id":
         return True, "matched_canonical_or_alias_id", j_raw, j_comp, False
+    if identity == "doi":
+        return True, "matched_exact_doi", j_raw, j_comp, False
 
-    if node_a.doi and node_b.doi:
-        doi_a = node_a.doi.lower().replace("https://doi.org/", "").strip()
-        doi_b = node_b.doi.lower().replace("https://doi.org/", "").strip()
-        if doi_a and doi_a == doi_b:
-            return True, "matched_exact_doi", j_raw, j_comp, False
+    if has_conflicting_version_or_part(node_a.title, node_b.title):
+        return False, "rejected_version_or_part_conflict", j_raw, j_comp, True
 
     verified = is_verified_duplicate(node_a, node_b, jaccard_threshold=0.80)
     if verified:
@@ -141,6 +138,38 @@ def _classify_merge_reason(node_a: PaperNode, node_b: PaperNode) -> Tuple[bool, 
     if max(j_raw, j_comp) >= 0.80:
         return False, "rejected_author_or_year_mismatch", j_raw, j_comp, False
     return False, "rejected_below_4shingle_threshold", j_raw, j_comp, False
+
+
+def _pairwise_cluster_metrics(
+    roots: Sequence[int], gt_labels: Sequence[str]
+) -> Tuple[int, int, int, int, int]:
+    """
+    Transitive-closure metrics for one pool given predicted roots and ground-truth labels.
+    Returns `(pred_same_pairs, true_same_pairs, correct_same_pairs, eliminated_true_dups, over_merged_records)`:
+    - eliminated_true_dups: sum over true entities e of (n_e - #predicted clusters holding e's records),
+      i.e. redundant copies actually collapsed into a sibling of the same work (bounded by n_e - 1).
+    - over_merged_records: sum over predicted clusters of (size - largest single-entity share),
+      i.e. records absorbed into a different work.
+    """
+    n = len(roots)
+    pred_same = true_same = correct_same = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            same_pred = roots[i] == roots[j]
+            same_true = gt_labels[i] == gt_labels[j]
+            pred_same += same_pred
+            true_same += same_true
+            correct_same += same_pred and same_true
+    entity_to_roots: Dict[str, Set[int]] = defaultdict(set)
+    entity_size: Dict[str, int] = defaultdict(int)
+    cluster_entities: Dict[int, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for idx in range(n):
+        entity_to_roots[gt_labels[idx]].add(roots[idx])
+        entity_size[gt_labels[idx]] += 1
+        cluster_entities[roots[idx]][gt_labels[idx]] += 1
+    eliminated = sum(entity_size[e] - len(r) for e, r in entity_to_roots.items())
+    over_merged = sum(sum(c.values()) - max(c.values()) for c in cluster_entities.values())
+    return pred_same, true_same, correct_same, eliminated, over_merged
 
 
 def build_30_stress_dedup_cases() -> List[Tuple[str, List[Tuple[PaperNode, str]]]]:
@@ -333,6 +362,10 @@ def evaluate_stress_deduplication(output_dir: Path) -> Dict[str, Any]:
         split_entity_clusters = 0
         post_merge_clusters = 0
         synthetic_id_violations = 0
+        closure_pred_pairs = 0
+        closure_correct_pairs = 0
+        eliminated_true_dups = 0
+        over_merged_records = 0
 
         for topic_id, labeled_pool in cases:
             nodes = [p for p, _ in labeled_pool]
@@ -415,6 +448,13 @@ def evaluate_stress_deduplication(output_dir: Path) -> Dict[str, Any]:
             for idx in range(n):
                 clusters[uf.find(idx)].append(idx)
             post_merge_clusters += len(clusters)
+            p_same, _t_same, c_same, elim, over = _pairwise_cluster_metrics(
+                [uf.find(idx) for idx in range(n)], gt_labels
+            )
+            closure_pred_pairs += p_same
+            closure_correct_pairs += c_same
+            eliminated_true_dups += elim
+            over_merged_records += over
 
             # Entity-level audit: separate impure clusters (false merge) from split entities (missed merge)
             gt_to_pred_roots: Dict[str, Set[int]] = defaultdict(set)
@@ -428,7 +468,9 @@ def evaluate_stress_deduplication(output_dir: Path) -> Dict[str, Any]:
                 if len(roots) > 1:
                     split_entity_clusters += 1
 
-        true_redundant = max(1, total_raw_records - total_true_entities)
+        true_redundant = total_raw_records - total_true_entities
+        closure_precision = closure_correct_pairs / max(1, closure_pred_pairs)
+        closure_recall = closure_correct_pairs / max(1, total_true_dup_pairs)
         variant_metrics[variant] = {
             "num_topics": len(cases),
             "denominators": {
@@ -438,14 +480,22 @@ def evaluate_stress_deduplication(output_dir: Path) -> Dict[str, Any]:
                 "total_true_duplicate_pairs": total_true_dup_pairs,
                 "lsh_candidate_pairs": total_lsh_pairs,
                 "lsh_nonduplicate_candidate_pairs": total_lsh_nondup_pairs,
+                "merge_decisions": merged_pairs,
                 "merged_pairs": merged_pairs,
+                "predicted_same_work_pairs_after_closure": closure_pred_pairs,
                 "post_merge_entity_clusters": post_merge_clusters,
             },
             "lsh_pair_recall": round(
                 total_lsh_true_dup_pairs / max(1, total_true_dup_pairs), 4
             ),
-            "pair_merge_precision": round(tp_pairs / max(1, merged_pairs), 4),
-            "pair_merge_recall": round(tp_pairs / max(1, total_true_dup_pairs), 4),
+            # Edge-level: fraction of individual merge decisions that joined two records of one work
+            "merge_decision_precision": round(tp_pairs / max(1, merged_pairs), 4),
+            # Pairwise over the transitive closure (what the user actually sees after union-find)
+            "pair_merge_precision": round(closure_precision, 4),
+            "pair_merge_recall": round(closure_recall, 4),
+            "pair_merge_f1": round(
+                2 * closure_precision * closure_recall / max(1e-12, closure_precision + closure_recall), 4
+            ),
             "pair_false_merge_rate_over_merges": round(fp_pairs / max(1, merged_pairs), 4),
             "pair_false_merge_rate_over_lsh_nondups": round(
                 fp_pairs / max(1, total_lsh_nondup_pairs), 4
@@ -455,9 +505,12 @@ def evaluate_stress_deduplication(output_dir: Path) -> Dict[str, Any]:
             "entity_cluster_false_merge_rate": round(
                 impure_entity_clusters / max(1, post_merge_clusters), 4
             ),
-            "duplicate_elimination_rate": round(
-                (total_raw_records - post_merge_clusters) / true_redundant, 4
-            ),
+            # Bounded in [0, 1]: redundant copies collapsed into a sibling of the SAME work /
+            # all redundant copies. Over-merging cannot inflate it; it is reported separately.
+            "duplicate_elimination_rate": round(eliminated_true_dups / max(1, true_redundant), 4),
+            "eliminated_true_duplicates": eliminated_true_dups,
+            "over_merged_records": over_merged_records,
+            "over_merged_record_rate": round(over_merged_records / max(1, total_raw_records), 4),
             "synthetic_id_violations": synthetic_id_violations,
         }
 
@@ -698,19 +751,32 @@ def _write_dedup_exports(
     if tag == "stress":
         lines.extend(
             [
-                "| Variant | LSH Pair Recall | Merge Precision | Pair False Merge Rate | Entity Cluster False Merge | Dup Elimination Rate | Synthetic IDs |",
-                "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+                "| Variant | LSH Pair Recall | Merge Decision Precision | Pairwise Precision | Pairwise Recall | "
+                "False Merge Rate (per decision) | Impure Entity Clusters | Dup Elimination | Over-merged Records | Synthetic IDs |",
+                "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
             ]
         )
         for vname, m in variant_metrics.items():
             lines.append(
                 f"| `{vname}` | {m['lsh_pair_recall'] * 100:.1f}% | "
+                f"{m['merge_decision_precision'] * 100:.1f}% | "
                 f"{m['pair_merge_precision'] * 100:.1f}% | "
+                f"{m['pair_merge_recall'] * 100:.1f}% | "
                 f"{m['pair_false_merge_rate_over_merges'] * 100:.1f}% | "
                 f"{m['entity_cluster_false_merge_rate'] * 100:.1f}% | "
                 f"{m['duplicate_elimination_rate'] * 100:.1f}% | "
+                f"{m['over_merged_records']} | "
                 f"{m['synthetic_id_violations']} |"
             )
+        lines.extend(
+            [
+                "",
+                "- Pairwise precision/recall are computed on the transitive closure of merges "
+                "(record pairs placed in the same entity vs. ground-truth same-work pairs).",
+                "- Dup Elimination = redundant copies collapsed into a sibling of the same work / "
+                "all redundant copies (bounded in [0, 1]); over-merging is reported separately.",
+            ]
+        )
     else:
         m = next(iter(variant_metrics.values()))
         d = m["denominators"]

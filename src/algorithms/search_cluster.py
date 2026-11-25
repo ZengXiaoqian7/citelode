@@ -4,13 +4,15 @@ Hybrid Citation/Lexical Graph Construction, Fixed-Seed Louvain Clustering, Condu
 and Dual-Channel Anti-Miss Output (`src/algorithms/search_cluster.py`).
 
 Design Red Lines Enforced:
-- NO artificial `token_budget` cap: output size is governed solely by post-RRF relevance floor,
-  verified duplicate merging, conductance-based loose-noise stripping, top-6 direct hits, and
-  `top_n_per_cluster` compact directory pagination.
+- NO artificial `token_budget` cap and NO silent discarding: every paper above the post-RRF
+  relevance floor is either a direct hit, a cluster member, or listed under
+  "Unclustered but relevant". Conductance is a diagnostic only (it decides cluster membership,
+  never visibility). Each paper is printed exactly once; one pagination note closes the output.
 - NO synthetic IDs: duplicates are merged strictly via `merge_paper_nodes` (`oa: > s2: > doris: > arxiv:`)
   and persisted back to `backend.register_alias_merge(canonical_id, merged_node)`.
-- LSH buckets ONLY generate candidate pairs; every merge must pass exact 4-shingle Jaccard >= 0.80
-  plus strict numeric/version/Roman-numeral/part and author/year consistency checks.
+- LSH buckets ONLY generate candidate pairs; every merge must pass explicit ID/DOI identity, or
+  standalone version/Roman-numeral/part guards plus author/year consistency and exact 4-shingle
+  Jaccard >= 0.80.
 """
 
 from __future__ import annotations
@@ -176,11 +178,6 @@ _LEXICAL_STOPWORDS: Set[str] = {
 }
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
-_DIGIT_TOKEN_RE = re.compile(r"\d+(?:\.\d+)?")
-_ROMAN_TOKEN_RE = re.compile(r"\b(?:i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)\b")
-_ORDINAL_TOKEN_RE = re.compile(
-    r"\b(?:first|second|third|fourth|fifth|one|two|three|four|five|alpha|beta)\b"
-)
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
 
@@ -214,7 +211,7 @@ class SearchClusterOutput:
     top_n_per_cluster: int
     direct_hits: List[RankedPaper]
     clusters: List[PaperCluster]
-    stripped_noise: List[RankedPaper]
+    unclustered: List[RankedPaper]  # relevant papers outside any cluster (never discarded)
     dedup_merges: List[Tuple[str, str]]  # (canonical_id, absorbed_id)
     lsh_candidate_pairs_checked: int
     truncated: bool
@@ -223,6 +220,11 @@ class SearchClusterOutput:
     trace_nodes: List[TraceNodeSnapshot] = field(default_factory=list)
     trace_edges: List[TraceEdgeSnapshot] = field(default_factory=list)
     trace_clusters: List[Dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def stripped_noise(self) -> List[RankedPaper]:
+        """Backward-compatible view: Tool 1 no longer strips any paper above the relevance floor."""
+        return []
 
 
 # --- Shingling, MinHash-LSH & Exact Duplicate Verification ---
@@ -313,33 +315,67 @@ def generate_lsh_candidate_pairs(nodes: Sequence[PaperNode]) -> Set[Tuple[int, i
     return candidate_pairs
 
 
+_GUARD_TOKEN_RE = re.compile(r"[a-z0-9]+(?:\.[0-9]+)*")
+_STANDALONE_NUM_RE = re.compile(r"\d+(?:\.\d+)*")
+_VERSION_MARKER_RE = re.compile(r"v\d+(?:\.\d+)*")
+# Trailing numeral glued to a name (`Llama2`, `GPT4`, `ColBERTv2`); digits INSIDE a name (`H2O`) never count
+_TRAILING_NUM_NAME_RE = re.compile(r"[a-z]{2,}(\d+(?:\.\d+)*)")
+_ROMAN_TOKENS: Set[str] = {"i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"}
+_ORDINAL_TOKENS: Set[str] = {
+    "first", "second", "third", "fourth", "fifth", "one", "two", "three", "four", "five", "alpha", "beta",
+}
+
+
+def _version_markers(title: str) -> Counter:
+    """
+    Extract standalone version/part/edition markers from a title as a multiset:
+    standalone numbers (`Llama 2`, `Study #3`, `2-bit`), `v1`/`v2.1`, trailing numerals glued to a
+    name (`Llama2`, `ColBERTv2`), Roman numerals (`Part II`) and word ordinals (`Alpha`, `Second`).
+    Alphanumeric names with internal digits (`H2O`, `S4D`, `2bit`) are NOT markers.
+    """
+    markers: Counter = Counter()
+    for tok in _GUARD_TOKEN_RE.findall((title or "").lower()):
+        if _STANDALONE_NUM_RE.fullmatch(tok):
+            markers[("num", tok)] += 1
+        elif _VERSION_MARKER_RE.fullmatch(tok):
+            markers[("num", tok[1:])] += 1
+        elif tok in _ROMAN_TOKENS:
+            markers[("roman", tok)] += 1
+        elif tok in _ORDINAL_TOKENS:
+            markers[("ord", tok)] += 1
+        else:
+            m = _TRAILING_NUM_NAME_RE.fullmatch(tok)
+            if m:
+                markers[("num", m.group(1))] += 1
+    return markers
+
+
 def has_conflicting_version_or_part(title_a: str, title_b: str) -> bool:
     """
-    Strict anti-false-merge guard preventing distinct works with near-identical titles
-    from ever merging:
-    - Numeric/version differences: `v1` vs `v2`, `Llama 2` vs `Llama 3`, `Study #1` vs `Study #2`
-    - Roman numeral part differences: `Part I` vs `Part II`, `I` vs `II`
-    - Word ordinals/editions: `First` vs `Second`, `One` vs `Two`, `Alpha` vs `Beta`
+    Anti-false-merge guard for distinct works with near-identical titles:
+    - Version / generation numbers: `v1` vs `v2`, `Llama 2` vs `Llama 3`, `Study #1` vs `Study #2`
+    - Roman numeral parts: `Part I` vs `Part II`
+    - Word ordinals / editions: `First` vs `Second`, `Alpha` vs `Beta`
+    Only standalone markers count, so `H2O: Heavy-Hitter Oracle` vs `Heavy-Hitter Oracle` is
+    not a conflict (the digit lives inside the name `H2O`).
     """
-    low_a = (title_a or "").lower()
-    low_b = (title_b or "").lower()
+    return _version_markers(title_a) != _version_markers(title_b)
 
-    nums_a = _DIGIT_TOKEN_RE.findall(low_a)
-    nums_b = _DIGIT_TOKEN_RE.findall(low_b)
-    if nums_a != nums_b:
-        return True
 
-    romans_a = _ROMAN_TOKEN_RE.findall(low_a)
-    romans_b = _ROMAN_TOKEN_RE.findall(low_b)
-    if romans_a != romans_b:
-        return True
+def _clean_doi(doi: Optional[str]) -> str:
+    return (doi or "").lower().replace("https://doi.org/", "").replace("http://doi.org/", "").strip()
 
-    ord_a = _ORDINAL_TOKEN_RE.findall(low_a)
-    ord_b = _ORDINAL_TOKEN_RE.findall(low_b)
-    if ord_a != ord_b:
-        return True
 
-    return False
+def shares_explicit_identity(node_a: PaperNode, node_b: PaperNode) -> Optional[str]:
+    """Return `"id"` / `"doi"` when two records share a canonical ID/alias or an exact DOI, else None."""
+    ids_a = {x.lower() for x in [node_a.paper_id, *node_a.aliases] if x}
+    ids_b = {x.lower() for x in [node_b.paper_id, *node_b.aliases] if x}
+    if ids_a & ids_b:
+        return "id"
+    doi_a, doi_b = _clean_doi(node_a.doi), _clean_doi(node_b.doi)
+    if doi_a and doi_a == doi_b:
+        return "doi"
+    return None
 
 
 def _author_surnames(authors: Sequence[str]) -> Set[str]:
@@ -354,24 +390,17 @@ def _author_surnames(authors: Sequence[str]) -> Set[str]:
 def is_verified_duplicate(node_a: PaperNode, node_b: PaperNode, jaccard_threshold: float = 0.80) -> bool:
     """
     Exact post-LSH verification gate:
-    1. Reject immediately on any numeric, version, Roman numeral, or ordinal suffix discrepancy.
-    2. If explicit canonical ID / alias / DOI identity matches, accept.
+    1. If explicit canonical ID / alias / DOI identity matches, accept (identity beats title drift,
+       e.g. a same-DOI record whose title carries an extra number).
+    2. Reject on any standalone numeric, version, Roman numeral, or ordinal marker discrepancy.
     3. Require author surname overlap (when both author lists present) and year gap <= 2 (when both years present).
     4. Require exact character 4-shingle Jaccard >= 0.80 on raw or content-compact normalized title.
     """
-    if has_conflicting_version_or_part(node_a.title, node_b.title):
-        return False
-
-    ids_a = {x.lower() for x in [node_a.paper_id, *node_a.aliases] if x}
-    ids_b = {x.lower() for x in [node_b.paper_id, *node_b.aliases] if x}
-    if ids_a & ids_b:
+    if shares_explicit_identity(node_a, node_b):
         return True
 
-    if node_a.doi and node_b.doi:
-        doi_a = node_a.doi.lower().replace("https://doi.org/", "").strip()
-        doi_b = node_b.doi.lower().replace("https://doi.org/", "").strip()
-        if doi_a and doi_a == doi_b:
-            return True
+    if has_conflicting_version_or_part(node_a.title, node_b.title):
+        return False
 
     if node_a.authors and node_b.authors:
         if not (_author_surnames(node_a.authors) & _author_surnames(node_b.authors)):
@@ -631,8 +660,6 @@ def louvain_communities(
                 if k_u <= 1e-12:
                     continue
                 old_c = node_to_comm[u]
-                self_loop = curr_adj[u].get(u, 0.0)
-
                 # Weight from u to each neighboring community (excluding u itself)
                 comm_weights: Dict[int, float] = defaultdict(float)
                 for v, w in curr_adj[u].items():
@@ -688,7 +715,6 @@ def louvain_communities(
                 cv = comm_remap[node_to_comm[v]]
                 next_adj[cu][cv] += w
         curr_adj = {cu: dict(nbrs) for cu, nbrs in next_adj.items()}
-        _ = self_loop  # silence lint
 
     # Deterministic final re-indexing
     final_comms: Dict[int, List[int]] = defaultdict(list)
@@ -727,34 +753,31 @@ def compute_conductance(cluster_nodes: Set[int], adj: Dict[int, Dict[int, float]
     return min(1.0, max(0.0, cut / denom))
 
 
-def _peel_loose_boundary_and_noise(
+def partition_clusters_with_conductance(
     comm_map: Dict[int, int],
     adj: Dict[int, Dict[int, float]],
-    ranked_papers: Sequence[RankedPaper],
+    *,
+    min_cluster_size: int = 2,
     enable_cross_cluster_merge: bool = False,
 ) -> Tuple[List[Set[int]], List[int]]:
     """
-    Use conductance phi(C) to:
-    1. Peel peripheral boundary nodes whose removal substantially reduces cluster conductance.
+    Turn Louvain communities into displayable clusters using conductance phi(C) as a diagnostic:
+    1. Peel weakly attached boundary nodes whose removal substantially lowers cluster conductance.
     2. Optionally merge high-conductance split clusters (`enable_cross_cluster_merge=True`).
-    3. Strip zero-degree isolated tail noise (while preserving top query hits if the entire pool is sparse).
+    3. Communities smaller than `min_cluster_size` (e.g. isolated singletons) are not clusters.
+
+    Returns `(clusters, unclustered_indices)`. Nothing is discarded: peeled and isolated nodes are
+    returned as `unclustered_indices` so the caller lists them as "Unclustered but relevant".
     """
     clusters_by_id: Dict[int, Set[int]] = defaultdict(set)
     for u, cid in comm_map.items():
         clusters_by_id[cid].add(u)
 
-    stripped: List[int] = []
+    loose: List[int] = []
     active_clusters: List[Set[int]] = []
 
-    has_real_clusters = any(
-        len(members) >= 2 and sum(sum(adj[u].values()) for u in members) > 0
-        for members in clusters_by_id.values()
-    )
-    top_rrf = ranked_papers[0].rrf_score if ranked_papers else 0.0
-
-    for members in clusters_by_id.values():
-        c_set = set(members)
-        # Peel weakly attached boundary nodes in clusters of size >= 3
+    for cid in sorted(clusters_by_id):
+        c_set = set(clusters_by_id[cid])
         while len(c_set) >= 3:
             curr_phi = compute_conductance(c_set, adj)
             if curr_phi <= 0.35:
@@ -769,20 +792,10 @@ def _peel_loose_boundary_and_noise(
                     if cand_phi < best_new_phi - 0.03:
                         best_new_phi = cand_phi
                         worst_u = u
-            if worst_u is not None:
-                c_set.remove(worst_u)
-                stripped.append(worst_u)
-            else:
+            if worst_u is None:
                 break
-
-        if len(c_set) == 1:
-            only_u = next(iter(c_set))
-            deg_u = sum(adj[only_u].values())
-            # Strip isolated nodes as noise unless no real clusters exist or it is a strong direct hit
-            if deg_u <= 1e-12 and has_real_clusters and ranked_papers[only_u].rrf_score < 0.72 * top_rrf:
-                stripped.append(only_u)
-                continue
-
+            c_set.remove(worst_u)
+            loose.append(worst_u)
         active_clusters.append(c_set)
 
     if enable_cross_cluster_merge and len(active_clusters) >= 2:
@@ -804,76 +817,126 @@ def _peel_loose_boundary_and_noise(
                 if merged_flag:
                     break
 
-    return active_clusters, sorted(set(stripped))
+    final_clusters: List[Set[int]] = []
+    for c_set in active_clusters:
+        if len(c_set) >= max(2, min_cluster_size):
+            final_clusters.append(c_set)
+        else:
+            loose.extend(c_set)
+    return final_clusters, sorted(set(loose))
 
 
 # --- High-Lift Phrase Extraction & Summary Helper ---
+
+_URL_OR_EMAIL_RE = re.compile(
+    r"(?:https?://|www\.)\S+|\S+@\S+|\b[\w.-]+\.(?:com|org|io|net|edu|html?)\b\S*",
+    re.IGNORECASE,
+)
+# Split label text into phrase chunks at any punctuation except intra-word hyphens/underscores,
+# so bigrams never span commas, parentheses, colons or sentence boundaries.
+_PHRASE_CHUNK_SPLIT_RE = re.compile(r"[^\w\s-]+")
+_LABEL_BOILERPLATE: Set[str] = {
+    "et", "al", "https", "http", "www", "github", "gitlab", "com", "org", "io", "net", "html",
+    "doi", "arxiv", "available", "code", "publicly", "url", "pdf", "abs", "preprint", "fig",
+    "figure", "table", "section", "appendix", "papers", "results", "experiments", "experimental",
+    "extensive", "significantly", "outperforms", "state", "art", "existing", "prior",
+}
+
+
+_LABEL_BIGRAM_BONUS: float = 1.6
+_LABEL_MIN_LIFT: float = 1.25
+
+
+def _label_token_ok(tok: str) -> bool:
+    return (
+        len(tok) >= 2
+        and not tok.isdigit()
+        and tok not in _LEXICAL_STOPWORDS
+        and tok not in _LABEL_BOILERPLATE
+    )
+
+
+def label_terms(text: str) -> Set[str]:
+    """
+    Candidate label terms of a text: clean unigrams plus bigrams of RAW-ADJACENT tokens
+    (both tokens must be clean; a stopword, URL fragment, digit or boilerplate token between
+    two words breaks the bigram instead of gluing non-adjacent words together).
+    """
+    terms: Set[str] = set()
+    clean = _URL_OR_EMAIL_RE.sub(" , ", text or "")
+    for chunk in _PHRASE_CHUNK_SPLIT_RE.split(clean.lower()):
+        raw = _WORD_RE.findall(chunk)
+        for k, tok in enumerate(raw):
+            if not _label_token_ok(tok):
+                continue
+            terms.add(tok)
+            if k + 1 < len(raw):
+                nxt = raw[k + 1]
+                if nxt != tok and _label_token_ok(nxt):
+                    terms.add(f"{tok} {nxt}")
+    return terms
 
 
 def extract_lift_phrases(
     cluster_indices: Set[int],
     all_nodes: Sequence[PaperNode],
     top_k: int = 3,
+    *,
+    doc_terms: Optional[Sequence[Set[str]]] = None,
 ) -> List[str]:
     """
-    Compute discriminative cluster phrases via Lift = P(term | C) / P(term | V),
-    weighted by cluster document coverage to prevent single-document outlier words.
+    Compute discriminative cluster phrases via Lift = P(term | C) / P(term | V), weighted by
+    cluster document coverage, preferring adjacent-word bigrams. Terms must appear in >= 2 cluster
+    papers (when the cluster has >= 2 papers) and terms covering more than half of a pool of
+    >= 8 papers are skipped as non-discriminative; both constraints relax only if nothing survives.
     """
     n_total = len(all_nodes)
     n_cluster = len(cluster_indices)
     if n_total == 0 or n_cluster == 0:
         return []
 
+    if doc_terms is None:
+        doc_terms = [label_terms(f"{n.title}. {n.abstract or ''}") for n in all_nodes]
+
     pool_df: Counter[str] = Counter()
     cluster_df: Counter[str] = Counter()
-
-    for idx, node in enumerate(all_nodes):
-        doc_terms: Set[str] = set()
-        # Extract unigrams and bigrams strictly within each text segment (no cross-boundary wrap)
-        for seg in (node.title, *_SENT_SPLIT_RE.split(node.abstract or "")):
-            toks = _lexical_tokens(seg)
-            doc_terms.update(toks)
-            for k in range(len(toks) - 1):
-                if toks[k] != toks[k + 1]:
-                    doc_terms.add(f"{toks[k]} {toks[k + 1]}")
-        for term in doc_terms:
+    for idx, terms in enumerate(doc_terms):
+        for term in terms:
             pool_df[term] += 1
             if idx in cluster_indices:
                 cluster_df[term] += 1
 
-    scored_terms: List[Tuple[float, str]] = []
-    min_df = 2 if n_cluster >= 3 else 1
-    for term, c_df in cluster_df.items():
-        if c_df < min_df:
-            continue
-        p_in_c = c_df / n_cluster
-        p_global = pool_df[term] / n_total
-        lift = p_in_c / max(p_global, 1e-9)
-        bigram_bonus = 1.25 if " " in term else 1.0
-        # Coverage-weighted log-lift balances specificity (Lift) with cluster consensus (P(t|C))
-        score = p_in_c * math.log(1.0 + lift) * bigram_bonus
-        scored_terms.append((score, term))
-
-    # Fallback if cluster of >=3 papers has disjoint vocabulary
-    if not scored_terms and min_df > 1:
+    def _score(strict: bool) -> List[Tuple[float, str]]:
+        min_df = 2 if (strict and n_cluster >= 2) else 1
+        scored: List[Tuple[float, str]] = []
         for term, c_df in cluster_df.items():
+            if c_df < min_df:
+                continue
             p_in_c = c_df / n_cluster
             p_global = pool_df[term] / n_total
+            if strict and n_total >= 8 and n_cluster < n_total and p_global > 0.5:
+                continue
             lift = p_in_c / max(p_global, 1e-9)
-            scored_terms.append((p_in_c * math.log(1.0 + lift), term))
-
-    scored_terms.sort(key=lambda x: (-x[0], -len(x[1]), x[1]))
+            if strict and n_cluster < n_total and lift < _LABEL_MIN_LIFT:
+                continue
+            bigram_bonus = _LABEL_BIGRAM_BONUS if " " in term else 1.0
+            scored.append((p_in_c * math.log(1.0 + lift) * bigram_bonus, term))
+        scored.sort(key=lambda x: (-x[0], -len(x[1]), x[1]))
+        return scored
 
     selected: List[str] = []
     covered_words: Set[str] = set()
-    for _score, phrase in scored_terms:
-        words = set(phrase.split())
-        # Avoid redundant sub-unigram/super-bigram overlap so all 3 Lift terms carry distinct signal
-        if words & covered_words:
-            continue
-        selected.append(phrase)
-        covered_words.update(words)
-        if len(selected) >= top_k:
+    for strict in (True, False):
+        for _score_val, phrase in _score(strict):
+            words = set(phrase.split())
+            # Avoid redundant unigram/bigram overlap so each label carries distinct signal
+            if words & covered_words:
+                continue
+            selected.append(phrase)
+            covered_words.update(words)
+            if len(selected) >= top_k:
+                return selected
+        if selected:
             break
     return selected
 
@@ -882,7 +945,7 @@ def one_sentence_summary(abstract: str) -> str:
     """Extract a clean single-sentence core summary from abstract without arbitrary token caps."""
     clean = " ".join((abstract or "").split())
     if not clean:
-        return "(No abstract available.)"
+        return ""
     sentences = _SENT_SPLIT_RE.split(clean)
     if len(sentences) >= 2 and len(sentences[0]) < 85:
         # Often Sentence 1 is problem context and Sentence 2 states "We propose ..."
@@ -895,6 +958,8 @@ def one_sentence_summary(abstract: str) -> str:
 
 # --- Main Entry Point for Tool 1 ---
 
+_DIRECT_HIT_COUNT = 6
+
 
 def search_and_cluster(
     backend: CorpusBackend,
@@ -906,18 +971,20 @@ def search_and_cluster(
     single_query_rank_cap: int = 35,
     louvain_seed: int = 42,
     enable_cross_cluster_merge: bool = False,
+    min_cluster_size: int = 2,
 ) -> SearchClusterOutput:
     """
     Execute Tool 1 (`search_and_cluster`):
     1. Retrieve per-query candidates from `backend.search_papers`, fuse via cross-channel RRF,
-       and prune tail noise strictly on post-RRF fused score.
-    2. Run 4-shingle + 64-dim MinHash + 16x4 LSH candidate generation followed by exact
-       Jaccard >= 0.80 + version/Roman/part/author verification; merge via `merge_paper_nodes`
-       and persist via `backend.register_alias_merge` (zero synthetic IDs).
+       and prune tail noise strictly on post-RRF fused score (the number pruned is reported).
+    2. Run 4-shingle + 64-dim MinHash + 16x4 LSH candidate generation followed by explicit
+       ID/DOI identity or exact Jaccard >= 0.80 + version/Roman/part/author verification; merge via
+       `merge_paper_nodes` and persist via `backend.register_alias_merge` (zero synthetic IDs).
     3. Build hybrid citation-IDF + lexical TF-IDF similarity graph, partition deterministically
-       with fixed-seed Louvain (`seed=42`), compute cluster conductance `phi(C)`, and strip
-       loose high-conductance / isolated noise.
-    4. Format Dual-Channel Anti-Miss output: Top-6 Direct Hits + Clustered Landscape Overview.
+       with fixed-seed Louvain (`seed=42`), and use conductance `phi(C)` to decide cluster
+       membership; loosely attached / isolated papers become "Unclustered but relevant".
+    4. Format Dual-Channel Anti-Miss output: Top-6 Direct Hits + Clusters + Unclustered list, each
+       paper printed exactly once, with a single pagination note at the end.
     """
     effective_top_n = max(1, int(top_n_per_cluster))
     cleaned_queries: List[str] = []
@@ -935,7 +1002,7 @@ def search_and_cluster(
             top_n_per_cluster=effective_top_n,
             direct_hits=[],
             clusters=[],
-            stripped_noise=[],
+            unclustered=[],
             dedup_merges=[],
             lsh_candidate_pairs_checked=0,
             truncated=False,
@@ -954,7 +1021,7 @@ def search_and_cluster(
         if res.truncated:
             truncated_any = True
             est_str = str(res.total_estimate) if res.total_estimate is not None else "?"
-            truncation_notes.append(f"search({q_str!r}): fetched {res.fetched_count}/{est_str}")
+            truncation_notes.append(f"search {q_str!r} fetched {res.fetched_count}/{est_str}")
 
         for rank_idx, pnode in enumerate(res.items, start=1):
             pid = pnode.paper_id
@@ -972,7 +1039,7 @@ def search_and_cluster(
             top_n_per_cluster=effective_top_n,
             direct_hits=[],
             clusters=[],
-            stripped_noise=[],
+            unclustered=[],
             dedup_merges=[],
             lsh_candidate_pairs_checked=0,
             truncated=truncated_any,
@@ -982,10 +1049,19 @@ def search_and_cluster(
 
     rrf_floor = 1.0 / (rrf_k + single_query_rank_cap)
     pre_dedup_ids: List[str] = []
+    below_floor = 0
     for pid, q_ranks in ranks_by_id.items():
         score = sum(1.0 / (rrf_k + r) for r in q_ranks.values())
         if score >= rrf_floor - 1e-12:
             pre_dedup_ids.append(pid)
+        else:
+            below_floor += 1
+    if below_floor:
+        truncated_any = True
+        truncation_notes.append(
+            f"{below_floor} result(s) matched by only one query at rank >{single_query_rank_cap} "
+            "were omitted by the relevance floor"
+        )
 
     # Sort deterministically before LSH deduplication
     pre_dedup_ids.sort(
@@ -1058,10 +1134,10 @@ def search_and_cluster(
     deduped_nodes = [rp.node for rp in ranked_papers]
     adj, trace_edges = build_hybrid_similarity_graph(deduped_nodes, backend)
     raw_comm_map = louvain_communities(adj, seed=louvain_seed)
-    cluster_index_sets, stripped_indices = _peel_loose_boundary_and_noise(
+    cluster_index_sets, unclustered_indices = partition_clusters_with_conductance(
         raw_comm_map,
         adj,
-        ranked_papers,
+        min_cluster_size=min_cluster_size,
         enable_cross_cluster_merge=enable_cross_cluster_merge,
     )
 
@@ -1072,13 +1148,18 @@ def search_and_cluster(
 
     cluster_index_sets.sort(key=_cluster_sort_key)
 
+    direct_hits = ranked_papers[: min(_DIRECT_HIT_COUNT, len(ranked_papers))]
+    direct_hit_ids = {rp.node.paper_id for rp in direct_hits}
+
+    doc_terms = [label_terms(f"{n.title}. {n.abstract or ''}") for n in deduped_nodes]
     clusters_out: List[PaperCluster] = []
     node_to_cluster_id: Dict[str, int] = {}
     anchor_ids: Set[str] = set()
+    hidden_notes: List[str] = []
 
     for cid_zero, c_indices in enumerate(cluster_index_sets, start=1):
         phi = round(compute_conductance(c_indices, adj), 4)
-        phrases = extract_lift_phrases(c_indices, deduped_nodes, top_k=3)
+        phrases = extract_lift_phrases(c_indices, deduped_nodes, top_k=3, doc_terms=doc_terms)
 
         max_cite_log = max(
             (math.log1p(max(0, ranked_papers[idx].node.cited_by_count)) for idx in c_indices),
@@ -1113,20 +1194,25 @@ def search_and_cluster(
                 anchor_relevant = cand
                 break
 
-        displayed = members_by_rrf[:effective_top_n]
-        remaining = max(0, len(members_by_rrf) - len(displayed))
+        # Members already printed as direct hits are referenced by rank, never re-listed
+        anchors = [a for a in (anchor_central, anchor_relevant) if a is not None]
+        non_dh_anchors = [a for a in anchors if a.node.paper_id not in direct_hit_ids]
+        non_dh_anchor_ids = {a.node.paper_id for a in non_dh_anchors}
+        ordered = non_dh_anchors + [
+            rp
+            for rp in members_by_rrf
+            if rp.node.paper_id not in direct_hit_ids and rp.node.paper_id not in non_dh_anchor_ids
+        ]
+        displayed = ordered[: max(effective_top_n, len(non_dh_anchors))]
+        remaining = max(0, len(ordered) - len(displayed))
         if remaining > 0:
             truncated_any = True
-            truncation_notes.append(
-                f"cluster_{cid_zero}_directory: showing {len(displayed)}/{len(members_by_rrf)} (top_n_per_cluster={effective_top_n})"
-            )
+            hidden_notes.append(f"C{cid_zero}: {remaining} more member(s) not shown")
 
         for rp in members_by_rrf:
             node_to_cluster_id[rp.node.paper_id] = cid_zero
-        if anchor_central is not None:
-            anchor_ids.add(anchor_central.node.paper_id)
-        if anchor_relevant is not None:
-            anchor_ids.add(anchor_relevant.node.paper_id)
+        for a in anchors:
+            anchor_ids.add(a.node.paper_id)
 
         clusters_out.append(
             PaperCluster(
@@ -1141,9 +1227,16 @@ def search_and_cluster(
             )
         )
 
-    stripped_noise = [ranked_papers[idx] for idx in stripped_indices]
-    direct_hits = ranked_papers[: min(6, len(ranked_papers))]
-    direct_hit_ids = {rp.node.paper_id for rp in direct_hits}
+    unclustered = [ranked_papers[idx] for idx in unclustered_indices]
+    unclustered.sort(key=lambda rp: (-rp.rrf_score, -rp.node.cited_by_count, rp.node.paper_id))
+    unclustered_listable = [rp for rp in unclustered if rp.node.paper_id not in direct_hit_ids]
+    unclustered_cap = max(10, 2 * effective_top_n)
+    unclustered_shown = unclustered_listable[:unclustered_cap]
+    unclustered_hidden = len(unclustered_listable) - len(unclustered_shown)
+    if unclustered_hidden > 0:
+        truncated_any = True
+        hidden_notes.append(f"unclustered: {unclustered_hidden} more not shown")
+    truncation_notes.extend(hidden_notes)
 
     # --- Build Trace Snapshots ---
     trace_nodes: List[TraceNodeSnapshot] = []
@@ -1187,8 +1280,10 @@ def search_and_cluster(
         dedup_merges=dedup_merges,
         direct_hits=direct_hits,
         clusters=clusters_out,
-        stripped_noise=stripped_noise,
+        unclustered_shown=unclustered_shown,
+        unclustered_total=len(unclustered_listable),
         truncation_notes=truncation_notes,
+        has_hidden_members=bool(hidden_notes),
     )
 
     return SearchClusterOutput(
@@ -1196,7 +1291,7 @@ def search_and_cluster(
         top_n_per_cluster=effective_top_n,
         direct_hits=direct_hits,
         clusters=clusters_out,
-        stripped_noise=stripped_noise,
+        unclustered=unclustered,
         dedup_merges=dedup_merges,
         lsh_candidate_pairs_checked=len(lsh_pairs),
         truncated=truncated_any,
@@ -1208,75 +1303,84 @@ def search_and_cluster(
     )
 
 
+def _paper_line(node: PaperNode) -> str:
+    """Canonical one-line paper rendering: `[paper_id] Title (year, cited by K)`."""
+    title = " ".join((node.title or "(untitled)").split())
+    year = node.year if node.year else "n.d."
+    return f"[{node.paper_id}] {title} ({year}, cited by {node.cited_by_count})"
+
+
 def _format_search_cluster_output(
     queries: Sequence[str],
     total_unique: int,
     dedup_merges: Sequence[Tuple[str, str]],
     direct_hits: Sequence[RankedPaper],
     clusters: Sequence[PaperCluster],
-    stripped_noise: Sequence[RankedPaper],
+    unclustered_shown: Sequence[RankedPaper],
+    unclustered_total: int,
     truncation_notes: Sequence[str],
+    has_hidden_members: bool = False,
 ) -> str:
-    lines: List[str] = []
-    lines.append(
-        f"=== Search & Cluster Landscape ({total_unique} unique candidates across {len(queries)} queries"
-        f"{f', {len(dedup_merges)} cross-version duplicates unified' if dedup_merges else ''}) ==="
-    )
-
-    # Channel 1: Top Direct Hits (Protects specific/low-citation targets from cluster-center shadowing)
-    lines.append("")
-    lines.append(f"## 1. Top Direct Hits (Top {len(direct_hits)} by Cross-Query RRF)")
-    for rank, rp in enumerate(direct_hits, start=1):
-        n = rp.node
-        year_str = str(n.year) if n.year else "n.d."
-        venue_str = f", {n.venue}" if n.venue else ""
-        alias_str = f" | Aliases: {', '.join(n.aliases[:2])}" if n.aliases else ""
-        code_str = f" | Code: {n.code_urls[0]}" if n.code_urls else ""
-        url_str = f" | URL: {n.paper_url}" if n.paper_url else ""
-        lines.append(
-            f"{rank}. [{n.paper_id}] {n.title} ({year_str}{venue_str}, Cited: {n.cited_by_count}, RRF: {rp.rrf_score:.4f})"
-            f"{alias_str}{url_str}{code_str}"
-        )
-        lines.append(f"   Summary: {one_sentence_summary(n.abstract)}")
-
-    # Channel 2: Clustered Landscape Overview
-    lines.append("")
-    lines.append(f"## 2. Clustered Research Lineages ({len(clusters)} clusters)")
+    """
+    Agent-facing compact text. Every paper appears exactly once; anchors keep the
+    `Centrality Anchor: [id]` / `Query-Top Anchor: [id]` form on whichever line they are printed.
+    """
+    dh_rank = {rp.node.paper_id: rank for rank, rp in enumerate(direct_hits, start=1)}
+    anchor_label: Dict[str, str] = {}
+    cluster_of: Dict[str, int] = {}
     for c in clusters:
-        lift_str = ", ".join(c.lift_phrases) if c.lift_phrases else "general"
-        lines.append(
-            f"### [Cluster {c.cluster_id}] (size={len(c.members)}, conductance φ={c.conductance:.2f}) | Lift Terms: {lift_str}"
-        )
+        for rp in c.members:
+            cluster_of[rp.node.paper_id] = c.cluster_id
         if c.anchor_central is not None:
-            ac = c.anchor_central.node
-            lines.append(
-                f"  - Centrality Anchor: [{ac.paper_id}] {ac.title} ({ac.year or 'n.d.'}, Cited: {ac.cited_by_count})"
-                f"{f' — {ac.paper_url}' if ac.paper_url else ''}"
-            )
+            anchor_label[c.anchor_central.node.paper_id] = "Centrality Anchor"
         if c.anchor_relevant is not None:
-            ar = c.anchor_relevant.node
-            lines.append(
-                f"  - Query-Top Anchor:  [{ar.paper_id}] {ar.title} ({ar.year or 'n.d.'}, Cited: {ar.cited_by_count}, RRF: {c.anchor_relevant.rrf_score:.4f})"
-                f"{f' — {ar.paper_url}' if ar.paper_url else ''}"
-            )
-        lines.append("  - Compact Directory:")
-        for rp in c.displayed_members:
-            n = rp.node
-            lines.append(f"    * [{n.paper_id}] {n.title} ({n.year or 'n.d.'})")
-        if c.remaining_count > 0:
-            lines.append(
-                f"    ... (+{c.remaining_count} more papers in Cluster {c.cluster_id}; pass anchor IDs to expand_by_coupling or increase top_n_per_cluster)"
-            )
+            anchor_label.setdefault(c.anchor_relevant.node.paper_id, "Query-Top Anchor")
 
-    if stripped_noise:
-        noise_ids = ", ".join(rp.node.paper_id for rp in stripped_noise[:5])
-        more_noise = f" (+{len(stripped_noise) - 5} more)" if len(stripped_noise) > 5 else ""
+    merged_str = f", {len(dedup_merges)} duplicate record(s) merged" if dedup_merges else ""
+    lines: List[str] = [
+        f"=== Search & Cluster: {total_unique} unique papers from {len(queries)} queries{merged_str} ===",
+        "",
+        f"## Top direct hits ({len(direct_hits)})",
+    ]
+    for rank, rp in enumerate(direct_hits, start=1):
+        pid = rp.node.paper_id
+        prefix = ""
+        if pid in anchor_label:
+            prefix = f"C{cluster_of[pid]} {anchor_label[pid]}: "
+        elif pid in cluster_of:
+            prefix = f"C{cluster_of[pid]}: "
+        lines.append(f"{rank}. {prefix}{_paper_line(rp.node)}")
+        summary = one_sentence_summary(rp.node.abstract)
+        if summary:
+            lines.append(f"   {summary}")
+
+    if clusters:
         lines.append("")
-        lines.append(
-            f"Diagnostic: Stripped {len(stripped_noise)} high-conductance / isolated off-topic candidate(s): {noise_ids}{more_noise}"
-        )
+        lines.append(f"## Clusters ({len(clusters)})")
+        for c in clusters:
+            label = "; ".join(c.lift_phrases) if c.lift_phrases else "(no distinctive terms)"
+            lines.append(f"C{c.cluster_id} ({len(c.members)} papers): {label}")
+            dh_in_c = sorted(dh_rank[rp.node.paper_id] for rp in c.members if rp.node.paper_id in dh_rank)
+            if dh_in_c:
+                lines.append(f"  includes direct hit(s) #{', #'.join(str(r) for r in dh_in_c)}")
+            for rp in c.displayed_members:
+                role = anchor_label.get(rp.node.paper_id)
+                role_str = f"{role}: " if role else ""
+                lines.append(f"  - {role_str}{_paper_line(rp.node)}")
+
+    if unclustered_total:
+        lines.append("")
+        lines.append(f"## Unclustered but relevant ({unclustered_total})")
+        for rp in unclustered_shown:
+            lines.append(f"- {_paper_line(rp.node)}")
 
     if truncation_notes:
-        lines.append(f"Pagination/Truncation Note: {'; '.join(truncation_notes)}")
+        hint = (
+            " (raise top_n_per_cluster or pass an anchor ID to expand_by_coupling)"
+            if has_hidden_members
+            else ""
+        )
+        lines.append("")
+        lines.append(f"Pagination/Truncation Note: {'; '.join(truncation_notes)}{hint}")
 
     return "\n".join(lines)
