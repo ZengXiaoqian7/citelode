@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -59,7 +62,9 @@ class TestMCPStdio(unittest.TestCase):
             if not key.startswith(("CITELODE_", "SCHOLAR_", "OPENALEX_"))
         }
         with tempfile.TemporaryDirectory() as temporary:
-            result = subprocess.run(
+            # Real MCP hosts keep stdin open while requests are in flight; the SDK server
+            # cancels pending requests on EOF, so close stdin only after all responses arrive.
+            process = subprocess.Popen(
                 [
                     sys.executable,
                     "-X",
@@ -73,18 +78,53 @@ class TestMCPStdio(unittest.TestCase):
                     "--log-dir",
                     temporary,
                 ],
-                input="".join(json.dumps(message) + "\n" for message in messages),
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
-                capture_output=True,
-                timeout=30,
                 cwd=Path(__file__).resolve().parents[1],
                 env=environment,
             )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            responses = {
-                row["id"]: row for row in map(json.loads, result.stdout.splitlines())
-            }
+            responses: dict = {}
+            stdout_lines: queue.Queue = queue.Queue()
+
+            def _pump() -> None:
+                assert process.stdout is not None
+                for line in process.stdout:
+                    stdout_lines.put(line)
+
+            threading.Thread(target=_pump, daemon=True).start()
+            try:
+                assert process.stdin is not None
+                deadline = time.monotonic() + 30
+                # Send one request at a time, as hosts do when chaining tool results;
+                # the SDK may otherwise process pipelined requests concurrently.
+                for message in messages:
+                    process.stdin.write(json.dumps(message) + "\n")
+                    process.stdin.flush()
+                    wanted = message.get("id")
+                    while wanted is not None and wanted not in responses:
+                        if time.monotonic() >= deadline:
+                            break
+                        try:
+                            line = stdout_lines.get(timeout=0.5)
+                        except queue.Empty:
+                            continue
+                        if line.strip():
+                            row = json.loads(line)
+                            if "id" in row:
+                                responses[row["id"]] = row
+            finally:
+                if process.stdin is not None and not process.stdin.closed:
+                    process.stdin.close()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+                stderr = process.stderr.read() if process.stderr is not None else ""
+            self.assertEqual(process.returncode, 0, stderr)
             self.assertEqual(set(responses), {1, 2, 3, 4, 5})
             self.assertEqual(
                 responses[1]["result"]["serverInfo"]["name"], "citelode-ours-mcp"

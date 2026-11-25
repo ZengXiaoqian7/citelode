@@ -254,7 +254,8 @@ class TestMilestoneArtifacts(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(result["num_queries"], 1)
             self.assertEqual(
-                Path(result["artifact_directory"]).parent, Path(directory) / "runs"
+                Path(result["artifact_directory"]).resolve().parent,
+                (Path(directory) / "runs").resolve(),
             )
 
     def test_cli_returns_failure_exit_code_and_keeps_exception_output(self):
