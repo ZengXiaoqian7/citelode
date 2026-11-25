@@ -8,6 +8,8 @@ BenchBackend 只读取 processed/litsearch/ 或 processed/doris/ 下显式清单
 
 LitSearch 已下载固定版本，原始文件位于 raw/litsearch/，本地清点与中间导出位于 staging/litsearch/，见 [数据准备说明](../docs/litsearch_preparation.md)。默认仅抽查 3／15 个原始文件哈希；来源缓存声明与本地重算结果分别记录。中间语料保留空字段和 null 被引数，查询／标签分离，不复制整批全文；正式 processed 数据包与模型向量尚未生成。
 
+[图元数据补全](../docs/litsearch_metadata.md)使用 cache/litsearch_metadata/ 的独立 SQLite 和 staging/litsearch_metadata/ 的小型报告；离线合并输出到 staging/litsearch_enriched/。响应集中压缩保存，不逐题备份数据库，也不重新扫描原始文件哈希。真实首批受匿名限流影响，补全尚未完成，等待 key 后续跑。
+
 基准标签和人工审计答案只供评测侧读取，不进入 Agent 工具可见数据。DORIS 的候选池成员范围与相关性／方面标签分开保存。密钥由进程环境或启动器提供，不进入数据清单；公共配置入口不自动加载本地 `.env`。
 
 确定性入口使用独立 evaluation/<split>_queries.jsonl 与 <split>_judgments.jsonl，格式和二值化来源要求见 [评测说明](../docs/deterministic_evaluation.md)。只有查询字符串与公开条件进入算法；标签在预测保存后才参与计分。DORIS 对所有官方池成员要求显式判断，不把未知标签或池外项当作负例。

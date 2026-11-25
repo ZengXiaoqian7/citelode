@@ -6,6 +6,8 @@ Track A 负责 `eval/run_deterministic.py`（模块消融），Track B 负责 `e
 
 BenchBackend 数据包与向量空间约定见 [Bench 说明](../docs/bench_backend.md)。A 入口已校验固定数据包、为 DORIS 逐题传 query_id 并导出 get_index_manifest()；不得把未标注池外结果判为负例。LitSearch 原始数据已清点并导出查询／标签池，正式数据包与模型向量仍未准备，见 [数据准备入口](../docs/litsearch_preparation.md)。Agent／LLM 实验须先报模型、强度、服务、提示词／工具、样本及预算并取得用户明确批准；Live 补验当前暂停。
 
+eval.enrich_litsearch 提供 fetch／merge 两个独立子命令，按 Semantic Scholar CorpusID 获取／合并有来源的全局被引数与缺失标题。支持预算、限速、持久进度及 429 冷却；不运行模型或读取查询答案。入口、实际限流结果和后续续跑步骤见 [元数据补全](../docs/litsearch_metadata.md)。
+
 ## 已实现的第一级入口
 
 [确定性评测说明](../docs/deterministic_evaluation.md)列出独立 queries／judgments JSONL、三个 suite、共同种子／图观察、失败统计、MRR 深度和贪心 alpha-nDCG 分母。默认只使用预计算查询向量，不运行模型或 Agent；expansion 在当前 A 可用，section／diversity 需要 B 的实际算法。运行会创建独立 outputs/deterministic/det_<UTC>_<uuid>，保留预测、真实后端观察、逐题指标及完整配对差值；不覆盖先前尝试。

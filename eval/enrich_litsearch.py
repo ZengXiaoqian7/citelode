@@ -1,0 +1,337 @@
+"""Fetch or merge sourced graph metadata for a local LitSearch preparation."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+import uuid
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+from eval.s2ag_metadata import (
+    ENDPOINT,
+    FIELDS,
+    LICENSE_URL,
+    SOURCE_URL,
+    MetadataError,
+    MetadataStore,
+    fetch_batches,
+    json_text,
+    utc_now,
+)
+
+
+def _rows(path):
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            if line.strip():
+                value = json.loads(line)
+                if not isinstance(value, dict):
+                    raise MetadataError("Expected a JSONL object")
+                yield value
+
+
+def _write_json(path, value):
+    path.write_text(
+        json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def preparation_scope(directory):
+    directory = Path(directory).resolve()
+    report = json.loads((directory / "report.json").read_text(encoding="utf-8"))
+    revision = report.get("revision")
+    if (
+        report.get("dataset") != "litsearch"
+        or report.get("input_integrity_ok") is not True
+        or not isinstance(revision, str)
+        or not re.fullmatch(r"[0-9a-f]{40,64}", revision)
+    ):
+        raise MetadataError("Use a valid, integrity-checked LitSearch preparation")
+    ids, seen, digest = [], set(), hashlib.sha256()
+    for row in _rows(directory / "metadata_requests.jsonl"):
+        if set(row) != {"paper_id", "corpusid", "externalids", "needed_fields"}:
+            raise MetadataError(
+                "Metadata requests contain unexpected fields; labels are not lookup inputs"
+            )
+        pid = row["corpusid"]
+        if type(pid) is not int or pid < 0 or row["paper_id"] != f"s2:{pid}" or pid in seen:
+            raise MetadataError("Invalid or duplicate metadata request ID")
+        seen.add(pid)
+        ids.append(pid)
+        digest.update(f"{pid}\n".encode("ascii"))
+    if not ids or len(ids) != report["corpus"]["rows"]:
+        raise MetadataError("Metadata requests differ from the complete preparation scope")
+    scope = {
+        "schema_version": "1.0",
+        "dataset_revision": revision,
+        "ordered_corpus_ids_sha256": digest.hexdigest(),
+        "paper_count": len(ids),
+        "endpoint": ENDPOINT,
+        "fields": FIELDS,
+    }
+    return directory, report, ids, scope
+
+
+def _output_directory(root, revision, operation, preparation, raw_dir):
+    root = Path(root).resolve()
+    if root.is_relative_to(preparation) or root.is_relative_to(Path(raw_dir).resolve()):
+        raise MetadataError("Output must be outside the raw snapshot and existing preparation")
+    now = datetime.now(timezone.utc)
+    directory = root / revision / f"{operation}_{now:%Y%m%dT%H%M%SZ}_{uuid.uuid4().hex[:10]}"
+    directory.mkdir(parents=True, exist_ok=False)
+    return directory
+
+
+def fetch_metadata(
+    preparation_dir,
+    cache_path,
+    *,
+    output_root="data/staging/litsearch_metadata",
+    api_key=None,
+    batch_size=500,
+    max_batches=1,
+    interval=1.1,
+    timeout=30.0,
+    progress=None,
+    **client_options,
+):
+    preparation, source, ids, scope = preparation_scope(preparation_dir)
+    cache_path = Path(cache_path).resolve()
+    if (
+        cache_path.is_relative_to(preparation)
+        or cache_path == Path(source["raw_dir"]).resolve()
+        or cache_path.is_relative_to(Path(source["raw_dir"]).resolve())
+    ):
+        raise MetadataError("Cache must be outside raw data and preparation directories")
+    directory = _output_directory(
+        output_root, source["revision"], "fetch", preparation, source["raw_dir"]
+    )
+    started = utc_now()
+    with MetadataStore(cache_path, scope=scope) as store:
+        result = fetch_batches(
+            store,
+            ids,
+            api_key=api_key,
+            batch_size=batch_size,
+            max_batches=max_batches,
+            interval=interval,
+            timeout=timeout,
+            progress=progress,
+            **client_options,
+        )
+    report = {
+        "schema_version": "1.0",
+        "operation": "fetch",
+        "directory": str(directory),
+        "preparation_dir": str(preparation),
+        "cache_path": str(cache_path),
+        "scope": scope,
+        "started_at_utc": started,
+        "finished_at_utc": utc_now(),
+        "authenticated": bool(api_key),
+        "options": {
+            "batch_size": batch_size,
+            "max_batches": max_batches,
+            "interval_seconds": interval,
+            "timeout_seconds": timeout,
+        },
+        "source_url": SOURCE_URL,
+        "source_license_url": LICENSE_URL,
+        "snapshot_note": (
+            "Live S2AG observations frozen at capture times; not 2024 citation counts."
+        ),
+        **result,
+    }
+    _write_json(directory / "report.json", report)
+    return report
+
+
+def merge_metadata(preparation_dir, cache_path, *, output_root="data/staging/litsearch_enriched"):
+    preparation, source, ids, scope = preparation_scope(preparation_dir)
+    directory = _output_directory(
+        output_root, source["revision"], "merge", preparation, source["raw_dir"]
+    )
+    with MetadataStore(cache_path, scope=scope, readonly=True) as store:
+        observations = store.observations()
+    counts, seen, retrieval_times = Counter(), set(), set()
+    metadata_digest = hashlib.sha256()
+    path = directory / "papers.incomplete.jsonl"
+    with (
+        path.open("w", encoding="utf-8", newline="\n") as papers,
+        (directory / "metadata_provenance.jsonl").open(
+            "w", encoding="utf-8", newline="\n"
+        ) as provenance,
+        (directory / "unresolved.jsonl").open("w", encoding="utf-8", newline="\n") as unresolved,
+    ):
+        for index, row in enumerate(_rows(preparation / "corpus_records.jsonl")):
+            if index >= len(ids) or row.get("paper_id") != f"s2:{ids[index]}":
+                raise MetadataError(
+                    "Corpus order or membership differs from metadata request scope"
+                )
+            pid = ids[index]
+            seen.add(pid)
+            item = observations.get(pid)
+            valid = item is not None and item["status"] == "found"
+            count = item["citation_count"] if valid else None
+            if valid and (type(count) is not int or count < 0 or item["resolved_corpus_id"] != pid):
+                raise MetadataError("Cached global count or resolved identity is invalid")
+            title = row.get("title")
+            abstract = row.get("abstract")
+            if (
+                title is not None
+                and not isinstance(title, str)
+                or abstract is not None
+                and not isinstance(abstract, str)
+            ):
+                raise MetadataError("Corpus text must be strings or explicit nulls")
+            title_source = "litsearch_original"
+            if not (title or "").strip():
+                title = item["title"] if valid and item["title"] else title
+                title_source = "s2ag_fill_missing" if (title or "").strip() else "unavailable"
+            reasons = []
+            if not valid:
+                reasons.append(item["status"] if item is not None else "not_requested")
+            if not (title or "").strip():
+                reasons.append("title_unavailable")
+            if reasons:
+                counts["unresolved_papers"] += 1
+                unresolved.write(
+                    json_text({"paper_id": row["paper_id"], "reasons": reasons}) + "\n"
+                )
+            if title_source == "s2ag_fill_missing":
+                counts["titles_filled"] += 1
+            references = row.get("references")
+            if not isinstance(references, list) or any(
+                not isinstance(value, str) or not re.fullmatch(r"s2:\d+", value)
+                for value in references
+            ):
+                raise MetadataError("Expected original namespaced LitSearch references")
+            paper = {
+                "paper_id": row["paper_id"],
+                "title": title or "",
+                "abstract": abstract or "",
+                "references": references,
+                "cited_by_count": count,
+            }
+            if row.get("year") is not None:
+                paper["year"] = row["year"]
+            papers.write(json_text(paper) + "\n")
+            counts["papers"] += 1
+            counts["citation_counts_filled"] += valid
+            if valid and count == 0:
+                counts["genuine_zero_citation_counts"] += 1
+            detail = {
+                "paper_id": row["paper_id"],
+                "title_source": title_source,
+                "citation_count_scope": "semantic_scholar_graph_global" if valid else None,
+                "metadata_status": item["status"] if item is not None else "not_requested",
+                "response_id": item["response_id"] if item else None,
+                "response_position": item["response_position"] if item else None,
+                "response_sha256": item["response_sha256"] if item else None,
+                "retrieved_at_utc": item["fetched_at"] if item else None,
+                "resolved_corpus_id": item["resolved_corpus_id"] if item else None,
+            }
+            provenance_line = json_text(detail) + "\n"
+            provenance.write(provenance_line)
+            metadata_digest.update(provenance_line.encode("utf-8"))
+            if item:
+                retrieval_times.add(item["fetched_at"])
+    if len(seen) != len(ids):
+        raise MetadataError("Corpus file is incomplete; official membership cannot be reduced")
+    complete = not counts["unresolved_papers"]
+    if complete:
+        path = path.rename(directory / "papers.jsonl")
+    report = {
+        "schema_version": "1.0",
+        "operation": "merge",
+        "directory": str(directory),
+        "preparation_dir": str(preparation),
+        "cache_path": str(Path(cache_path).resolve()),
+        "scope": scope,
+        "finished_at_utc": utc_now(),
+        "metadata_complete": complete,
+        "metadata_revision": metadata_digest.hexdigest(),
+        "ready_for_bench": False,
+        "counts": dict(counts),
+        "papers_file": path.name,
+        "source_url": SOURCE_URL,
+        "source_license_url": LICENSE_URL,
+        "retrieval_window_utc": {
+            "first": min(retrieval_times) if retrieval_times else None,
+            "last": max(retrieval_times) if retrieval_times else None,
+        },
+        "title_policy": (
+            "preserve nonempty official text; "
+            "fill only missing titles from exact CorpusID responses"
+        ),
+        "reference_policy": (
+            "preserve the observed LitSearch outgoing lists; not a complete global graph"
+        ),
+        "evaluation_inputs": {
+            name: str(preparation / name)
+            for name in ["queries.jsonl", "judgments.jsonl", "query_origins.jsonl"]
+        },
+        "readiness_blockers": ([] if complete else ["unresolved_metadata"])
+        + ["encoder_and_vectors_not_prepared", "dev_test_split_not_frozen"]
+        + (
+            ["dataset_license_not_declared_in_card"]
+            if not source.get("dataset_license_in_card")
+            else []
+        ),
+        "note": (
+            "No vectors or manifest created; "
+            "this operation neither reads labels nor modifies source inputs."
+        ),
+    }
+    _write_json(directory / "report.json", report)
+    return report
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="operation", required=True)
+    for operation in ("fetch", "merge"):
+        subparser = subparsers.add_parser(operation)
+        subparser.add_argument("--preparation-dir", required=True, type=Path)
+        subparser.add_argument("--cache-path", required=True, type=Path)
+        subparser.add_argument("--output-root", type=Path)
+        if operation == "fetch":
+            subparser.add_argument("--batch-size", type=int, default=500)
+            subparser.add_argument("--max-batches", type=int, default=1)
+            subparser.add_argument("--interval", type=float, default=1.1)
+            subparser.add_argument("--timeout", type=float, default=30.0)
+    args = vars(parser.parse_args(argv))
+    operation = args.pop("operation")
+    if args["output_root"] is None:
+        args.pop("output_root")
+    try:
+        if operation == "fetch":
+
+            def progress(batch, statuses):
+                print(json_text({"batch": batch, "observation_statuses": statuses}), flush=True)
+
+            result = fetch_metadata(
+                **args, api_key=os.environ.get("SEMANTIC_SCHOLAR_API_KEY"), progress=progress
+            )
+            success = result["status"] == "complete"
+        else:
+            result = merge_metadata(**args)
+            success = result["metadata_complete"]
+    except (MetadataError, OSError, ValueError, sqlite3.Error) as exc:
+        print(
+            f"LitSearch metadata {operation} failed: {type(exc).__name__}: {exc}", file=sys.stderr
+        )
+        return 2
+    print(json_text(result))
+    return 0 if success else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
