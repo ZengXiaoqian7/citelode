@@ -6,7 +6,7 @@
 - [`evaluation.toml`](evaluation.toml)：启用的实验组、题集范围、公平对照约束、消融与试跑规模。它是实验协议，加载成功不表示实验已执行。
 - [`.env.example`](../.env.example)：环境变量说明。加载器**不自动读取 `.env`**；由 shell 或启动器设置进程环境。
 
-当前 schema_version 为 `0.2`；旧 `0.1` 文件需按本规范更新，未知字段会报错。B 的 cbbc53e 已将配置接入 CLI／工厂／运行器，当前 A 分支尚未包含这些模块。A 的 LiveBackend／BenchBackend 接收显式设置；确定性入口已接入同一加载器，耦合通过显式选项消融。接入分工见下文。
+当前 schema_version 为 `0.2`；旧 `0.1` 文件需按本规范更新，未知字段会报错。MCP 服务端、后端工厂、确定性入口与端到端评测运行器均已统一接入该配置加载器。
 
 ## 加载与校验
 
@@ -73,16 +73,14 @@ manifest = settings.to_manifest()
 - 去重：4-shingle、64 维 MinHash、16×4 LSH、Jaccard 0.80，以及数字／Part 和 arXiv 版本保留规则。身份规则是必须遵守的契约，不做随意关闭的运行开关。
 - 社区：Louvain、导电率诊断，不自动剪枝／并簇；当前不是由 TOML 控制。
 - 耦合：基石上限 15、排除 cited_by_count > 10000 的基石、PPR 继续概率 0.75、默认输出 12、global degree 与缺失标记策略、半方和平方聚合已由 CouplingOptions／默认入口实现，尚未映射到 TOML。
-- 证据：Method/Experiments 1.2、Related Work 0.6、其他 1.0、每条件最多 2 个片段、4-shingle；当前 B 实现维护，不由此 TOML 覆盖。
-- `snapshot_policy=pin_per_run`、`require_ranking_snapshot_for_offset=true`：不作为 TOML 开关。算法现有进程内排名快照；它不等于后端数据按 run 持久化固定，也不支持跨进程恢复。
-- `unknown_token_count=null`、`include_graph_observations=true`：当前 logger 未读取这些开关，图由调用方传入，计量方法标记仍待共同补充。
+- 证据：每条件最多 2 个非冗余完整句窗口、4-shingle 去重、保留后端完整层级章节路径（`citelode-html-v2`）并支持跨顶层大节多样性取样；不设置硬编码章节加权乘数。
+- `snapshot_policy=pin_per_run`、`require_ranking_snapshot_for_offset=true`：不作为 TOML 开关。算法现有进程内排名快照；离线固定切片通过 `backend.mode = "snapshot"` 与 `SnapshotBackend` 实现。
+- `unknown_token_count=null`、`include_graph_observations=true`：图快照由调用方传入，Token 统计方法由评测运行器显式记录（`tiktoken:cl100k_base` 与 `provider_api_usage`）。
 - stdio 是目前服务运行方式；未支持其他传输时不提供可选 transport 字段。
 
-## A/B 接入与分支传播
+## 已接入消费者
 
-公共加载器、参数转换、组约束与测试已完成。B 消费者接入已存在于 cbbc53e；A 的确定性运行器已读取实际设置与实验变体选择，运行口径见 [评测入口说明](../docs/deterministic_evaluation.md)。
+公共加载器、参数转换、组约束与测试已全面集成，运行口径见 [评测说明](../docs/evaluation.md) 与 [确定性评测说明](../docs/deterministic_evaluation.md)：
 
-1. 共享配置已随 PR #1 合入 main，A/B 消费者接入同一解析结果。
-2. **B**：cbbc53e 的 `_runtime.create_backend` 接受 settings，提供时不二次读环境；CLI／run_agentic 采用同一入口和组约束。旧的显式 backend_spec／kwargs 调用保留兼容。A/B 联合验收须使用包含该修正的 B 版本。
-3. **A**：Live／Bench 可用 settings.backend_kwargs() 直接构造，确定性入口已加载同一设置并通过 CLI 覆盖预算。DORIS 显式逐题传 query_id，不从全局环境继承；向量配置来自 [冻结数据包](../docs/bench_backend.md)，该入口只使用预计算查询向量。变体来自 evaluation.deterministic；耦合用 CouplingExpander(backend, CouplingOptions(...)).expand(...) 显式消融，不在算法内读文件／环境。
-4. 独立功能继续保留各自分支；联合验收可在 integration/ab 完成，A/B 功能完成后再分别 PR 到 main。B 尚未合入主干的服务缺文本修复无需为此提前整体合入 main。
+1. `_runtime.create_backend` 统一接收 `settings`（支持 `fixture`、`live`、`snapshot`、`litsearch`、`doris`），提供时不二次读取环境；两套 MCP CLI 与 `eval.run_agentic` 共用同一入口和组约束。
+2. `LiveBackend`／`SnapshotBackend`／`BenchBackend` 可由 `settings.backend_kwargs()` 直接构造；DORIS 显式逐题传 `query_id`，耦合消融通过 `CouplingOptions` 显式传入而不隐式读环境变量。

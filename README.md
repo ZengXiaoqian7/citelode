@@ -1,45 +1,85 @@
 # CiteLode
 
-面向科研对话智能体的低开销文献探索与图挖掘辅助 MCP 工具集（AI3602 数据挖掘期末项目）。
+面向科研与编码智能体（Claude Code / Codex）的**低上下文负担、无状态学术文献探索与图挖掘 MCP 工具集**（上海交通大学 AI3602《数据挖掘》2026 秋季期末项目）。
 
-完整架构设计与双线并行规范见 [`docs/ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)。
+针对智能体直接检索学术文献时的三大痛点——**平铺关键词检索视野单一、一跳直接引用陷入局部同温层、批量塞入全文消耗数十万 Token 且易将 Related Work / Baselines 误归因为本文贡献**——CiteLode 将探索拆解为三个无状态、确定性的 MCP 工具，由宿主智能体自主串联决策，并将值得精读的单篇通过 `paper_url` 交还宿主深读：
 
-当前开发统一在 CiteLode 的 `track-a` / `track-b` 分支推进。同步运行契约以 `src/contracts.py` 为准；早期归档不再作为实现依据。当前主干包含 M0 基座，Track B 的算法／MCP／运行器仍在其开发分支，不能将分支实现视为已合入主干。
+| 工具 | 核心职责与图/文本挖掘算法 | 输出与上下文控制 |
+| :--- | :--- | :--- |
+| **`search_and_cluster`** | 多路查询 RRF 融合 → MinHash-LSH 候选筛查 + 精确 Jaccard/版本号身份复核去重 → 引文重叠与文本混合图固定种子 Louvain 分簇、导电率诊断与 Lift 区分短语提取 | 每篇去重展示一次（含紧凑 `arxiv:`/`doi:` 标识），输出跨簇双锚点与长尾未分簇高相关条目 |
+| **`expand_by_coupling`** | 逐基石独立施引采集（防万引枢纽挤占）→ 度惩罚（$1/\ln(e+d)$）+ Hub 剪枝 + Salton 余弦归一化的直接引用与文献耦合对称图 → 逐种子 PPR（$c=0.75$）与 $\ell_{1/2}$ 多源聚合 | 显式标注无直接引用关系的共享基石盲区文献（`coupling_only`）及基石标题；支持 `relation_filter` 与进程内排名快照分页 |
+| **`locate_evidence`** | 基于完整句窗口的 Okapi BM25 + 4-shingle 去重 + `citelode-html-v2` 完整 HTML 层级章节路径（如 `5 Experiments > 5.1 Baselines`）+ 跨顶层大节多样性取样 | 每条件返回至多 2 段非冗余原话与四态覆盖标记（`HIT` / `FT_MISS` / `ABS_MISS` / `NO_TEXT`），不做启发式语义硬编码裁决 |
 
-Track A 的构造参数、耦合返回类型及挂载验收见 [`docs/track_a_integration.md`](docs/track_a_integration.md)，当前日志字段见 [`logs/README.md`](logs/README.md)，实际进度见 [`docs/plan.md`](docs/plan.md)。
+---
 
-## 目录与双线分工边界
+## 目录结构
 
-- `src/contracts.py`：**开局冻结契约**（ID 命名空间、合并规则、`PaperNode`、`SectionPassage`、`PagedResult`、三态证据枚举与 `CorpusBackend` 抽象基类）。
-- `src/trace_logger.py`：**开局冻结轨迹记录器**（按会话输出 `logs/trace_<session>.jsonl`，供评测统计与 `inspector_ui` 共用）。
-- `src/backends/fixture_backend.py`：**开局冻结测试桩**（覆盖 7 类边界场景，零外部依赖）。
-- `src/algorithms/coupling_contracts.py`：Track A 的结构化候选／返回类型和同步调用签名，兼容 B 的动态适配器；不包含 PPR 实现。
-- `src/algorithms/coupling_ppr.py`：已实现引用／文献耦合图、每种子 PPR、多源聚合和进程内排名快照；已验证数学与挂载边界，真实检索质量仍待评测。
-- `src/backends/live_backend.py`：已实现六方法、SQLite 观察缓存／别名、OpenAlex／arXiv 来源融合、HTML 规范化与来源记录；HTTP 限速和缓存支撑见 live_http.py，范围与失败约定见 [`LiveBackend 说明`](docs/live_backend.md)。
-- `src/backends/bench_backend.py`：已实现本地固定语料六方法、BM25／向量 RRF、S2ORC 规范化和 DORIS 逐题池隔离；数据包与模型注入见 [`BenchBackend 说明`](docs/bench_backend.md)。真实数据与向量仍待准备，质量实验尚未执行，不自动下载数据或执行模型编码。
-- **Track A 负责**：
-  - `src/backends/bench_backend.py`（`LitSearch` 混合索引与 S2ORC 段落规范化、`DORIS-MAE` 官方候选池加载）
-  - `src/backends/live_backend.py`（`OpenAlex + export.arxiv + ar5iv` 获取与段落规范化、SQLite 缓存及分页截断记录）
-  - `src/algorithms/coupling_ppr.py`（工具 2 `expand_by_coupling`）
-  - `eval/run_deterministic.py`（第一级确定性评测与模块消融）
-- **Track B 负责**：
-  - `src/algorithms/search_cluster.py`（工具 1 `search_and_cluster`：LSH 候选+版本号复核去重、固定种子 Louvain 与导电率诊断、Lift 短语、双通道输出）
-  - `src/algorithms/section_locator.py`（工具 3 `locate_evidence`：章节角色加权、BM25、Shingle 去重与三态返回）
-  - `src/servers/baseline_mcp.py` & `src/servers/ours_mcp.py`
-  - `eval/run_agentic.py` & `inspector_ui/`
+- [`src/contracts.py`](src/contracts.py)：权威同步运行契约（ID 命名空间、同源合并规则、`PaperNode`、`SectionPassage`、`PagedResult`、证据状态枚举与 `CorpusBackend` 抽象基类）。
+- [`src/algorithms/`](src/algorithms/)：核心确定性算法实现（`search_cluster.py`、`coupling_ppr.py`、`section_locator.py`）。
+- [`src/backends/`](src/backends/)：四种统一实现 `CorpusBackend` 的同步数据底座：
+  - `live_backend.py` & `live_http.py`：OpenAlex + arXiv API + native arXiv/ar5iv HTML（`citelode-html-v2` 层级段落规范化）、SQLite 持久缓存与限速控制；
+  - `snapshot_backend.py`：防时间穿越与目标泄漏的只读冻结 SQLite 切片底座（离线可复现评测与无网现场演示）；
+  - `bench_backend.py`：LitSearch 混合索引与 DORIS-MAE 逐题候选池隔离底座；
+  - `fixture_backend.py`：覆盖 7 类边界场景的零网络单测测试桩。
+- [`src/servers/`](src/servers/)：`ours_mcp.py`（CiteLode 服务）与 `baseline_mcp.py`（受控对照基线 `B0` / `B1` MCP 服务）。
+- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_deterministic.py`）。
+- [`inspector_ui/`](inspector_ui/)：零外网依赖的局部引文/耦合图生长回放与多臂轨迹对比可视化面板。
+- [`skills/`](skills/)：面向 Claude Code 与 Codex CLI 的技能定义与一键挂载模板（详见 [`skills/README.md`](skills/README.md)）。
+- [`docs/`](docs/)：系统架构（[`ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)）、评测设计（[`evaluation.md`](docs/evaluation.md)）与完整实验结果（[`experimental_results.md`](docs/experimental_results.md)）。
 
-## 快速自检
+---
 
-安装项目依赖后运行；Live 的 HTML 解析使用已声明的 beautifulsoup4。
+## 快速安装与离线自检
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+
+# 运行完整离线测试套件（312 passed）与代码静态检查
+.venv/bin/python -m pytest -q
+.venv/bin/ruff check .
+
+# 校验运行配置与 MCP stdio 协议握手
+.venv/bin/python -m src.config --group ours_full --backend fixture
 ```
 
-未合入 Track B 时，八项配置／服务／挂载／确定性消费者测试会明确跳过。耦合数值、取数边界、分页和 Bench 构造语料测试直接运行；跨分支隔离验收时使用真实算法。离线测试通过不表示已完成真实检索质量评测。
+---
 
-第一级评测入口 [`eval/run_deterministic.py`](eval/run_deterministic.py) 已实现，支持固定种子与候选图的五种扩图配置、Recall／MRR、章节重排及 DORIS 方面指标；后两类需要 B 的真实模块。输入隔离、指标口径和运行方式见 [确定性评测说明](docs/deterministic_evaluation.md)。当前只做构造语料回归，真实数据与向量仍待准备。
+## 挂载至宿主智能体与启动可视化面板
 
-共享配置入口为 [`src/config.py`](src/config.py)，运行参数和实验协议分别从两份 TOML 加载。可用 `python -m src.config --group b1` 校验优先级和组约束；详细变量与接入边界见 [`configs/README.md`](configs/README.md)。B 的 cbbc53e 已接入工厂／CLI／运行器，当前 A 分支和 main 尚未包含其模块；跨分支验收注明使用的 B 快照。
+### 1. Claude Code 一键挂载（Live 模式）
 
-共享契约与配置已通过 PR #1 进入 main；A/B 继续基于同一接口开发，功能完成后集成。此仓库当前不保存 AI 使用记录；课程要求的 AI 使用报告在开发完成后另行整理。
+```bash
+REPO_ROOT="$(pwd)"
+claude mcp add --scope user citelode \
+  -e PYTHONPATH="$REPO_ROOT" \
+  -e CITELODE_OPENALEX_MAILTO="your_email@example.edu" \
+  -- "$REPO_ROOT/.venv/bin/python" -m src.servers.ours_mcp \
+     --config "$REPO_ROOT/configs/default.toml" --backend live
+mkdir -p ~/.claude/skills && ln -sfn "$REPO_ROOT/skills/citelode" ~/.claude/skills/citelode
+```
+
+> 可选环境变量 `OPENALEX_API_KEY` 请仅由终端会话环境注入以提升请求配额，切勿写入配置文件。Codex CLI 配置方式见 [`skills/README.md`](skills/README.md)。
+
+### 2. 启动离线轨迹与耦合图生长查看器（`inspector_ui`）
+
+```bash
+.venv/bin/python -m inspector_ui.server --log-dir logs --port 8765
+# 浏览器访问 http://127.0.0.1:8765 （内置演示样例，支持断网秒开与 Claude/Codex 多臂同题对比）
+```
+
+---
+
+## 核心实验结果速览
+
+完整实验协议、复现命令与局限性分析见 [`docs/experimental_results.md`](docs/experimental_results.md)：
+
+1. **E1 参考文献补全消融（20 篇 2024–2026 目标论文，75,502 节点冻结快照，2,000 次目标级配对 Bootstrap）**：
+   - **非直连盲区召回破零**：`ours_salton` 相比仅直接引用 `one_hop`，将 `Non-adjacent Recall@20` 从 `0.03%` 提升至 **`0.61%`（20×，95% CI `[+0.10%, +1.15%]`）**，`Non-adjacent Recall@50` 从 `0.03%` 提升至 **`1.67%`（55×，95% CI `[+0.64%, +2.85%]`）**，总 `nDCG@20` 达 **`0.1544`**（优于 `one_hop` `0.1318` 与 `raw_coupling` `0.1123`）。
+   - **Salton 余弦归一化 + Hub 剪枝的关键贡献**：相比未归一化度惩罚 PPR（`deg_ppr_sqrt`），`Recall@20` **+98%**（`2.30% → 4.56%`）、`nDCG@20` **+81%**（`0.0855 → 0.1544`）。
+   - **跨簇选种（E1-B）**：在 OpenAlex 原生关键词/主题零泄题候选池上，`search_and_cluster` 跨簇锚点选种相比扁平 Top-3 将 `Non-adjacent Recall@20` 提升近 **3 倍**（`0.19% → 0.53%`）。
+2. **E2 跨节原话定位物理隔离盲评（12 篇 `citelode-html-v2` 全文，48 条乱序盲排，无工具隔离盲态裁判）**：
+   - 在方法论文子集上保持 **88.89%**（16/18）自身章节命中率的同时，将 `Context Ambiguity Trap Rate`（语境缺失导致的基线/前人工作误归因陷阱率）从扁平 BM25（`b1`）的 **`9.52%`（2/21）降至 `0.00%`（0/21）**。
+3. **E3 真实 Claude Code 三臂离线端到端对照（5 个多条件课题 × 3 臂 = 15 次独立会话，统一中性提示词，上限 12 轮）**：
+   - **完成率**：`B0`（原始全文）**20%** → `B1`（扁平 BM25）**60%** → **`Ours`（CiteLode）100%（5/5）**；
+   - **效率与覆盖**：`Ours` 平均仅用 **9.0 次**工具调用即横向核验 **20.2 篇/题**（`B0` 3.2 篇、`B1` 10.2 篇），探索净荷降低 **80%+**（`8,368` vs `41,832` / `49,933` Token），真实累计 API 对话开销降至 **`112,818` Token/题**（较 `B0` `294,647` **节省 61.7%**，较 `B1` 完结会话均值 `277,523` **节省 59.3%**），并成功挖出 5 篇经核验推荐的 `coupling_only` 非直连盲区文献。

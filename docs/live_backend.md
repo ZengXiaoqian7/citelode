@@ -28,7 +28,7 @@ with LiveBackend(**settings.backend_kwargs()) as backend:
 
 推荐构造参数为 cache_path、mailto、api_key，匹配 B 当前动态工厂。timeout、cache_ttl_seconds、max_retries、max_pages 和 include_arxiv_search 是显式 Python 参数；它们尚未映射到共享 TOML schema。默认缓存 TTL 为 86400 秒，单个列表查询最多 100 页，arXiv 搜索单次最多观察 100 个候选。缓存为 `:memory:` 时不生成数据文件；磁盘缓存位于默认忽略的 data/cache。
 
-B 的 cbbc53e 已接入共享设置，可调用 create_backend(settings=settings)；显式 create_backend("live", **settings.backend_kwargs()) 也保留兼容。35c2095 联合分支已包含 B 模块。API key 来自进程环境，.env 不自动读取。
+服务端运行时已接入共享设置，可调用 `create_backend(settings=settings)`；显式 `create_backend("live", **settings.backend_kwargs())` 也保留兼容。API key 来自进程环境，`.env` 不自动读取。
 
 ## 已核验的官方请求规则
 

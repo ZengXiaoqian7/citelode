@@ -522,8 +522,10 @@ def _instantiate_task_backend(
     if is_doris and (task.query_id or task.task_id):
         extra_kwargs["query_id"] = task.query_id or task.task_id
     if settings.backend.mode == "snapshot":
-        if task.target_paper_id: extra_kwargs["target_paper_id"] = task.target_paper_id
-        if task.cutoff_date: extra_kwargs["cutoff_date"] = task.cutoff_date
+        if task.target_paper_id:
+            extra_kwargs["target_paper_id"] = task.target_paper_id
+        if task.cutoff_date:
+            extra_kwargs["cutoff_date"] = task.cutoff_date
     return create_backend(settings=settings, **extra_kwargs)
 
 
@@ -1734,7 +1736,8 @@ def _parse_claude_cli_output(stdout: str) -> Dict[str, Any]:
     model_ids = sorted(model_usage) if isinstance(model_usage, dict) else []
     returned_model = result_obj.get("model")
     model_id = returned_model if isinstance(returned_model, str) else (model_ids[0] if len(model_ids) == 1 else None)
-    if model_id and model_id not in model_ids: model_ids.append(model_id)
+    if model_id and model_id not in model_ids:
+        model_ids.append(model_id)
     return {
         "model_id": model_id,
         "model_ids": model_ids,
@@ -2685,9 +2688,11 @@ def evaluate_four_arms(
     Run controlled multi-arm agentic evaluation using `src.config` and persist summary JSON,
     Markdown/CSV presentation tables, full audit sheets, and 30-item blind-review pack.
     """
-    if repeats < 1: raise ValueError("repeats must be positive")
+    if repeats < 1:
+        raise ValueError("repeats must be positive")
     env_map = dict(os.environ if environ is None else environ)
-    if snapshot_dir is not None: env_map["CITELODE_SNAPSHOT_DIR"] = str(snapshot_dir)
+    if snapshot_dir is not None:
+        env_map["CITELODE_SNAPSHOT_DIR"] = str(snapshot_dir)
     eval_cfg = load_evaluation(evaluation_config_path, environ=env_map)
     configured_group_names = tuple(g.name for g in eval_cfg.groups)
     selected_arms: List[ArmName] = (

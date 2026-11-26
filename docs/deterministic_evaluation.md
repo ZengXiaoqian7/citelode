@@ -109,8 +109,8 @@ manifest 保存实际设置、实验协议、输入位置／SHA、源码 SHA、G
 
 prediction_elapsed_ms 是各变体的增量预测工作；context_elapsed_ms 包含该题该 suite 的构造、初检、预测、计分、关闭与部分归档工作。后续耦合组复用观察缓存，不能把这一固定执行顺序的耗时当作公平速度消融。真正性能试验还需冻结缓存条件、安排平衡顺序并单列数据准备／编码成本。
 
-## 本轮验收及剩余工作
+## 测试覆盖与互补评测入口
 
-构造测试覆盖手算指标、固定种子／候选图、CLI、标签隔离、失败与无正例、DORIS 范围、尝试哈希、缓存副本与错误重放。B 的实际模块不在当前 A 文件树中，相关测试会跳过；另以固定 cbbc53e 源码只读加载到内存，验证真实章节／组织接口，不修改分支文件。
+`tests/test_deterministic_metrics.py` 与 `tests/test_deterministic_eval.py` 覆盖手算指标、固定种子／候选图、CLI、标签隔离、失败与无正例、DORIS 范围、尝试哈希、缓存副本与错误重放，并直接挂载真实 `search_and_cluster`、`expand_by_coupling` 与 `locate_evidence` 模块（无测试跳过）。
 
-正式运行前仍需完成：真实数据与标签适配、许可／覆盖检查、获准编码器与固定版本、开发／测试题集冻结、实际数据上的元数据与模型空间核验。随后再跑正式确定性消融；Agent 实验单独审批，不由这个入口启动。进度见 [plan.md](plan.md)。
+针对真实 OpenAlex + arXiv HTML 语料的防时间穿越参考文献补全消融（E1）、原话定位盲审（E2）与宿主 CLI 三臂端到端评测（E3）由 `eval.run_refcompletion`、`eval.run_evidence_audit` 与 `eval.run_agentic` 执行，结果汇总见 [`experimental_results.md`](experimental_results.md)。

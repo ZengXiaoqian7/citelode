@@ -1,13 +1,13 @@
-# 本地数据（内容默认不入 Git）
+# 本地数据与冻结快照（内容默认不入 Git）
 
-LiveBackend 使用 SQLite 存储响应、节点、别名／合并覆盖、规范文本与来源记录。联合 Live 曾使用本地 cache/m1_live.sqlite3，运行与来源快照留在忽略的 outputs/；同版第五题补验当前暂停。正式基准尚未下载。
+本目录用于存放运行期缓存与离线评测数据集，内容默认被 `.gitignore` 排除（仅跟踪本说明与 `.gitkeep`）：
 
-缓存不是永久历史。新 milestone1 默认按原始响应 SHA 在每个 run 内共享 gzip，不再逐题复制全库；主 SQLite 存储格式未变，未迁移旧库。可选整轮备份与历史保留规则见 [存储说明](../docs/live_artifact_storage.md)。
+1. **`data/cache/`（`LiveBackend` 持久缓存）**
+   - 默认路径 `data/cache/live.sqlite3`，存储 OpenAlex / arXiv HTTP 响应、规范化节点、同源别名合并覆盖、`citelode-html-v2` 层级正文段落与来源哈希记录（详细规则见 [`docs/live_backend.md`](../docs/live_backend.md)）。
+2. **`data/snapshots/`（`SnapshotBackend` 防泄漏只读冻结快照）**
+   - 由 [`eval/build_refcompletion.py`](../eval/build_refcompletion.py) 构建（例如 E1 快照 `data/snapshots/refcompletion_v1/` 与 E3 快照 `data/snapshots/e3_agentic_v1/`），包含 `snapshot.sqlite3`、题目/目标清单与带 SHA-256 校验值的 `manifest.json`。
+   - `SnapshotBackend` 以 SQLite `mode=ro` + `PRAGMA query_only=ON` 只读挂载，严格执行目标论文隐藏与 `cutoff_date` 发表时间过滤。
+3. **`data/processed/` 与 `data/evaluation/`（`BenchBackend` 固定语料包）**
+   - 按 [`docs/bench_backend.md`](../docs/bench_backend.md) 与 [`docs/deterministic_evaluation.md`](../docs/deterministic_evaluation.md) 规范存放 LitSearch / DORIS-MAE 数据包与独立评测标签。
 
-BenchBackend 只读取 processed/litsearch/ 或 processed/doris/ 下显式清单引用的数据包，不触发下载。目录、清单、向量空间、正文和标签隔离规范见 [BenchBackend 说明](../docs/bench_backend.md)。papers.jsonl、document_vectors.npy 必需；documents.jsonl、query_vectors.jsonl 按需提供，DORIS 另需 candidate_pools.jsonl 并在构造时绑定 query_id。运行期别名缓存与冻结数据包分开放置。
-
-为每个数据版本保存来源、获取方式与时间、官方版本／子集、许可说明、文件校验值、截断状态、模型／tokenizer 固定 revision 和预处理／索引版本；可公开的清单经检查后放入版本管理目录。正文不保证包含全局被引数，缺失计数需另行补充有来源的元数据，不填零或用局部入度冒充。
-
-基准标签和人工审计答案只供评测侧读取，不进入 Agent 工具可见数据。DORIS 的候选池成员范围与相关性／方面标签分开保存。密钥由进程环境或启动器提供，不进入数据清单；公共配置入口不自动加载本地 `.env`。
-
-确定性入口使用独立 evaluation/<split>_queries.jsonl 与 <split>_judgments.jsonl，格式和二值化来源要求见 [评测说明](../docs/deterministic_evaluation.md)。只有查询字符串与公开条件进入算法；标签在预测保存后才参与计分。DORIS 对所有官方池成员要求显式判断，不把未知标签或池外项当作负例。
+**安全与隔离原则**：API 密钥仅通过进程环境变量提供，绝不写入任何 SQLite 表或 `manifest.json`；评测真值标签仅保存在评测侧清单，不进入智能体可见的检索索引。

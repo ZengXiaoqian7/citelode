@@ -1,4 +1,4 @@
-# Validated protocol; executing it still requires A/B runner integration.
+# Validated evaluation protocol consumed by eval runners and src.config.
 schema_version = "0.2"
 # Definitions live in src.config; tool names come from registered_tools().
 groups = ["b0", "b1", "ours_no_sec_weight", "ours_full"]

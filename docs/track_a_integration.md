@@ -1,6 +1,6 @@
 # Track A 接入契约与待办方案
 
-更新：2026-11-24。共享基线为 PR #1 的 047443e，运行依据为 `src/contracts.py`、`src/trace_logger.py`，B 接入快照为 cbbc53e。A 已实现耦合、Live、本地 BenchBackend 与确定性入口；联合后端修复已同步至 9623cb5。真实基准准备及正式质量评测尚未完成；Live 修复版第五题受限流影响，用户已要求暂缓补验。
+更新：2026-11-26。运行依据为 [`src/contracts.py`](../src/contracts.py) 与 [`src/trace_logger.py`](../src/trace_logger.py)。数据底座（`LiveBackend`、`SnapshotBackend`、`BenchBackend`、`FixtureBackend`）、耦合算法、搜索分簇、跨节定位、MCP 服务与评测套件已完成全量集成与真实语料评测（见 [`experimental_results.md`](experimental_results.md)）。
 
 ## 1. 共享契约：同步、单一包路径
 
@@ -26,14 +26,15 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 
 ## 2. 动态挂载：后端构造与耦合结果
 
-Track B 的 `src/servers/_runtime.py` 与 `ours_mcp.py` 尚在 `track-b` 分支，当前主干不含这些文件。以下约定与该分支实际适配器兼容。
+`src/servers/_runtime.py` 与 `ours_mcp.py` 统一通过以下契约挂载后端与算法模块。
 
 ### 后端类
 
 - LiveBackend 已实现六方法，构造器接受可选 cache_path、mailto、api_key，无新增必填参数；来源与缓存约定见 [live_backend.md](live_backend.md)。
+- SnapshotBackend 已实现六方法，构造器接受 snapshot_dir 及可选 target_paper_id、cutoff_date，以只读 SQLite 模式提供防泄漏离线切片。
 - BenchBackend 已实现，接受 dataset="litsearch"、data_dir；DORIS 必须显式传 query_id，缺少池范围时拒绝构造。可选 query_encoder／alias_cache_path 负责获准编码器注入与隔离合并缓存；默认不运行模型。数据包、同空间校验和来源约定见 [bench_backend.md](bench_backend.md)。
 - 当前工厂按构造签名筛选参数：Live 传入 `cache_path`／`db_path` 与 `mailto`；Bench 传入 `dataset`／`mode` 与 `data_dir`。按推荐参数命名即可接入，不必同时接收两个路径别名。
-- 环境变量、API key 和 TOML 的统一读取已放入 `src/config.py`；调用 `RuntimeSettings.backend_kwargs()` 得到显式构造参数。B 的 cbbc53e 工厂支持 create_backend(settings=settings)，不再二次读取环境覆盖；A 可直接构造 LiveBackend(**settings.backend_kwargs())。DORIS 的 query_id 仍由逐题调用方传入。
+- 环境变量、API key 和 TOML 的统一读取已放入 `src/config.py`；调用 `RuntimeSettings.backend_kwargs()` 得到显式构造参数。`_runtime.create_backend(settings=settings)` 统一消费该对象，不再二次读取环境覆盖。DORIS 的 query_id 仍由逐题调用方传入。
 
 ### 耦合模块
 
@@ -74,13 +75,11 @@ def expand_by_coupling(
 
 ### 挂载验收
 
-[`tests/test_track_a_integration.py`](../tests/test_track_a_integration.py) 验证字典键、同步方法、结构化结果及元信息；在 Track B 模块可用时，额外调用真实工厂和适配器，通过受控探针验证动态发现、参数传递、trace 与禁用 fallback。真实 A 算法出现后，再自动启用真实算法挂载测试。
+[`tests/test_track_a_integration.py`](../tests/test_track_a_integration.py) 验证字典键、同步方法、结构化结果及元信息，并调用真实工厂和适配器，验证动态发现、参数传递、trace 与真实 `expand_by_coupling` 挂载（禁用服务端私有 fallback）。
 
-主干未合入 B 时，四项 B 专属测试会明确跳过。隔离叠加 B 快照时，应验证真实 A 函数被发现并禁用 fallback；离线算法验收不等于真实 Live 或检索质量评测。
+## 3. 文本可用性对齐约定
 
-## 3. 文本可用性：A 已实现，B 快照已对齐
-
-Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本。B 的 cbbc53e 已将此类论文放入 unavailable_papers，不再生成摘要未匹配结论；普通／加权服务与运行器分别统计可用文本、真实核验与错误。该实现尚未合入当前 A 分支。
+Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本。定位器与服务端将此类论文放入 `unavailable_papers`，不再生成摘要未匹配结论，并分别统计可用文本、真实核验与错误。
 
 - B 定位器／服务：全文、摘要、无文本和单篇错误分开处理；三个 EvidenceStatus 只描述已获取文本中的检索。混合批次保留可用结果，全批请求失败仍抛错。
 - B 运行器：执行完成、文本可用范围和真实核验论文数分别记录；三条日志不等于所有候选已核验。
@@ -94,17 +93,8 @@ Fixture 使用空 PagedResult 与 source_note=no_text_available 表示无文本�
 
 [`src/config.py`](../src/config.py) 提供 load_settings/load_evaluation、后端参数转换、组约束和校验 CLI；顺序为 Python 默认值 < TOML < 环境变量 < 显式 CLI。未显式指定章节权重时由组填入，显式最终值与组冲突则报错。`.env` 不自动加载；新 CITELODE 命名为准，旧名称仅在公共入口兼容，冲突报错。API key 不写入 TOML 或导出清单。Python 3.10 通过条件 tomli 依赖兼容。
 
-已新增 tests/test_config.py，检查覆盖顺序、路径、未知字段／类型、组冲突、题集范围、密钥缺失、旧变量兼容、实际 Fixture 构造，以及 B 可用时的真实服务组／注册工具名。
-
-后续分工：
-
-1. **共享基线**：公共配置、结果契约与测试已随 PR #1 合入 main；A/B 在此基础上接入各自消费者。
-2. **B**：cbbc53e 已将工厂、两套 MCP CLI 和运行器接入公共设置及组约束；当前联合测试覆盖设置 → 实际 Live 工厂 → 三工具链路，正式运行固定其代码版本。
-3. **A — 四个实现文件**：后端显式接收 backend_kwargs；确定性入口加载设置并逐题传 query_id；耦合新增可调项须同时扩展公共 schema 和测试。Bench 另记模型 revision、预处理及维度，不恢复未经核验的 revision 占位。
-4. **联合验收**：在 integration/ab 检查两条线接入后的真实行为；A/B 功能各自完成后再合入 main。
-
-A 四个目标模块的本地实现已完成，真实基准准备与正式质量实验仍待推进。[确定性入口说明](deterministic_evaluation.md)记录五种扩图变体、条件挂载 B 章节／组织模块、标签隔离与失败分母。当前 A 的三个 B 评测检查因模块未合入而跳过；固定 B 源码只读内存加载后已验证真实消费者，不代表实际数据收益。
+已集成 `tests/test_config.py`，检查覆盖顺序、路径、未知字段／类型、组冲突、题集范围、密钥缺失、旧变量兼容、实际 Fixture 构造与真实服务组注册工具名。
 
 ## 5. 当前边界
 
-既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。Live 同版五题完整验收仍暂缓，未收录论文的未知度数表示需共同设计；Bench 当前要求另行补全真实全局度数，不私改共享模型。日志规范见 [`logs/README.md`](../logs/README.md)，状态维护在 [`docs/plan.md`](plan.md)。
+既有六方法、证据枚举、Fixture 和 trace 序列化保持兼容。离线防泄漏评测统一通过 `SnapshotBackend` 执行（见 [`experimental_results.md`](experimental_results.md)）；日志规范见 [`logs/README.md`](../logs/README.md)，整体状态见 [`docs/plan.md`](plan.md)。

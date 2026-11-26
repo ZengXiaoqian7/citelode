@@ -1,51 +1,43 @@
-# CiteLode 系统架构与双线开发基线
+# CiteLode 系统架构与模块规范
 
-更新：2026-11-24。开发与集成在 CiteLode 仓库进行，包根为 `src.*`。
+仓库包根统一为 `src.*`，主线代码完整集成数据底座、确定性图/文本挖掘算法、MCP 服务端、多级评测套件与离线可视化面板。
 
-## 一、当前依据与实际进度
+## 一、权威依据索引
 
-- 后端运行契约：[`src/contracts.py`](../src/contracts.py)。
-- 日志序列化：[`src/trace_logger.py`](../src/trace_logger.py) 和 [日志说明](../logs/README.md)。
-- A/B 接入边界、耦合返回类型及待处理事项：[Track A 接入文档](track_a_integration.md)。
-- 进度、分支状态、下一步验收：[计划与待办](plan.md)。
-- 实验设计：[评测协议](evaluation.md)；课程依据：[课程要求](requirements.md)。
+- **同步运行契约**：[`src/contracts.py`](../src/contracts.py)
+- **轨迹序列化规范**：[`src/trace_logger.py`](../src/trace_logger.py) 与 [`logs/README.md`](../logs/README.md)
+- **跨模块接入契约**：[`docs/track_a_integration.md`](track_a_integration.md)
+- **里程碑与完成状态**：[`docs/plan.md`](plan.md)
+- **评测设计与真实实验结果**：[`docs/evaluation.md`](evaluation.md) 与 [`docs/experimental_results.md`](experimental_results.md)
 
-早期归档不作为开发依据；已删除的执行方案副本、来源清单与历史讨论不再是文档依赖。以代码签名、本文及接入文档共同维护当前基线，出现不一致时先核对实际调用方并更新文档。
-
-共享契约与配置已通过 PR #1 合入 main，公共基线为 047443e。track-a 已实现耦合、Live、本地 BenchBackend 和确定性评测入口，联合后端修复已同步至 9623cb5；真实基准准备和正式质量评测仍待完成。B 的 cbbc53e 已接入配置并分离缺文本项，其模块尚未合入当前 A 或 main。联合 Live 修复版完成前四题，第五题受 429 影响且当前暂停补验；未执行正式质量或 Agent 实验。
-
-## 二、分层与职责
+## 二、分层架构与职责边界
 
 ```mermaid
 flowchart TD
-    Host[宿主智能体：任务拆解与解释] --> Ours[三个无状态 MCP 工具]
-    Host --> Base[B0 / B1 基线 MCP]
-    Host --> Native[原生工具：外部线索与单篇深读]
-    Ours --> Algorithms[确定性算法层]
+    Host["宿主智能体：任务拆解、工具编排与综合推理"] --> Ours["CiteLode 三个无状态 MCP 工具"]
+    Host --> Base["受控对照基线 B0 / B1 MCP"]
+    Host --> Native["宿主原生深读：按 paper_url 精读关键单篇"]
+    Ours --> Algorithms["确定性图与文本挖掘算法层"]
     Base --> Algorithms
-    Algorithms --> Backend[同步 CorpusBackend]
+    Algorithms --> Backend["同步 CorpusBackend 抽象层"]
     Base --> Backend
-    Backend --> Fixture[Fixture：边界构造样例]
-    Backend --> Live[Live：在线来源与缓存]
-    Backend --> Bench[Bench：固定语料或官方候选池]
-    Ours --> Trace[JSONL 调用轨迹]
+    Backend --> Live["LiveBackend：OpenAlex / arXiv / HTML v2 与缓存"]
+    Backend --> Snapshot["SnapshotBackend：防泄漏只读冻结 SQLite 切片"]
+    Backend --> Bench["BenchBackend：固定语料与 DORIS 候选池隔离"]
+    Backend --> Fixture["FixtureBackend：7 类边界离线测试桩"]
+    Ours --> Trace["JSONL 调用轨迹与局部图增量"]
     Base --> Trace
-    Trace --> Inspector[只读回放]
-    Eval[模块 / Agent 评测] --> Algorithms
+    Trace --> Inspector["inspector_ui：离线图生长回放与多臂对比"]
+    Eval["离线模块消融 / 盲评 / 宿主三臂评测"] --> Algorithms
     Eval --> Ours
     Eval --> Base
 ```
 
-- **共享**：同步契约、ID 合并规则、日志形状、接入协议及边界测试。
-- **Track A**：`src/backends/live_backend.py`、`src/backends/bench_backend.py`、`src/algorithms/coupling_ppr.py`、`eval/run_deterministic.py`；同时维护对应测试、配置接入和数据说明。
-- **Track B**：搜索分簇、证据定位、MCP 工厂与服务、Agent 对照运行器、inspector 及相应测试。
-- **共同**：真实闭环、证据人工核查、展示案例、材料与结果解释。
+后端唯一负责元数据解析、HTML/S2ORC 正文清洗与摘要回退；算法层只依赖共享数据模型与 `CorpusBackend`，不反向耦合 MCP 服务器。三个 MCP 工具保持无状态（无需宿主维护 `graph_id`），由宿主自主控制探索路径，后端负责透明缓存与别名连续性。
 
-算法依赖共享模型和后端，不反向导入 MCP 服务器的私有 fallback。后端唯一负责正文获取、HTML/S2ORC 清洗和摘要回退；定位器只消费规范段落。此处列出的目标文件不代表均已实现。
+## 三、六方法同步契约（`CorpusBackend`）
 
-## 三、六方法同步契约
-
-LiveBackend 与 BenchBackend 必须继承 CorpusBackend，保持以下签名和返回类型：
+所有后端（`LiveBackend`、`SnapshotBackend`、`BenchBackend`、`FixtureBackend`）统一实现以下六个同步方法：
 
 ```python
 search_papers(query, limit=50, date_to=None) -> PagedResult[PaperNode]
@@ -56,81 +48,27 @@ get_paper_passages(paper_id) -> PagedResult[SectionPassage]
 register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 ```
 
-### 1. ID、字典与合并
+1. **身份与同源合并**：主图 ID 采用 `oa:`、`s2:`、`arxiv:`、`doris:` 命名空间；`resolve_papers` 与 `get_papers_batch` 以原始输入为字典键，值为归并后的 canonical `PaperNode`；`Part I/II` 等独立工作严格区分，同源预印本与正刊合并后保留全部别名、引文与链接。
+2. **段落与层级路径**：`get_paper_passages` 返回 `PagedResult[SectionPassage]`，正文规范化版本 `citelode-html-v2` 保留完整 HTML 章节祖先路径（例如 `4 Experiments > 4.1 Baselines`）与精确 Unicode `char_offset`；无全文但有摘要时标记 `abstract_fallback`，完全无文本时单独归入不可用列表而非伪装为检索未命中。
+3. **截断与进程内分页快照**：上游分页截断通过 `PagedResult.truncated` 与 `source_note` 显式披露；`expand_by_coupling` 维护进程内 TTL/LRU 固定排名快照，支持 `offset` 续页而不重复发起网络请求。
 
-- 主图 ID 使用 oa:、s2:、arxiv:、doris: 命名空间，合并不造虚拟工作 ID。
-- 两个字典接口以原始请求字符串为键，值的 paper_id 为 canonical ID；字段名使用 PaperNode.references。
-- Tool 1 完成身份复核后传入完整 merged_node。后端保存其 aliases、references、URL，并维持后续解析连续性。
-- 同一 arXiv 基础 ID 的修订文档与 Part I/II、不同方法数字版本区别处理。来源版本需要由后端缓存追踪；当前模型没有独立 SourceRecord 字段，不声称已完成版本级证据审计。
-- 未收录、零被引、参考文献缺失是不同情况；实际取数故障不能作为论文不存在的证据。
+## 四、三个无状态工具与核心算法
 
-### 2. 段落与数据范围
+### 1. `search_and_cluster`（[`src/algorithms/search_cluster.py`](../src/algorithms/search_cluster.py)）
+- 多查询 RRF 融合后，经 MinHash-LSH 生成候选对并做精确 Jaccard 与版本号/罗马数字后缀复核，安全消除多源重复。
+- 在引文重叠与文本混合相似度图上运行固定种子 Louvain 社区发现（`min_cluster_size=3`），计算簇导电率诊断值与 Lift 区分短语。
+- 每篇论文去重输出一次（附紧凑 `arxiv:`/`doi:` 标识），展示每簇相关性/中心性双锚点及未分簇高相关长尾工作。
 
-- get_paper_passages 返回 PagedResult，定位器消费其 items；正文成功标 fulltext，否则在确有摘要时标 abstract_fallback。
-- 全文、摘要皆无的结果解释仍需按接入文档第 3 项修正，本轮未改变该实现。
-- SectionPassage 保存 paper_id、section_title、text、source_scope、passage_index、char_offset。真实解析应固定规范文本和文档版本，并核对 Unicode 字符偏移。
-- fetched_count 表示当前返回数量，total_estimate 为估计或 None，truncated/source_note 如实说明范围。现有 dataclass 不提供完整运行时校验，各实现和测试仍需维护这些不变量。
-- 当前六方法没有 cursor 入参，next_cursor 为保留字段。首版可内部逐页获取至 limit；外部续取若要启用，需共同扩展协议，不能把字段存在当作已支持续取。
+### 2. `expand_by_coupling`（[`src/algorithms/coupling_ppr.py`](../src/algorithms/coupling_ppr.py)）
+- 选取种子参考文献中被引数 $\le 10,000$ 的低度基石（默认至多 10 篇，Live 模式下跳过零被引死胡同），逐基石独立查询施引者，防止万引综述挤占采样窗口。
+- 在观测子图上构建对称传播图：每条引用按全局被引数施加度惩罚 $w(r)=1/\ln(e+d(r))$，对超过 `hub_ref_max_candidates=150` 的局部高频共引枢纽剪枝，并对直接引用边与文献耦合边统一施加 **Salton 余弦归一化**（除以 $\sqrt{|R(u)|\cdot|R(v)|}$）。
+- 对每个种子独立求解带重启概率 $1-c=0.25$ 的个性化 PageRank，经 $(\sum_s \sqrt{\pi_s(v)})^2$ 聚合平衡多源共识并对综述标题施加温和降权（`0.5`）。默认按纯分数排序（`min_coupling_share=0.0`），显式标记无直接引用关系的 `coupling_only` 候选及共享基石标题，支持 `relation_filter="coupling_only"`。
 
-### 3. 缓存、宿主与日志
+### 3. `locate_evidence`（[`src/algorithms/section_locator.py`](../src/algorithms/section_locator.py)）
+- 对候选段落切分完整句窗口，执行标准 Okapi BM25 打分与 4-shingle 近重复过滤。
+- **零启发式语义硬编码**：不内置章节加权乘数或规则式支持/否定裁决；`Ours` 模式完整输出后端提供的层级章节路径（如 `5 Experiments > 5.1 Baselines`），并在第二条片段得分不低于首条 40% 时优先跨不同顶层大节取样，将语义支持与本文/前人归属判断连同真实语境一并交还宿主智能体。
 
-LiveBackend 的实现边界见 [`live_backend.md`](live_backend.md)。SQLite 缓存按来源保存响应、论文、持久别名／合并覆盖与规范化文档；全文记录来源 URL、内容 SHA-256、版本状态和字符偏移。认证头不进入缓存，后端接收显式设置而不自行读取环境。
+## 五、共享配置与双口径记账
 
-三个工具不要求宿主传 graph_id。宿主维护多轮探索上下文，后端可共享响应缓存和别名。日志记录观察历史，UI 回放其节点和边；这不等于服务器自动复用一张有状态会话图。
-
-工具 offset 切片同一固定排名。当前耦合实现按后端实例、规范化输入种子／排除集合和算法参数缓存完整排序，默认 TTL 900 秒、最多 32 份快照，返回独立副本。续页不重新取数；缓存缺失／过期时显式报错，从 offset=0 重启。当前接口未接收快照 ID，同参数调用共享活动快照，尚不支持跨进程或按客户端旧快照 ID 校验续页。
-
-日志由调用方提供观测数据，使用 step_index、payload_chars、payload_tokens 等当前字段；没有独立 run_id 字段。运行器另存 run/session 映射，详见日志说明。
-
-## 四、三个工具及方法边界
-
-### search_and_cluster
-
-接收 queries 与 top_n_per_cluster（默认 5）。先按排名做 RRF，再筛尾部；LSH 仅生成疑似重复对，精确 Jaccard 与身份复核后才能合并。混合引文重叠和文本相似图使用固定种子分簇，导电率先作诊断，不自动剥离或合并节点。
-
-目标输出保留前 6 个直达候选，并提供每簇 3 个区分短语、2 个锚点与有限目录，剩余数量可解释。相关性、多样性与误合并效果需要实际评测。
-
-### expand_by_coupling
-
-A 的函数接收 backend、seeds、可选 exclude_ids、limit、offset，返回 [CouplingExpansionResult](../src/algorithms/coupling_contracts.py)。具体挂载规范见接入文档第 2 项。
-
-实现位于 [`coupling_ppr.py`](../src/algorithms/coupling_ppr.py)。先取种子引用／施引和低度基石的施引者，再在已观察论文集合上构建对称传播图。每条引用贡献 `w(r)=1/ln(e+degree(r))`，共享参考文献另贡献这些 w 的和；同一论文对的引用与耦合贡献相加。参考文献集合去重，忽略自环，trace 分别记录两类贡献。
-
-基石默认最多 15 篇，按被引数及 ID 排序，排除被引数大于 10000 的基石；每个基石单独查询施引者，单次请求 limit 默认 100，以免联合查询页被热门基石占满。显式报告后端截断、基石预算与未知全局度数；未知度数使用观测局部入度下界并标注，真实零被引保留为零，不伪造未解析论文。
-
-PPR 的 0.75 是继续游走概率，重启与悬空质量回到当前种子；每个 canonical 种子单独求解，聚合为 `(sum sqrt(pi_s(v)))^2`，不附加得分门槛。CouplingOptions 可关闭度惩罚或切换普通求和，供固定候选图消融；结果分数不是相关性概率。参数由调用方显式传入，当前 TOML 不读取耦合选项。
-
-exclude_ids 只过滤推荐输出，不阻断图上传播。上游截断、已知剩余推荐与固定排序快照分别表达。Trace 图节点／边使用当前公共快照类，不返回另一套字段。科学意义上的“桥梁论文”仍需证据和人工判断。
-
-### locate_evidence
-
-后端给出干净段落，B 用 BM25、可选章节权重和 shingle 去重定位少量原话。Method/Experiments 1.2、Related Work 0.6 是待验证启发式，不是事实置信度。
-
-EvidenceStatus 的枚举名为 MATCH_FOUND、NO_MATCH_IN_FULLTEXT、ABSTRACT_ONLY_NO_MATCH，对应代码中的小写 wire 值。匹配表示找到了候选原话，未匹配不证明条件不存在；Related Work 保留前人归属提示。B 的 cbbc53e 已将完全无文本与单篇请求失败分离为不可用项，不产生摘要未匹配结论；A Live 按同一约定返回段落或抛出请求错误。
-
-## 五、配置与日志的当前状态
-
-`configs/default.toml` 保存运行参数，`configs/evaluation.toml` 保存实验协议；[`src/config.py`](../src/config.py) 提供公共加载器与校验 CLI。优先级为 Python 默认值 < TOML < 环境变量 < 显式 CLI，受控组在最后检查显式权重冲突。`.env` 不自动读取，密钥不放入 TOML 或运行清单。
-
-工具清单从实际服务注册表取得，四组定义在公共配置代码中，模板不重复维护工具名。未接入的算法参数移到 [`configs/README.md`](../configs/README.md) 的计划说明。B 的 cbbc53e 已接入同一解析结果，A Live／Bench 和确定性入口接收实际设置；DORIS 题号显式逐题传入。Bench 的向量与预处理来自 [数据包清单](bench_backend.md)，模型不自动运行。
-
-工具净荷与全对话 usage 分开统计。当前 logger 使用 cl100k_base 或字符估算，但尚未标记计数方法，不能一概称为精确账单。正式评测前按实际统计来源补齐记录。
-
-## 六、评测边界
-
-- **LitSearch** 主测全库检索、扩图、文档重排；inline 不提供目标论文内部证据的真值。
-- **DORIS-MAE** 仅在每题官方标注池内重排与评估需求方面覆盖，不把池外样本当负例；由 A 的评测上下文绑定 query_id。
-- **Live** 先跑五题取数／ID／证据／日志闭环，再确定开放任务与去重样本规模。
-- **人工核查** 独立判断条件支持、本文／前人归属及不可判定范围。
-
-四组对照为 B0（原始全文）、B1（plain_bm25，关闭章节权重）、Ours-NoSecWeight（图增强，使用相同普通定位器）、Ours-Full（仅增加章节权重）。B0 按需读全文，不强制每题全文读取。
-
-扩图消融至少隔离“无度惩罚/有度惩罚”和“相同度惩罚下求和/半方和平方聚合”；章节权重开关固定候选与其他排序因素。正式规模先经试跑；四组 25–30 题为 100–120 次封闭运行，Live 8–10 题为 32–40 次，不含重试。
-
-完整记录质量、完成率、墙钟、工具净荷、累计模型 usage、缓存条件和失败案例。核心证据核查以试跑估算工作量；若抽样，正式分析前登记抽样范围和分母。
-
-## 七、推进与交付
-
-共享基座已合入 main。A 四个目标模块的本地实现与构造回归已完成；[确定性入口](deterministic_evaluation.md)固定取数／种子／图观察、输入标签隔离与同题配对统计。下一步准备真实数据、模型空间和冻结题集；Live 补验暂停。未知被引数表示仍需共同设计，Bench 不填零或冒用局部入度。Agent／LLM 实验先说明模型、强度及完整配置并获得用户批准。进度见 [plan.md](plan.md)。
-
-预计展示日期与提交要求以课程说明及后续通知为准。展示材料、源代码和 AI 使用说明报告仍是最终材料；当前开发仓库不保存 AI 使用记录，报告在开发完成后另行整理。
+- [`configs/default.toml`](../configs/default.toml) 管理运行期参数，[`configs/evaluation.toml`](../configs/evaluation.toml) 管理受控实验组协议，统一由 [`src/config.py`](../src/config.py) 解析校验（优先级：默认值 < TOML < 环境变量 < 显式 CLI；不自动加载 `.env`，密钥绝不写入清单）。
+- 工具返回净荷（`tiktoken:cl100k_base`）与宿主真实 API 对话消耗（`provider_api_usage`）严格分离记账，完整实验结果见 [`docs/experimental_results.md`](experimental_results.md)。

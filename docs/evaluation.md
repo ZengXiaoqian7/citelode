@@ -1,6 +1,6 @@
 # 评测设计
 
-状态：正式实验协议草案。BenchBackend、确定性入口和构造测试已完成，正式基准尚未准备，未执行正式 Agent 质量实验；Live 工程联调状态见 [计划](plan.md)，当前补验暂停。参数模板为 [`configs/evaluation.toml`](../configs/evaluation.toml)。预期改进均为待检验假设。
+状态：实验协议与指标规范。完整离线快照评测（E1 参考文献补全消融、E2 原话定位盲评、冷启动实测与 E3 宿主三臂对照）已按本协议原则落地执行，实测结果与复现入口见 [`experimental_results.md`](experimental_results.md)；组配置模板为 [`configs/evaluation.toml`](../configs/evaluation.toml)。
 
 ## 1. 数据与可支持的结论
 

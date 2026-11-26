@@ -1,5 +1,4 @@
 # Parsed by src.config.load_settings; consumers pass settings explicitly.
-# Existing Track B CLIs still need to adopt the shared loader.
 schema_version = "0.2"
 
 [backend]

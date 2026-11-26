@@ -1,9 +1,11 @@
-# 本地产物（内容默认不入 Git）
+# 本地实验与展示产物（内容默认不入 Git）
 
-按需保存 runs/、deterministic/、audits/、figures/、demo/、submission/。本地已有 Live 工程尝试，补验当前暂停；确定性入口本轮仅在测试临时目录运行构造样例，没有正式基准质量结果。
+本目录按需保存离线与端到端实验输出，所有生成文件默认被 `.gitignore` 排除（仅跟踪本 `README.md`）：
 
-确定性产物采用独立 deterministic/det_<UTC>_<uuid>，保存设置、源码／输入／数据指纹、逐题预测与后端观察、失败、分母和完整配对差值，目录规范见 [说明](../docs/deterministic_evaluation.md)。其中 judgments 相关材料与审计答案属于评测侧，不导入 MCP 工具数据。
+- `outputs/cold_start/`：空白临时 SQLite 冷启动实测结果（`eval.run_cold_start`）。
+- `outputs/e1/`：参考文献补全快照构建清单、7 组单变量消融与跨簇选种配对 Bootstrap 统计表（`eval.run_refcompletion`）。
+- `outputs/e2/`：跨节原话定位预冻结条件（`cells.json`）、脱敏盲审表（`blind.csv` / `blind_llm_judged.csv`）、解盲密钥（`key.json`）与计分结果（`scores.json`）。
+- `outputs/e3/`：宿主 CLI 三臂受控端到端对照结果（`comparison_summary.md` / `.csv`、`agentic_summary.json`）。
+- `outputs/runs/` & `outputs/deterministic/`：Milestone 闭环归档（含内容寻址 `objects/http/*.bin.gz`）与第一级确定性评测产物（详见 [`docs/live_artifact_storage.md`](../docs/live_artifact_storage.md) 与 [`docs/deterministic_evaluation.md`](../docs/deterministic_evaluation.md)）。
 
-新 run 默认在 objects/http/ 中按内容哈希去重 gzip 原始响应，每题保存来源索引；只有 --backup-cache 才生成根目录一份 cache_snapshot.sqlite3.gz。旧 1.0 逐题快照与原校验清单保持原样，不能只留最新库就宣称历史来源完整。格式与后续清理边界见 [存储约定](../docs/live_artifact_storage.md)。
-
-每次正式结果带运行／数据／配置版本、失败清单和复现入口。最终课程提交还需打包源代码和 AI 使用说明，不能只提交此目录。展示材料说明见 [`deliverables/README.md`](../deliverables/README.md)。
+已完成的实验核心指标汇总与复现命令已整理至受版本管理的 [`docs/experimental_results.md`](../docs/experimental_results.md)。

@@ -94,7 +94,8 @@ class TestMCPStdio(unittest.TestCase):
                 for line in process.stdout:
                     stdout_lines.put(line)
 
-            threading.Thread(target=_pump, daemon=True).start()
+            pump_thread = threading.Thread(target=_pump, daemon=True)
+            pump_thread.start()
             try:
                 assert process.stdin is not None
                 deadline = time.monotonic() + 30
@@ -123,7 +124,12 @@ class TestMCPStdio(unittest.TestCase):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+                pump_thread.join(timeout=2)
                 stderr = process.stderr.read() if process.stderr is not None else ""
+                if process.stdout is not None and not process.stdout.closed:
+                    process.stdout.close()
+                if process.stderr is not None and not process.stderr.closed:
+                    process.stderr.close()
             self.assertEqual(process.returncode, 0, stderr)
             self.assertEqual(set(responses), {1, 2, 3, 4, 5})
             self.assertEqual(
