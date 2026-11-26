@@ -854,3 +854,63 @@ def test_build_e3_snapshot_populates_searchable_pool_and_html_passages(tmp_path)
         assert [h.paper_id for h in hits] == ["oa:W10"]
         passages = backend.get_paper_passages("oa:W10").items
         assert passages[0].section_title == "3 Method > 3.1 Rewiring"
+
+
+def test_duplicate_typed_aliases_coalesce_in_snapshot_and_protect_target_twins(tmp_path):
+    from eval.run_refcompletion import rankings
+    from src.backends.snapshot_backend import SnapshotBackend
+
+    writer = SnapshotWriter(tmp_path)
+    writer.protect_targets(["oa:TARGET_PUB"])
+    writer.paper(
+        PaperNode(
+            "oa:TARGET_PUB",
+            "Target Published",
+            pub_date="2025-01-01",
+            aliases=["arxiv:2412.99999"],
+        ),
+        searchable=False,
+        include_citations=False,
+    )
+    # Preprint twin sharing the target's arXiv ID must be absorbed into protected target.
+    writer.paper(
+        PaperNode(
+            "oa:TARGET_PRE",
+            "Target Preprint",
+            pub_date="2024-12-01",
+            aliases=["arxiv:2412.99999"],
+            references=["oa:F"],
+        ),
+        searchable=True,
+    )
+    for i in range(3):
+        writer.paper(PaperNode(f"oa:S{i}", f"Seed {i}", pub_date="2024-01-01", references=["oa:F"]))
+    writer.paper(PaperNode("oa:F", "Foundation", pub_date="2023-01-01", cited_by_count=20))
+    # Two OpenAlex works sharing the same arXiv ID must coalesce so _collect_corpus succeeds.
+    writer.paper(
+        PaperNode(
+            "oa:DUP1",
+            "Online Matching Preprint",
+            pub_date="2021-10-01",
+            cited_by_count=2,
+            aliases=["arxiv:2110.11439"],
+            references=["oa:F"],
+        )
+    )
+    writer.paper(
+        PaperNode(
+            "oa:DUP2",
+            "Online Matching Published",
+            pub_date="2022-06-01",
+            cited_by_count=30,
+            aliases=["arxiv:2110.11439"],
+            references=["oa:F"],
+        )
+    )
+    writer.close()
+    with SnapshotBackend(tmp_path, target_paper_id="oa:TARGET_PUB", cutoff_date="2025-01-01") as backend:
+        assert not backend.search_papers("Target").items
+        result, _ = rankings(backend, ["oa:S0", "oa:S1", "oa:S2"])
+        assert "oa:DUP1" in result["ours_salton"]
+        assert "oa:DUP2" not in result["ours_salton"]
+        assert "oa:TARGET_PRE" not in result["ours_salton"]

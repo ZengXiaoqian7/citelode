@@ -20,16 +20,30 @@ from src.backends.live_backend import (
     normalize_arxiv_html,
     parse_openalex_work,
 )
-from src.contracts import PaperNode
+from src.contracts import PaperNode, merge_paper_nodes
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS papers (id TEXT PRIMARY KEY,payload TEXT);
 CREATE TABLE IF NOT EXISTS aliases (alias TEXT PRIMARY KEY,paper_id TEXT);
+CREATE INDEX IF NOT EXISTS idx_aliases_paper_id ON aliases(paper_id);
 CREATE TABLE IF NOT EXISTS passages (paper_id TEXT,idx INTEGER,payload TEXT,PRIMARY KEY(paper_id,idx));
 CREATE TABLE IF NOT EXISTS citations (source TEXT,target TEXT,PRIMARY KEY(source,target));
+CREATE INDEX IF NOT EXISTS idx_citations_target ON citations(target);
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(paper_id UNINDEXED,title,abstract);
 CREATE TABLE IF NOT EXISTS jobs (key TEXT PRIMARY KEY,payload TEXT);
 CREATE TABLE IF NOT EXISTS observed_candidates (id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS protected_targets (id TEXT PRIMARY KEY);"""
+
+
+def _typed_identities(node: PaperNode) -> list[str]:
+    items = [node.paper_id]
+    for alias in node.aliases:
+        if alias and alias.startswith(("oa:", "arxiv:", "doi:")):
+            items.append(alias)
+    if node.doi:
+        items.append(node.doi)
+        clean_doi = "doi:" + node.doi.removeprefix("https://doi.org/").lower()
+        items.append(clean_doi)
+    return list(dict.fromkeys(items))
 
 
 class SnapshotWriter:
@@ -40,6 +54,86 @@ class SnapshotWriter:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.connection = sqlite3.connect(self.directory / "snapshot.sqlite3")
         self.connection.executescript(SCHEMA)
+        self.repair_typed_duplicates()
+
+    def repair_typed_duplicates(self):
+        groups: dict[str, list[str]] = {}
+        rows = self.connection.execute("SELECT id, payload FROM papers ORDER BY id").fetchall()
+        by_id: dict[str, PaperNode] = {}
+        for pid, payload in rows:
+            node = PaperNode(**json.loads(payload))
+            by_id[pid] = node
+            for ident in _typed_identities(node):
+                if ident != pid:
+                    groups.setdefault(ident, []).append(pid)
+        if not any(len(pids) > 1 for pids in groups.values()):
+            return
+        parent = {pid: pid for pid in by_id}
+
+        def find(x):
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for pids in groups.values():
+            if len(pids) > 1:
+                root = find(pids[0])
+                for other in pids[1:]:
+                    parent[find(other)] = root
+        clusters: dict[str, list[str]] = {}
+        for pid in by_id:
+            clusters.setdefault(find(pid), []).append(pid)
+        protected = {
+            r[0] for r in self.connection.execute("SELECT id FROM protected_targets").fetchall()
+        }
+        for members in clusters.values():
+            if len(members) <= 1:
+                continue
+            prot = [m for m in members if m in protected]
+            canonical = prot[0] if prot else sorted(members)[0]
+            absorbed = [m for m in members if m != canonical]
+            merged = by_id[canonical]
+            for other_id in absorbed:
+                other = by_id[other_id]
+                other.aliases = sorted(set(other.aliases) | {other_id})
+                other.paper_id = canonical
+                merged = merge_paper_nodes(merged, other)
+            merged.aliases = sorted((set(merged.aliases) | set(absorbed)) - {canonical})
+            is_protected = canonical in protected
+            was_searchable = not is_protected and bool(
+                self.connection.execute(
+                    f"SELECT 1 FROM search WHERE paper_id IN ({','.join('?' for _ in members)}) LIMIT 1",
+                    members,
+                ).fetchone()
+            )
+            was_candidate = not is_protected and bool(
+                self.connection.execute(
+                    f"SELECT 1 FROM observed_candidates WHERE id IN ({','.join('?' for _ in members)}) LIMIT 1",
+                    members,
+                ).fetchone()
+            )
+            with self.connection as c:
+                for other_id in absorbed:
+                    if not c.execute(
+                        "SELECT 1 FROM passages WHERE paper_id=? LIMIT 1", (canonical,)
+                    ).fetchone():
+                        c.execute(
+                            "UPDATE OR IGNORE passages SET paper_id=? WHERE paper_id=?",
+                            (canonical, other_id),
+                        )
+                    c.execute("DELETE FROM passages WHERE paper_id=?", (other_id,))
+                    c.execute("DELETE FROM search WHERE paper_id=?", (other_id,))
+                    c.execute("DELETE FROM citations WHERE source=?", (other_id,))
+                    c.execute("DELETE FROM observed_candidates WHERE id=?", (other_id,))
+                    c.execute("DELETE FROM papers WHERE id=?", (other_id,))
+                    c.execute("UPDATE aliases SET paper_id=? WHERE paper_id=?", (canonical, other_id))
+            self.paper(
+                merged,
+                searchable=was_searchable,
+                include_citations=not is_protected,
+                candidate=was_candidate,
+            )
 
     def protect_targets(self, identifiers):
         with self.connection as c:
@@ -53,31 +147,94 @@ class SnapshotWriter:
 
     def paper(self, node, *, searchable=True, include_citations=True, candidate=True):
         with self.connection as c:
-            if c.execute("SELECT 1 FROM protected_targets WHERE id=?", (node.paper_id,)).fetchone():
+            typed = _typed_identities(node)
+            matched = []
+            for ident in typed:
+                row = c.execute(
+                    "SELECT paper_id FROM aliases WHERE alias=?", (ident,)
+                ).fetchone()
+                if row and c.execute("SELECT 1 FROM papers WHERE id=?", (row[0],)).fetchone():
+                    if row[0] not in matched:
+                        matched.append(row[0])
+            protected_matches = [
+                m
+                for m in [node.paper_id, *matched]
+                if c.execute("SELECT 1 FROM protected_targets WHERE id=?", (m,)).fetchone()
+            ]
+            canonical = (
+                protected_matches[0]
+                if protected_matches
+                else (matched[0] if matched else node.paper_id)
+            )
+            absorbed = sorted((set(matched) | {node.paper_id}) - {canonical})
+            merged = node
+            if merged.paper_id != canonical:
+                merged.aliases = sorted(set(merged.aliases) | {merged.paper_id})
+                merged.paper_id = canonical
+            for existing_id in [canonical, *absorbed]:
+                row = c.execute("SELECT payload FROM papers WHERE id=?", (existing_id,)).fetchone()
+                if row:
+                    prev = PaperNode(**json.loads(row[0]))
+                    if prev.paper_id != canonical:
+                        prev.aliases = sorted(set(prev.aliases) | {prev.paper_id})
+                        prev.paper_id = canonical
+                    merged = merge_paper_nodes(prev, merged)
+            merged.aliases = sorted((set(merged.aliases) | set(absorbed)) - {canonical})
+            is_protected = bool(protected_matches)
+            if absorbed and not is_protected:
+                marks = ",".join("?" for _ in absorbed)
+                if c.execute(
+                    f"SELECT 1 FROM search WHERE paper_id IN ({marks}) LIMIT 1", absorbed
+                ).fetchone():
+                    searchable = True
+                if c.execute(
+                    f"SELECT 1 FROM observed_candidates WHERE id IN ({marks}) LIMIT 1", absorbed
+                ).fetchone():
+                    candidate = True
+            for other_id in absorbed:
+                if not c.execute(
+                    "SELECT 1 FROM passages WHERE paper_id=? LIMIT 1", (canonical,)
+                ).fetchone():
+                    c.execute(
+                        "UPDATE OR IGNORE passages SET paper_id=? WHERE paper_id=?",
+                        (canonical, other_id),
+                    )
+                c.execute("DELETE FROM passages WHERE paper_id=?", (other_id,))
+                c.execute("DELETE FROM search WHERE paper_id=?", (other_id,))
+                c.execute("DELETE FROM citations WHERE source=?", (other_id,))
+                c.execute("DELETE FROM observed_candidates WHERE id=?", (other_id,))
+                c.execute("DELETE FROM papers WHERE id=?", (other_id,))
+                c.execute("UPDATE aliases SET paper_id=? WHERE paper_id=?", (canonical, other_id))
+            if is_protected:
                 searchable = include_citations = candidate = False
+                c.execute("DELETE FROM search WHERE paper_id=?", (canonical,))
+                c.execute("DELETE FROM observed_candidates WHERE id=?", (canonical,))
             if candidate:
-                c.execute("INSERT OR IGNORE INTO observed_candidates VALUES (?)", (node.paper_id,))
+                c.execute("INSERT OR IGNORE INTO observed_candidates VALUES (?)", (canonical,))
             c.execute(
                 "INSERT OR REPLACE INTO papers VALUES (?,?)",
-                (node.paper_id, json.dumps(node.to_dict())),
+                (canonical, json.dumps(merged.to_dict())),
             )
             if searchable:
-                c.execute("DELETE FROM search WHERE paper_id=?", (node.paper_id,))
+                c.execute("DELETE FROM search WHERE paper_id=?", (canonical,))
                 c.execute(
-                    "INSERT INTO search VALUES (?,?,?)", (node.paper_id, node.title, node.abstract)
+                    "INSERT INTO search VALUES (?,?,?)",
+                    (canonical, merged.title, merged.abstract),
                 )
             for alias in [
-                node.paper_id,
-                node.title,
-                *node.aliases,
-                *([node.doi] if node.doi else []),
+                canonical,
+                merged.title,
+                *merged.aliases,
+                *([merged.doi] if merged.doi else []),
+                *absorbed,
             ]:
-                c.execute("INSERT OR REPLACE INTO aliases VALUES (?,?)", (alias, node.paper_id))
-            c.execute("DELETE FROM citations WHERE source=?", (node.paper_id,))
+                if alias:
+                    c.execute("INSERT OR REPLACE INTO aliases VALUES (?,?)", (alias, canonical))
+            c.execute("DELETE FROM citations WHERE source=?", (canonical,))
             if include_citations:
                 c.executemany(
                     "INSERT OR IGNORE INTO citations VALUES (?,?)",
-                    [(node.paper_id, r) for r in node.references],
+                    [(canonical, r) for r in merged.references],
                 )
 
     def passages(self, pid, items):
@@ -298,17 +455,32 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
     writer.protect_targets(targets)
     manifest_path = Path(directory) / "manifest.json"
     old = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
-    previous_attempts = old.get("http_attempts_total", 0)
+    previous_attempts = (
+        old.get("http_attempts_total", 0)
+        if manifest_path.exists()
+        else sum(
+            not json.loads(r[0]).get("cache_reuse", True)
+            for r in writer.connection.execute("SELECT payload FROM jobs")
+        )
+    )
     budget.limit = max(0, budget.limit - previous_attempts)
     failures = []
     sources = []
     unresolved = set()
     attempted = set()
+    from urllib.parse import parse_qs, urlsplit
+
+    for (payload_str,) in writer.connection.execute("SELECT payload FROM jobs"):
+        saved_job = json.loads(payload_str)
+        filt = parse_qs(urlsplit(saved_job.get("url", "")).query).get("filter", [""])[0]
+        if filt.startswith("ids.openalex:"):
+            attempted.update("oa:" + x for x in filt.split(":", 1)[1].split("|") if x)
     queued = {j["key"] for j in plan["jobs"]}
     jobs = list(plan["jobs"])
     private_gold = {}
     natives = {p: cache.native(p) for p in targets}
     all_target_refs = {r for pid in targets for r in (cache.paper(pid) or {}).get("references", [])}
+    evaluated_subgraphs: list[tuple[str, str, tuple[str, ...]]] = []
 
     def raw(pid):
         row = writer.connection.execute(
@@ -337,11 +509,15 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
             queued.add(key)
             jobs.append({"kind": kind, "url": url, "key": key, **extra})
 
-    def graph(seeds, cutoff):
+    def graph(seeds, cutoff, target_pid=None):
+        if target_pid:
+            entry = (target_pid, cutoff, tuple(sorted(seeds)))
+            if entry not in evaluated_subgraphs:
+                evaluated_subgraphs.append(entry)
         nodes = [public(s) for s in seeds]
         refs = sorted({r for p in nodes if p for r in p["references"]})
         for r in refs:
-            public(r)
+            public(r, candidate=False)
         foundations = sorted(
             (r for r in refs if raw(r) and raw(r)["cited_by_count"] <= 10000),
             key=lambda r: (raw(r)["cited_by_count"], r),
@@ -386,7 +562,7 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
             if p:
                 private_gold[p["paper_id"]] = p
         for seeds in plan["revealed_seed_sets"][pid]:
-            graph(seeds, node["pub_date"])
+            graph(seeds, node["pub_date"], pid)
     for pid in targets:
         sources.append(cache.provenance("papers", pid))
         sources.append(cache.provenance("documents", pid + "|"))
@@ -395,36 +571,13 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
     b_seed_sets = {}
     b_phase_done = False
     seed_phase_done = False
+    from eval.run_refcompletion import OPTIONS
+    from src.algorithms.coupling_ppr import _collect_corpus, _CountingBackend
+
     try:
         while True:
             if not jobs:
-                observed = (
-                    PaperNode(**json.loads(row[0]))
-                    for row in writer.connection.execute(
-                        "SELECT p.payload FROM papers p JOIN observed_candidates o ON p.id=o.id"
-                    )
-                )
-                needed = shared_metadata_ids(observed)
-                unresolved.intersection_update(needed)
-                for ref in needed:
-                    if public(ref, candidate=False):
-                        unresolved.discard(ref)
-                    else:
-                        unresolved.add(ref)
-                pending = sorted(p for p in unresolved if p not in attempted)
-                for start in range(0, len(pending), 100):
-                    ids = pending[start : start + 100]
-                    attempted.update(ids)
-                    enqueue(
-                        "metadata",
-                        {
-                            "filter": "ids.openalex:"
-                            + "|".join(p.removeprefix("oa:") for p in ids),
-                            "per_page": len(ids),
-                        },
-                        ids=ids,
-                    )
-                if not jobs and not seed_phase_done:
+                if not seed_phase_done:
                     import random
 
                     seed_phase_done = True
@@ -445,10 +598,14 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                         allowed = sorted(set(allowed))
                         if len(allowed) >= 3:
                             for seed in (42, 43):
-                                graph(random.Random(seed).sample(allowed, 3), node["pub_date"])
+                                graph(
+                                    random.Random(seed).sample(allowed, 3),
+                                    node["pub_date"],
+                                    pid,
+                                )
                     if jobs:
                         continue
-                if not jobs and not b_phase_done:
+                if not b_phase_done:
                     b_phase_done = True
                     for pid in targets:
                         target = cache.paper(pid)
@@ -470,7 +627,42 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                         b_seed_sets[pid] = {"flat_top3_seeds": flat, "cross_cluster_anchors": cross}
                         for seeds in (flat, cross):
                             if len(seeds) == 3:
-                                graph(seeds, target["pub_date"])
+                                graph(seeds, target["pub_date"], pid)
+                    if jobs:
+                        continue
+                needed = set()
+                by_target: dict[tuple[str, str], list[tuple[str, ...]]] = {}
+                for target_pid, cutoff, seeds in evaluated_subgraphs:
+                    by_target.setdefault((target_pid, cutoff), []).append(seeds)
+                for (target_pid, cutoff), seed_groups in by_target.items():
+                    with SnapshotBackend(
+                        directory, target_paper_id=target_pid, cutoff_date=cutoff
+                    ) as backend:
+                        for seeds in seed_groups:
+                            resolved = backend.resolve_papers(seeds)
+                            if len(resolved) < len(seeds):
+                                continue
+                            corpus = _collect_corpus(_CountingBackend(backend), seeds, OPTIONS)
+                            needed.update(shared_metadata_ids(corpus.papers.values()))
+                unresolved.intersection_update(needed)
+                for ref in needed:
+                    if public(ref, candidate=False) or ref in attempted:
+                        unresolved.discard(ref)
+                    else:
+                        unresolved.add(ref)
+                pending = sorted(p for p in unresolved if p not in attempted)
+                for start in range(0, len(pending), 100):
+                    ids = pending[start : start + 100]
+                    attempted.update(ids)
+                    enqueue(
+                        "metadata",
+                        {
+                            "filter": "ids.openalex:"
+                            + "|".join(p.removeprefix("oa:") for p in ids),
+                            "per_page": len(ids),
+                        },
+                        ids=ids,
+                    )
                 if not jobs:
                     break
             job = jobs.pop(0)
@@ -482,6 +674,8 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
             if previous_job:
                 saved = json.loads(previous_job[0])
                 sources.append(saved)
+                if job["kind"] == "metadata":
+                    unresolved.difference_update(job.get("ids", []))
                 if saved.get("native"):
                     natives[job["paper_id"]] = saved["native"]
                     native_searches(job["paper_id"], saved["native"])
@@ -545,11 +739,14 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                                 writer.paper(
                                     node,
                                     searchable=job["kind"] == "search",
-                                    candidate=job["kind"] != "metadata",
+                                    candidate=job["kind"] == "citing",
                                 )
                                 unresolved.discard(node.paper_id)
+                                unresolved.difference_update(node.aliases)
                                 if remember_gold(node_dict):
                                     saved.setdefault("gold", {})[node.paper_id] = node_dict
+                        if job["kind"] == "metadata":
+                            unresolved.difference_update(job.get("ids", []))
                         saved["truncated"] = data.get("meta", {}).get("count", 0) > len(works)
                 with writer.connection:
                     writer.connection.execute(
@@ -750,6 +947,8 @@ def build_e3_snapshot(
             ).fetchone()
             if previous_job:
                 sources.append(json.loads(previous_job[0]))
+                if job["kind"] == "metadata":
+                    unresolved.difference_update(job.get("ids", []))
                 continue
             try:
                 response = cache.response(job["url"])
@@ -792,9 +991,12 @@ def build_e3_snapshot(
                         writer.paper(
                             node,
                             searchable=job["kind"] in ("search", "citing"),
-                            candidate=job["kind"] != "metadata",
+                            candidate=job["kind"] == "citing",
                         )
                         unresolved.discard(node.paper_id)
+                        unresolved.difference_update(node.aliases)
+                    if job["kind"] == "metadata":
+                        unresolved.difference_update(job.get("ids", []))
                     saved["truncated"] = data.get("meta", {}).get("count", 0) > len(works)
                 with writer.connection:
                     writer.connection.execute(
@@ -842,14 +1044,16 @@ def build_e3_snapshot(
                 graph(seeds)
         run_job_queue()
 
-        # 4. Resolve shared non-hub reference degrees across observed candidates.
-        observed = (
-            PaperNode(**json.loads(row[0]))
-            for row in writer.connection.execute(
-                "SELECT p.payload FROM papers p JOIN observed_candidates o ON p.id=o.id"
-            )
-        )
-        needed = shared_metadata_ids(observed)
+        # 4. Resolve shared non-hub reference degrees per task subgraph.
+        from eval.run_refcompletion import OPTIONS
+        from src.algorithms.coupling_ppr import _collect_corpus, _CountingBackend
+
+        needed = set()
+        with SnapshotBackend(directory) as backend:
+            for seeds in task_seeds.values():
+                if seeds and len(backend.resolve_papers(seeds)) == len(seeds):
+                    corpus = _collect_corpus(_CountingBackend(backend), tuple(sorted(seeds)), OPTIONS)
+                    needed.update(shared_metadata_ids(corpus.papers.values()))
         for ref in needed:
             if not public(ref, searchable=False, candidate=False):
                 unresolved.add(ref)

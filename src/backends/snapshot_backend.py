@@ -23,6 +23,8 @@ class SnapshotBackend(CorpusBackend):
         self.cutoff = date.fromisoformat(cutoff_date) if cutoff_date else None
         self._merges = {}
         self._aliases = {}
+        self._canon_cache = {}
+        self._raw_cache = {}
         self.snapshot_dir = Path(snapshot_dir).resolve()
         self.connection = sqlite3.connect(
             (self.snapshot_dir / "snapshot.sqlite3").as_uri() + "?mode=ro",
@@ -53,25 +55,41 @@ class SnapshotBackend(CorpusBackend):
         value = identifier.strip()
         if value in self._aliases:
             return self._aliases[value]
+        if value in self._canon_cache:
+            return self._canon_cache[value]
         variants = [value, "arxiv:" + value, "doi:" + value.removeprefix("https://doi.org/")]
         for alias in variants:
             row = self.connection.execute(
                 "SELECT paper_id FROM aliases WHERE alias=?", (alias,)
             ).fetchone()
             if row:
+                self._canon_cache[value] = row[0]
                 return row[0]
-        row = self.connection.execute(
-            "SELECT id FROM papers WHERE id=? OR json_extract(payload,'$.title')=? ORDER BY id LIMIT 1",
-            (value, value),
-        ).fetchone()
-        return row[0] if row else value
+        row = self.connection.execute("SELECT id FROM papers WHERE id=?", (value,)).fetchone()
+        if row:
+            self._canon_cache[value] = row[0]
+            return row[0]
+        if not value.startswith(("oa:", "arxiv:", "doi:")):
+            row = self.connection.execute(
+                "SELECT id FROM papers WHERE json_extract(payload,'$.title')=? ORDER BY id LIMIT 1",
+                (value,),
+            ).fetchone()
+            if row:
+                self._canon_cache[value] = row[0]
+                return row[0]
+        self._canon_cache[value] = value
+        return value
 
     def _raw(self, identifier):
         pid = self._canonical(identifier)
         if pid in self._merges:
             return self._merges[pid]
+        if pid in self._raw_cache:
+            return self._raw_cache[pid]
         row = self.connection.execute("SELECT payload FROM papers WHERE id=?", (pid,)).fetchone()
-        return json.loads(row[0]) if row else None
+        parsed = json.loads(row[0]) if row else None
+        self._raw_cache[pid] = parsed
+        return parsed
 
     def _allowed(self, raw, boundary=None, *, inclusive=False):
         if (
@@ -210,5 +228,7 @@ class SnapshotBackend(CorpusBackend):
         if not self._allowed(merged_node.to_dict()):
             raise ValueError("Cannot merge a target identity")
         self._merges[canonical_id] = merged_node.to_dict()
+        self._canon_cache.clear()
+        self._raw_cache.pop(canonical_id, None)
         for alias in [canonical_id, *merged_node.aliases]:
             self._aliases[alias] = canonical_id
