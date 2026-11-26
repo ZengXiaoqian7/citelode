@@ -119,6 +119,14 @@ def create_backend(
                 merged_kwargs["default_citing_cap"] = int(cap_env)
         return _instantiate_with_supported_kwargs(FixtureBackend, merged_kwargs), "fixture"
 
+    if spec == "snapshot":
+        from src.backends.snapshot_backend import SnapshotBackend
+        if settings is None:
+            merged_kwargs = {"snapshot_dir": os.environ.get("CITELODE_SNAPSHOT_DIR"),
+                             "target_paper_id":os.environ.get("CITELODE_TARGET_PAPER_ID"),
+                             "cutoff_date":os.environ.get("CITELODE_CUTOFF_DATE"), **merged_kwargs}
+        return _instantiate_with_supported_kwargs(SnapshotBackend, merged_kwargs), "snapshot"
+
     if spec == "live":
         try:
             mod = importlib.import_module("src.backends.live_backend")

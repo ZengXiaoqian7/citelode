@@ -82,6 +82,7 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             log_dir = Path(tmpdir) / "logs"
             out_dir = Path(tmpdir) / "eval_out"
             report = evaluate_four_arms(
+                arms=["b0", "b1", "ours_no_sec_weight", "ours_full"],
                 backend_spec="fixture",
                 driver="scripted",
                 log_dir=log_dir,
@@ -469,6 +470,7 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                     return super().get_paper_passages(paper_id)
 
             evaluate_four_arms(
+                arms=["b0", "b1", "ours_no_sec_weight", "ours_full"],
                 backend_spec="fixture",
                 driver="scripted",
                 tasks=[

@@ -36,6 +36,9 @@ class BackendSettings:
     cache_path: Path
     mailto: Optional[str]
     default_citing_cap: int
+    snapshot_dir: Optional[Path] = None
+    target_paper_id: Optional[str] = None
+    cutoff_date: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +108,10 @@ class RuntimeSettings:
         """Constructor arguments; no consumer needs to re-read env or TOML."""
         if self.backend.mode == "fixture":
             return {"default_citing_cap": self.backend.default_citing_cap}
+        if self.backend.mode == "snapshot":
+            return {"snapshot_dir": self.backend.snapshot_dir,
+                    "target_paper_id": self.backend.target_paper_id,
+                    "cutoff_date": self.backend.cutoff_date}
         if self.backend.mode == "live":
             values: dict[str, Any] = {"cache_path": str(self.backend.cache_path)}
             if self.backend.mailto:
@@ -134,6 +141,9 @@ class RuntimeSettings:
                 "cache_path": str(self.backend.cache_path),
                 "mailto": self.backend.mailto,
                 "default_citing_cap": self.backend.default_citing_cap,
+                "snapshot_dir": str(self.backend.snapshot_dir) if self.backend.snapshot_dir else None,
+                "target_paper_id": self.backend.target_paper_id,
+                "cutoff_date": self.backend.cutoff_date,
             },
             "tracing": {"directory": str(self.log_dir)},
             "evidence": {"section_weighting": self.section_weighting},
@@ -149,12 +159,18 @@ _RUNTIME_DEFAULTS = {
         "cache_path": "data/cache/live.sqlite3",
         "mailto": "",
         "default_citing_cap": 6,
+        "snapshot_dir": "",
+        "target_paper_id": "",
+        "cutoff_date": "",
     },
     "tracing": {"directory": "logs"},
     "evidence": {"section_weighting": True},
 }
 _ENV_FIELDS = {
     "CITELODE_BACKEND": "backend.mode",
+    "CITELODE_SNAPSHOT_DIR": "backend.snapshot_dir",
+    "CITELODE_TARGET_PAPER_ID": "backend.target_paper_id",
+    "CITELODE_CUTOFF_DATE": "backend.cutoff_date",
     "CITELODE_DATA_DIR": "backend.data_dir",
     "CITELODE_SQLITE_PATH": "backend.cache_path",
     "CITELODE_OPENALEX_MAILTO": "backend.mailto",
@@ -266,6 +282,7 @@ def load_settings(
     backend["mode"] = backend["mode"].strip().lower()
     if backend["mode"] not in (
         "fixture",
+        "snapshot",
         "live",
         "bench",
         "litsearch",
@@ -275,6 +292,14 @@ def load_settings(
         raise ConfigError(
             "backend.mode must be fixture, live, bench, litsearch, doris or doris-mae"
         )
+    if backend["mode"] == "snapshot" and not backend["snapshot_dir"].strip():
+        raise ConfigError("snapshot mode requires snapshot_dir")
+    if backend["cutoff_date"]:
+        from datetime import date
+        try:
+            date.fromisoformat(backend["cutoff_date"])
+        except ValueError:
+            raise ConfigError("cutoff_date must be YYYY-MM-DD") from None
     if backend["default_citing_cap"] <= 0:
         raise ConfigError("backend.default_citing_cap must be positive")
     for table, key in (
@@ -295,6 +320,9 @@ def load_settings(
     return RuntimeSettings(
         backend=BackendSettings(
             mode=backend["mode"],
+            snapshot_dir=_path(backend["snapshot_dir"],root) if backend["snapshot_dir"] else None,
+            target_paper_id=backend["target_paper_id"] or None,
+            cutoff_date=backend["cutoff_date"] or None,
             data_dir=_path(backend["data_dir"], root),
             cache_path=_path(backend["cache_path"], root),
             mailto=backend["mailto"].strip() or None,
@@ -419,6 +447,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Validate shared configuration; no backend is run."
     )
+    parser.add_argument("--snapshot-dir")
+    parser.add_argument("--target-paper-id")
+    parser.add_argument("--cutoff-date")
     parser.add_argument("--config")
     parser.add_argument("--evaluation-config")
     parser.add_argument("--group", choices=tuple(_GROUPS))
@@ -436,6 +467,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             group=args.group,
             overrides={
                 "backend.mode": args.backend,
+                "backend.snapshot_dir": args.snapshot_dir,
+                "backend.target_paper_id": args.target_paper_id,
+                "backend.cutoff_date": args.cutoff_date,
                 "evidence.section_weighting": (
                     None
                     if args.section_weighting is None

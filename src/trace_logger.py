@@ -75,6 +75,7 @@ class TraceEvent:
     payload_chars: int
     payload_tokens: int
     cumulative_payload_tokens: int
+    output_text: str = ""
     truncated: bool = False
     truncation_notes: List[str] = field(default_factory=list)
     nodes: List[TraceNodeSnapshot] = field(default_factory=list)
@@ -162,6 +163,7 @@ class TraceLogger:
                 payload_chars=p_chars,
                 payload_tokens=p_tokens,
                 cumulative_payload_tokens=self._cumulative_payload_tokens,
+                output_text=output_text or "",
                 truncated=truncated,
                 truncation_notes=list(truncation_notes),
                 nodes=list(nodes),

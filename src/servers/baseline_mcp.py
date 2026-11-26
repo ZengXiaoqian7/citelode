@@ -492,6 +492,9 @@ def build_baseline_service_from_argv(
     and instantiate `BaselineMCPService` (`b0` or `b1`) without re-reading environment variables.
     """
     parser = argparse.ArgumentParser(description="Run CiteLode Baseline MCP Server (`b0` or `b1`).")
+    parser.add_argument("--snapshot-dir", default=None)
+    parser.add_argument("--target-paper-id", default=None)
+    parser.add_argument("--cutoff-date", default=None)
     parser.add_argument("--config", default=None, help="Path to runtime TOML config.")
     parser.add_argument(
         "--mode",
@@ -521,6 +524,9 @@ def build_baseline_service_from_argv(
             environ=env_map,
             overrides={
                 "backend.mode": args.backend,
+                "backend.snapshot_dir": args.snapshot_dir,
+                "backend.target_paper_id": args.target_paper_id,
+                "backend.cutoff_date": args.cutoff_date,
                 "tracing.directory": args.log_dir,
             },
         )

@@ -415,6 +415,9 @@ def build_ours_service_from_argv(
     and instantiate `OursMCPService` without re-reading environment variables.
     """
     parser = argparse.ArgumentParser(description="Run CiteLode Formal MCP Server (`ours_mcp`).")
+    parser.add_argument("--snapshot-dir", default=None)
+    parser.add_argument("--target-paper-id", default=None)
+    parser.add_argument("--cutoff-date", default=None)
     parser.add_argument("--config", default=None, help="Path to runtime TOML config.")
     parser.add_argument(
         "--group",
@@ -475,6 +478,9 @@ def build_ours_service_from_argv(
             environ=env_map,
             overrides={
                 "backend.mode": args.backend,
+                "backend.snapshot_dir": args.snapshot_dir,
+                "backend.target_paper_id": args.target_paper_id,
+                "backend.cutoff_date": args.cutoff_date,
                 "tracing.directory": args.log_dir,
                 "evidence.section_weighting": sec_override,
             },

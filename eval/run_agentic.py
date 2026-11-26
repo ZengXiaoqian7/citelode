@@ -117,6 +117,8 @@ class AgenticTaskSpec:
     doc_to_aspects: Dict[str, List[str]] = field(default_factory=dict)
     required_aspects: List[str] = field(default_factory=list)
     inline_citation_context: bool = False
+    target_paper_id: Optional[str] = None
+    cutoff_date: Optional[str] = None
 
 
 # Built-in 5-Query Suite for Milestone 1 Live Closed-Loop Verification
@@ -386,6 +388,11 @@ class TaskRunRecord:
     hit_trap_ids: List[str]
     truncated_any: bool
     trace_path: str
+    model_id: Optional[str] = None
+    model_ids: List[str] = field(default_factory=list)
+    final_text: str = ""
+    run_artifact_path: str = ""
+    repeat_index: int = 0
     error_or_failure_reason: Optional[str] = None
     verified_paper_count: int = 0
     unavailable_paper_ids: List[str] = field(default_factory=list)
@@ -514,6 +521,9 @@ def _instantiate_task_backend(
     )
     if is_doris and (task.query_id or task.task_id):
         extra_kwargs["query_id"] = task.query_id or task.task_id
+    if settings.backend.mode == "snapshot":
+        if task.target_paper_id: extra_kwargs["target_paper_id"] = task.target_paper_id
+        if task.cutoff_date: extra_kwargs["cutoff_date"] = task.cutoff_date
     return create_backend(settings=settings, **extra_kwargs)
 
 
@@ -988,6 +998,7 @@ def run_scripted_arm_task(
     log_dir: Path,
     audit_rows: List[Dict[str, Any]],
     neutral_system_prompt: bool = False,
+    repeat_index: int = 0,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Execute a deterministic multi-turn agent trajectory for `arm`
@@ -995,7 +1006,7 @@ def run_scripted_arm_task(
     and local scripted multi-turn conversation estimates without masquerading as API usage.
     """
     backend, b_name = _instantiate_task_backend(settings, task)
-    sess_id = f"scripted_{arm}_{task.task_id}"
+    sess_id = f"scripted_{arm}_{task.task_id}" + (f"_r{repeat_index}" if repeat_index else "")
     trace_file = log_dir / f"trace_{sess_id}.jsonl"
     if trace_file.exists():
         trace_file.unlink()
@@ -1242,6 +1253,8 @@ def run_llm_arm_task(
     max_turns: int,
     audit_rows: List[Dict[str, Any]],
     neutral_system_prompt: bool = False,
+    repeat_index: int = 0,
+    skip_posthoc_audit: bool = False,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Run genuine tool-calling LLM loop for `arm`, strictly separating provider-returned
@@ -1249,7 +1262,7 @@ def run_llm_arm_task(
     from local `TraceLogger` payload token estimates.
     """
     backend, b_name = _instantiate_task_backend(settings, task)
-    sess_id = f"llm_{arm}_{task.task_id}"
+    sess_id = f"llm_{arm}_{task.task_id}" + (f"_r{repeat_index}" if repeat_index else "")
     trace_file = log_dir / f"trace_{sess_id}.jsonl"
     if trace_file.exists():
         trace_file.unlink()
@@ -1275,6 +1288,8 @@ def run_llm_arm_task(
     api_turns_covered = 0
     fallback_local_est_sum = 0
 
+    final_text = ""
+    returned_model = None
     turns = 0
     completed = False
     recommended: List[str] = []
@@ -1292,6 +1307,7 @@ def run_llm_arm_task(
                 api_key=api_key,
                 base_url=base_url,
             )
+            returned_model = resp.get("model") or returned_model
             parsed_usage = _extract_provider_usage(resp.get("usage") or {})
             if parsed_usage["total_tokens"] is not None and parsed_usage["total_tokens"] > 0:
                 api_turns_covered += 1
@@ -1319,6 +1335,7 @@ def run_llm_arm_task(
             tool_calls = msg.get("tool_calls") or []
             if not tool_calls:
                 content = msg.get("content") or ""
+                final_text = content
                 recommended = _parse_recommended_ids(content)
                 completed = len(recommended) > 0
                 if not completed:
@@ -1353,7 +1370,7 @@ def run_llm_arm_task(
         err_reason = str(exc)
 
     eff_conditions = task.conditions or [task.prompt[:120]]
-    if verified_papers_seen:
+    if verified_papers_seen and not skip_posthoc_audit:
         enable_w = isinstance(svc, OursMCPService) and svc.enable_section_weights
         _collect_audit_rows(
             audit_rows,
@@ -1395,6 +1412,8 @@ def run_llm_arm_task(
 
     return (
         TaskRunRecord(
+            final_text=final_text, model_id=returned_model,
+            model_ids=[returned_model] if returned_model else [],
             task_id=task.task_id,
             arm=arm,
             driver="llm",
@@ -1608,6 +1627,15 @@ def _build_isolated_mcp_server_spec(
             session_id,
         ]
 
+    if settings.backend.mode == "snapshot":
+        args.extend(["--snapshot-dir", str(settings.backend.snapshot_dir)])
+        target_id = task.target_paper_id or settings.backend.target_paper_id
+        cutoff = task.cutoff_date or settings.backend.cutoff_date
+        if target_id:
+            args.extend(["--target-paper-id", target_id])
+        if cutoff:
+            args.extend(["--cutoff-date", cutoff])
+
     is_doris = settings.backend.mode in ("doris", "doris-mae") or task.dataset in (
         "doris",
         "doris-mae",
@@ -1621,7 +1649,6 @@ def _build_isolated_mcp_server_spec(
         "CITELODE_SQLITE_PATH",
         "CITELODE_OPENALEX_MAILTO",
         "CITELODE_FIXTURE_CITING_CAP",
-        "OPENALEX_API_KEY",
     ):
         val = env_map.get(key, "").strip()
         if val:
@@ -1703,7 +1730,14 @@ def _parse_claude_cli_output(stdout: str) -> Dict[str, Any]:
     num_turns = _opt_nonneg_int(result_obj.get("num_turns")) or 1
     is_err = bool(result_obj.get("is_error"))
     final_text = str(result_obj.get("result") or "")
+    model_usage = result_obj.get("modelUsage") or {}
+    model_ids = sorted(model_usage) if isinstance(model_usage, dict) else []
+    returned_model = result_obj.get("model")
+    model_id = returned_model if isinstance(returned_model, str) else (model_ids[0] if len(model_ids) == 1 else None)
+    if model_id and model_id not in model_ids: model_ids.append(model_id)
     return {
+        "model_id": model_id,
+        "model_ids": model_ids,
         "final_text": final_text,
         "num_turns": num_turns,
         "is_error": is_err,
@@ -1837,6 +1871,8 @@ def run_host_cli_arm_task(
     environ: Optional[Mapping[str, str]] = None,
     timeout_sec: float = 300.0,
     neutral_system_prompt: bool = False,
+    skip_posthoc_audit: bool = True,
+    repeat_index: int = 0,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Execute a genuine isolated `codex` or `claude` CLI session in a fresh empty temporary
@@ -1845,7 +1881,7 @@ def run_host_cli_arm_task(
     env_map = dict(os.environ if environ is None else environ)
     cli_bin = resolve_host_cli_binary(driver, env_map)
 
-    sess_id = f"{driver}_{arm}_{task.task_id}"
+    sess_id = f"{driver}_{arm}_{task.task_id}" + (f"_r{repeat_index}" if repeat_index else "")
     trace_file = log_dir / f"trace_{sess_id}.jsonl"
     if trace_file.exists():
         trace_file.unlink()
@@ -1974,11 +2010,19 @@ def run_host_cli_arm_task(
 
     final_text = str(parsed_cli.get("final_text") or "")
     recommended = _parse_recommended_ids(final_text)
+    run_dir = log_dir / "host_runs"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    run_artifact = run_dir / f"{sess_id}.json"
+    run_artifact.write_text(json.dumps({
+        "model_id": parsed_cli.get("model_id"), "model_ids": parsed_cli.get("model_ids", []),
+        "requested_model": model, "final_text": final_text, "tool_events": events,
+        "skip_posthoc_audit": skip_posthoc_audit, "repeat_index": repeat_index,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     eval_backend, b_name = _instantiate_task_backend(settings, task)
     try:
         eff_conditions = task.conditions or [task.prompt[:120]]
-        if verified_papers_seen:
+        if verified_papers_seen and not skip_posthoc_audit:
             enable_w = arm == "ours_full"
             _collect_audit_rows(
                 audit_rows,
@@ -2032,6 +2076,9 @@ def run_host_cli_arm_task(
 
     return (
         TaskRunRecord(
+            model_id=parsed_cli.get("model_id"),
+            model_ids=parsed_cli.get("model_ids", []),
+            final_text=final_text, run_artifact_path=str(run_artifact), repeat_index=repeat_index,
             task_id=task.task_id,
             arm=arm,
             driver=driver,
@@ -2503,6 +2550,7 @@ def compute_human_audit_metrics(reviewed_rows: Sequence[Mapping[str, Any]]) -> D
 
 COMPARISON_CSV_FIELDS: Tuple[str, ...] = (
     "arm",
+    "model_id",
     "tools",
     "tasks",
     "completion_rate",
@@ -2562,8 +2610,8 @@ def export_comparison_tables(
     md_lines: List[str] = [
         f"# CiteLode Controlled Arm Comparison (`backend={backend_mode}`, `driver={driver}`)",
         "",
-        "| Arm | Completion | Gold Recall | Aspect Cov@K | α-nDCG@K | Trap Avoidance | Truncation | Payload Tok (Exp+Ver) | Conv Tok | Latency (ms) |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Arm | Returned model | Completion | Gold Recall | Aspect Cov@K | α-nDCG@K | Trap Avoidance | Truncation | Payload Tok (Exp+Ver) | Conv Tok | Latency (ms) |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     payload_methods: Set[str] = set()
     conv_methods: Set[str] = set()
@@ -2582,7 +2630,7 @@ def export_comparison_tables(
                 f"/out:{_fmt_num(s.get('avg_api_completion_tokens'), 0)})"
             )
         md_lines.append(
-            f"| `{arm_name}` | {_fmt_pct(s.get('completion_rate'))} | "
+            f"| `{arm_name}` | {s.get('model_id') or '+'.join(s.get('model_ids') or []) or 'unknown'} | {_fmt_pct(s.get('completion_rate'))} | "
             f"{_fmt_pct(s.get('avg_gold_recall'))} | "
             f"{_fmt_pct(s.get('avg_doris_aspect_coverage'))} | "
             f"{_fmt_num(s.get('avg_doris_alpha_ndcg'), 3)} | "
@@ -2629,16 +2677,21 @@ def evaluate_four_arms(
     blind_review_size: int = 30,
     seed: int = 42,
     neutral_system_prompt: bool = False,
+    snapshot_dir: Optional[str | Path] = None,
+    repeats: int = 1,
+    skip_posthoc_audit: bool = True,
 ) -> Dict[str, Any]:
     """
     Run controlled multi-arm agentic evaluation using `src.config` and persist summary JSON,
     Markdown/CSV presentation tables, full audit sheets, and 30-item blind-review pack.
     """
-    env_map = os.environ if environ is None else environ
+    if repeats < 1: raise ValueError("repeats must be positive")
+    env_map = dict(os.environ if environ is None else environ)
+    if snapshot_dir is not None: env_map["CITELODE_SNAPSHOT_DIR"] = str(snapshot_dir)
     eval_cfg = load_evaluation(evaluation_config_path, environ=env_map)
     configured_group_names = tuple(g.name for g in eval_cfg.groups)
     selected_arms: List[ArmName] = (
-        list(arms) if arms is not None else [g.name for g in eval_cfg.groups]  # type: ignore[misc]
+        list(arms) if arms is not None else [g.name for g in eval_cfg.groups if g.name != "ours_no_sec_weight"]  # type: ignore[misc]
     )
     for arm_name in selected_arms:
         if arm_name not in configured_group_names:
@@ -2698,41 +2751,46 @@ def evaluate_four_arms(
                 "tracing.directory": str(log_dir) if log_dir is not None else None,
             },
         )
-        for task in task_list:
-            if driver == "scripted":
-                rec, t_names = run_scripted_arm_task(
-                    arm, task, arm_settings, eff_log_dir, audit_rows,
-                    neutral_system_prompt=neutral_system_prompt,
-                )
-            elif driver in ("codex", "claude"):
-                rec, t_names = run_host_cli_arm_task(
-                    driver=driver,
-                    arm=arm,
-                    task=task,
-                    settings=arm_settings,
-                    log_dir=eff_log_dir,
-                    model=model,
-                    max_turns=max_turns,
-                    audit_rows=audit_rows,
-                    environ=env_map,
-                    neutral_system_prompt=neutral_system_prompt,
-                )
-            else:
-                rec, t_names = run_llm_arm_task(
-                    arm=arm,
-                    task=task,
-                    settings=arm_settings,
-                    log_dir=eff_log_dir,
-                    model=eff_llm_model,
-                    api_key=api_key,
-                    base_url=base_url,
-                    max_turns=max_turns,
-                    audit_rows=audit_rows,
-                    neutral_system_prompt=neutral_system_prompt,
-                )
-            arm_tools[arm] = list(t_names)
-            all_runs.append(rec)
-
+        for repeat_index in range(repeats):
+            for task in task_list:
+                if driver == "scripted":
+                    rec, t_names = run_scripted_arm_task(
+                        arm, task, arm_settings, eff_log_dir, audit_rows,
+                        neutral_system_prompt=neutral_system_prompt,
+                        repeat_index=repeat_index,
+                    )
+                elif driver in ("codex", "claude"):
+                    rec, t_names = run_host_cli_arm_task(
+                        driver=driver,
+                        arm=arm,
+                        task=task,
+                        settings=arm_settings,
+                        log_dir=eff_log_dir,
+                        model=model,
+                        max_turns=max_turns,
+                        audit_rows=audit_rows,
+                        environ=env_map,
+                        neutral_system_prompt=neutral_system_prompt,
+                        skip_posthoc_audit=skip_posthoc_audit,
+                        repeat_index=repeat_index,
+                    )
+                else:
+                    rec, t_names = run_llm_arm_task(
+                        arm=arm,
+                        task=task,
+                        settings=arm_settings,
+                        log_dir=eff_log_dir,
+                        model=eff_llm_model,
+                        api_key=api_key,
+                        base_url=base_url,
+                        max_turns=max_turns,
+                        audit_rows=audit_rows,
+                        neutral_system_prompt=neutral_system_prompt,
+                        repeat_index=repeat_index,
+                    )
+                arm_tools[arm] = list(t_names)
+                rec.repeat_index = repeat_index
+                all_runs.append(rec)
     arm_summaries: Dict[str, Any] = {}
     failure_cases: List[Dict[str, Any]] = []
 
@@ -2764,6 +2822,8 @@ def evaluate_four_arms(
         prim_methods = sorted({r.token_count_method for r in arm_recs})
 
         arm_summaries[arm] = {
+            "model_id": "+".join(sorted({r.model_id for r in arm_recs if r.model_id})) or None,
+            "model_ids": sorted({mid for r in arm_recs for mid in r.model_ids}),
             "tools": arm_tools.get(arm, []),
             "tasks": len(arm_recs),
             "completion_rate": round(
@@ -2849,6 +2909,8 @@ def evaluate_four_arms(
     )
     report = {
         "neutral_system_prompt": neutral_system_prompt,
+        "repeats": repeats,
+        "host_skip_posthoc_audit": skip_posthoc_audit,
         "backend": effective_mode,
         "driver": driver,
         "runtime": base_settings.to_manifest(),
@@ -2989,6 +3051,7 @@ def _normalize_benchmark_record(obj: Mapping[str, Any], index: int) -> AgenticTa
     )
 
     return AgenticTaskSpec(
+        target_paper_id=obj.get("target_paper_id"), cutoff_date=obj.get("cutoff_date"),
         task_id=task_id,
         prompt=prompt,
         search_queries=search_queries,
@@ -3127,6 +3190,9 @@ def main(
     )
     parser.add_argument("--neutral-system-prompt", action="store_true",
                         help="Use byte-identical neutral instructions in every arm; omit arm skill text.")
+    parser.add_argument("--snapshot-dir", default=None)
+    parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--posthoc-audit", action="store_true", help="Legacy reconstruction; off for genuine E3 runs.")
     parser.add_argument("--max-turns", type=int, default=12)
     args = parser.parse_args(argv)
     if args.backup_cache and args.driver != "milestone1":
@@ -3180,6 +3246,9 @@ def main(
                 blind_review_size=args.blind_review_size,
                 seed=args.seed,
                 neutral_system_prompt=args.neutral_system_prompt,
+                snapshot_dir=args.snapshot_dir,
+                repeats=args.repeats,
+                skip_posthoc_audit=not args.posthoc_audit,
             )
             print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
     except ConfigError as exc:

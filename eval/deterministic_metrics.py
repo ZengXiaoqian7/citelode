@@ -217,3 +217,12 @@ def conductance(
             cut += weight
     denominator = min(volume, complement)
     return cut / denominator if denominator > 0 else None
+
+
+def ndcg_at_k(ranking: Sequence[str], relevant: set[str], k: int) -> float | None:
+    """Binary nDCG with an exact ideal denominator."""
+    _cutoff(k)
+    ids = unique_ids(ranking)
+    ideal = sum(1 / math.log2(i + 2) for i in range(min(k, len(relevant))))
+    gain = sum(1 / math.log2(i + 2) for i, pid in enumerate(ids[:k]) if pid in relevant)
+    return gain / ideal if ideal else None
