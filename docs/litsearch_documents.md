@@ -61,3 +61,7 @@ title_review.jsonl 仅包含应用可选 ACL 补丁后仍为空标题的论文�
 报告目录为 data/staging/litsearch_documents/9573fb284a1026c998df47024b888a163f0f0e25/check_20261126T085150Z_81ec32dd32/，与历史尝试分别保留。全文检查是数据适配验收，不是 Recall／MRR 或性能收益实验。
 
 新增 18 项小型离线回归通过，全量 244 项中 236 通过、8 项因 B 未合入跳过；包含超出文本的 bibentry 不裁剪／不忽略的专门回归。单份 export 已在构造数据上经真实 DocumentStore 验证；本次真实数据只运行 check，没有再写一份大体积正文文件。
+
+后续仅对上述 5 篇做定位检查，发现 paragraph／title／abstract／sectionheader 坐标均在原文范围内；错误只出现在 bibentry，且其起点晚于最后一个正文 paragraph 的终点。此结果为进一步修复提供依据，但当前解析器仍明确报错，没有直接删除或裁剪标注。
+
+39 个标题候选已通过另一独立步骤生成 [同 CorpusID 的 S2ORC 标题补丁](s2orc_title_recovery.md)，不再只是候选。原正文 check 报告保留当时的 71 条核查结果，不改写历史产物；标题补丁不等于正文源错误已解决。

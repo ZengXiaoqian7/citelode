@@ -79,4 +79,6 @@ python -X utf8 -m eval.enrich_litsearch merge --preparation-dir <prep_directory>
 
 2026-11-26 继续核查：20 条无 ACL ID 的记录中有 17 条显式 arXiv ID，另 1 条 DOI 为 arXiv DOI，其余 2 条有 DBLP ID；这些是下一步精确元数据路线，尚未取得并合并新标题。41 条未命中、9 条 DOI 冲突及 1 条格式错误继续保留，不根据相似编号补写。[正文全量检查](litsearch_documents.md)另找到 39 篇的原始 title 候选，余 32 篇无候选，71 篇均保存原始定位且未应用补丁。
 
+后续 [S2ORC 标题恢复](s2orc_title_recovery.md)已将这 39 篇重新按原始 CorpusID／定位／标注验证并生成独立补丁。ACL 补丁本身仍为 6,689 条，原 DOI 冲突及未命中记录保留；两份补丁合用后可补 6,728 个空标题，剩余 32 个。没有覆盖原始准备或将 S2ORC 结果标为 ACL 命中。
+
 ACL 阶段新增 18 项离线回归通过；当时全量 226 项，218 通过、8 项因 B 未合入跳过。最新回归见 [计划](plan.md)。正式数据包、编码与确定性质量评测仍未执行。

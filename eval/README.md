@@ -8,9 +8,15 @@ BenchBackend 数据包与向量空间约定见 [Bench 说明](../docs/bench_back
 
 eval.enrich_litsearch 提供 fetch／merge 两个独立子命令，按 Semantic Scholar CorpusID 获取／合并有来源的全局被引数与缺失标题。支持预算、限速、持久进度及 429 冷却；不运行模型或读取查询答案。入口、实际限流结果和后续续跑步骤见 [元数据补全](../docs/litsearch_metadata.md)。
 
+当前替代路线为 eval.enrich_openalex plan／fetch：按 DOI／MAG／arXiv 精确映射，支持固定 ACL 源 DOI、匿名小批量核验、断点与冲突审计。merge 显式选择 --provider openalex，保留原 s2: 身份及引用，不能混填两种图的计数；命令及实际覆盖见 [OpenAlex 说明](../docs/openalex_metadata.md)。
+
+后续增加可选 --include-acl-url、--api-key-file、seed／audit。前者绑定独立查询计划，seed 只向空目标离线复用旧响应，audit 输出原始元数据／冲突证据；都不自动运行模型或修改原语料。--lookup-kinds 可分阶段调度，显式 --transport-retries／--split-truncated-batches 可在总请求上限内处理已核验的断连／分页问题；最新通过数与缺口统一见来源说明和计划。
+
 eval.match_acl_titles 提供固定版本 ACL 元数据归档获取与本地精确标题匹配，覆盖新旧编号、内联格式、DOI 冲突和来源记录；只补原空标题。输出小型补丁，可通过 enrich_litsearch merge 的 --acl-titles-dir 显式应用，独立于被引数补全。命令与离线打包含义见 [ACL 标题说明](../docs/acl_title_matching.md)。
 
 eval.prepare_litsearch_documents 提供纯本地 check／export：全量绑定 S2ORC 成员及原始行定位，复用后端规范化和 Unicode 偏移检查，保留正文错误及余下空标题候选。check 只写报告，export 仅写一份原始正文投影，指纹随写入累计；不复制缓存或运行模型。范围与命令见 [正文检查与导出](../docs/litsearch_documents.md)。
+
+eval.match_s2orc_titles 将剩余空标题的原始 title 标注按精确 CorpusID／定位复核，生成独立小型补丁；唯一标题才接纳，多标题／缺失／非法标注继续未解决。merge 显式接收 --s2orc-titles-dir，保留原文和独立来源，不依赖全局计数已补齐。实际 39 条补丁与剩余 32 条见 [S2ORC 标题恢复](../docs/s2orc_title_recovery.md)。
 
 ## 已实现的第一级入口
 

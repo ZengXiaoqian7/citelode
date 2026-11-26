@@ -1,6 +1,12 @@
 # LitSearch 图元数据补全与来源合并
 
-更新：2026-11-25。入口为 [`eval/enrich_litsearch.py`](../eval/enrich_litsearch.py)，HTTP／SQLite 支撑为 [`eval/s2ag_metadata.py`](../eval/s2ag_metadata.py)。输入为第一阶段[本地准备](litsearch_preparation.md)的完整语料和 metadata_requests.jsonl，查询与答案不参与请求或合并。
+更新：2026-11-26。入口为 [`eval/enrich_litsearch.py`](../eval/enrich_litsearch.py)，S2AG 的 HTTP／SQLite 支撑为 [`eval/s2ag_metadata.py`](../eval/s2ag_metadata.py)。输入为第一阶段[本地准备](litsearch_preparation.md)的完整语料和 metadata_requests.jsonl，查询与答案不参与请求或合并。
+
+当前不再等待 Semantic Scholar key，已按用户安排接入 [OpenAlex 替代来源](openalex_metadata.md)，先完成匿名小批量核验和代码。下面 S2AG fetch 命令保留为可选历史路线，未继续请求；merge 默认为 s2ag，显式 --provider openalex 时只读 OA 缓存并保留独立计数／身份来源，不混填两个图的数值。
+
+标题可显式组合 --acl-titles-dir 和 --s2orc-titles-dir：先应用 ACL 的 6,689 条，再应用 [原始 S2ORC 标注恢复](s2orc_title_recovery.md)的 39 条，最后使用所选 provider 的有效观察补剩余空标题；不覆盖原非空原文，也不因标题完整就填造计数。
+
+当前已实际完成一次全 64,183 行的 OpenAlex 离线合并，49,287 个计数有效、14,896 个未知保持 null，空标题降至 13 个；输出仍为 papers.incomplete.jsonl。完整来源／未解决分母与结构复核见 [OpenAlex 当前结果](openalex_metadata.md)，不将它标为正式可加载数据包。
 
 ## 来源与固定范围
 
@@ -76,7 +82,7 @@ metadata_complete=true 仅表示标题和全局计数完整；正式数据包仍
 
 2026-11-25 先以单次 3 篇匿名请求验证官方接口，HTTP 200，返回 ID、标题与计数可读；该探测不写入正式补全缓存，也不计入正式覆盖率。正式入口随后以 500 篇为首批请求，收到 HTTP 429；服务端未给 Retry-After，脚本记录本地冷却后退出，无重试，正式已观察论文为 **0／64,183**。报告与原始错误响应保存在上述忽略目录。
 
-用户暂无 Semantic Scholar key，本轮按要求先收尾代码与文档，不继续匿名请求。后续取得并配置 key 后，使用同一 preparation 和缓存续跑；覆盖完整后执行离线合并，解决剩余身份／文本缺口，再进行许可、题集与编码器配置确认。
+上述为 S2AG 阶段的历史状态。2026-11-26 用户安排不再等待该 key，转向 [OpenAlex](openalex_metadata.md)，S2AG 缓存原样保留且未继续请求。若未来重新选择 S2AG，须显式使用其缓存和 provider，不能将它与当前 OA 观察拼成统一计数来源。
 
 本地新增 21 项模拟 HTTP／SQLite／输入边界测试全部通过；全量共 208 项，200 通过、8 项因 B 未合入跳过。真实 BenchBackend 也已使用手写二维向量加载构造的完整合并结果；这不等于真实数据补全成功或执行了模型实验。
 
