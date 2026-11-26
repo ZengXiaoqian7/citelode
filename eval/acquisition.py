@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from src.backends.live_http import HTTPResponse, request_slot
+from src.backends.live_http import HTTPResponse, decode_http_body, request_slot
 
 
 class ReadOnlyCache:
@@ -34,7 +34,10 @@ class ReadOnlyCache:
         row = self.connection.execute(
             "SELECT value FROM live_cache WHERE namespace=? AND key=?", (namespace, key)
         ).fetchone()
-        return bytes(row[0]) if row else None
+        if not row:
+            return None
+        raw = bytes(row[0])
+        return decode_http_body(raw) if namespace == "http_body" else raw
 
     def json(self, namespace, key):
         raw = self.get(namespace, key)

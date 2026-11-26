@@ -27,6 +27,8 @@ from src.backends.live_http import (
     HTTPResponse,
     LiveRequestError,
     LiveStore,
+    decode_http_body,
+    encode_http_body,
 )
 
 
@@ -231,6 +233,93 @@ class TestSourceArchive(unittest.TestCase):
         self.assertIn(expected, linked["objects"])
         self.assertFalse(linked["unavailable_historical_sources"])
         self.assertEqual(self.store.connection.total_changes, before)
+
+    def test_transparent_http_body_compression_bijection_readonly_compat_and_compaction(
+        self,
+    ):
+        from eval.acquisition import ReadOnlyCache
+
+        # 1. Bijective framing on adversarial headers (zlib 0x789c, gzip 0x1f8b, own magic)
+        for payload in (
+            b"x\x9clegacy raw bytes: not a compressed cache format" * 20,
+            b"\x1f\x8b\x08\x00adversarial gzip-like header" * 20,
+            b"\x00CLZ1:adversarial magic collision" * 20,
+            b"\x00CLZ0:adversarial escape collision" * 20,
+            b'{"results": [' + b'{"id": "https://openalex.org/W1"}, ' * 200 + b"{}]}",
+        ):
+            encoded = encode_http_body(payload)
+            self.assertEqual(decode_http_body(encoded), payload)
+
+        # 2. Large JSON HTTP responses store compressed in SQLite while preserving raw SHA-256
+        db_path = self.root / "compressed_live.sqlite3"
+        clock = [1000.0]
+        store = LiveStore(db_path, clock=lambda: clock[0], stale_grace_seconds=100.0)
+        self.addCleanup(store.close)
+        big_json = (
+            b'{"meta":{"count":1},"results":[{"id":"https://openalex.org/W1","pad":"'
+            + b"A" * 16384
+            + b'"}]}'
+        )
+        url = "https://api.openalex.org/works?search=kv"
+        client = CachedHTTPClient(
+            store,
+            ttl=10.0,
+            slot=lambda _: nullcontext(),
+            sleeper=lambda _: None,
+            transport=lambda u, h, t: HTTPResponse(200, big_json, {"Content-Type": "application/json"}, u),
+        )
+        resp = client.get(url)
+        self.assertEqual(resp.body, big_json)
+        raw_sha = hashlib.sha256(big_json).hexdigest()
+        self.assertEqual(client.provenance(url)["sha256"], raw_sha)
+
+        key = client._key(url)
+        stored_blob = store.get("http_body", key)
+        assert stored_blob is not None
+        self.assertLess(len(stored_blob), len(big_json) // 10)
+        self.assertEqual(client.get(url).body, big_json)
+
+        # ReadOnlyCache (used by offline snapshot builders) transparently decodes compressed http_body
+        ro = ReadOnlyCache(db_path)
+        self.addCleanup(ro.close)
+        self.assertEqual(ro.response(url).body, big_json)
+        self.assertEqual(ro.provenance("http_body", key)["sha256"], raw_sha)
+
+        # 3. Legacy raw SQLite rows upgrade losslessly under compact() and warm-expired rows survive within grace
+        legacy_url = "https://arxiv.org/html/2401.00001"
+        legacy_key = client._key(legacy_url)
+        legacy_html = b"<html><body>" + b"<p>Legacy uncompressed HTML paragraph.</p>" * 400 + b"</body></html>"
+        legacy_sha = hashlib.sha256(legacy_html).hexdigest()
+        with store.connection:
+            store.connection.execute(
+                "INSERT INTO live_cache VALUES(?,?,?,?,?)",
+                ("http_body", legacy_key, legacy_html, 1005.0, 1000.0),
+            )
+            store.connection.execute(
+                "INSERT INTO live_cache VALUES(?,?,?,?,?)",
+                (
+                    "http_meta",
+                    legacy_key,
+                    json.dumps({"status": 200, "headers": {}, "url": legacy_url, "fetched_at": 1000.0}).encode(),
+                    1005.0,
+                    1000.0,
+                ),
+            )
+        clock[0] = 1020.0  # Expired by 15s (< stale_grace_seconds=100s -> kept for warm audit!)
+        before_size = db_path.stat().st_size
+        stats = store.compact(prune_expired=False, vacuum=True)
+        self.assertEqual(stats["compressed_http_bodies"], 1)
+        self.assertGreater(stats["payload_bytes_saved"], len(legacy_html) // 2)
+        self.assertLessEqual(db_path.stat().st_size, before_size)
+        hit = client.cached_response(legacy_url, include_expired=True, expected_sha256=legacy_sha)
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit[0].body, legacy_html)
+
+        # Once past grace window (clock=1200 > 1005 + 100), write-time GC prunes stale expired rows
+        clock[0] = 1200.0
+        store._pruned_once = False
+        store.put_json("keep", "alive", {"ok": True}, ttl=None)
+        self.assertIsNone(store.get("http_body", legacy_key, include_expired=True))
 
 
 class CachedFixture(FixtureBackend):

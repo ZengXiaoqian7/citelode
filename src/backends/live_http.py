@@ -7,12 +7,14 @@ transport and request slot, so no unit test needs a network connection or delay.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
 import sqlite3
 import threading
 import time
+import zlib
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -56,6 +58,39 @@ class LiveMetadataUnavailableError(LiveBackendError):
 
 class AmbiguousPaperError(LiveBackendError):
     pass
+
+
+_HTTP_BODY_MAGIC_PREFIX = b"\x00CLZ"
+_HTTP_BODY_RAW_ESCAPED = b"\x00CLZ0:"
+_HTTP_BODY_ZLIB_V1 = b"\x00CLZ1:"
+_HTTP_BODY_MIN_COMPRESS_BYTES = 256
+DEFAULT_STALE_GRACE_SECONDS = 7 * 86400.0
+
+
+def encode_http_body(raw: bytes) -> bytes:
+    """Losslessly frame and zlib-compress HTTP body bytes with a versioned bijective header."""
+    data = bytes(raw)
+    if data.startswith(_HTTP_BODY_MAGIC_PREFIX):
+        return _HTTP_BODY_RAW_ESCAPED + data
+    if len(data) < _HTTP_BODY_MIN_COMPRESS_BYTES:
+        return data
+    compressed = zlib.compress(data, level=6)
+    if len(_HTTP_BODY_ZLIB_V1) + len(compressed) < len(data):
+        return _HTTP_BODY_ZLIB_V1 + compressed
+    return data
+
+
+def decode_http_body(stored: bytes) -> bytes:
+    """Decode `encode_http_body` payloads while keeping legacy raw SQLite blobs 100% readable."""
+    blob = bytes(stored)
+    if blob.startswith(_HTTP_BODY_ZLIB_V1):
+        try:
+            return zlib.decompress(blob[len(_HTTP_BODY_ZLIB_V1) :])
+        except zlib.error as exc:
+            raise LiveParseError("Invalid compressed HTTP body in cache") from exc
+    if blob.startswith(_HTTP_BODY_RAW_ESCAPED):
+        return blob[len(_HTTP_BODY_RAW_ESCAPED) :]
+    return blob
 
 
 @dataclass(frozen=True)
@@ -124,21 +159,139 @@ def request_slot(url: str):
 
 
 class LiveStore:
-    def __init__(self, path: str | Path, clock: Callable[[], float] = time.time):
+    def __init__(
+        self,
+        path: str | Path,
+        clock: Callable[[], float] = time.time,
+        *,
+        stale_grace_seconds: Optional[float] = DEFAULT_STALE_GRACE_SECONDS,
+    ):
+        if stale_grace_seconds is not None and (
+            type(stale_grace_seconds) not in (int, float)
+            or not math.isfinite(stale_grace_seconds)
+            or stale_grace_seconds < 0
+        ):
+            raise ValueError("stale_grace_seconds must be a nonnegative finite number or None")
         location = str(path)
+        is_new_file = False
         if location != ":memory:":
-            Path(location).expanduser().resolve().parent.mkdir(
-                parents=True, exist_ok=True
-            )
-            location = str(Path(location).expanduser().resolve())
+            resolved = Path(location).expanduser().resolve()
+            resolved.parent.mkdir(parents=True, exist_ok=True)
+            is_new_file = not resolved.exists() or resolved.stat().st_size == 0
+            location = str(resolved)
+        self.location = location
         self.clock = clock
+        self.stale_grace_seconds = stale_grace_seconds
+        self._pruned_once = False
         self.lock = threading.RLock()
         self.connection = sqlite3.connect(location, check_same_thread=False)
+        if is_new_file:
+            self.connection.execute("PRAGMA auto_vacuum = INCREMENTAL")
         self.connection.execute(
             "CREATE TABLE IF NOT EXISTS live_cache (namespace TEXT NOT NULL, key TEXT NOT NULL, "
             "value BLOB NOT NULL, expires_at REAL, updated_at REAL NOT NULL, PRIMARY KEY(namespace,key))"
         )
+        self.connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_live_cache_expires "
+            "ON live_cache(expires_at) WHERE expires_at IS NOT NULL"
+        )
         self.connection.commit()
+
+    def _maybe_prune_stale_locked(self, now: float) -> None:
+        """Opportunistically purge long-expired rows once per session on write (never on read)."""
+        if self._pruned_once or self.stale_grace_seconds is None:
+            return
+        self._pruned_once = True
+        cutoff = now - self.stale_grace_seconds
+        cur = self.connection.execute(
+            "DELETE FROM live_cache WHERE expires_at IS NOT NULL AND expires_at <= ?",
+            (cutoff,),
+        )
+        if cur.rowcount and cur.rowcount > 0:
+            auto_vac = self.connection.execute("PRAGMA auto_vacuum").fetchone()
+            if auto_vac and auto_vac[0] == 2:
+                self.connection.execute("PRAGMA incremental_vacuum(256)")
+
+    def prune_expired(
+        self, *, grace_seconds: float = 0.0, vacuum: bool = False
+    ) -> int:
+        """Delete rows expired for at least `grace_seconds` (`0.0` removes all currently expired rows)."""
+        if (
+            type(grace_seconds) not in (int, float)
+            or not math.isfinite(grace_seconds)
+            or grace_seconds < 0
+        ):
+            raise ValueError("grace_seconds must be a nonnegative finite number")
+        cutoff = self.clock() - grace_seconds
+        with self.lock:
+            with self.connection:
+                cur = self.connection.execute(
+                    "DELETE FROM live_cache WHERE expires_at IS NOT NULL AND expires_at <= ?",
+                    (cutoff,),
+                )
+                removed = cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+            if vacuum:
+                self.connection.execute("VACUUM")
+        return removed
+
+    def compact(
+        self,
+        *,
+        prune_expired: bool = False,
+        grace_seconds: float = 0.0,
+        vacuum: bool = True,
+    ) -> dict[str, int]:
+        """Losslessly compress legacy uncompressed `http_body` rows in place and optionally VACUUM."""
+        removed = (
+            self.prune_expired(grace_seconds=grace_seconds, vacuum=False)
+            if prune_expired
+            else 0
+        )
+        compressed_rows = 0
+        saved_bytes = 0
+        with self.lock:
+            keys = [
+                r[0]
+                for r in self.connection.execute(
+                    "SELECT key FROM live_cache WHERE namespace='http_body'"
+                ).fetchall()
+            ]
+            batch_updates: list[tuple[bytes, str]] = []
+            for key in keys:
+                row = self.connection.execute(
+                    "SELECT value FROM live_cache WHERE namespace='http_body' AND key=?",
+                    (key,),
+                ).fetchone()
+                if row is None:
+                    continue
+                old_blob = bytes(row[0])
+                if old_blob.startswith((_HTTP_BODY_ZLIB_V1, _HTTP_BODY_RAW_ESCAPED)):
+                    continue
+                new_blob = encode_http_body(old_blob)
+                if new_blob != old_blob:
+                    batch_updates.append((new_blob, key))
+                    compressed_rows += 1
+                    saved_bytes += len(old_blob) - len(new_blob)
+                if len(batch_updates) >= 100:
+                    with self.connection:
+                        self.connection.executemany(
+                            "UPDATE live_cache SET value=? WHERE namespace='http_body' AND key=?",
+                            batch_updates,
+                        )
+                    batch_updates.clear()
+            if batch_updates:
+                with self.connection:
+                    self.connection.executemany(
+                        "UPDATE live_cache SET value=? WHERE namespace='http_body' AND key=?",
+                        batch_updates,
+                    )
+            if vacuum:
+                self.connection.execute("VACUUM")
+        return {
+            "pruned_rows": removed,
+            "compressed_http_bodies": compressed_rows,
+            "payload_bytes_saved": saved_bytes,
+        }
 
     def get(
         self, namespace: str, key: str, *, include_expired: bool = False
@@ -159,6 +312,7 @@ class LiveStore:
     ) -> None:
         now = self.clock()
         with self.lock, self.connection:
+            self._maybe_prune_stale_locked(now)
             self.connection.execute(
                 "INSERT INTO live_cache VALUES(?,?,?,?,?) ON CONFLICT(namespace,key) DO UPDATE SET "
                 "value=excluded.value, expires_at=excluded.expires_at, updated_at=excluded.updated_at",
@@ -191,6 +345,7 @@ class LiveStore:
             for namespace, key, value, ttl in entries
         ]
         with self.lock, self.connection:
+            self._maybe_prune_stale_locked(now)
             self.connection.executemany(
                 "INSERT INTO live_cache VALUES(?,?,?,?,?) ON CONFLICT(namespace,key) DO UPDATE SET "
                 "value=excluded.value, expires_at=excluded.expires_at, updated_at=excluded.updated_at",
@@ -280,9 +435,10 @@ class CachedHTTPClient:
 
         def read(key):
             metadata = self.store.get("http_meta", key, include_expired=include_expired)
-            body = self.store.get("http_body", key, include_expired=include_expired)
-            if metadata is None or body is None:
+            raw_body = self.store.get("http_body", key, include_expired=include_expired)
+            if metadata is None or raw_body is None:
                 return None
+            body = decode_http_body(raw_body)
             try:
                 metadata = json.loads(metadata)
                 response = HTTPResponse(
@@ -383,8 +539,9 @@ class CachedHTTPClient:
         host = urlsplit(url).hostname or "unknown source"
         key = self._key(url)
         metadata = self.store.get_json("http_meta", key)
-        body = self.store.get("http_body", key)
-        if metadata is not None and body is not None:
+        raw_body = self.store.get("http_body", key)
+        if metadata is not None and raw_body is not None:
+            body = decode_http_body(raw_body)
             response = HTTPResponse(
                 metadata["status"], body, metadata["headers"], metadata["url"]
             )
@@ -432,7 +589,7 @@ class CachedHTTPClient:
             )
             if response.status in (200, 404, 410):
                 ttl = self.ttl if response.status == 200 else min(self.ttl, 600)
-                self.store.put("http_body", key, response.body, ttl)
+                self.store.put("http_body", key, encode_http_body(response.body), ttl)
                 self.store.put_json(
                     "http_meta",
                     key,
@@ -496,12 +653,97 @@ class CachedHTTPClient:
     ) -> dict:
         key = self._key(self.url(base, params))
         metadata = self.store.get_json("http_meta", key)
-        body = self.store.get("http_body", key)
-        if metadata is None or body is None:
+        raw_body = self.store.get("http_body", key)
+        if metadata is None or raw_body is None:
             return {}
+        body = decode_http_body(raw_body)
         return {
             "source_url": metadata["url"],
             "http_status": metadata["status"],
             "fetched_at": metadata["fetched_at"],
             "sha256": hashlib.sha256(body).hexdigest(),
         }
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Inspect or losslessly compact a CiteLode LiveBackend SQLite cache."
+    )
+    parser.add_argument(
+        "cache_path",
+        nargs="?",
+        default="data/cache/live.sqlite3",
+        help="Path to SQLite cache (default: data/cache/live.sqlite3).",
+    )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="Losslessly zlib-compress uncompressed http_body blobs in place and VACUUM.",
+    )
+    parser.add_argument(
+        "--prune-expired",
+        action="store_true",
+        help="Also delete expired cache rows older than --grace-seconds.",
+    )
+    parser.add_argument(
+        "--grace-seconds",
+        type=float,
+        default=0.0,
+        help="Minimum seconds past expires_at before --prune-expired removes a row (default: 0).",
+    )
+    args = parser.parse_args(argv)
+    target = Path(args.cache_path).expanduser().resolve()
+    if not target.exists():
+        parser.error(f"Cache file not found: {target}")
+    before_bytes = target.stat().st_size
+    if not args.compact and not args.prune_expired:
+        conn = sqlite3.connect(target.as_uri() + "?mode=ro", uri=True)
+        try:
+            rows = conn.execute(
+                "SELECT CASE WHEN namespace LIKE 'sources:%' THEN 'sources:*' ELSE namespace END AS ns, "
+                "COUNT(*), COALESCE(SUM(LENGTH(value)), 0) FROM live_cache GROUP BY ns ORDER BY 3 DESC"
+            ).fetchall()
+        finally:
+            conn.close()
+        print(
+            json.dumps(
+                {
+                    "cache_path": str(target),
+                    "file_bytes": before_bytes,
+                    "namespaces": [
+                        {"namespace": ns, "rows": cnt, "stored_bytes": sz}
+                        for ns, cnt, sz in rows
+                    ],
+                },
+                indent=2,
+            )
+        )
+        return 0
+
+    store = LiveStore(target, stale_grace_seconds=None)
+    try:
+        stats = store.compact(
+            prune_expired=args.prune_expired,
+            grace_seconds=args.grace_seconds,
+            vacuum=True,
+        )
+    finally:
+        store.close()
+    after_bytes = target.stat().st_size
+    print(
+        json.dumps(
+            {
+                "cache_path": str(target),
+                "before_file_bytes": before_bytes,
+                "after_file_bytes": after_bytes,
+                "file_bytes_reclaimed": before_bytes - after_bytes,
+                **stats,
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
