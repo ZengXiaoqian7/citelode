@@ -1,7 +1,7 @@
 """Bounded, read-only SQLite slices with one fail-closed temporal policy.
 
 No network, pickle, whole-corpus materialization or historical citation estimates.
-Unknown reference identities/dates are excluded when a cutoff is bound.
+Unknown external reference IDs are retained for coupling denominators; nodes stay guarded.
 """
 
 from __future__ import annotations
@@ -17,6 +17,8 @@ from src.contracts import CorpusBackend, PagedResult, PaperNode, PassageSourceSc
 
 
 class SnapshotBackend(CorpusBackend):
+    citing_requires_resolved_targets = True
+
     def __init__(self, snapshot_dir, *, target_paper_id=None, cutoff_date=None):
         self.cutoff = date.fromisoformat(cutoff_date) if cutoff_date else None
         self._merges = {}
@@ -96,13 +98,17 @@ class SnapshotBackend(CorpusBackend):
             return None
         values = {f.name: raw[f.name] for f in fields(PaperNode) if f.name in raw}
         if self.cutoff or self.target:
-            values["references"] = sorted(
-                {
-                    self._canonical(r)
-                    for r in raw.get("references", [])
-                    if self._allowed(self._raw(r))
-                }
-            )
+            references = set()
+            for ref in raw.get("references", []):
+                canonical = self._canonical(ref)
+                metadata = self._raw(canonical)
+                if (
+                    ref not in self._target_ids
+                    and canonical not in self._target_ids
+                    and (metadata is None or self._allowed(metadata))
+                ):
+                    references.add(canonical)
+            values["references"] = sorted(references)
         return PaperNode(**values)
 
     def _page(self, cursor, limit, boundary=None):
@@ -158,7 +164,7 @@ class SnapshotBackend(CorpusBackend):
         # All citation rows are derived from stored references; filter BOTH endpoints.
         marks = ",".join("?" for _ in targets)
         cursor = self.connection.execute(
-            f"SELECT DISTINCT p.payload FROM citations c JOIN papers p ON p.id=c.source WHERE c.target IN ({marks}) OR c.target IN (SELECT alias FROM aliases WHERE paper_id IN ({marks})) ORDER BY p.id",
+            f"SELECT DISTINCT p.payload FROM citations c JOIN papers p ON p.id=c.source WHERE c.target IN ({marks}) OR c.target IN (SELECT alias FROM aliases WHERE paper_id IN ({marks})) ORDER BY COALESCE(CAST(json_extract(p.payload,'$.cited_by_count') AS INTEGER),0) DESC, json_extract(p.payload,'$.pub_date') DESC, p.id ASC",
             targets + targets,
         )
         return self._page(cursor, limit, date.fromisoformat(date_to) if date_to else None)
@@ -177,16 +183,12 @@ class SnapshotBackend(CorpusBackend):
             rows = self.connection.execute(
                 "SELECT payload FROM passages WHERE paper_id=? ORDER BY idx", (identity,)
             )
-            items = [
-                SectionPassage(
-                    **{
-                        **json.loads(row[0]),
-                        "paper_id": node.paper_id,
-                        "source_scope": PassageSourceScope(json.loads(row[0])["source_scope"]),
-                    }
-                )
-                for row in rows
-            ]
+            items = []
+            for (payload,) in rows:
+                passage = json.loads(payload)
+                passage["paper_id"] = node.paper_id
+                passage["source_scope"] = PassageSourceScope(passage["source_scope"])
+                items.append(SectionPassage(**passage))
             if items:
                 break
         if not items and node.abstract:

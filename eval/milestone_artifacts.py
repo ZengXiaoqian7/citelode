@@ -83,6 +83,9 @@ class ObservedBackend(CorpusBackend):
 
     def __init__(self, backend: CorpusBackend):
         self.backend = backend
+        self.citing_requires_resolved_targets = getattr(
+            backend, "citing_requires_resolved_targets", False
+        )
         self.nodes: dict[str, Any] = {}
         self.aliases: dict[str, str] = {}
         self.passages: dict[str, Any] = {}

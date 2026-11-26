@@ -7,6 +7,7 @@ import json
 import math
 import tempfile
 import time
+from contextlib import nullcontext
 from dataclasses import asdict
 from pathlib import Path
 
@@ -52,7 +53,9 @@ def run_task(task, *, http_limit, api_key=None, transport=None, clock=time.perf_
         path = Path(directory) / "empty.sqlite3"
         assert not path.exists()
         started = clock()
-        backend = LiveBackend(path, api_key=api_key, max_retries=0, transport=budget)
+        backend = LiveBackend(
+            path, api_key=api_key, max_retries=0, transport=budget, slot=lambda _url: nullcontext()
+        )
         try:
             result = expand_by_coupling(backend, COLD_TASKS[task], limit=8, options=options)
             record = {

@@ -55,3 +55,21 @@ def test_blind_export_keeps_paths_quotes_and_scores_only_labels(tmp_path):
     with pytest.raises(ValueError, match="modified"):
         score(out / "reviewed.csv", out / "key.json")
     assert json.loads((out / "key.json").read_text())["schema_version"] == 1
+
+
+def test_blind_title_is_visible_and_tamper_checked(tmp_path):
+    writer = SnapshotWriter(tmp_path / "snapshot")
+    writer.paper(PaperNode("oa:A", "Full paper title"))
+    writer.close()
+    out = tmp_path / "audit"
+    export_audit(tmp_path / "snapshot", [{"paper_id": "oa:A", "conditions": ["condition"]}], out)
+    with (out / "blind.csv").open(newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert all(r["paper_title"] == "Full paper title" and "arm" not in r for r in rows)
+    rows[0]["paper_title"] = "Tampered title"
+    with (out / "edited.csv").open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0])
+        writer.writeheader()
+        writer.writerows(rows)
+    with pytest.raises(ValueError, match="modified"):
+        score(out / "edited.csv", out / "key.json")

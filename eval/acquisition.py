@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 from functools import lru_cache
 from pathlib import Path
@@ -11,7 +12,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from src.backends.live_http import HTTPResponse
+from src.backends.live_http import HTTPResponse, request_slot
 
 
 class ReadOnlyCache:
@@ -143,15 +144,20 @@ def wire_transport(url, headers, timeout):
 
 
 class HTTPBudget:
-    def __init__(self, limit, *, transport=None):
+    def __init__(self, limit, *, transport=None, slot=None, mailto=None):
         if type(limit) is not int or limit < 0:
             raise ValueError("HTTP limit must be nonnegative")
         self.limit = limit
         self.attempts = 0
         self.records = []
         self.transport = transport or wire_transport
+        self.slot = slot or request_slot
+        contact = mailto if mailto is not None else os.environ.get("CITELODE_OPENALEX_MAILTO", "")
+        self.user_agent = "CiteLode/0.1" + (f" (mailto:{contact})" if contact else "")
 
     def __call__(self, url, headers, timeout):
+        headers = {k: v for k, v in headers.items() if k.lower() != "user-agent"}
+        headers["User-Agent"] = self.user_agent
         # Redirect hops and failed transports consume attempts; automatic retry is absent.
         for _ in range(6):
             if self.attempts >= self.limit:
@@ -160,7 +166,8 @@ class HTTPBudget:
             entry = {"attempt": self.attempts, "host": urlsplit(url).hostname, "status": None}
             self.records.append(entry)
             try:
-                response = self.transport(url, headers, timeout)
+                with self.slot(url):
+                    response = self.transport(url, headers, timeout)
             except Exception as exc:
                 entry["error"] = type(exc).__name__
                 raise RuntimeError("HTTP transport failed") from None

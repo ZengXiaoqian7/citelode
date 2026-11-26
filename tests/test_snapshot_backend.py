@@ -53,7 +53,7 @@ def test_every_interface_blocks_target_dates_aliases_and_future_edges(tmp_path):
         assert not b.get_paper_passages("oa:P").items
         assert {p.paper_id for p in b.get_citing_papers(["oa:A"]).items} == {"oa:E"}
         assert not b.get_citing_papers(["oa:P"]).items
-        assert b.resolve_papers(["oa:A"])["oa:A"].references == ["oa:E"]
+        assert b.resolve_papers(["oa:A"])["oa:A"].references == ["oa:E", "oa:MISSING"]
         b.register_alias_merge("oa:A", b.resolve_papers(["oa:A"])["oa:A"])
         with pytest.raises(sqlite3.OperationalError):
             b.connection.execute("DELETE FROM papers")
@@ -136,3 +136,32 @@ def test_snapshot_mode_service_entry_points(tmp_path):
         assert settings.backend.mode == "snapshot"
         assert not service.backend.resolve_papers(["oa:P"])
         service.backend.close()
+
+
+def test_unknown_external_references_preserve_salton_denominator(tmp_path):
+    path = snapshot(tmp_path)
+    with SnapshotBackend(path, target_paper_id="oa:P", cutoff_date="2025-06-01") as backend:
+        node = backend.resolve_papers(["oa:A"])["oa:A"]
+        assert node.references == ["oa:E", "oa:MISSING"]
+        assert not backend.get_papers_batch(["oa:MISSING"])
+        assert not backend.get_citing_papers(["oa:MISSING"]).items
+
+
+def test_citing_limit_uses_live_citation_date_id_order(tmp_path):
+    from eval.build_refcompletion import SnapshotWriter
+    from src.contracts import PaperNode
+
+    writer = SnapshotWriter(tmp_path)
+    writer.paper(PaperNode("oa:S", "Seed", pub_date="2020-01-01"))
+    for pid, degree, day in [
+        ("oa:A", 1, "2024-01-01"),
+        ("oa:Z", 10, "2024-01-01"),
+        ("oa:C", 10, "2024-02-01"),
+        ("oa:B", 10, "2024-02-01"),
+    ]:
+        writer.paper(PaperNode(pid, pid, pub_date=day, cited_by_count=degree, references=["oa:S"]))
+    writer.close()
+    with SnapshotBackend(tmp_path, cutoff_date="2025-01-01") as backend:
+        result = backend.get_citing_papers(["oa:S"], limit=2)
+        assert [p.paper_id for p in result.items] == ["oa:B", "oa:C"]
+        assert result.truncated and result.total_estimate == 4

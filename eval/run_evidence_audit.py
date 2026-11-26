@@ -13,7 +13,7 @@ from src.algorithms.section_locator import locate_evidence
 from src.backends.snapshot_backend import SnapshotBackend
 
 LABELS = ("own_section_hit_at_2", "context_ambiguity_trap")
-FIELDS = ("item_id", "paper_label", "condition", "coverage", "display_text", *LABELS)
+FIELDS = ("item_id", "paper_label", "paper_title", "condition", "coverage", "display_text", *LABELS)
 
 
 def fingerprint(row):
@@ -53,6 +53,11 @@ def export_audit(snapshot_dir, cells, output_dir, *, seed=42):
                     row = {
                         "item_id": f"E{ids.pop():04}",
                         "paper_label": f"Paper-{pidx:03}",
+                        "paper_title": result.paper_title
+                        if result
+                        else next(
+                            (p.paper_title for p in output.unavailable_papers), cell["paper_id"]
+                        ),
                         "condition": condition,
                         "coverage": coverage,
                         "display_text": text,

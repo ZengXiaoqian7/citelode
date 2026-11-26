@@ -34,6 +34,50 @@ OPTIONS = CouplingOptions(
 )
 
 
+VARIANT_CONTROLS = {
+    "one_hop": {
+        "ranking": "direct_neighbors_by_citations",
+        "degree_penalty": False,
+        "aggregation": None,
+        "normalization": "none",
+        "hub_ref_max_candidates": None,
+        "survey_penalty": 1.0,
+    },
+    "raw_coupling": {
+        "ranking": "shared_reference_count",
+        "degree_penalty": False,
+        "aggregation": None,
+        "normalization": "none",
+        "hub_ref_max_candidates": None,
+        "survey_penalty": 1.0,
+    },
+    "deg_ppr_sum": {
+        "ranking": "ppr",
+        "degree_penalty": True,
+        "aggregation": "sum",
+        "normalization": "none",
+        "hub_ref_max_candidates": None,
+        "survey_penalty": 1.0,
+    },
+    "deg_ppr_sqrt": {
+        "ranking": "ppr",
+        "degree_penalty": True,
+        "aggregation": "sqrt_sum_squared",
+        "normalization": "none",
+        "hub_ref_max_candidates": None,
+        "survey_penalty": 1.0,
+    },
+    "ours_salton": {
+        "ranking": "ppr",
+        "degree_penalty": True,
+        "aggregation": "sqrt_sum_squared",
+        "normalization": "salton",
+        "hub_ref_max_candidates": 150,
+        "survey_penalty": OPTIONS.survey_penalty,
+    },
+}
+
+
 def native_queries(target):
     names = []
     for entry in [*target.get("keywords", []), *target.get("topics", [])]:
@@ -63,20 +107,19 @@ def rankings(backend, seeds):
     raw = {pid: sum(len(refs[s] & refs[pid]) for s in seeds) for pid in candidates}
     outputs["raw_coupling"] = sorted((p for p in raw if raw[p] > 0), key=lambda p: (-raw[p], p))
     for name in VARIANTS[2:]:
+        controls = VARIANT_CONTROLS[name]
         graph = build_coupling_graph(
             nodes,
             corpus.degrees,
             degree_penalty=True,
-            normalization="salton" if name == "ours_salton" else "none",
-            hub_ref_max_candidates=150 if name == "ours_salton" else None,
+            normalization=controls["normalization"],
+            hub_ref_max_candidates=controls["hub_ref_max_candidates"],
         )
         vectors = [personalized_pagerank(graph.adjacency, s) for s in seeds]
-        scores = aggregate_ppr_scores(
-            vectors, "sum" if name == "deg_ppr_sum" else "sqrt_sum_squared"
-        )
+        scores = aggregate_ppr_scores(vectors, controls["aggregation"])
         for pid, p in candidates.items():
             if p.work_type == "review" or is_survey_title(p.title):
-                scores[pid] *= OPTIONS.survey_penalty
+                scores[pid] *= controls["survey_penalty"]
         outputs[name] = sorted(
             (p for p in candidates if scores[p] > 0), key=lambda p: (-scores[p], p)
         )
@@ -93,7 +136,7 @@ def metrics(ranking, gold, nonadjacent):
     }
 
 
-def evaluate_seeds(backend, target, seeds, eligible, variant_names):
+def evaluate_seeds(backend, target, seeds, eligible, variant_names, *, data_incomplete=False):
     outputs, corpus = rankings(backend, seeds)
     seeds = list(corpus.seeds)
     eligible = {n.paper_id: n for n in eligible.values()}
@@ -116,13 +159,13 @@ def evaluate_seeds(backend, target, seeds, eligible, variant_names):
     return [
         {
             "variant": v,
-            "status": "partial" if corpus.notes else "complete",
+            "status": "partial" if data_incomplete else "complete",
             "metrics": metrics(outputs[v], gold, nonadjacent),
             "ranking": outputs[v],
             "gold_count": len(gold),
             "nonadjacent_gold_count": len(nonadjacent),
             "seeds": seeds,
-            "source_notes": corpus.notes,
+            "source_notes": [*corpus.notes, *corpus.info_notes],
             "excluded_target_references": sorted(set(target["references"]) - set(eligible)),
         }
         for v in variant_names
@@ -196,6 +239,11 @@ def bootstrap(rows, *, samples=2000, seed=42):
 
 
 def run(snapshot_dir, *, random_seeds=(42, 43), bootstrap_samples=2000):
+    manifest_path = Path(snapshot_dir) / "manifest.json"
+    acquisition = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    data_incomplete = bool(
+        acquisition.get("failures") or acquisition.get("missing_reference_metadata")
+    )
     rows = []
     brows = []
     gaps = []
@@ -227,7 +275,9 @@ def run(snapshot_dir, *, random_seeds=(42, 43), bootstrap_samples=2000):
                     continue
                 for seed in random_seeds:
                     seeds = random.Random(seed).sample(sorted(seed_pool), 3)
-                    for row in evaluate_seeds(backend, target, seeds, eligible, VARIANTS):
+                    for row in evaluate_seeds(
+                        backend, target, seeds, eligible, VARIANTS, data_incomplete=data_incomplete
+                    ):
                         rows.append({**row, "query_id": target["paper_id"], "random_seed": seed})
                 queries = native_queries(target)
                 if not queries:
@@ -267,7 +317,14 @@ def run(snapshot_dir, *, random_seeds=(42, 43), bootstrap_samples=2000):
                             }
                         )
                         continue
-                    result = evaluate_seeds(backend, target, seeds, eligible, ["ours_salton"])[0]
+                    result = evaluate_seeds(
+                        backend,
+                        target,
+                        seeds,
+                        eligible,
+                        ["ours_salton"],
+                        data_incomplete=data_incomplete,
+                    )[0]
                     brows.append(
                         {
                             **result,
@@ -276,14 +333,13 @@ def run(snapshot_dir, *, random_seeds=(42, 43), bootstrap_samples=2000):
                             "queries": queries,
                         }
                     )
-    manifest_path = Path(snapshot_dir) / "manifest.json"
-    acquisition = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     return {
         "source_acquisition_gaps": {
             k: acquisition.get(k, []) for k in ("failures", "missing_reference_metadata")
         },
         "protocol": {
             "options": asdict(OPTIONS),
+            "variants": VARIANT_CONTROLS,
             "citation_counts": "snapshot cumulative; not historical",
             "gold_scope": "all observed pre-cutoff target references minus seeds; <=10000 applies to E1-A seed sampling only",
             "bootstrap_unit": "target (random-seed results averaged first)",

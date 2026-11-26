@@ -334,3 +334,271 @@ def test_cache_reuses_larger_same_query_page_by_key(tmp_path):
     assert cache.response(requested).status == 200
     assert cache.response_metadata[requested]["source_key"] == key
     cache.close()
+
+
+def test_bounded_expansion_notes_do_not_empty_summary_or_bootstrap(tmp_path):
+    path = tiny_snapshot(tmp_path)
+    writer = SnapshotWriter(path)
+    for i in range(12):
+        writer.paper(
+            PaperNode(f"oa:X{i}", f"Older foundation {i}", pub_date="2023-01-01", year=2023)
+        )
+    for i in range(7):
+        writer.paper(
+            PaperNode(
+                f"oa:R{i}",
+                f"Graph curvature study {i}",
+                pub_date="2024-01-01",
+                year=2024,
+                references=[f"oa:X{j}" for j in range(12)],
+            )
+        )
+    writer.close()
+    report = run(path, random_seeds=(42,), bootstrap_samples=20)
+    assert any(
+        "bridge_reference_limit" in note for row in report["e1a"] for note in row["source_notes"]
+    )
+    assert all(row["status"] == "complete" for row in report["e1a"])
+    assert report["summary_a"]["ours_salton"]["metrics"]["Recall@20"]["defined_complete_count"] == 1
+    pair = next(p for p in report["paired_a"] if p["metric"] == "Recall@20")
+    assert pair["paired_target_count"] == 1 and pair["ci95"] is not None
+
+
+def test_only_full_variant_applies_survey_penalty(tmp_path):
+    from eval.run_refcompletion import rankings
+    from src.backends.snapshot_backend import SnapshotBackend
+
+    writer = SnapshotWriter(tmp_path)
+    for i in range(3):
+        writer.paper(PaperNode(f"oa:S{i}", f"Seed {i}", pub_date="2024-01-01", references=["oa:F"]))
+    writer.paper(PaperNode("oa:F", "Foundation", pub_date="2023-01-01"))
+    writer.paper(
+        PaperNode(
+            "oa:A", "Graph Review", pub_date="2024-01-01", references=["oa:F"], work_type="review"
+        )
+    )
+    writer.paper(PaperNode("oa:B", "Graph Method", pub_date="2024-01-01", references=["oa:F"]))
+    writer.close()
+    with SnapshotBackend(tmp_path) as backend:
+        result, _ = rankings(backend, ["oa:S0", "oa:S1", "oa:S2"])
+    for variant in ("deg_ppr_sum", "deg_ppr_sqrt"):
+        assert result[variant].index("oa:A") < result[variant].index("oa:B")
+    assert result["ours_salton"].index("oa:B") < result["ours_salton"].index("oa:A")
+
+
+def test_citing_plans_use_target_cutoff_and_select(tmp_path):
+    from urllib.parse import parse_qs, urlsplit
+
+    path = cached_target(tmp_path)
+    db = sqlite3.connect(path)
+    seed_ids = [f"oa:W{i}" for i in (2, 3, 4)]
+    target = PaperNode("oa:W1", "Target", pub_date="2025-01-01", year=2025, references=seed_ids)
+    for node in [
+        target,
+        *[PaperNode(p, p, pub_date="2024-01-01", references=["oa:W10"]) for p in seed_ids],
+        PaperNode("oa:W10", "F", pub_date="2023-01-01"),
+    ]:
+        db.execute(
+            "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+            ("papers", node.paper_id, json.dumps(node.to_dict()).encode()),
+        )
+    db.commit()
+    db.close()
+    cache = ReadOnlyCache(path)
+    plan = plan_snapshot(cache, ["oa:W1"])
+    for job in plan["jobs"]:
+        params = parse_qs(urlsplit(job["url"]).query)
+        if job["kind"] == "citing":
+            assert "to_publication_date:2024-12-31" in params["filter"][0]
+        if job["kind"] in ("citing", "search", "metadata", "gold_metadata"):
+            assert "select" in params
+        if job["kind"] == "native":
+            assert "select" not in params
+    cache.close()
+
+
+def test_only_shared_nonhub_references_need_public_metadata():
+    from eval.build_refcompletion import shared_metadata_ids
+
+    nodes = [
+        PaperNode(
+            f"oa:P{i}", str(i), references=["oa:SHARED", "oa:HUB", f"oa:LONE{i}", "oa:P" + str(i)]
+        )
+        for i in range(4)
+    ]
+    # HUB alone appears in more than 150 observed candidates.
+    nodes += [PaperNode(f"oa:H{i}", str(i), references=["oa:HUB"]) for i in range(151)]
+    assert shared_metadata_ids(nodes) == {"oa:SHARED"}
+
+
+def test_target_citation_protection_survives_later_writes(tmp_path):
+    writer = SnapshotWriter(tmp_path)
+    writer.protect_targets(["oa:P"])
+    node = PaperNode("oa:P", "Target", references=["oa:R"])
+    writer.paper(node, searchable=False, include_citations=False)
+    writer.paper(node)
+    assert (
+        writer.connection.execute(
+            "SELECT count(*) FROM citations WHERE source=?", ("oa:P",)
+        ).fetchone()[0]
+        == 0
+    )
+    assert (
+        writer.connection.execute(
+            "SELECT count(*) FROM search WHERE paper_id=?", ("oa:P",)
+        ).fetchone()[0]
+        == 0
+    )
+    writer.close()
+
+
+def test_build_time_windows_and_shared_metadata_without_recursive_fetch(tmp_path):
+    from contextlib import nullcontext
+    from urllib.parse import parse_qs, urlsplit
+
+    path = cached_target(tmp_path)
+    targets = [
+        PaperNode(
+            "oa:W1",
+            "Target 1",
+            pub_date="2025-01-01",
+            year=2025,
+            references=["oa:W2", "oa:W3", "oa:W4"],
+        ),
+        PaperNode(
+            "oa:W5",
+            "Target 2",
+            pub_date="2026-01-01",
+            year=2026,
+            references=["oa:W2", "oa:W3", "oa:W4"],
+        ),
+    ]
+    db = sqlite3.connect(path)
+    nodes = (
+        targets
+        + [
+            PaperNode(
+                f"oa:W{i}", f"Seed {i}", pub_date="2023-01-01", year=2023, references=["oa:W10"]
+            )
+            for i in (2, 3, 4)
+        ]
+        + [PaperNode("oa:W10", "Foundation", pub_date="2022-01-01", year=2022)]
+    )
+    for node in nodes:
+        db.execute(
+            "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+            ("papers", node.paper_id, json.dumps(node.to_dict()).encode()),
+        )
+    for target in targets:
+        doc = {
+            "passages": [
+                SectionPassage(
+                    target.paper_id, "3 Method", "Target text.", PassageSourceScope.FULLTEXT, 0
+                ).to_dict()
+            ]
+        }
+        db.execute(
+            "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+            ("documents", target.paper_id + "|", json.dumps(doc).encode()),
+        )
+    db.commit()
+    db.close()
+
+    def work(pid, refs=()):
+        return {
+            "id": "https://openalex.org/" + pid,
+            "display_name": "Work " + pid,
+            "publication_date": "2024-01-01",
+            "publication_year": 2024,
+            "cited_by_count": 1,
+            "referenced_works": ["https://openalex.org/" + p for p in refs],
+            "primary_location": {},
+            "authorships": [],
+        }
+
+    citing_filters = []
+    metadata_ids = []
+
+    def transport(url, headers, timeout):
+        params = parse_qs(urlsplit(url).query)
+        if "filter" not in params:
+            pid = urlsplit(url).path.rsplit("/", 1)[-1]
+            data = {**work(pid), "keywords": [], "topics": []}
+        elif params["filter"][0].startswith("cites:"):
+            citing_filters.append(params["filter"][0])
+            assert "select" in params
+            data = {
+                "meta": {"count": 2},
+                "results": [work("W20", ["W10", "W30", "W40"]), work("W21", ["W10", "W30", "W41"])],
+            }
+        else:
+            identifiers = params["filter"][0].split(":", 1)[1].split("|")
+            metadata_ids.extend(identifiers)
+            data = {
+                "meta": {"count": len(identifiers)},
+                "results": [work(p, [f"W{n}" for n in range(100, 160)]) for p in identifiers],
+            }
+        return HTTPResponse(200, json.dumps(data).encode(), {}, url)
+
+    cache = ReadOnlyCache(path)
+    out = tmp_path / "frozen"
+    result = build_snapshot(
+        cache,
+        out,
+        [p.paper_id for p in targets],
+        budget=HTTPBudget(30, transport=transport, slot=lambda u: nullcontext()),
+    )
+    assert not result["failures"]
+    assert set(metadata_ids) == {"W30"}
+    assert {f.split("to_publication_date:")[1] for f in citing_filters} == {
+        "2024-12-31",
+        "2025-12-31",
+    }
+    db = sqlite3.connect(out / "snapshot.sqlite3")
+    assert (
+        db.execute("SELECT count(*) FROM citations WHERE source IN ('oa:W1','oa:W5')").fetchone()[0]
+        == 0
+    )
+    db.close()
+    cache.close()
+
+
+def test_real_acquisition_gaps_remain_partial_and_protocol_declares_variants(tmp_path):
+    path = tiny_snapshot(tmp_path)
+    (path / "manifest.json").write_text(json.dumps({"failures": [{"error": "RuntimeError"}]}))
+    report = run(path, random_seeds=(42,), bootstrap_samples=20)
+    assert all(r["status"] == "partial" for r in report["e1a"])
+    assert all(p["paired_target_count"] == 0 for p in report["paired_a"])
+    assert report["protocol"]["variants"]["deg_ppr_sum"]["survey_penalty"] == 1
+    assert report["protocol"]["variants"]["deg_ppr_sqrt"]["survey_penalty"] == 1
+    assert report["protocol"]["variants"]["ours_salton"]["survey_penalty"] == 0.5
+
+
+def test_unresolved_refs_cannot_starve_known_snapshot_foundations(tmp_path):
+    from eval.run_refcompletion import rankings
+    from src.backends.snapshot_backend import SnapshotBackend
+
+    writer = SnapshotWriter(tmp_path)
+    for i in range(3):
+        writer.paper(
+            PaperNode(
+                f"oa:S{i}",
+                f"Seed {i}",
+                pub_date="2024-01-01",
+                references=["oa:F", *[f"oa:UNKNOWN{i}_{j}" for j in range(11)]],
+            )
+        )
+    writer.paper(PaperNode("oa:F", "Known foundation", pub_date="2023-01-01", cited_by_count=100))
+    writer.paper(
+        PaperNode("oa:C", "Available non-adjacent peer", pub_date="2024-01-01", references=["oa:F"])
+    )
+    writer.close()
+    from eval.deterministic_support import FrozenObservations
+    from eval.milestone_artifacts import ObservedBackend
+
+    for wrap in (lambda b: b, FrozenObservations, ObservedBackend):
+        with SnapshotBackend(tmp_path, cutoff_date="2025-01-01") as backend:
+            assert len(backend.resolve_papers(["oa:S0"])["oa:S0"].references) == 12
+            result, corpus = rankings(wrap(backend), ["oa:S0", "oa:S1", "oa:S2"])
+            assert corpus.foundations == ("oa:F",)
+            assert "oa:C" in result["ours_salton"]

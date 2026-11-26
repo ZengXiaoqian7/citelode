@@ -9,12 +9,17 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from datetime import datetime, timezone
+from collections import Counter
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
 from eval.acquisition import HTTPBudget, ReadOnlyCache
-from src.backends.live_backend import normalize_arxiv_html, parse_openalex_work
+from src.backends.live_backend import (
+    OPENALEX_WORK_SELECT,
+    normalize_arxiv_html,
+    parse_openalex_work,
+)
 from src.contracts import PaperNode
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS papers (id TEXT PRIMARY KEY,payload TEXT);
@@ -22,7 +27,9 @@ CREATE TABLE IF NOT EXISTS aliases (alias TEXT PRIMARY KEY,paper_id TEXT);
 CREATE TABLE IF NOT EXISTS passages (paper_id TEXT,idx INTEGER,payload TEXT,PRIMARY KEY(paper_id,idx));
 CREATE TABLE IF NOT EXISTS citations (source TEXT,target TEXT,PRIMARY KEY(source,target));
 CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(paper_id UNINDEXED,title,abstract);
-CREATE TABLE IF NOT EXISTS jobs (key TEXT PRIMARY KEY,payload TEXT);"""
+CREATE TABLE IF NOT EXISTS jobs (key TEXT PRIMARY KEY,payload TEXT);
+CREATE TABLE IF NOT EXISTS observed_candidates (id TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS protected_targets (id TEXT PRIMARY KEY);"""
 
 
 class SnapshotWriter:
@@ -34,8 +41,22 @@ class SnapshotWriter:
         self.connection = sqlite3.connect(self.directory / "snapshot.sqlite3")
         self.connection.executescript(SCHEMA)
 
-    def paper(self, node, *, searchable=True, include_citations=True):
+    def protect_targets(self, identifiers):
         with self.connection as c:
+            c.executemany(
+                "INSERT OR IGNORE INTO protected_targets VALUES (?)", [(p,) for p in identifiers]
+            )
+            for pid in identifiers:
+                c.execute("DELETE FROM search WHERE paper_id=?", (pid,))
+                c.execute("DELETE FROM citations WHERE source=?", (pid,))
+                c.execute("DELETE FROM observed_candidates WHERE id=?", (pid,))
+
+    def paper(self, node, *, searchable=True, include_citations=True, candidate=True):
+        with self.connection as c:
+            if c.execute("SELECT 1 FROM protected_targets WHERE id=?", (node.paper_id,)).fetchone():
+                searchable = include_citations = candidate = False
+            if candidate:
+                c.execute("INSERT OR IGNORE INTO observed_candidates VALUES (?)", (node.paper_id,))
             c.execute(
                 "INSERT OR REPLACE INTO papers VALUES (?,?)",
                 (node.paper_id, json.dumps(node.to_dict())),
@@ -75,7 +96,17 @@ class SnapshotWriter:
 
 
 def oa_url(params):
-    return "https://api.openalex.org/works?" + urlencode(sorted(params.items()))
+    return "https://api.openalex.org/works?" + urlencode(
+        sorted({"select": OPENALEX_WORK_SELECT, **params}.items())
+    )
+
+
+def shared_metadata_ids(nodes, hub_cap=150):
+    """Degree metadata affects edges only for shared non-hub references, never singleton refs."""
+    counts = Counter()
+    for node in nodes:
+        counts.update(set(node.references) - {node.paper_id})
+    return {ref for ref, count in counts.items() if 2 <= count <= hub_cap}
 
 
 def target_candidates(cache, count=30):
@@ -111,7 +142,6 @@ def target_candidates(cache, count=30):
 
 def plan_snapshot(cache, targets, *, citing_limit=40):
     import random
-    from datetime import date, timedelta
 
     from eval.run_refcompletion import native_queries
 
@@ -136,11 +166,17 @@ def plan_snapshot(cache, targets, *, citing_limit=40):
             **extra,
         }
 
-    def graph(seeds):
+    def graph(seeds, cutoff):
         nodes = [cache.paper(s) for s in seeds]
         references = sorted({r for p in nodes if p for r in p.get("references", [])})
-        missing = [r for r in references if not cache.paper(r)]
-        public_missing.update(missing)
+        observed = {p["paper_id"]: PaperNode(**p) for p in nodes if p}
+        for ref in references:
+            record = cache.paper(ref)
+            if record:
+                observed[record["paper_id"]] = PaperNode(**record)
+        public_missing.update(
+            r for r in shared_metadata_ids(observed.values()) if not cache.paper(r)
+        )
         foundations = sorted(
             (r for r in references if cache.paper(r) and cache.paper(r)["cited_by_count"] <= 10000),
             key=lambda r: (cache.paper(r)["cited_by_count"], r),
@@ -150,7 +186,10 @@ def plan_snapshot(cache, targets, *, citing_limit=40):
                 "citing",
                 oa_url(
                     {
-                        "filter": "cites:" + "|".join(r.removeprefix("oa:") for r in ids),
+                        "filter": "cites:"
+                        + "|".join(r.removeprefix("oa:") for r in ids)
+                        + ",to_publication_date:"
+                        + (cutoff - timedelta(days=1)).isoformat(),
                         "sort": "cited_by_count:desc,publication_date:desc",
                         "per_page": citing_limit,
                         "cursor": "*",
@@ -188,7 +227,7 @@ def plan_snapshot(cache, targets, *, citing_limit=40):
         if not revealed[pid]:
             gaps.append({"paper_id": pid, "reason": "seed_metadata_incomplete_or_insufficient"})
         for seeds in revealed[pid]:
-            graph(seeds)
+            graph(seeds, cutoff)
         for query in native_queries(native or {}):
             add(
                 "search",
@@ -244,7 +283,7 @@ def plan_snapshot(cache, targets, *, citing_limit=40):
         "jobs": list(jobs.values()),
         "revealed_seed_sets": revealed,
         "gaps": gaps,
-        "conditional_requests": "New reference metadata, missing native topics, and E1-B selected seed neighborhoods depend on new responses; unavailable offline.",
+        "conditional_requests": "New shared non-hub reference metadata, missing native topics, and E1-B selected seed neighborhoods depend on new responses; unavailable offline.",
         "observation_policy": f"Native-query top50 public pool and revealed-seed top{citing_limit} citation neighborhoods; hidden bibliography metadata is evaluator-only.",
     }
 
@@ -256,13 +295,14 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
 
     plan = plan_snapshot(cache, targets, citing_limit=citing_limit)
     writer = SnapshotWriter(directory)
+    writer.protect_targets(targets)
     manifest_path = Path(directory) / "manifest.json"
     old = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     previous_attempts = old.get("http_attempts_total", 0)
     budget.limit = max(0, budget.limit - previous_attempts)
     failures = []
     sources = []
-    unresolved = set(old.get("missing_reference_metadata", []))
+    unresolved = set()
     attempted = set()
     queued = {j["key"] for j in plan["jobs"]}
     jobs = list(plan["jobs"])
@@ -273,12 +313,10 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
         row = writer.connection.execute("SELECT payload FROM papers WHERE id=?", (pid,)).fetchone()
         return json.loads(row[0]) if row else (cache.paper(pid) or private_gold.get(pid))
 
-    def public(pid):
+    def public(pid, *, candidate=True):
         node = raw(pid)
         if node:
-            writer.paper(PaperNode(**node), searchable=False)
-        else:
-            unresolved.add(pid)
+            writer.paper(PaperNode(**node), searchable=False, candidate=candidate)
         return node
 
     def enqueue(kind, params, **extra):
@@ -288,7 +326,7 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
             queued.add(key)
             jobs.append({"kind": kind, "url": url, "key": key, **extra})
 
-    def graph(seeds):
+    def graph(seeds, cutoff):
         nodes = [public(s) for s in seeds]
         refs = sorted({r for p in nodes if p for r in p["references"]})
         for r in refs:
@@ -301,7 +339,10 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
             enqueue(
                 "citing",
                 {
-                    "filter": "cites:" + "|".join(r.removeprefix("oa:") for r in ids),
+                    "filter": "cites:"
+                    + "|".join(r.removeprefix("oa:") for r in ids)
+                    + ",to_publication_date:"
+                    + (date.fromisoformat(cutoff) - timedelta(days=1)).isoformat(),
                     "sort": "cited_by_count:desc,publication_date:desc",
                     "per_page": citing_limit,
                     "cursor": "*",
@@ -309,7 +350,6 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
             )
 
     def native_searches(pid, native):
-        from datetime import date, timedelta
 
         cutoff = date.fromisoformat(cache.paper(pid)["pub_date"])
         for query in native_queries(native):
@@ -335,7 +375,7 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
             if p:
                 private_gold[p["paper_id"]] = p
         for seeds in plan["revealed_seed_sets"][pid]:
-            graph(seeds)
+            graph(seeds, node["pub_date"])
     for pid in targets:
         sources.append(cache.provenance("papers", pid))
         sources.append(cache.provenance("documents", pid + "|"))
@@ -347,7 +387,20 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
     try:
         while True:
             if not jobs:
-                pending = sorted(p for p in unresolved if p not in attempted and not raw(p))
+                observed = (
+                    PaperNode(**json.loads(row[0]))
+                    for row in writer.connection.execute(
+                        "SELECT p.payload FROM papers p JOIN observed_candidates o ON p.id=o.id"
+                    )
+                )
+                needed = shared_metadata_ids(observed)
+                unresolved.intersection_update(needed)
+                for ref in needed:
+                    if public(ref, candidate=False):
+                        unresolved.discard(ref)
+                    else:
+                        unresolved.add(ref)
+                pending = sorted(p for p in unresolved if p not in attempted)
                 for start in range(0, len(pending), 100):
                     ids = pending[start : start + 100]
                     attempted.update(ids)
@@ -362,7 +415,6 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                     )
                 if not jobs and not seed_phase_done:
                     import random
-                    from datetime import date
 
                     seed_phase_done = True
                     for pid in targets:
@@ -382,7 +434,7 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                         allowed = sorted(set(allowed))
                         if len(allowed) >= 3:
                             for seed in (42, 43):
-                                graph(random.Random(seed).sample(allowed, 3))
+                                graph(random.Random(seed).sample(allowed, 3), node["pub_date"])
                     if jobs:
                         continue
                 if not jobs and not b_phase_done:
@@ -407,10 +459,12 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                         b_seed_sets[pid] = {"flat_top3_seeds": flat, "cross_cluster_anchors": cross}
                         for seeds in (flat, cross):
                             if len(seeds) == 3:
-                                graph(seeds)
+                                graph(seeds, target["pub_date"])
                 if not jobs:
                     break
             job = jobs.pop(0)
+            if job["kind"] == "metadata":
+                attempted.update(job.get("ids", []))
             previous_job = writer.connection.execute(
                 "SELECT payload FROM jobs WHERE key=?", (job["key"],)
             ).fetchone()
@@ -476,11 +530,12 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                                 private_gold[node.paper_id] = node.to_dict()
                                 saved.setdefault("gold", {})[node.paper_id] = node.to_dict()
                             else:
-                                writer.paper(node, searchable=job["kind"] == "search")
+                                writer.paper(
+                                    node,
+                                    searchable=job["kind"] == "search",
+                                    candidate=job["kind"] != "metadata",
+                                )
                                 unresolved.discard(node.paper_id)
-                                if job["kind"] != "metadata":
-                                    for r in node.references:
-                                        public(r)
                         saved["truncated"] = data.get("meta", {}).get("count", 0) > len(works)
                 with writer.connection:
                     writer.connection.execute(

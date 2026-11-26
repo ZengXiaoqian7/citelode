@@ -488,7 +488,13 @@ def _collect_corpus(
         for reference in {aliases.get(ref, ref) for ref in metadata[seed].references}
     )
     eligible: list[tuple[int, str]] = []
+    skipped_unresolved = 0
     for reference in canonical_references:
+        if reference not in metadata and getattr(
+            backend.backend, "citing_requires_resolved_targets", False
+        ):
+            skipped_unresolved += 1
+            continue
         degree = metadata[reference].cited_by_count if reference in metadata else None
         if not _known_degree(degree):
             degree = local_degrees[reference]
@@ -497,6 +503,11 @@ def _collect_corpus(
             )
         if degree <= options.exclude_above_cited_by_count:
             eligible.append((degree, reference))
+    if skipped_unresolved:
+        info_notes.append(
+            f"unresolved citation targets not expanded: {skipped_unresolved}; "
+            "reference IDs retained for coupling"
+        )
     eligible.sort()
     foundations = tuple(
         reference for _, reference in eligible[: options.bridge_reference_limit]

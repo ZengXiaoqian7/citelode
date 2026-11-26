@@ -178,6 +178,9 @@ class FrozenObservations(CorpusBackend):
 
     def __init__(self, backend):
         self.backend = backend
+        self.citing_requires_resolved_targets = getattr(
+            backend, "citing_requires_resolved_targets", False
+        )
         self.cache, self.events = {}, []
         self.frozen = False
 
