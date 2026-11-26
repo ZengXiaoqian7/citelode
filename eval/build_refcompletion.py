@@ -53,6 +53,8 @@ class SnapshotWriter:
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.connection = sqlite3.connect(self.directory / "snapshot.sqlite3")
+        self.connection.execute("PRAGMA journal_mode=WAL")
+        self.connection.execute("PRAGMA synchronous=NORMAL")
         self.connection.executescript(SCHEMA)
         self.repair_typed_duplicates()
 
@@ -249,6 +251,11 @@ class SnapshotWriter:
             )
 
     def close(self):
+        try:
+            self.connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            self.connection.execute("PRAGMA journal_mode=DELETE")
+        except Exception:
+            pass
         self.connection.close()
 
 
@@ -497,7 +504,18 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
         return False
 
     def public(pid, *, candidate=True):
-        node = raw(pid)
+        existing = writer.connection.execute(
+            "SELECT id, payload FROM papers WHERE id=? OR id=(SELECT paper_id FROM aliases WHERE alias=?)",
+            (pid, pid),
+        ).fetchone()
+        if existing:
+            if candidate and not writer.connection.execute(
+                "SELECT 1 FROM protected_targets WHERE id=?", (existing[0],)
+            ).fetchone():
+                with writer.connection as c:
+                    c.execute("INSERT OR IGNORE INTO observed_candidates VALUES (?)", (existing[0],))
+            return json.loads(existing[1])
+        node = cache.paper(pid) or private_gold.get(pid)
         if node:
             writer.paper(PaperNode(**node), searchable=False, candidate=candidate)
         return node
@@ -899,7 +917,16 @@ def build_e3_snapshot(
         return json.loads(row[0]) if row else cache.paper(pid)
 
     def public(pid, *, searchable=False, candidate=True):
-        node = raw(pid)
+        existing = writer.connection.execute(
+            "SELECT id, payload FROM papers WHERE id=? OR id=(SELECT paper_id FROM aliases WHERE alias=?)",
+            (pid, pid),
+        ).fetchone()
+        if existing and not searchable:
+            if candidate:
+                with writer.connection as c:
+                    c.execute("INSERT OR IGNORE INTO observed_candidates VALUES (?)", (existing[0],))
+            return json.loads(existing[1])
+        node = json.loads(existing[1]) if existing else cache.paper(pid)
         if node:
             writer.paper(PaperNode(**node), searchable=searchable, candidate=candidate)
         return node

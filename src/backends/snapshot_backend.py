@@ -32,7 +32,7 @@ class SnapshotBackend(CorpusBackend):
             check_same_thread=False,
         )
         self.connection.execute("PRAGMA query_only=ON")
-        self.connection.execute("PRAGMA cache_size=-4096")
+        self.connection.execute("PRAGMA cache_size=-65536")
         self.target = self._canonical(target_paper_id) if target_paper_id else None
         target_raw = self._raw(self.target) if self.target else {}
         self._target_ids = {
