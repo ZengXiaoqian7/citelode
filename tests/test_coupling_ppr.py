@@ -322,6 +322,26 @@ class TestCouplingAcquisition(unittest.TestCase):
         self.assertNotIn(("oa:H",), queries)
         self.assertFalse(result.truncated)
 
+    def test_live_backend_policy_skips_zero_citation_foundations_but_retains_coupling_refs(self):
+        backend = MemoryBackend(
+            [
+                paper("oa:S", ["oa:ZERO", "oa:LIVE"]),
+                paper("oa:ZERO", degree=0),
+                paper("oa:LIVE", degree=3),
+                paper("oa:PEER", ["oa:ZERO", "oa:LIVE"]),
+            ]
+        )
+        backend.skip_zero_citation_foundations = True
+        result = CouplingExpander(backend).expand(["oa:S"])
+        queries = [call[1] for call in backend.calls if call[0] == "citing"]
+        self.assertIn(("oa:LIVE",), queries)
+        self.assertNotIn(("oa:ZERO",), queries)
+        self.assertTrue(
+            any("zero-citation references not expanded: 1" in n for n in result.truncation_notes)
+        )
+        peer = next(i for i in result.items if i.node.paper_id == "oa:PEER")
+        self.assertEqual(peer.shared_reference_ids, ["oa:LIVE", "oa:ZERO"])
+
     def test_bridge_budget_and_upstream_truncation_do_not_become_hidden_complete_graphs(
         self,
     ):

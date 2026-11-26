@@ -221,10 +221,12 @@ def build_coupling_graph(
     degree_penalty: bool = True,
     normalization: str = "salton",
     hub_ref_max_candidates: Optional[int] = None,
+    include_direct_citations: bool = True,
 ) -> CouplingGraph:
     """Build a symmetric graph over observed canonical papers.
 
-    A directed observed citation contributes w(ref) to the undirected pair.
+    A directed observed citation contributes w(ref) to the undirected pair
+    unless ``include_direct_citations=False`` (pure-coupling diagnostic ablation).
     Both channels use the same Salton pair scale (empty reference lists count as 1).
     Bibliographic coupling contributes sum(w(ref)) over shared reference IDs,
     divided by sqrt(|R(u)|*|R(v)|) when normalization="salton".
@@ -236,6 +238,8 @@ def build_coupling_graph(
     """
     if type(degree_penalty) is not bool:
         raise ValueError("degree_penalty must be boolean")
+    if type(include_direct_citations) is not bool:
+        raise ValueError("include_direct_citations must be boolean")
     if normalization not in NORMALIZATIONS:
         raise ValueError("normalization must be none or salton")
     if hub_ref_max_candidates is not None:
@@ -274,13 +278,14 @@ def build_coupling_graph(
         )
         adjacency[target][source] = adjacency[source][target]
 
-    for source in sorted(papers):
-        for target in sorted(refs[source] & papers.keys()):
-            value = weight(target)
-            if normalization == "salton":
-                value /= math.sqrt(max(1, len(refs[source])) * max(1, len(refs[target])))
-            connect(source, target, value)
-            trace_edges.append(TraceEdgeSnapshot(source, target, "cites", value))
+    if include_direct_citations:
+        for source in sorted(papers):
+            for target in sorted(refs[source] & papers.keys()):
+                value = weight(target)
+                if normalization == "salton":
+                    value /= math.sqrt(max(1, len(refs[source])) * max(1, len(refs[target])))
+                connect(source, target, value)
+                trace_edges.append(TraceEdgeSnapshot(source, target, "cites", value))
 
     inverted: dict[str, list[str]] = defaultdict(list)
     for paper_id in sorted(refs):
@@ -489,6 +494,8 @@ def _collect_corpus(
     )
     eligible: list[tuple[int, str]] = []
     skipped_unresolved = 0
+    skipped_zero_degree = 0
+    skip_zero = getattr(backend.backend, "skip_zero_citation_foundations", False)
     for reference in canonical_references:
         if reference not in metadata and getattr(
             backend.backend, "citing_requires_resolved_targets", False
@@ -496,6 +503,9 @@ def _collect_corpus(
             skipped_unresolved += 1
             continue
         degree = metadata[reference].cited_by_count if reference in metadata else None
+        if skip_zero and _known_degree(degree) and degree == 0:
+            skipped_zero_degree += 1
+            continue
         if not _known_degree(degree):
             degree = local_degrees[reference]
             info_notes.append(
@@ -506,6 +516,11 @@ def _collect_corpus(
     if skipped_unresolved:
         info_notes.append(
             f"unresolved citation targets not expanded: {skipped_unresolved}; "
+            "reference IDs retained for coupling"
+        )
+    if skipped_zero_degree:
+        info_notes.append(
+            f"zero-citation references not expanded: {skipped_zero_degree}; "
             "reference IDs retained for coupling"
         )
     eligible.sort()

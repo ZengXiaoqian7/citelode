@@ -54,7 +54,7 @@ def tiny_snapshot(tmp_path):
 def test_all_five_stages_and_native_query_closed_loop(tmp_path):
     path = tiny_snapshot(tmp_path)
     result = run(path, random_seeds=(42, 43), bootstrap_samples=30)
-    assert len(result["e1a"]) == 10
+    assert len(result["e1a"]) == 2 * len(VARIANTS)
     assert {r["variant"] for r in result["e1a"]} == set(VARIANTS)
     assert len(result["e1b"]) == 2
     assert all("oa:P" not in r["ranking"] for r in result["e1a"] + result["e1b"])
@@ -381,7 +381,7 @@ def test_only_full_variant_applies_survey_penalty(tmp_path):
     writer.close()
     with SnapshotBackend(tmp_path) as backend:
         result, _ = rankings(backend, ["oa:S0", "oa:S1", "oa:S2"])
-    for variant in ("deg_ppr_sum", "deg_ppr_sqrt"):
+    for variant in ("deg_ppr_sum", "deg_ppr_sqrt", "deg_ppr_salton"):
         assert result[variant].index("oa:A") < result[variant].index("oa:B")
     assert result["ours_salton"].index("oa:B") < result["ours_salton"].index("oa:A")
 
@@ -602,3 +602,255 @@ def test_unresolved_refs_cannot_starve_known_snapshot_foundations(tmp_path):
             result, corpus = rankings(wrap(backend), ["oa:S0", "oa:S1", "oa:S2"])
             assert corpus.foundations == ("oa:F",)
             assert "oa:C" in result["ours_salton"]
+
+
+def test_legacy_v1_html_upgrades_offline_to_hierarchical_v2_passages(tmp_path):
+    import hashlib
+
+    from src.backends.snapshot_backend import SnapshotBackend
+
+    html = (
+        b"<html><body><article class='ltx_document'>"
+        b"<h2>1 Introduction</h2><p>Context paragraph.</p>"
+        b"<h3>1.1 Our results</h3><p>Hierarchical quote in subsection.</p>"
+        b"</article></body></html>"
+    )
+    url = "https://arxiv.org/html/2501.00001"
+    url_key = hashlib.sha256(url.encode()).hexdigest()
+    sha = hashlib.sha256(html).hexdigest()
+    path = cached_target(tmp_path)
+    db = sqlite3.connect(path)
+    legacy_doc = {
+        "paper_id": "oa:W1",
+        "source_url": url,
+        "sha256": sha,
+        "normalization_version": "citelode-html-v1",
+        "normalized_text": "Context paragraph.\n\nHierarchical quote in subsection.",
+        "passages": [
+            {
+                "paper_id": "oa:W1",
+                "section_title": "1 Introduction",
+                "text": "Context paragraph.",
+                "source_scope": "fulltext",
+                "passage_index": 0,
+                "char_offset": 0,
+            },
+            {
+                "paper_id": "oa:W1",
+                "section_title": "1.1 Our results",
+                "text": "Hierarchical quote in subsection.",
+                "source_scope": "fulltext",
+                "passage_index": 1,
+                "char_offset": 20,
+            },
+        ],
+    }
+    target = PaperNode(
+        "oa:W1",
+        "Target",
+        pub_date="2025-01-01",
+        year=2025,
+        references=[],
+        aliases=["arxiv:2501.00001"],
+    )
+    db.execute(
+        "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+        ("papers", "oa:W1", json.dumps(target.to_dict()).encode()),
+    )
+    db.execute(
+        "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+        ("documents", "oa:W1|", json.dumps(legacy_doc).encode()),
+    )
+    db.execute(
+        "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+        (
+            "http_meta",
+            url_key,
+            json.dumps({"status": 200, "url": url, "headers": {}, "fetched_at": 1}).encode(),
+        ),
+    )
+    db.execute(
+        "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+        ("http_body", url_key, html),
+    )
+    db.commit()
+    db.close()
+
+    cache = ReadOnlyCache(path)
+    upgraded = cache.document("oa:W1")
+    assert upgraded["normalization_version"] == "citelode-html-v2"
+    assert upgraded["passages"][1]["section_title"] == "1 Introduction > 1.1 Our results"
+
+    def transport(u, headers, timeout):
+        return HTTPResponse(
+            200,
+            json.dumps(
+                {
+                    "id": "https://openalex.org/W1",
+                    "display_name": "Target",
+                    "publication_date": "2025-01-01",
+                    "publication_year": 2025,
+                    "cited_by_count": 0,
+                    "referenced_works": [],
+                    "primary_location": {},
+                    "authorships": [],
+                    "keywords": [],
+                    "topics": [],
+                }
+            ).encode(),
+            {},
+            u,
+        )
+
+    out = tmp_path / "snap"
+    build_snapshot(cache, out, ["oa:W1"], budget=HTTPBudget(5, transport=transport))
+    cache.close()
+    with SnapshotBackend(out) as backend:
+        passages = backend.get_paper_passages("oa:W1").items
+        assert passages[1].section_title == "1 Introduction > 1.1 Our results"
+
+
+def test_shared_missing_gold_fetched_via_public_metadata_is_retained_in_denominator(tmp_path):
+    from contextlib import nullcontext
+    from urllib.parse import parse_qs, urlsplit
+
+    path = cached_target(tmp_path)
+    db = sqlite3.connect(path)
+    # Target W1 cites W2, W3, W4 (cached seeds) AND W99 (uncached shared reference of seeds!).
+    target = PaperNode(
+        "oa:W1",
+        "Target",
+        pub_date="2025-01-01",
+        year=2025,
+        references=["oa:W2", "oa:W3", "oa:W4", "oa:W99"],
+    )
+    seeds = [
+        PaperNode(
+            f"oa:W{i}", f"Seed {i}", pub_date="2024-01-01", year=2024, references=["oa:W99"]
+        )
+        for i in (2, 3, 4)
+    ]
+    for node in [target, *seeds]:
+        db.execute(
+            "INSERT OR REPLACE INTO live_cache VALUES (?,?,?,NULL,0)",
+            ("papers", node.paper_id, json.dumps(node.to_dict()).encode()),
+        )
+    db.commit()
+    db.close()
+
+    def work(pid, refs=()):
+        return {
+            "id": "https://openalex.org/" + pid,
+            "display_name": "Work " + pid,
+            "publication_date": "2023-06-01",
+            "publication_year": 2023,
+            "cited_by_count": 5,
+            "referenced_works": ["https://openalex.org/" + r for r in refs],
+            "primary_location": {},
+            "authorships": [],
+        }
+
+    def transport(url, headers, timeout):
+        params = parse_qs(urlsplit(url).query)
+        if "filter" not in params:
+            data = {**work("W1"), "keywords": [], "topics": []}
+        elif params["filter"][0].startswith("cites:"):
+            data = {"meta": {"count": 0}, "results": []}
+        else:
+            ids = params["filter"][0].split(":", 1)[1].split("|")
+            data = {"meta": {"count": len(ids)}, "results": [work(i) for i in ids]}
+        return HTTPResponse(200, json.dumps(data).encode(), {}, url)
+
+    cache = ReadOnlyCache(path)
+    plan = plan_snapshot(cache, ["oa:W1"])
+    # W99 is scheduled under public 'metadata', NOT 'gold_metadata'
+    assert not [j for j in plan["jobs"] if j["kind"] == "gold_metadata"]
+    out = tmp_path / "out"
+    build_snapshot(
+        cache, out, ["oa:W1"], budget=HTTPBudget(20, transport=transport, slot=lambda u: nullcontext())
+    )
+    cache.close()
+    spec = json.loads((out / "targets.jsonl").read_text())
+    ref_ids = {p["paper_id"] for p in spec["reference_metadata"]}
+    assert "oa:W99" in ref_ids
+    report = run(out, random_seeds=(42,), bootstrap_samples=10)
+    # 4 total pre-cutoff references minus 3 seeds = 1 gold (oa:W99 must not be dropped!)
+    assert all(r["gold_count"] == 1 for r in report["e1a"])
+
+
+def test_pure_coupling_salton_isolates_coupling_without_direct_citation_edges(tmp_path):
+    from eval.run_refcompletion import rankings
+    from src.backends.snapshot_backend import SnapshotBackend
+
+    writer = SnapshotWriter(tmp_path)
+    for i in range(3):
+        writer.paper(PaperNode(f"oa:S{i}", f"Seed {i}", pub_date="2024-01-01", references=["oa:F"]))
+    writer.paper(PaperNode("oa:F", "Foundation", pub_date="2023-01-01", cited_by_count=5))
+    # Direct citer with ZERO shared references with seeds
+    writer.paper(PaperNode("oa:DIRECT_ONLY", "Direct only", pub_date="2024-02-01", references=["oa:S0"]))
+    # Pure coupling peer sharing oa:F with zero direct citation to seeds
+    writer.paper(PaperNode("oa:COUPLED_PEER", "Coupled peer", pub_date="2024-02-01", references=["oa:F"]))
+    writer.close()
+    with SnapshotBackend(tmp_path) as backend:
+        res, _ = rankings(backend, ["oa:S0", "oa:S1", "oa:S2"])
+    assert "oa:DIRECT_ONLY" in res["ours_salton"]
+    assert "oa:DIRECT_ONLY" not in res["pure_coupling_salton"]
+    assert "oa:COUPLED_PEER" in res["pure_coupling_salton"]
+
+
+def test_build_e3_snapshot_populates_searchable_pool_and_html_passages(tmp_path):
+    from contextlib import nullcontext
+    from urllib.parse import parse_qs, urlsplit
+
+    from eval.build_refcompletion import build_e3_snapshot
+    from eval.run_agentic import AgenticTaskSpec
+    from src.backends.snapshot_backend import SnapshotBackend
+
+    path = cached_target(tmp_path)
+    cache = ReadOnlyCache(path)
+    task = AgenticTaskSpec(
+        task_id="t1",
+        prompt="Find graph rewiring methods.",
+        search_queries=["graph rewiring"],
+        conditions=["curvature rewiring"],
+    )
+    html = (
+        b"<html><body><article class='ltx_document'>"
+        b"<h2>3 Method</h2><h3>3.1 Rewiring</h3><p>Our curvature rewiring algorithm works.</p>"
+        b"</article></body></html>"
+    )
+
+    def transport(url, headers, timeout):
+        if "arxiv.org/html/" in url:
+            return HTTPResponse(200, html, {}, url)
+        params = parse_qs(urlsplit(url).query)
+        if "search" in params:
+            work = {
+                "id": "https://openalex.org/W10",
+                "display_name": "Curvature Graph Rewiring",
+                "publication_date": "2024-05-01",
+                "publication_year": 2024,
+                "cited_by_count": 12,
+                "referenced_works": [],
+                "primary_location": {"landing_page_url": "https://arxiv.org/abs/2405.00010"},
+                "authorships": [],
+            }
+            return HTTPResponse(200, json.dumps({"meta": {"count": 1}, "results": [work]}).encode(), {}, url)
+        return HTTPResponse(200, json.dumps({"meta": {"count": 0}, "results": []}).encode(), {}, url)
+
+    out = tmp_path / "e3_snap"
+    manifest = build_e3_snapshot(
+        cache,
+        out,
+        [task],
+        budget=HTTPBudget(10, transport=transport, slot=lambda u: nullcontext()),
+        html_per_task=2,
+    )
+    cache.close()
+    assert not manifest["failures"]
+    assert manifest["fulltext_paper_count"] >= 1
+    with SnapshotBackend(out) as backend:
+        hits = backend.search_papers("rewiring").items
+        assert [h.paper_id for h in hits] == ["oa:W10"]
+        passages = backend.get_paper_passages("oa:W10").items
+        assert passages[0].section_title == "3 Method > 3.1 Rewiring"

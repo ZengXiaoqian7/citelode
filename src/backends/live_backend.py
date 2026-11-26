@@ -427,6 +427,8 @@ def normalize_arxiv_html(
 
 
 class LiveBackend(CorpusBackend):
+    skip_zero_citation_foundations = True
+
     def __init__(
         self,
         cache_path: str | Path = "data/cache/live.sqlite3",

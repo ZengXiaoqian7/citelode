@@ -308,10 +308,21 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
     jobs = list(plan["jobs"])
     private_gold = {}
     natives = {p: cache.native(p) for p in targets}
+    all_target_refs = {r for pid in targets for r in (cache.paper(pid) or {}).get("references", [])}
 
     def raw(pid):
-        row = writer.connection.execute("SELECT payload FROM papers WHERE id=?", (pid,)).fetchone()
+        row = writer.connection.execute(
+            "SELECT payload FROM papers WHERE id=? OR id=(SELECT paper_id FROM aliases WHERE alias=?)",
+            (pid, pid),
+        ).fetchone()
         return json.loads(row[0]) if row else (cache.paper(pid) or private_gold.get(pid))
+
+    def remember_gold(record):
+        identities = {record["paper_id"], *record.get("aliases", [])}
+        if identities & all_target_refs:
+            private_gold[record["paper_id"]] = record
+            return True
+        return False
 
     def public(pid, *, candidate=True):
         node = raw(pid)
@@ -422,7 +433,7 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                         cutoff = date.fromisoformat(node["pub_date"])
                         allowed = []
                         for ref in node["references"]:
-                            p = cache.paper(ref) or private_gold.get(ref)
+                            p = raw(ref)
                             if not p or p["cited_by_count"] > 10000:
                                 continue
                             try:
@@ -526,9 +537,10 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                     else:
                         for work in works:
                             node = parse_openalex_work(work)
+                            node_dict = node.to_dict()
                             if job["kind"] == "gold_metadata":
-                                private_gold[node.paper_id] = node.to_dict()
-                                saved.setdefault("gold", {})[node.paper_id] = node.to_dict()
+                                private_gold[node.paper_id] = node_dict
+                                saved.setdefault("gold", {})[node.paper_id] = node_dict
                             else:
                                 writer.paper(
                                     node,
@@ -536,6 +548,8 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                                     candidate=job["kind"] != "metadata",
                                 )
                                 unresolved.discard(node.paper_id)
+                                if remember_gold(node_dict):
+                                    saved.setdefault("gold", {})[node.paper_id] = node_dict
                         saved["truncated"] = data.get("meta", {}).get("count", 0) > len(works)
                 with writer.connection:
                     writer.connection.execute(
@@ -546,18 +560,31 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
                 failures.append(
                     {"key": job["key"], "kind": job["kind"], "error": type(exc).__name__}
                 )
+        # Attach any cached upgraded v2 passages for already-observed public papers (0 HTTP).
+        existing_passage_ids = {
+            row[0] for row in writer.connection.execute("SELECT DISTINCT paper_id FROM passages")
+        }
+        for (pid,) in writer.connection.execute("SELECT id FROM papers ORDER BY id"):
+            if pid in existing_passage_ids:
+                continue
+            doc = cache.document(pid) or {}
+            if doc.get("passages"):
+                writer.passages(pid, doc["passages"])
+                sources.append(cache.provenance("documents", pid + "|"))
         specs = []
+        aliases = {
+            alias: p
+            for p in private_gold.values()
+            for alias in [p["paper_id"], *p.get("aliases", [])]
+        }
         for pid in targets:
             node = cache.paper(pid)
             native = natives.get(pid) or {}
-            aliases = {
-                alias: p
-                for p in private_gold.values()
-                for alias in [p["paper_id"], *p.get("aliases", [])]
-            }
-            reference_metadata = {
-                p["paper_id"]: p for r in node["references"] if (p := aliases.get(r))
-            }
+            reference_metadata = {}
+            for r in node["references"]:
+                p = aliases.get(r) or raw(r)
+                if p:
+                    reference_metadata[p["paper_id"]] = p
             specs.append(
                 {
                     "paper_id": pid,
@@ -596,44 +623,399 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
     return manifest
 
 
+def plan_e3_snapshot(cache, tasks=None, *, citing_limit=40, html_per_task=5):
+    from eval.run_agentic import MILESTONE_1_LIVE_QUERIES
+
+    task_list = list(tasks or MILESTONE_1_LIVE_QUERIES)
+    jobs = {}
+    for task in task_list:
+        for query in task.search_queries:
+            url = oa_url({"search": query, "per_page": 50, "cursor": "*"})
+            key = hashlib.sha256(url.encode()).hexdigest()
+            jobs[key] = {
+                "kind": "search",
+                "url": url,
+                "key": key,
+                "cached": bool(cache.response(url)),
+                "task_id": task.task_id,
+            }
+    cached_html = 0
+    for (k,) in cache.connection.execute(
+        "SELECT key FROM live_cache WHERE namespace='documents' ORDER BY key"
+    ):
+        pid = k.split("|", 1)[0]
+        doc = cache.document(pid) or {}
+        if "html" in (doc.get("normalization_version") or ""):
+            cached_html += 1
+    return {
+        "mode": "e3",
+        "task_ids": [t.task_id for t in task_list],
+        "task_count": len(task_list),
+        "cached_html_documents_reusable": cached_html,
+        "minimum_planned_search_http_attempts": sum(not j["cached"] for j in jobs.values()),
+        "estimated_expansion_citing_upper_bound": len(task_list) * 11,
+        "html_per_task_cap": html_per_task,
+        "jobs": list(jobs.values()),
+        "conditional_requests": (
+            "Anchor-seed citing pages (<=11/task), shared non-hub reference metadata batches, "
+            f"and up to {html_per_task} uncached arXiv/ar5iv HTML fetches per task."
+        ),
+    }
+
+
+def build_e3_snapshot(
+    cache,
+    directory,
+    tasks=None,
+    *,
+    budget,
+    api_key=None,
+    citing_limit=40,
+    html_per_task=5,
+):
+    from dataclasses import asdict
+
+    from eval.run_agentic import MILESTONE_1_LIVE_QUERIES, extract_cluster_anchor_ids_from_text
+    from src.algorithms.coupling_ppr import expand_by_coupling
+    from src.algorithms.search_cluster import search_and_cluster
+    from src.backends.live_backend import arxiv_identifier
+    from src.backends.snapshot_backend import SnapshotBackend
+
+    task_list = list(tasks or MILESTONE_1_LIVE_QUERIES)
+    writer = SnapshotWriter(directory)
+    manifest_path = Path(directory) / "manifest.json"
+    old = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    previous_attempts = old.get("http_attempts_total", 0)
+    budget.limit = max(0, budget.limit - previous_attempts)
+    failures = []
+    sources = []
+    unresolved = set()
+    attempted = set()
+    queued = set()
+    jobs = []
+
+    def raw(pid):
+        row = writer.connection.execute(
+            "SELECT payload FROM papers WHERE id=? OR id=(SELECT paper_id FROM aliases WHERE alias=?)",
+            (pid, pid),
+        ).fetchone()
+        return json.loads(row[0]) if row else cache.paper(pid)
+
+    def public(pid, *, searchable=False, candidate=True):
+        node = raw(pid)
+        if node:
+            writer.paper(PaperNode(**node), searchable=searchable, candidate=candidate)
+        return node
+
+    def enqueue(kind, url, **extra):
+        key = hashlib.sha256(url.encode()).hexdigest()
+        if key not in queued:
+            queued.add(key)
+            jobs.append({"kind": kind, "url": url, "key": key, **extra})
+
+    def enqueue_oa(kind, params, **extra):
+        enqueue(kind, oa_url(params), **extra)
+
+    def graph(seeds):
+        nodes = [public(s, searchable=True) for s in seeds]
+        refs = sorted({r for p in nodes if p for r in p["references"]})
+        for r in refs:
+            public(r, searchable=False)
+        foundations = sorted(
+            (
+                r
+                for r in refs
+                if raw(r) and 0 < raw(r)["cited_by_count"] <= 10000
+            ),
+            key=lambda r: (raw(r)["cited_by_count"], r),
+        )[:10]
+        for ids in [sorted(seeds), *[[r] for r in foundations]]:
+            enqueue_oa(
+                "citing",
+                {
+                    "filter": "cites:" + "|".join(r.removeprefix("oa:") for r in ids),
+                    "sort": "cited_by_count:desc,publication_date:desc",
+                    "per_page": citing_limit,
+                    "cursor": "*",
+                },
+            )
+
+    def run_job_queue():
+        while jobs:
+            job = jobs.pop(0)
+            if job["kind"] == "metadata":
+                attempted.update(job.get("ids", []))
+            previous_job = writer.connection.execute(
+                "SELECT payload FROM jobs WHERE key=?", (job["key"],)
+            ).fetchone()
+            if previous_job:
+                sources.append(json.loads(previous_job[0]))
+                continue
+            try:
+                response = cache.response(job["url"])
+                cached = bool(response)
+                if response is None:
+                    response = budget(
+                        job["url"],
+                        {"Authorization": "Bearer " + api_key}
+                        if api_key and job["kind"] != "html"
+                        else {},
+                        20,
+                    )
+                if response.status != 200:
+                    raise ValueError(f"HTTP {response.status}")
+                saved = {
+                    "key": job["key"],
+                    "url": job["url"],
+                    "kind": job["kind"],
+                    "cache_reuse": cached,
+                    "saved_at": datetime.now(timezone.utc).isoformat(),
+                    "source_observed_at": (cache.json("http_meta", job["key"]) or {}).get(
+                        "fetched_at"
+                    )
+                    if cached
+                    else datetime.now(timezone.utc).isoformat(),
+                    "sha256": hashlib.sha256(response.body).hexdigest(),
+                }
+                if job["kind"] == "html":
+                    passages, _ = normalize_arxiv_html(response.body, job["paper_id"])
+                    writer.passages(job["paper_id"], passages)
+                else:
+                    data = json.loads(response.body)
+                    works = data.get("results", []) if "results" in data else [data]
+                    if job["kind"] == "citing":
+                        works = works[:citing_limit]
+                    if job["kind"] == "search":
+                        works = works[:50]
+                    for work in works:
+                        node = parse_openalex_work(work)
+                        writer.paper(
+                            node,
+                            searchable=job["kind"] in ("search", "citing"),
+                            candidate=job["kind"] != "metadata",
+                        )
+                        unresolved.discard(node.paper_id)
+                    saved["truncated"] = data.get("meta", {}).get("count", 0) > len(works)
+                with writer.connection:
+                    writer.connection.execute(
+                        "INSERT OR REPLACE INTO jobs VALUES (?,?)", (job["key"], json.dumps(saved))
+                    )
+                sources.append(saved)
+            except Exception as exc:
+                failures.append(
+                    {
+                        "key": job["key"],
+                        "kind": job["kind"],
+                        "paper_id": job.get("paper_id"),
+                        "error": type(exc).__name__,
+                    }
+                )
+
+    try:
+        # 1. Seed all cached HTML papers (upgraded offline to citelode-html-v2) with 0 HTTP.
+        for (doc_key,) in cache.connection.execute(
+            "SELECT key FROM live_cache WHERE namespace='documents' ORDER BY key"
+        ):
+            pid = doc_key.split("|", 1)[0]
+            doc = cache.document(pid) or {}
+            node = cache.paper(pid)
+            if node and doc.get("passages") and "html" in (doc.get("normalization_version") or ""):
+                writer.paper(PaperNode(**node), searchable=True, candidate=True)
+                writer.passages(pid, doc["passages"])
+                sources.append(cache.provenance("papers", pid))
+                sources.append(cache.provenance("documents", doc_key))
+
+        # 2. Run topic search queries (reuses cached OpenAlex responses).
+        for task in task_list:
+            for query in task.search_queries:
+                enqueue_oa("search", {"search": query, "per_page": 50, "cursor": "*"})
+        run_job_queue()
+
+        # 3. Expand anchor seeds per task via search_and_cluster + citing neighborhoods.
+        task_seeds = {}
+        for task in task_list:
+            with SnapshotBackend(directory) as backend:
+                s1 = search_and_cluster(backend, task.search_queries, top_n_per_cluster=4)
+                seeds = extract_cluster_anchor_ids_from_text(s1.formatted_text, max_seeds=3)
+            task_seeds[task.task_id] = seeds
+            if seeds:
+                graph(seeds)
+        run_job_queue()
+
+        # 4. Resolve shared non-hub reference degrees across observed candidates.
+        observed = (
+            PaperNode(**json.loads(row[0]))
+            for row in writer.connection.execute(
+                "SELECT p.payload FROM papers p JOIN observed_candidates o ON p.id=o.id"
+            )
+        )
+        needed = shared_metadata_ids(observed)
+        for ref in needed:
+            if not public(ref, searchable=False, candidate=False):
+                unresolved.add(ref)
+        pending = sorted(p for p in unresolved if p not in attempted)
+        for start in range(0, len(pending), 100):
+            ids = pending[start : start + 100]
+            attempted.update(ids)
+            enqueue_oa(
+                "metadata",
+                {
+                    "filter": "ids.openalex:" + "|".join(p.removeprefix("oa:") for p in ids),
+                    "per_page": len(ids),
+                },
+                ids=ids,
+            )
+        run_job_queue()
+
+        # 5. Attach any cached upgraded v2 passages for newly discovered papers (0 HTTP).
+        has_ft = {
+            row[0] for row in writer.connection.execute("SELECT DISTINCT paper_id FROM passages")
+        }
+        for (pid,) in writer.connection.execute("SELECT id FROM papers ORDER BY id"):
+            if pid in has_ft:
+                continue
+            doc = cache.document(pid) or {}
+            if doc.get("passages") and "html" in (doc.get("normalization_version") or ""):
+                writer.passages(pid, doc["passages"])
+                has_ft.add(pid)
+                sources.append(cache.provenance("documents", pid + "|"))
+
+        # 6. Fetch bounded arXiv/ar5iv HTML for top task candidates still lacking fulltext.
+        if html_per_task > 0:
+            for task in task_list:
+                with SnapshotBackend(directory) as backend:
+                    s1 = search_and_cluster(backend, task.search_queries, top_n_per_cluster=4)
+                    cands = [rp.node.paper_id for rp in s1.direct_hits[:4]]
+                    seeds = task_seeds.get(task.task_id) or []
+                    if seeds:
+                        c_all = expand_by_coupling(backend, seeds, limit=8)
+                        c_only = expand_by_coupling(
+                            backend, seeds, limit=6, relation_filter="coupling_only"
+                        )
+                        cands.extend(i.node.paper_id for i in c_only.items[:4])
+                        cands.extend(i.node.paper_id for i in c_all.items[:6])
+                picked = 0
+                for pid in dict.fromkeys(cands):
+                    if picked >= html_per_task or pid in has_ft:
+                        continue
+                    node = raw(pid) or {}
+                    aid = next(
+                        (
+                            parsed[0]
+                            for a in [pid, *node.get("aliases", [])]
+                            if (parsed := arxiv_identifier(a))
+                        ),
+                        None,
+                    )
+                    if not aid:
+                        continue
+                    picked += 1
+                    before_failures = len(failures)
+                    enqueue("html", "https://arxiv.org/html/" + aid, paper_id=pid)
+                    run_job_queue()
+                    has_now = writer.connection.execute(
+                        "SELECT 1 FROM passages WHERE paper_id=? LIMIT 1", (pid,)
+                    ).fetchone()
+                    if has_now:
+                        has_ft.add(pid)
+                    elif len(failures) > before_failures and budget.attempts < budget.limit:
+                        # Fallback once to ar5iv when native arXiv HTML is unavailable.
+                        enqueue("html", "https://ar5iv.labs.arxiv.org/html/" + aid, paper_id=pid)
+                        run_job_queue()
+                        if writer.connection.execute(
+                            "SELECT 1 FROM passages WHERE paper_id=? LIMIT 1", (pid,)
+                        ).fetchone():
+                            has_ft.add(pid)
+
+        (Path(directory) / "tasks.jsonl").write_text(
+            "".join(json.dumps(asdict(t), ensure_ascii=False) + "\n" for t in task_list)
+        )
+        fulltext_count = writer.connection.execute(
+            "SELECT count(DISTINCT paper_id) FROM passages"
+        ).fetchone()[0]
+        paper_count = writer.connection.execute("SELECT count(*) FROM papers").fetchone()[0]
+    finally:
+        writer.close()
+
+    checksums = {}
+    for name in ("snapshot.sqlite3", "tasks.jsonl"):
+        with (Path(directory) / name).open("rb") as stream:
+            checksums[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    manifest = {
+        "schema_version": 1,
+        "mode": "e3_agentic",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "citation_count_scope": "cumulative_at_snapshot_not_historical",
+        "http_attempts_this_run": budget.attempts,
+        "http_attempts_total": previous_attempts + budget.attempts,
+        "http_log": old.get("http_log", []) + budget.records,
+        "sources": sources,
+        "failures": failures,
+        "missing_reference_metadata": sorted(p for p in unresolved if not cache.paper(p)),
+        "sha256": checksums,
+        "task_count": len(task_list),
+        "paper_count": paper_count,
+        "fulltext_paper_count": fulltext_count,
+    }
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2))
+    return manifest
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=("refcompletion", "e3"), default="refcompletion")
     parser.add_argument("--cache", default="data/cache/live.sqlite3")
     parser.add_argument("--snapshot-dir", default="data/snapshots/refcompletion")
     parser.add_argument("--targets-file", type=Path)
     parser.add_argument("--target-count", type=int, default=30)
+    parser.add_argument("--html-per-task", type=int, default=5)
     parser.add_argument("--http-limit", type=int, default=0)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     cache = ReadOnlyCache(args.cache)
     try:
-        targets = (
-            json.loads(args.targets_file.read_text())
-            if args.targets_file
-            else target_candidates(cache, args.target_count)
-        )
-        if args.dry_run:
-            result = plan_snapshot(cache, targets)
-            result["requested_target_count"] = args.target_count
-            result["target_shortfall"] = max(0, args.target_count - len(targets))
-            result["actual_http_attempts"] = 0
-            from eval.run_cold_start import estimate_requests
+        if args.mode == "e3":
+            if args.dry_run:
+                result = plan_e3_snapshot(cache, html_per_task=args.html_per_task)
+                result["actual_http_attempts"] = 0
+            else:
+                import os
 
-            result["cold_start"] = estimate_requests(cache)
-            result["minimum_known_total"] = result["minimum_planned_http_attempts"] + sum(
-                r.get("planned_initial_and_foundation_attempts", 0) for r in result["cold_start"]
-            )
+                result = build_e3_snapshot(
+                    cache,
+                    args.snapshot_dir,
+                    budget=HTTPBudget(args.http_limit),
+                    api_key=os.environ.get("OPENALEX_API_KEY"),
+                    html_per_task=args.html_per_task,
+                )
         else:
-            import os
-
-            result = build_snapshot(
-                cache,
-                args.snapshot_dir,
-                targets,
-                budget=HTTPBudget(args.http_limit),
-                api_key=os.environ.get("OPENALEX_API_KEY"),
+            targets = (
+                json.loads(args.targets_file.read_text())
+                if args.targets_file
+                else target_candidates(cache, args.target_count)
             )
+            if args.dry_run:
+                result = plan_snapshot(cache, targets)
+                result["requested_target_count"] = args.target_count
+                result["target_shortfall"] = max(0, args.target_count - len(targets))
+                result["actual_http_attempts"] = 0
+                from eval.run_cold_start import estimate_requests
+
+                result["cold_start"] = estimate_requests(cache)
+                result["minimum_known_total"] = result["minimum_planned_http_attempts"] + sum(
+                    r.get("planned_initial_and_foundation_attempts", 0) for r in result["cold_start"]
+                )
+            else:
+                import os
+
+                result = build_snapshot(
+                    cache,
+                    args.snapshot_dir,
+                    targets,
+                    budget=HTTPBudget(args.http_limit),
+                    api_key=os.environ.get("OPENALEX_API_KEY"),
+                )
         text = json.dumps(result, ensure_ascii=False, indent=2)
         if args.output:
             args.output.write_text(text)

@@ -25,7 +25,15 @@ from src.algorithms.coupling_ppr import (
 from src.algorithms.search_cluster import search_and_cluster
 from src.backends.snapshot_backend import SnapshotBackend
 
-VARIANTS = ("one_hop", "raw_coupling", "deg_ppr_sum", "deg_ppr_sqrt", "ours_salton")
+VARIANTS = (
+    "one_hop",
+    "raw_coupling",
+    "deg_ppr_sum",
+    "deg_ppr_sqrt",
+    "deg_ppr_salton",
+    "ours_salton",
+    "pure_coupling_salton",
+)
 OPTIONS = CouplingOptions(
     min_coupling_share=0.0,
     time_budget_s=None,
@@ -42,6 +50,7 @@ VARIANT_CONTROLS = {
         "normalization": "none",
         "hub_ref_max_candidates": None,
         "survey_penalty": 1.0,
+        "include_direct_citations": True,
     },
     "raw_coupling": {
         "ranking": "shared_reference_count",
@@ -50,6 +59,7 @@ VARIANT_CONTROLS = {
         "normalization": "none",
         "hub_ref_max_candidates": None,
         "survey_penalty": 1.0,
+        "include_direct_citations": True,
     },
     "deg_ppr_sum": {
         "ranking": "ppr",
@@ -58,6 +68,7 @@ VARIANT_CONTROLS = {
         "normalization": "none",
         "hub_ref_max_candidates": None,
         "survey_penalty": 1.0,
+        "include_direct_citations": True,
     },
     "deg_ppr_sqrt": {
         "ranking": "ppr",
@@ -66,6 +77,16 @@ VARIANT_CONTROLS = {
         "normalization": "none",
         "hub_ref_max_candidates": None,
         "survey_penalty": 1.0,
+        "include_direct_citations": True,
+    },
+    "deg_ppr_salton": {
+        "ranking": "ppr",
+        "degree_penalty": True,
+        "aggregation": "sqrt_sum_squared",
+        "normalization": "salton",
+        "hub_ref_max_candidates": 150,
+        "survey_penalty": 1.0,
+        "include_direct_citations": True,
     },
     "ours_salton": {
         "ranking": "ppr",
@@ -74,6 +95,16 @@ VARIANT_CONTROLS = {
         "normalization": "salton",
         "hub_ref_max_candidates": 150,
         "survey_penalty": OPTIONS.survey_penalty,
+        "include_direct_citations": True,
+    },
+    "pure_coupling_salton": {
+        "ranking": "ppr",
+        "degree_penalty": True,
+        "aggregation": "sqrt_sum_squared",
+        "normalization": "salton",
+        "hub_ref_max_candidates": 150,
+        "survey_penalty": OPTIONS.survey_penalty,
+        "include_direct_citations": False,
     },
 }
 
@@ -114,6 +145,7 @@ def rankings(backend, seeds):
             degree_penalty=True,
             normalization=controls["normalization"],
             hub_ref_max_candidates=controls["hub_ref_max_candidates"],
+            include_direct_citations=controls["include_direct_citations"],
         )
         vectors = [personalized_pagerank(graph.adjacency, s) for s in seeds]
         scores = aggregate_ppr_scores(vectors, controls["aggregation"])

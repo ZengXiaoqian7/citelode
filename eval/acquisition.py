@@ -26,6 +26,7 @@ class ReadOnlyCache:
 
     def close(self):
         self.paper.cache_clear()
+        self.document.cache_clear()
         self.native.cache_clear()
         self.connection.close()
 
@@ -44,8 +45,66 @@ class ReadOnlyCache:
         alias = self.json("aliases", identifier.lower()) or identifier
         return self.json("papers", alias)
 
+    def _html_bytes_for_document(self, doc):
+        source_url = doc.get("source_url")
+        expected_sha = doc.get("sha256")
+        if isinstance(source_url, str) and source_url:
+            resp = self.response(source_url)
+            if resp and (
+                not expected_sha or hashlib.sha256(resp.body).hexdigest() == expected_sha
+            ):
+                return resp.body
+        if not isinstance(expected_sha, str) or not expected_sha:
+            return None
+        for key, value in self.connection.execute(
+            "SELECT key, value FROM live_cache WHERE namespace='http_meta'"
+        ):
+            info = json.loads(value)
+            if isinstance(source_url, str) and source_url and info.get("url") != source_url:
+                continue
+            body = self.get("http_body", key)
+            if body and hashlib.sha256(body).hexdigest() == expected_sha:
+                return body
+        return None
+
+    @lru_cache(maxsize=128)
     def document(self, identifier):
-        return self.json("documents", identifier + "|")
+        doc = self.json("documents", identifier + "|")
+        if not doc or doc.get("normalization_version") != "citelode-html-v1":
+            return doc
+        body = self._html_bytes_for_document(doc)
+        if not body:
+            return doc
+        from src.backends.live_backend import NORMALIZATION_VERSION, normalize_arxiv_html
+
+        try:
+            passages, normalized = normalize_arxiv_html(body, doc.get("paper_id") or identifier)
+        except Exception:
+            return doc
+        old = doc.get("passages") or []
+        if (
+            doc.get("normalized_text") is not None
+            and normalized == doc.get("normalized_text")
+            and len(old) == len(passages)
+            and all(
+                raw.get("text") == item.text and raw.get("char_offset") == item.char_offset
+                for raw, item in zip(old, passages)
+            )
+        ):
+            return {
+                **doc,
+                "normalization_version": NORMALIZATION_VERSION,
+                "passages": [
+                    {**raw, "section_title": item.section_title}
+                    for raw, item in zip(old, passages)
+                ],
+            }
+        return {
+            **doc,
+            "normalization_version": NORMALIZATION_VERSION,
+            "normalized_text": normalized,
+            "passages": [item.to_dict() for item in passages],
+        }
 
     def provenance(self, namespace, key):
         raw = self.get(namespace, key)
