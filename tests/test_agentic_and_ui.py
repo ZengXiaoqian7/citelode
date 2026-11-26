@@ -546,9 +546,16 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                     self.assertIn("UNAVAILABLE_PAPERS", html_text)
                     self.assertIn("SHARED FOUNDATIONS DRIVING COUPLING", html_text)
                     self.assertIn("同题多实验臂一键切换对比", html_text)
+                    self.assertNotIn("fonts.googleapis.com", html_text)
+                    self.assertNotIn("fonts.gstatic.com", html_text)
+                    self.assertIn("codex|claude", html_text)
+                    self.assertIn("STRUCTURED QUOTE MATRIX", html_text)
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+            self.assertGreaterEqual(mixed_det["session_meta"]["coupling_only_count"], 1)
+            self.assertTrue(mixed_det["step_evidence_matrices"][-1]["papers"])
 
     def test_host_cli_codex_and_claude_drivers_with_isolated_cwd_and_mock_subprocesses(self) -> None:
         """

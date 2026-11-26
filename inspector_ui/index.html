@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CiteLode Inspector — Session Trace &amp; Graph Observability</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     /* ==========================================================================
        Vercel Geist Design System Tokens (per DESIGN-vercel.md)
@@ -1111,6 +1108,68 @@
       border-color: var(--ink);
       background: var(--hairline-soft);
     }
+
+    .tag-violet {
+      background: #f5f0ff;
+      border-color: rgba(121, 40, 202, 0.30);
+      color: var(--violet);
+    }
+
+    /* Structured Quote & Hierarchical Section-Path Cards (Step 3) */
+    .ev-matrix-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .ev-paper-card {
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-sm);
+      padding: 8px 10px;
+    }
+
+    .ev-paper-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .ev-quote-item {
+      margin-top: 6px;
+      padding: 6px 8px;
+      background: var(--canvas-elevated);
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 17px;
+      color: var(--body);
+    }
+
+    .ev-sec-path {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--hairline-soft);
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      padding: 1px 5px;
+      margin-bottom: 4px;
+    }
+
+    .ev-sec-path.is-flat {
+      color: var(--mute);
+      border-style: dashed;
+    }
   </style>
 </head>
 <body>
@@ -1287,8 +1346,12 @@
             <span id="leg-anchor">Anchor / Seed</span>
           </span>
           <span class="legend-item">
-            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" transform="rotate(45 8 8)" fill="#fff" stroke="#7928ca" stroke-width="1.6"/></svg>
-            <span id="leg-bridge">Coupling Bridge</span>
+            <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="rgba(121,40,202,0.10)" stroke="#7928ca" stroke-width="1" stroke-dasharray="2,1.5"/><rect x="4.2" y="4.2" width="7.6" height="7.6" transform="rotate(45 8 8)" fill="#fff" stroke="#7928ca" stroke-width="1.7"/><circle cx="8" cy="8" r="2" fill="#7928ca"/></svg>
+            <span id="leg-coupling-only">Coupling-Only (No Cite)</span>
+          </span>
+          <span class="legend-item">
+            <svg width="16" height="16" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5" fill="#fff" stroke="#7928ca" stroke-width="1.5"/></svg>
+            <span id="leg-bridge">Shared Foundation</span>
           </span>
           <span class="legend-item">
             <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#c50000" stroke-width="1.5" stroke-dasharray="2.5,2"/></svg>
@@ -1351,6 +1414,7 @@
           <span class="mono-eyebrow" id="spec-eyebrow" style="margin:0;">TRACE SPEC</span>
           <div class="code-tabs">
             <button class="code-tab active" id="tab-inputs" type="button">inputs</button>
+            <button class="code-tab" id="tab-output" type="button">output_text</button>
             <button class="code-tab" id="tab-raw" type="button">raw_event.json</button>
           </div>
         </div>
@@ -1407,7 +1471,8 @@
         zoomResetTitle: "Reset pan & zoom",
         zoomInTitle: "Zoom in",
         legAnchor: "Anchor / Seed",
-        legBridge: "Coupling Bridge",
+        legCouplingOnly: "Coupling-Only (No Cite)",
+        legBridge: "Shared Foundation",
         legUnavail: "No Text",
         legCite: "Direct Citation",
         legCoupling: "2-Hop Bib Coupling",
@@ -1471,6 +1536,10 @@
         thPhi: "φ(C)",
         thLift: "Top Lift Phrases",
         evSummaryEyebrow: "THREE-STATE EVIDENCE & AVAILABILITY",
+        evMatrixEyebrow: (mode) => `STRUCTURED QUOTE MATRIX (${mode.toUpperCase()})`,
+        evNoPathBadge: "no section path (flat BM25)",
+        blindSpotEyebrow: (n) => `NON-ADJACENT BLIND-SPOT DISCOVERIES (${n})`,
+        blindSpotBadge: "no direct citation link",
         unavailIsolatedNote:
           "Zero searchable fulltext or abstract retrieved — strictly isolated from ABSTRACT_ONLY_NO_MATCH.",
         unavailNodesEyebrow: (n) => `UNAVAILABLE PAPERS (${n})`,
@@ -1517,7 +1586,8 @@
         zoomResetTitle: "重置平移与缩放",
         zoomInTitle: "放大视图",
         legAnchor: "Anchor / Seed",
-        legBridge: "Coupling Bridge 耦合桥",
+        legCouplingOnly: "非直连耦合盲区 (Coupling-Only)",
+        legBridge: "共享基石引文 (Foundation)",
         legUnavail: "无文本不可用",
         legCite: "直接引用 (Cites)",
         legCoupling: "两跳文献耦合 (2-Hop)",
@@ -1581,6 +1651,10 @@
         thPhi: "φ(C)",
         thLift: "高 Lift 区分短语",
         evSummaryEyebrow: "三态证据核验与无文本隔离汇总",
+        evMatrixEyebrow: (mode) => `跨节原话证据矩阵 (${mode})`,
+        evNoPathBadge: "无章节路径 (Flat BM25)",
+        blindSpotEyebrow: (n) => `非直连耦合盲区发现 (${n})`,
+        blindSpotBadge: "与种子零直接引用 · 共享基石",
         unavailIsolatedNote:
           "既无正文也无摘要可检索 —— 已严格独立于 ABSTRACT_ONLY_NO_MATCH 单独统计。",
         unavailNodesEyebrow: (n) => `无文本不可用论文 (${n})`,
@@ -1749,7 +1823,25 @@
             no_match_in_fulltext: 0,
             abstract_only_no_match: 0,
             unavailable_papers: 1
-          }
+          },
+          output_text: [
+            "=== Snippet matrix (flat BM25): 2/3 papers searched x 2 conditions ===",
+            "HIT=lexical match; FT_MISS=no match in fulltext; ABS_MISS=no match in abstract only; NO_TEXT=unavailable.",
+            "Interpret subject, negation and support from quotes; lexical misses are not proof of absence.",
+            "Conditions: C1=`training-free without fine-tuning` | C2=`wall-clock decoding throughput`",
+            "Summary: MATCH_FOUND=4, UNAVAILABLE_PAPERS=1",
+            "",
+            "[oa:W_H2O_CONF] H2O: Heavy-Hitter Oracle for Efficient Generative Inference (fulltext) | C1 HIT  C2 HIT | https://arxiv.org/abs/2306.14048",
+            "  C1 \"H2O is a training-free KV cache eviction policy that requires no fine-tuning.\"",
+            "  C2 \"Across LLaMA-65B, H2O improves end-to-end wall-clock decoding throughput by up to 29x.\"",
+            "",
+            "[oa:W_FINETUNE_TRAP] AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression (fulltext) | C1 HIT  C2 HIT | https://arxiv.org/abs/2404.09999",
+            "  C1 \"Prior eviction heuristics such as H2O and StreamingLLM remain training-free without fine-tuning, but suffer accuracy drops at extreme compression.\"",
+            "  C2 \"We benchmark wall-clock decoding throughput after 2,000 steps of supervised LoRA calibration.\"",
+            "",
+            "## Unavailable Papers (1; no conditions evaluated)",
+            "[oa:W_HUB_ATTENTION] Attention Is All You Need (no text) | all NO_TEXT | TEXT_UNAVAILABLE: no_text_available https://arxiv.org/abs/1706.03762"
+          ].join("\n")
         }
       ],
       "trace_scripted_ours_full_demo_kv_cache.jsonl": [
@@ -1773,7 +1865,7 @@
           payload_tokens: 790,
           cumulative_payload_tokens: 790,
           truncated: true,
-          truncation_notes: ["cluster_1_directory: showing 4/7 (top_n_per_cluster=4)"],
+          truncation_notes: ["C1: 3 more member(s) not shown"],
           nodes: [
             { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, cluster_id: 1, role: "cluster_anchor", score: 0.0454, source_origin: "search" },
             { paper_id: "oa:W_STREAM_BASE", title: "StreamingLLM: Efficient Streaming Language Models with Attention Sinks", year: 2023, cited_by_count: 790, cluster_id: 1, role: "candidate", score: 0.0312, source_origin: "search" },
@@ -1820,16 +1912,18 @@
           nodes: [
             { paper_id: "oa:W_H2O_CONF", title: "H2O: Heavy-Hitter Oracle for Efficient Generative Inference", year: 2023, cited_by_count: 620, role: "seed", score: 1.0, source_origin: "coupling_ppr_local_observation" },
             { paper_id: "oa:W_MAGICPIG", title: "MagicPIG: LSH Sampling for Efficient LLM Generation", year: 2024, cited_by_count: 48, role: "seed", score: 1.0, source_origin: "coupling_ppr_local_observation" },
-            { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 0.2297, source_origin: "coupling_ppr_local_observation" },
-            { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 0.1421, source_origin: "coupling_ppr_local_observation" },
-            { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 0.0882, source_origin: "coupling_ppr_local_observation" },
-            { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.0614, source_origin: "coupling_ppr_local_observation" },
-            { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "candidate", score: 0.012, source_origin: "coupling_ppr_local_observation" }
+            { paper_id: "oa:W_NICHE_ANGULAR_LSH", title: "Practical Cross-Polytope LSH on Angular Distance", year: 2015, cited_by_count: 145, role: "bridge", score: 0.095, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_NICHE_COUNT_SKETCH", title: "Finding Frequent Items in Data Streams via Count-Sketch", year: 2004, cited_by_count: 380, role: "bridge", score: 0.088, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "coupling_only", score: 0.1921, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "cites_seed", score: 0.2297, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "cites_seed", score: 0.0882, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "coupling_only", score: 0.0614, source_origin: "coupling_ppr_local_observation" },
+            { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "cited_by_seed", score: 0.012, source_origin: "coupling_ppr_local_observation" }
           ],
           edges: [
             { source: "oa:W_QSKETCH_BRIDGE", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.184 },
             { source: "oa:W_MAGICPIG", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_ANGULAR_LSH" },
-            { source: "oa:W_H2O_CONF", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_RESERVOIR" },
+            { source: "oa:W_H2O_CONF", target: "arxiv:2611.09981", edge_type: "bib_coupling", weight: 0.142, shared_via: "oa:W_NICHE_COUNT_SKETCH" },
             { source: "oa:W_H2O_CONF", target: "oa:W_QSKETCH_BRIDGE", edge_type: "bib_coupling", weight: 0.2297, shared_via: "oa:W_NICHE_COUNT_SKETCH" },
             { source: "oa:W_FINETUNE_TRAP", target: "oa:W_H2O_CONF", edge_type: "cites", weight: 0.088 },
             { source: "oa:W_H2O_CONF", target: "oa:W_IEEE_LEGACY", edge_type: "bib_coupling", weight: 0.061, shared_via: "oa:W_NICHE_COUNT_SKETCH" }
@@ -1843,7 +1937,23 @@
             shared_ref_candidates: 4,
             shared_ref_links: 7,
             has_ranking_snapshot: 1
-          }
+          },
+          output_text: [
+            "=== expand_by_coupling: papers sharing foundations with the seeds ===",
+            "Seeds: oa:W_H2O_CONF, oa:W_MAGICPIG",
+            "Showing 1-5 of 14 candidates. Backend calls: 14.",
+            "Grouped by relation; numbers retain score-ranking positions.",
+            "## Same foundations, no direct citation link (2)",
+            "2. [arxiv:2611.09981] Sublinear Polytope Routing for Autoregressive Key-Value Memory (2026, cited by 0) — shares foundations with the seeds, no direct citation link | arxiv:2611.09981",
+            "   Shared foundations: Practical Cross-Polytope LSH on Angular Distance; Finding Frequent Items in Data Streams via Count-Sketch (+2 more)",
+            "   Summary: We route autoregressive KV queries through cross-polytope LSH buckets with zero fine-tuning.",
+            "4. [oa:W_IEEE_LEGACY] Hardware-Managed Cache Eviction Tables for Neural Accelerators (2022, cited by 29) — shares foundations with the seeds, no direct citation link | doi:10.1109/TCAD.2022.001",
+            "   Shared foundations: Finding Frequent Items in Data Streams via Count-Sketch",
+            "## Direct neighbours of the seeds (3)",
+            "1. [oa:W_QSKETCH_BRIDGE] Count-Sketch Guided Key Eviction for Long-Context Decoding (2025, cited by 19) — cites a seed | arxiv:2502.04411",
+            "   Shared foundations: Finding Frequent Items in Data Streams via Count-Sketch (+3 more)",
+            "3. [oa:W_FINETUNE_TRAP] AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression (2024, cited by 37) — cites a seed | arxiv:2404.09999"
+          ].join("\n")
         },
         {
           session_id: "scripted_ours_full_demo_kv_cache",
@@ -1863,10 +1973,10 @@
           truncated: false,
           truncation_notes: [],
           nodes: [
-            { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "bridge", score: 19.1, source_origin: "locate_evidence" },
-            { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "bridge", score: 29.09, source_origin: "locate_evidence" },
+            { paper_id: "oa:W_QSKETCH_BRIDGE", title: "Count-Sketch Guided Key Eviction for Long-Context Decoding", year: 2025, cited_by_count: 19, role: "cites_seed", score: 19.1, source_origin: "locate_evidence" },
+            { paper_id: "arxiv:2611.09981", title: "Sublinear Polytope Routing for Autoregressive Key-Value Memory", year: 2026, cited_by_count: 0, role: "coupling_only", score: 29.09, source_origin: "locate_evidence" },
             { paper_id: "oa:W_FINETUNE_TRAP", title: "AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression", year: 2024, cited_by_count: 37, role: "candidate", score: 2.87, source_origin: "locate_evidence" },
-            { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "candidate", score: 0.0, source_origin: "locate_evidence" },
+            { paper_id: "oa:W_IEEE_LEGACY", title: "Hardware-Managed Cache Eviction Tables for Neural Accelerators", year: 2022, cited_by_count: 29, role: "coupling_only", score: 0.0, source_origin: "locate_evidence" },
             { paper_id: "oa:W_HUB_ATTENTION", title: "Attention Is All You Need", year: 2017, cited_by_count: 132000, role: "candidate", score: 0.0, source_origin: "locate_evidence_unavailable" }
           ],
           edges: [],
@@ -1877,7 +1987,32 @@
             abstract_only_no_match: 2,
             unavailable_papers: 1
           },
-          error: null
+          error: null,
+          output_text: [
+            "=== Snippet matrix (section-diversified BM25): 4/5 papers searched x 2 conditions ===",
+            "HIT=lexical match; FT_MISS=no match in fulltext; ABS_MISS=no match in abstract only; NO_TEXT=unavailable.",
+            "Interpret subject, negation and support from quotes; lexical misses are not proof of absence.",
+            "Conditions: C1=`training-free without fine-tuning` | C2=`wall-clock decoding throughput`",
+            "Summary: MATCH_FOUND=6, ABSTRACT_ONLY_NO_MATCH=2, UNAVAILABLE_PAPERS=1",
+            "",
+            "[arxiv:2611.09981] Sublinear Polytope Routing for Autoregressive Key-Value Memory (fulltext) | C1 HIT  C2 HIT | https://arxiv.org/abs/2611.09981",
+            "  C1 (3 Method > 3.2 Polytope LSH Routing) \"Our polytope router is completely training-free and plugs into frozen LLMs without fine-tuning.\"",
+            "  C2 (5 Experiments > 5.2 Decoding Throughput) \"On A100 GPUs at 128K context, PolytopeKV achieves 3.4x higher wall-clock decoding throughput than FlashAttention-2.\"",
+            "",
+            "[oa:W_QSKETCH_BRIDGE] Count-Sketch Guided Key Eviction for Long-Context Decoding (fulltext) | C1 HIT  C2 HIT | https://arxiv.org/abs/2502.04411",
+            "  C1 (3 Sketch-Guided Eviction) \"Count-Sketch updates run online at inference time without fine-tuning or gradient updates.\"",
+            "  C2 (4 Evaluation > 4.3 Latency and Throughput) \"We measure end-to-end wall-clock decoding throughput across batch sizes 1 to 32.\"",
+            "",
+            "[oa:W_FINETUNE_TRAP] AdapterKV: Task-Specific LoRA Calibration for Key-Value Compression (fulltext) | C1 HIT  C2 HIT | https://arxiv.org/abs/2404.09999",
+            "  C1 (2 Related Work > 2.1 Prior Eviction Baselines) \"Prior eviction heuristics such as H2O and StreamingLLM remain training-free without fine-tuning, but suffer accuracy drops at extreme compression.\"",
+            "  C1 (3 Method > 3.1 Supervised LoRA Calibration) \"Unlike training-free eviction, AdapterKV requires 2,000 steps of supervised fine-tuning on calibration data.\"",
+            "  C2 (4 Experiments > 4.2 Throughput) \"We benchmark wall-clock decoding throughput after LoRA calibration.\"",
+            "",
+            "[oa:W_IEEE_LEGACY] Hardware-Managed Cache Eviction Tables for Neural Accelerators (abstract-only) | C1 ABS_MISS  C2 ABS_MISS | https://doi.org/10.1109/TCAD.2022.001",
+            "",
+            "## Unavailable Papers (1; no conditions evaluated)",
+            "[oa:W_HUB_ATTENTION] Attention Is All You Need (no text) | all NO_TEXT | TEXT_UNAVAILABLE: no_text_available https://arxiv.org/abs/1706.03762"
+          ].join("\n")
         }
       ]
     };
@@ -1886,7 +2021,7 @@
     const ARM_ORDER = { b0: 0, b1: 1, ours_no_sec_weight: 2, ours_full: 3, ours: 4, custom: 5 };
     const ARM_LABELS = {
       b0: "B0 · Raw MCP",
-      b1: "B1 · Chunk-RAG",
+      b1: "B1 · Flat BM25",
       ours_no_sec_weight: "Ours · NoSecW",
       ours_full: "Ours · Full",
       ours: "Ours · MCP",
@@ -1929,7 +2064,7 @@
 
     function inferArmAndTask(sessionId, backendName, tools) {
       const sid = String(sessionId || "").trim();
-      const mArm = sid.match(/^(scripted|llm)_(b0|b1|ours_no_sec_weight|ours_full)_(.+)$/);
+      const mArm = sid.match(/^(scripted|llm|codex|claude)_(b0|b1|ours_no_sec_weight|ours_full)_(.+?)(?:_r\d+)?$/);
       if (mArm) {
         return {
           arm: mArm[2],
@@ -1961,10 +2096,99 @@
       return { arm: "custom", arm_label: ARM_LABELS.custom, driver_prefix: "", task_key: sid };
     }
 
+    function parseEvidenceMatrixClient(outputText) {
+      const txt = String(outputText || "");
+      if (!txt.includes("=== Snippet matrix")) return null;
+      const lines = txt.split(/\r?\n/);
+      const mode = lines[0].includes("section-diversified BM25")
+        ? "section-diversified BM25"
+        : "flat BM25";
+      const papers = [];
+      let current = null;
+      let inUnavail = false;
+      const paperRe = /^\[([^\]]+)\]\s+(.+?)\s+\((fulltext|abstract-only)\)\s*\|\s*([^|]+?)\s*\|\s*(\S+)\s*$/;
+      const quoteRe = /^\s{2,}(C\d+(?:,\s*C\d+)*)(?:\s+\(([^)]+)\))?\s+"(.*)"\s*$/;
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.startsWith("## Unavailable Papers")) {
+          inUnavail = true;
+          current = null;
+          continue;
+        }
+        if (inUnavail) continue;
+        const mp = line.match(paperRe);
+        if (mp) {
+          const cells = mp[4].trim().split(/\s{2,}/).map((tok) => {
+            const p = tok.trim().split(/\s+/);
+            return p.length === 2 ? { label: p[0], status: p[1] } : null;
+          }).filter(Boolean);
+          current = {
+            paper_id: mp[1],
+            title: mp[2],
+            scope: mp[3],
+            cells,
+            paper_url: mp[5],
+            quotes: []
+          };
+          papers.push(current);
+          continue;
+        }
+        if (current) {
+          const mq = line.match(quoteRe);
+          if (mq) {
+            current.quotes.push({
+              tags: mq[1].split(",").map((s) => s.trim()),
+              section_path: (mq[2] || "").trim(),
+              quote: mq[3]
+            });
+          }
+        }
+      }
+      return { mode, papers };
+    }
+
+    function parseCouplingOutputClient(outputText) {
+      const txt = String(outputText || "");
+      if (!txt.includes("=== expand_by_coupling")) return [];
+      const items = [];
+      let current = null;
+      const candRe = /^(\d+)\.\s+\[([^\]]+)\]\s+(.+?)\s+\(([^,]+),\s*cited by (\d+)\)\s+—\s+([^|]+?)\s*\|\s*(\S+)\s*$/;
+      txt.split(/\r?\n/).forEach((line) => {
+        const mc = line.match(candRe);
+        if (mc) {
+          const rel = mc[6].trim();
+          current = {
+            rank: Number(mc[1]),
+            paper_id: mc[2],
+            title: mc[3],
+            year: mc[4],
+            cited_by_count: Number(mc[5]),
+            relation_text: rel,
+            is_coupling_only: rel.includes("no direct citation link"),
+            compact_ref: mc[7],
+            shared_foundations: "",
+            summary: ""
+          };
+          items.push(current);
+          return;
+        }
+        if (current) {
+          if (line.startsWith("   Shared foundations: ")) {
+            current.shared_foundations = line.slice("   Shared foundations: ".length).trim();
+          } else if (line.startsWith("   Summary: ")) {
+            current.summary = line.slice("   Summary: ".length).trim();
+          }
+        }
+      });
+      return items;
+    }
+
     function summarizeEventsClient(filename, events) {
       let expTokens = 0, verTokens = 0, otherTokens = 0, totalMs = 0, unavailFromSum = 0, paperErrCount = 0, matchFound = 0;
       const nodeSet = new Set();
       const unavailIds = new Set();
+      const couplingOnlyIds = new Set();
       const errMsgs = [];
       const sharedRefs = new Set();
       let couplingEdgeCount = 0;
@@ -1986,6 +2210,7 @@
           if (!n.paper_id) return;
           nodeSet.add(n.paper_id);
           if (UNAVAILABLE_ORIGINS.has(n.source_origin)) unavailIds.add(n.paper_id);
+          if (n.role === "coupling_only") couplingOnlyIds.add(n.paper_id);
         });
         (e.edges || []).forEach((ed) => {
           if (ed.edge_type === "bib_coupling") {
@@ -2021,6 +2246,8 @@
         unavailable_paper_ids: Array.from(unavailIds).sort(),
         paper_error_count: paperErrCount,
         coupling_edge_count: couplingEdgeCount,
+        coupling_only_count: couplingOnlyIds.size,
+        coupling_only_ids: Array.from(couplingOnlyIds).sort(),
         shared_reference_ids: Array.from(sharedRefs).sort(),
         match_found_count: matchFound
       };
@@ -2076,6 +2303,8 @@
       document.getElementById("zoom-in-btn").title = dict.zoomInTitle;
 
       document.getElementById("leg-anchor").textContent = dict.legAnchor;
+      const legCplOnly = document.getElementById("leg-coupling-only");
+      if (legCplOnly) legCplOnly.textContent = dict.legCouplingOnly;
       document.getElementById("leg-bridge").textContent = dict.legBridge;
       document.getElementById("leg-unavail").textContent = dict.legUnavail;
       document.getElementById("leg-cite").textContent = dict.legCite;
@@ -2149,14 +2378,32 @@
       const cumNodes = {};
       const cumEdges = {};
       const nodeSharedRefs = {};
+      const nodeSharedTitles = {};
       const graphs = [];
       const stepCouplingDetails = [];
-      const prio = { seed: 5, bridge: 4, cluster_anchor: 3, direct_hit: 2, candidate: 1 };
+      const stepEvidenceMatrices = [];
+      const prio = {
+        seed: 7,
+        coupling_only: 6,
+        bridge: 5,
+        cluster_anchor: 4,
+        cites_and_cited_by_seed: 3,
+        cites_seed: 2,
+        cited_by_seed: 2,
+        direct_hit: 2,
+        candidate: 1,
+        unspecified: 0
+      };
 
       events.forEach((ev) => {
         const sIdx = ev.step_index || 0;
         const inputs = ev.inputs || {};
+        const outText = String(ev.output_text || "");
         const exclSet = new Set((inputs.exclude_ids || []).map((x) => String(x)));
+        const parsedCands = parseCouplingOutputClient(outText);
+        parsedCands.forEach((c) => {
+          if (c.shared_foundations) nodeSharedTitles[c.paper_id] = c.shared_foundations;
+        });
 
         (ev.nodes || []).forEach((n) => {
           if (!n.paper_id) return;
@@ -2169,7 +2416,8 @@
               last_updated_step: sIdx,
               unavailable: isUnavail,
               excluded_from_output: isExcl,
-              shared_reference_ids: []
+              shared_reference_ids: [],
+              shared_foundations_text: nodeSharedTitles[n.paper_id] || ""
             });
           } else {
             const prev = cumNodes[n.paper_id];
@@ -2179,6 +2427,9 @@
             if (origin) prev.source_origin = origin;
             if (isUnavail) prev.unavailable = true;
             if (isExcl) prev.excluded_from_output = true;
+            if (nodeSharedTitles[n.paper_id]) {
+              prev.shared_foundations_text = nodeSharedTitles[n.paper_id];
+            }
             prev.last_updated_step = sIdx;
           }
         });
@@ -2205,7 +2456,11 @@
 
         Object.keys(nodeSharedRefs).forEach((pid) => {
           if (cumNodes[pid]) {
-            cumNodes[pid].shared_reference_ids = Array.from(nodeSharedRefs[pid]).sort();
+            const refs = Array.from(nodeSharedRefs[pid]).sort();
+            cumNodes[pid].shared_reference_ids = refs;
+            cumNodes[pid].shared_reference_titles = refs.map(
+              (r) => (cumNodes[r] && cumNodes[r].title) || r
+            );
           }
         });
 
@@ -2214,10 +2469,16 @@
           .slice(0, 12)
           .map(([refId, cnt]) => ({
             reference_id: refId,
+            reference_title: (cumNodes[refId] && cumNodes[refId].title) || "",
             coupled_pair_count: cnt,
             example_pairs: foundationExamples[refId] || []
           }));
-        stepCouplingDetails.push({ step_index: sIdx, shared_foundations: sharedFoundations });
+        stepCouplingDetails.push({
+          step_index: sIdx,
+          candidates: parsedCands,
+          shared_foundations: sharedFoundations
+        });
+        stepEvidenceMatrices.push(parseEvidenceMatrixClient(outText) || {});
 
         graphs.push({
           step_index: sIdx,
@@ -2231,6 +2492,7 @@
         session_meta: summarizeEventsClient(filename, events),
         events,
         step_coupling_details: stepCouplingDetails,
+        step_evidence_matrices: stepEvidenceMatrices,
         cumulative_graphs: graphs
       };
     }
@@ -2259,9 +2521,14 @@
       resetViewport();
       activeStepIdx = Math.max(0, (detail.events || []).length - 1);
       const lastGraph = (detail.cumulative_graphs || [])[activeStepIdx];
-      selectedNodeId = lastGraph && lastGraph.nodes && lastGraph.nodes.length
-        ? lastGraph.nodes[0].paper_id
+      const blindNode = lastGraph && lastGraph.nodes
+        ? lastGraph.nodes.find((n) => n.role === "coupling_only")
         : null;
+      selectedNodeId = blindNode
+        ? blindNode.paper_id
+        : (lastGraph && lastGraph.nodes && lastGraph.nodes.length
+          ? lastGraph.nodes[0].paper_id
+          : null);
       computeDeterministicLayout();
       renderAll();
     }
@@ -2284,7 +2551,7 @@
         const cx = W / 2 + (cid > 0 ? 165 * Math.cos(angleCluster) : 0);
         const cy = H / 2 + (cid > 0 ? 120 * Math.sin(angleCluster) : 0);
         const localAngle = (2 * Math.PI * idx) / Math.max(1, n);
-        const radius = nd.role === "bridge" ? 42 : 70 + (idx % 4) * 28;
+        const radius = (nd.role === "coupling_only" || nd.role === "bridge") ? 44 : 70 + (idx % 4) * 28;
         nodePositions[nd.paper_id] = {
           x: Math.max(80, Math.min(W - 80, cx + radius * Math.cos(localAngle))),
           y: Math.max(60, Math.min(H - 60, cy + radius * Math.sin(localAngle)))
@@ -2414,7 +2681,7 @@
           <td class="mono-val">${escapeHtml((s.tools || []).join(" → "))}</td>
           <td class="mono-val">${Number(s.total_payload_tokens || 0).toLocaleString()} tok${deltaHtml}</td>
           <td class="mono-val">${s.step_count}</td>
-          <td class="mono-val">${s.unique_node_count}n · ${s.coupling_edge_count || 0} cpl</td>
+          <td class="mono-val">${s.unique_node_count}n · ${s.coupling_edge_count || 0} cpl${s.coupling_only_count ? ` <span class="tag tag-violet">+${s.coupling_only_count} blind-spot</span>` : ""}</td>
           <td><div style="display:flex;gap:4px;align-items:center;">${statusTags.join("")}</div></td>
         </tr>`;
       }).join("");
@@ -2648,7 +2915,11 @@
           if (selectedNodeId && (e.source === selectedNodeId || e.target === selectedNodeId)) return true;
           const sRole = (nodeById[e.source] || {}).role;
           const tRole = (nodeById[e.target] || {}).role;
-          return sRole === "seed" || tRole === "seed" || sRole === "bridge" || tRole === "bridge";
+          return (
+            sRole === "seed" || tRole === "seed" ||
+            sRole === "coupling_only" || tRole === "coupling_only" ||
+            sRole === "bridge" || tRole === "bridge"
+          );
         });
         const topExtra = coupling
           .filter((e) => !focusCoupling.includes(e))
@@ -2818,7 +3089,15 @@
           g.appendChild(deltaHalo);
         }
 
-        if (nd.role === "bridge") {
+        if (nd.role === "coupling_only") {
+          const blindHalo = document.createElementNS(ns, "circle");
+          blindHalo.setAttribute("r", "13.5");
+          blindHalo.setAttribute("fill", "rgba(121, 40, 202, 0.09)");
+          blindHalo.setAttribute("stroke", "#7928ca");
+          blindHalo.setAttribute("stroke-width", "1.1");
+          blindHalo.setAttribute("stroke-dasharray", "2.5,2");
+          g.appendChild(blindHalo);
+
           const diamond = document.createElementNS(ns, "rect");
           diamond.setAttribute("x", "-7.5");
           diamond.setAttribute("y", "-7.5");
@@ -2828,11 +3107,27 @@
           diamond.setAttribute("transform", "rotate(45)");
           diamond.setAttribute("fill", "#ffffff");
           diamond.setAttribute("stroke", isSelected ? "#0070f3" : "#7928ca");
-          diamond.setAttribute("stroke-width", "2");
+          diamond.setAttribute("stroke-width", "2.1");
           g.appendChild(diamond);
 
           const innerDot = document.createElementNS(ns, "circle");
-          innerDot.setAttribute("r", "2.5");
+          innerDot.setAttribute("r", "2.8");
+          innerDot.setAttribute("fill", isSelected ? "#0070f3" : "#7928ca");
+          g.appendChild(innerDot);
+        } else if (nd.role === "bridge") {
+          const sq = document.createElementNS(ns, "rect");
+          sq.setAttribute("x", "-6.5");
+          sq.setAttribute("y", "-6.5");
+          sq.setAttribute("width", "13");
+          sq.setAttribute("height", "13");
+          sq.setAttribute("rx", "2.5");
+          sq.setAttribute("fill", "#ffffff");
+          sq.setAttribute("stroke", isSelected ? "#0070f3" : "#7928ca");
+          sq.setAttribute("stroke-width", "1.7");
+          g.appendChild(sq);
+
+          const innerDot = document.createElementNS(ns, "circle");
+          innerDot.setAttribute("r", "2.2");
           innerDot.setAttribute("fill", isSelected ? "#0070f3" : "#7928ca");
           g.appendChild(innerDot);
         } else if (nd.role === "cluster_anchor" || nd.role === "seed") {
@@ -2971,11 +3266,17 @@
       };
 
       const sharedRefs = nd.shared_reference_ids || [];
-      const sharedHtml = sharedRefs.length
+      const sharedTitles = nd.shared_reference_titles || [];
+      const sharedText = nd.shared_foundations_text || "";
+      const sharedHtml = (sharedRefs.length || sharedText)
         ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
-             <span class="mono-eyebrow" style="margin-bottom:4px;">${escapeHtml(dict.sharedRefEyebrow(sharedRefs.length))}</span>
+             <span class="mono-eyebrow" style="margin-bottom:4px;">${escapeHtml(dict.sharedRefEyebrow(sharedRefs.length || 1))}</span>
+             ${sharedText ? `<div style="font-size:12px;color:var(--ink);line-height:17px;margin-bottom:6px;">${escapeHtml(sharedText)}</div>` : ""}
              <div class="chip-row">
-               ${sharedRefs.map((refId) => `<span class="tag" style="color:var(--violet);border-color:rgba(121,40,202,0.28);">${escapeHtml(refId)}</span>`).join("")}
+               ${sharedRefs.map((refId, idx) => {
+                 const t = sharedTitles[idx] && sharedTitles[idx] !== refId ? ` · ${sharedTitles[idx]}` : "";
+                 return `<span class="tag tag-violet" title="${escapeHtml(sharedTitles[idx] || refId)}">${escapeHtml(refId)}${escapeHtml(t.length > 34 ? t.slice(0, 33) + "…" : t)}</span>`;
+               }).join("")}
              </div>
            </div>`
         : "";
@@ -3000,7 +3301,9 @@
            </div>`
         : "";
 
-      const roleBadges = [`<span class="tag ${nd.role === 'bridge' ? 'tag-blue' : 'tag-ink'}">${escapeHtml(nd.role || "candidate")}</span>`];
+      const roleClass = nd.role === "coupling_only" ? "tag-violet" : (nd.role === "bridge" ? "tag-blue" : "tag-ink");
+      const roleBadges = [`<span class="tag ${roleClass}">${escapeHtml(nd.role || "candidate")}</span>`];
+      if (nd.role === "coupling_only") roleBadges.push(`<span class="tag tag-violet">${escapeHtml(dict.blindSpotBadge)}</span>`);
       if (nd.unavailable) roleBadges.push(`<span class="tag tag-err">${escapeHtml(dict.unavailTag)}</span>`);
       if (nd.excluded_from_output) roleBadges.push(`<span class="tag tag-warn">${escapeHtml(dict.walkOnlyTag)}</span>`);
 
@@ -3081,7 +3384,29 @@
         `;
       }
 
-      const stepCoupling = ((currentDetail.step_coupling_details || [])[activeStepIdx] || {}).shared_foundations || [];
+      const stepCplObj = ((currentDetail.step_coupling_details || [])[activeStepIdx]) || {};
+      const stepCoupling = stepCplObj.shared_foundations || [];
+      const blindSpotCands = (stepCplObj.candidates || []).filter((c) => c.is_coupling_only);
+      let blindSpotHtml = "";
+      if (blindSpotCands.length > 0) {
+        blindSpotHtml = `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+            <span class="mono-eyebrow">${escapeHtml(dict.blindSpotEyebrow(blindSpotCands.length))}</span>
+            <div class="ev-matrix-stack" style="max-height:220px;">
+              ${blindSpotCands.slice(0, 6).map((c) => `
+                <div class="ev-paper-card">
+                  <div class="ev-paper-head">
+                    <button type="button" class="clickable-chip" data-select-node="${escapeHtml(c.paper_id)}">#${c.rank} · ${escapeHtml(c.paper_id)}</button>
+                    <span class="tag tag-violet">${escapeHtml(dict.blindSpotBadge)}</span>
+                  </div>
+                  <div style="font-weight:600;color:var(--ink);font-size:12.5px;line-height:17px;">${escapeHtml(c.title)}</div>
+                  ${c.shared_foundations ? `<div style="margin-top:4px;font-size:11.5px;color:var(--mute);">Shared foundations: <span style="color:var(--body);">${escapeHtml(c.shared_foundations)}</span></div>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
       let couplingTableHtml = "";
       if (stepCoupling.length > 0) {
         couplingTableHtml = `
@@ -3098,7 +3423,10 @@
               <tbody>
                 ${stepCoupling.slice(0, 6).map((f) => `
                   <tr>
-                    <td class="mono-val" style="color:var(--violet);">${escapeHtml(f.reference_id)}</td>
+                    <td>
+                      <div class="mono-val" style="color:var(--violet);">${escapeHtml(f.reference_id)}</div>
+                      ${f.reference_title ? `<div style="font-size:11px;color:var(--body);line-height:15px;">${escapeHtml(f.reference_title)}</div>` : ""}
+                    </td>
                     <td class="mono-val">${f.coupled_pair_count}</td>
                     <td class="mono-val" style="font-size:11px;color:var(--mute);">${escapeHtml((f.example_pairs || [])[0] || "")}</td>
                   </tr>
@@ -3176,6 +3504,50 @@
         `;
       }
 
+      const evMat =
+        ((currentDetail.step_evidence_matrices || [])[activeStepIdx]) ||
+        parseEvidenceMatrixClient(ev.output_text || "") ||
+        {};
+      let evMatrixHtml = "";
+      if (evMat.papers && evMat.papers.length > 0) {
+        evMatrixHtml = `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);">
+            <span class="mono-eyebrow">${escapeHtml(dict.evMatrixEyebrow(evMat.mode || "BM25"))}</span>
+            <div class="ev-matrix-stack">
+              ${evMat.papers.map((p) => {
+                const cellPills = (p.cells || []).map((c) => {
+                  const cls = c.status === "HIT" ? "tag-blue" : (c.status === "ABS_MISS" ? "tag-warn" : "");
+                  return `<span class="tag ${cls}">${escapeHtml(c.label)} ${escapeHtml(c.status)}</span>`;
+                }).join("");
+                const quoteBlocks = (p.quotes || []).map((q) => {
+                  const pathHtml = q.section_path
+                    ? `<span class="ev-sec-path">${escapeHtml(q.section_path)}</span>`
+                    : `<span class="ev-sec-path is-flat">${escapeHtml(dict.evNoPathBadge)}</span>`;
+                  return `<div class="ev-quote-item">
+                    <div><span class="tag tag-ink" style="margin-right:4px;">${escapeHtml((q.tags || []).join(", "))}</span>${pathHtml}</div>
+                    <div style="margin-top:3px;">“${escapeHtml(q.quote)}”</div>
+                  </div>`;
+                }).join("");
+                return `<div class="ev-paper-card">
+                  <div class="ev-paper-head">
+                    <button type="button" class="clickable-chip" data-select-node="${escapeHtml(p.paper_id)}">${escapeHtml(p.paper_id)}</button>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+                      <span class="tag">${escapeHtml(p.scope)}</span>
+                      ${cellPills}
+                    </div>
+                  </div>
+                  <div style="font-weight:600;color:var(--ink);font-size:12.5px;line-height:17px;">
+                    ${escapeHtml(p.title)}
+                    ${p.paper_url ? ` <a href="${escapeHtml(p.paper_url)}" target="_blank" rel="noopener" style="color:var(--link);font-family:var(--font-mono);font-size:11px;font-weight:500;text-decoration:none;">↗ URL</a>` : ""}
+                  </div>
+                  ${quoteBlocks}
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
       body.innerHTML = `
         <dl class="meta-dl">
           <dt>${escapeHtml(dict.dtStepPayload)}</dt>
@@ -3190,8 +3562,10 @@
         ${errBanner}
         ${truncBanner}
         ${couplingSnapHtml}
+        ${blindSpotHtml}
         ${couplingTableHtml}
         ${evidenceBadges}
+        ${evMatrixHtml}
         ${clustersTable}
       `;
 
@@ -3214,6 +3588,10 @@
         return;
       }
       const ev = currentDetail.events[activeStepIdx];
+      if (codeTabMode === "output") {
+        viewer.textContent = ev.output_text || "(output_text empty in legacy trace)";
+        return;
+      }
       const payload = codeTabMode === "inputs" ? (ev.inputs || {}) : ev;
       viewer.textContent = JSON.stringify(payload, null, 2);
     }
@@ -3281,19 +3659,17 @@
       renderGraphStage();
     };
 
-    document.getElementById("tab-inputs").onclick = () => {
-      codeTabMode = "inputs";
-      document.getElementById("tab-inputs").classList.add("active");
-      document.getElementById("tab-raw").classList.remove("active");
+    function setCodeTab(mode) {
+      codeTabMode = mode;
+      document.getElementById("tab-inputs").classList.toggle("active", mode === "inputs");
+      document.getElementById("tab-output").classList.toggle("active", mode === "output");
+      document.getElementById("tab-raw").classList.toggle("active", mode === "raw");
       renderCodeSpecCard();
-    };
+    }
 
-    document.getElementById("tab-raw").onclick = () => {
-      codeTabMode = "raw";
-      document.getElementById("tab-raw").classList.add("active");
-      document.getElementById("tab-inputs").classList.remove("active");
-      renderCodeSpecCard();
-    };
+    document.getElementById("tab-inputs").onclick = () => setCodeTab("inputs");
+    document.getElementById("tab-output").onclick = () => setCodeTab("output");
+    document.getElementById("tab-raw").onclick = () => setCodeTab("raw");
 
     document.getElementById("trace-filter-input").addEventListener("input", renderTraceList);
     document.getElementById("refresh-btn").onclick = () => fetchServerTraces(false);

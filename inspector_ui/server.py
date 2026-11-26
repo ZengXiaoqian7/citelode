@@ -35,7 +35,7 @@ _ARM_ORDER: Dict[str, int] = {
 
 _ARM_LABELS: Dict[str, str] = {
     "b0": "B0 · Raw MCP",
-    "b1": "B1 · Chunk-RAG",
+    "b1": "B1 · Flat BM25",
     "ours_no_sec_weight": "Ours · NoSecW",
     "ours_full": "Ours · Full",
     "ours": "Ours · MCP",
@@ -43,9 +43,104 @@ _ARM_LABELS: Dict[str, str] = {
 }
 
 _SESSION_ARM_RE = re.compile(
-    r"^(?P<driver>scripted|llm|codex|claude)_(?P<arm>b0|b1|ours_no_sec_weight|ours_full)_(?P<task>.+)$"
+    r"^(?P<driver>scripted|llm|codex|claude)_(?P<arm>b0|b1|ours_no_sec_weight|ours_full)_(?P<task>.+?)(?:_r\d+)?$"
 )
 _M1_SESSION_RE = re.compile(r"^m1_(?P<backend>[A-Za-z0-9_\-]+?)_(?P<task>(?:fix|m1|lit|doris|q).+)$")
+_EVIDENCE_PAPER_RE = re.compile(
+    r"^\[(?P<pid>[^\]]+)\]\s+(?P<title>.+?)\s+\((?P<scope>fulltext|abstract-only)\)\s*\|\s*(?P<cells>[^|]+?)\s*\|\s*(?P<url>\S+)\s*$"
+)
+_EVIDENCE_QUOTE_RE = re.compile(
+    r"^\s{2,}(?P<tags>C\d+(?:,\s*C\d+)*)(?:\s+\((?P<path>[^)]+)\))?\s+\"(?P<quote>.*)\"\s*$"
+)
+_COUPLING_CAND_RE = re.compile(
+    r"^(?P<rank>\d+)\.\s+\[(?P<pid>[^\]]+)\]\s+(?P<title>.+?)\s+\((?P<year>[^,]+),\s*cited by (?P<cites>\d+)\)\s+—\s+(?P<rel>[^|]+?)\s*\|\s*(?P<ref>\S+)\s*$"
+)
+
+
+def parse_evidence_matrix(output_text: str) -> Dict[str, Any]:
+    """Parse Tool 3 (`locate_evidence` / `plain_bm25`) formatted matrix text for UI display."""
+    if not output_text or "=== Snippet matrix" not in output_text:
+        return {}
+    lines = output_text.splitlines()
+    mode = "section-diversified BM25" if "section-diversified BM25" in lines[0] else "flat BM25"
+    conditions: List[Dict[str, str]] = []
+    papers: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+    in_unavail = False
+
+    for line in lines[1:]:
+        if line.startswith("Conditions: "):
+            for part in line[len("Conditions: ") :].split(" | "):
+                if "=" in part:
+                    lbl, raw_q = part.split("=", 1)
+                    conditions.append({"label": lbl.strip(), "query": raw_q.strip(" `")})
+            continue
+        if line.startswith("## Unavailable Papers"):
+            in_unavail = True
+            current = None
+            continue
+        if in_unavail:
+            continue
+        m_paper = _EVIDENCE_PAPER_RE.match(line)
+        if m_paper:
+            cells = []
+            for tok in m_paper.group("cells").strip().split("  "):
+                parts = tok.strip().split()
+                if len(parts) == 2:
+                    cells.append({"label": parts[0], "status": parts[1]})
+            current = {
+                "paper_id": m_paper.group("pid"),
+                "title": m_paper.group("title"),
+                "scope": m_paper.group("scope"),
+                "cells": cells,
+                "paper_url": m_paper.group("url"),
+                "quotes": [],
+            }
+            papers.append(current)
+            continue
+        if current is not None:
+            m_quote = _EVIDENCE_QUOTE_RE.match(line)
+            if m_quote:
+                current["quotes"].append(
+                    {
+                        "tags": [t.strip() for t in m_quote.group("tags").split(",")],
+                        "section_path": (m_quote.group("path") or "").strip(),
+                        "quote": m_quote.group("quote"),
+                    }
+                )
+    return {"mode": mode, "conditions": conditions, "papers": papers}
+
+
+def parse_coupling_output(output_text: str) -> List[Dict[str, Any]]:
+    """Parse Tool 2 (`expand_by_coupling`) formatted text to extract shared foundation titles."""
+    if not output_text or "=== expand_by_coupling" not in output_text:
+        return []
+    items: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+    for line in output_text.splitlines():
+        m_cand = _COUPLING_CAND_RE.match(line)
+        if m_cand:
+            rel = m_cand.group("rel").strip()
+            current = {
+                "rank": int(m_cand.group("rank")),
+                "paper_id": m_cand.group("pid"),
+                "title": m_cand.group("title"),
+                "year": m_cand.group("year"),
+                "cited_by_count": int(m_cand.group("cites")),
+                "relation_text": rel,
+                "is_coupling_only": "no direct citation link" in rel,
+                "compact_ref": m_cand.group("ref"),
+                "shared_foundations": "",
+                "summary": "",
+            }
+            items.append(current)
+            continue
+        if current is not None:
+            if line.startswith("   Shared foundations: "):
+                current["shared_foundations"] = line[len("   Shared foundations: ") :].strip()
+            elif line.startswith("   Summary: "):
+                current["summary"] = line[len("   Summary: ") :].strip()
+    return items
 
 
 def infer_session_arm_and_task(
@@ -127,6 +222,14 @@ def _summarize_events_metadata(
         for ed in (e.get("edges") or [])
         if ed.get("edge_type") == "bib_coupling"
     ]
+    coupling_only_ids = sorted(
+        {
+            str(n.get("paper_id"))
+            for e in events
+            for n in (e.get("nodes") or [])
+            if n.get("paper_id") and n.get("role") == "coupling_only"
+        }
+    )
     shared_refs = sorted(
         {str(ed["shared_via"]) for ed in coupling_edges if ed.get("shared_via")}
     )
@@ -164,6 +267,8 @@ def _summarize_events_metadata(
         "unavailable_paper_ids": unavailable_node_ids,
         "paper_error_count": paper_error_count,
         "coupling_edge_count": len(coupling_edges),
+        "coupling_only_count": len(coupling_only_ids),
+        "coupling_only_ids": coupling_only_ids,
         "shared_reference_ids": shared_refs,
         "match_found_count": match_found_total,
     }
@@ -247,23 +352,35 @@ def load_trace_detail(log_dir: Path, filename: str) -> Dict[str, Any]:
     cum_nodes: Dict[str, Dict[str, Any]] = {}
     cum_edges: Dict[str, Dict[str, Any]] = {}
     node_shared_refs: Dict[str, Set[str]] = defaultdict(set)
+    node_shared_titles: Dict[str, str] = {}
     step_graphs: List[Dict[str, Any]] = []
     step_coupling_details: List[Dict[str, Any]] = []
+    step_evidence_matrices: List[Dict[str, Any]] = []
 
     role_priority = {
-        "seed": 5,
-        "bridge": 4,
-        "cluster_anchor": 3,
+        "seed": 7,
+        "coupling_only": 6,
+        "bridge": 5,
+        "cluster_anchor": 4,
+        "cites_and_cited_by_seed": 3,
+        "cites_seed": 2,
+        "cited_by_seed": 2,
         "direct_hit": 2,
         "candidate": 1,
+        "unspecified": 0,
     }
 
     for ev in events:
         step_idx = ev.get("step_index", 0)
         inputs = ev.get("inputs") or {}
+        out_text = str(ev.get("output_text") or "")
         excl_set = {
             str(x) for x in (inputs.get("exclude_ids") or []) if isinstance(x, str) and x
         }
+        parsed_cands = parse_coupling_output(out_text)
+        for cand in parsed_cands:
+            if cand.get("shared_foundations"):
+                node_shared_titles[cand["paper_id"]] = cand["shared_foundations"]
 
         for n in ev.get("nodes") or []:
             pid = n.get("paper_id")
@@ -280,6 +397,7 @@ def load_trace_detail(log_dir: Path, filename: str) -> Dict[str, Any]:
                     "unavailable": is_unavail,
                     "excluded_from_output": is_excl,
                     "shared_reference_ids": [],
+                    "shared_foundations_text": node_shared_titles.get(pid, ""),
                 }
             else:
                 prev = cum_nodes[pid]
@@ -296,6 +414,8 @@ def load_trace_detail(log_dir: Path, filename: str) -> Dict[str, Any]:
                     prev["unavailable"] = True
                 if is_excl:
                     prev["excluded_from_output"] = True
+                if pid in node_shared_titles:
+                    prev["shared_foundations_text"] = node_shared_titles[pid]
                 prev["last_updated_step"] = step_idx
 
         foundation_counts: Counter[str] = Counter()
@@ -321,13 +441,18 @@ def load_trace_detail(log_dir: Path, filename: str) -> Dict[str, Any]:
         for pid, refs in node_shared_refs.items():
             if pid in cum_nodes:
                 cum_nodes[pid]["shared_reference_ids"] = sorted(refs)
+                cum_nodes[pid]["shared_reference_titles"] = [
+                    (cum_nodes.get(r) or {}).get("title") or r for r in sorted(refs)
+                ]
 
         step_coupling_details.append(
             {
                 "step_index": step_idx,
+                "candidates": parsed_cands,
                 "shared_foundations": [
                     {
                         "reference_id": ref_id,
+                        "reference_title": (cum_nodes.get(ref_id) or {}).get("title") or "",
                         "coupled_pair_count": cnt,
                         "example_pairs": foundation_examples[ref_id],
                     }
@@ -335,6 +460,7 @@ def load_trace_detail(log_dir: Path, filename: str) -> Dict[str, Any]:
                 ],
             }
         )
+        step_evidence_matrices.append(parse_evidence_matrix(out_text))
 
         step_graphs.append(
             {
@@ -349,6 +475,7 @@ def load_trace_detail(log_dir: Path, filename: str) -> Dict[str, Any]:
         "session_meta": _summarize_events_metadata(clean_name, events),
         "events": events,
         "step_coupling_details": step_coupling_details,
+        "step_evidence_matrices": step_evidence_matrices,
         "cumulative_graphs": step_graphs,
     }
 
