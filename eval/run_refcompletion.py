@@ -137,17 +137,25 @@ def rankings(backend, seeds):
     }
     raw = {pid: sum(len(refs[s] & refs[pid]) for s in seeds) for pid in candidates}
     outputs["raw_coupling"] = sorted((p for p in raw if raw[p] > 0), key=lambda p: (-raw[p], p))
+    ppr_cache: dict[tuple, list[dict[str, float]]] = {}
     for name in VARIANTS[2:]:
         controls = VARIANT_CONTROLS[name]
-        graph = build_coupling_graph(
-            nodes,
-            corpus.degrees,
-            degree_penalty=True,
-            normalization=controls["normalization"],
-            hub_ref_max_candidates=controls["hub_ref_max_candidates"],
-            include_direct_citations=controls["include_direct_citations"],
+        graph_key = (
+            controls["normalization"],
+            controls["hub_ref_max_candidates"],
+            controls["include_direct_citations"],
         )
-        vectors = [personalized_pagerank(graph.adjacency, s) for s in seeds]
+        if graph_key not in ppr_cache:
+            graph = build_coupling_graph(
+                nodes,
+                corpus.degrees,
+                degree_penalty=True,
+                normalization=controls["normalization"],
+                hub_ref_max_candidates=controls["hub_ref_max_candidates"],
+                include_direct_citations=controls["include_direct_citations"],
+            )
+            ppr_cache[graph_key] = [personalized_pagerank(graph.adjacency, s) for s in seeds]
+        vectors = ppr_cache[graph_key]
         scores = aggregate_ppr_scores(vectors, controls["aggregation"])
         for pid, p in candidates.items():
             if p.work_type == "review" or is_survey_title(p.title):
@@ -273,9 +281,10 @@ def bootstrap(rows, *, samples=2000, seed=42):
 def run(snapshot_dir, *, random_seeds=(42, 43), bootstrap_samples=2000):
     manifest_path = Path(snapshot_dir) / "manifest.json"
     acquisition = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
-    data_incomplete = bool(
-        acquisition.get("failures") or acquisition.get("missing_reference_metadata")
-    )
+    all_failures = acquisition.get("failures", [])
+    pool_or_gold_failures = [f for f in all_failures if f.get("kind") != "metadata"]
+    metadata_skips = [f for f in all_failures if f.get("kind") == "metadata"]
+    data_incomplete = bool(pool_or_gold_failures)
     rows = []
     brows = []
     gaps = []
@@ -367,7 +376,9 @@ def run(snapshot_dir, *, random_seeds=(42, 43), bootstrap_samples=2000):
                     )
     return {
         "source_acquisition_gaps": {
-            k: acquisition.get(k, []) for k in ("failures", "missing_reference_metadata")
+            "failures": pool_or_gold_failures,
+            "bounded_auxiliary_metadata_skips": len(metadata_skips),
+            "missing_reference_metadata_count": len(acquisition.get("missing_reference_metadata", [])),
         },
         "protocol": {
             "options": asdict(OPTIONS),

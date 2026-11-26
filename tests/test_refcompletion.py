@@ -572,6 +572,14 @@ def test_real_acquisition_gaps_remain_partial_and_protocol_declares_variants(tmp
     assert report["protocol"]["variants"]["deg_ppr_sum"]["survey_penalty"] == 1
     assert report["protocol"]["variants"]["deg_ppr_sqrt"]["survey_penalty"] == 1
     assert report["protocol"]["variants"]["ours_salton"]["survey_penalty"] == 0.5
+    # Bounded auxiliary reference-degree metadata skips use observed_local_lower_bound
+    # identically across all offline variants without invalidating complete pool/gold slices.
+    (path / "manifest.json").write_text(
+        json.dumps({"failures": [{"kind": "metadata", "error": "RuntimeError"}]})
+    )
+    report_meta = run(path, random_seeds=(42,), bootstrap_samples=20)
+    assert all(r["status"] == "complete" for r in report_meta["e1a"])
+    assert report_meta["source_acquisition_gaps"]["bounded_auxiliary_metadata_skips"] == 1
 
 
 def test_unresolved_refs_cannot_starve_known_snapshot_foundations(tmp_path):
