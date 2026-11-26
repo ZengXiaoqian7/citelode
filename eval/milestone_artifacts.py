@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
 import gzip
+import hashlib
 import json
 import platform
 import re
@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from eval.source_archive import SourceArchive
-from src.contracts import CorpusBackend, PassageSourceScope
 from src import trace_logger
+from src.contracts import CorpusBackend, PassageSourceScope
 
 
 def utc_now() -> str:

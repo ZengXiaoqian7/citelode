@@ -302,6 +302,7 @@ def parse_openalex_work(raw: dict) -> PaperNode:
         references=sorted({"oa:" + _identifier(ref)[1] for ref in references}),
         aliases=sorted(set(aliases)),
         raw_score=float(relevance),
+        work_type=raw.get("type") if isinstance(raw.get("type"), str) else "",
     )
 
 
@@ -378,7 +379,7 @@ def normalize_arxiv_html(
     for image in article.find_all("img"):
         image.replace_with(" " + (image.get("alt") or "") + " ")
     # Hierarchical heading stack: "2 Related Work > 2.1 KV Cache Eviction" so that
-    # downstream attribution can see every ancestor section, not only the last heading.
+    # downstream retrieval preserves every ancestor section, not only the last heading.
     heading_stack: list[tuple[int, str]] = []
     heading = "Body"
     passages = []

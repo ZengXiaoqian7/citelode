@@ -254,6 +254,7 @@ def predict_sections(backend, query, initial, options, variants):
             )
             details = {
                 "candidate_ids": candidates,
+                "comparison_scope": "structure_only; document scores identical by design, not an evidence-quality metric",
                 "scores": {pid: scores.get(pid) for pid in candidates},
                 "unavailable_policy": "retain_at_tail_with_null_score_and_original_order",
                 "output": asdict(output),

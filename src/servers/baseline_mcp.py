@@ -11,7 +11,7 @@ Implements the two controlled baseline arms specified in `docs/ARCHITECTURE_AND_
     2. `raw_citations(paper_id: str, direction: str = "both", limit: int = 20)`
     3. `plain_bm25(paper_ids: list[str], conditions: list[str])`
        (Fixed to the exact same `section_locator` pipeline with `enable_section_weights=False`
-        so `B1 -> Ours-NoSecWeight -> Ours-Full` forms a single-variable attribution ladder.)
+        and `structure_aware=False`: flat BM25 without heading paths or section diversity.)
 """
 
 from __future__ import annotations
@@ -319,7 +319,7 @@ class BaselineMCPService:
     def plain_bm25(self, paper_ids: list[str], conditions: list[str]) -> str:
         """
         `B1: plain BM25 snippets` snippet locator using the exact same `locate_evidence`
-        implementation with section weights and attribution labels disabled (plain BM25).
+        implementation with heading paths and section diversity disabled (flat BM25).
         """
         t0 = time.perf_counter()
         safe_pids = list(paper_ids or [])
@@ -331,7 +331,7 @@ class BaselineMCPService:
                 paper_ids=safe_pids,
                 conditions=safe_conds,
                 enable_section_weights=False,
-                attribution_aware=False,
+                structure_aware=False,
             )
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             self.logger.log_call(
@@ -438,7 +438,7 @@ class BaselineMCPService:
                     name="plain_bm25",
                     description=(
                         "Check conditions across several papers: returns the top 1-2 BM25-ranked "
-                        "passages per (paper, condition) with their section titles."
+                        "quotes per (paper, condition), without section paths or section diversity."
                     ),
                     parameters_schema={
                         "type": "object",

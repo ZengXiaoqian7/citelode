@@ -48,7 +48,7 @@ class CouplingCandidate:
 
     relation / flags / shared_foundation_titles / sibling_ids are optional
     annotations with backward-compatible defaults:
-      flags: e.g. "survey" (title looks like a survey/review), "sibling_group"
+      flags: e.g. "survey" (OpenAlex review type or survey-like title), "sibling_group"
         (this record represents near-identical sibling records, see sibling_ids).
       shared_foundation_titles: human-readable titles of the shared references,
         rarest first, for agent-facing text.

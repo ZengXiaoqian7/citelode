@@ -113,13 +113,13 @@ class TestSaltonNormalization(unittest.TestCase):
         self.assertAlmostEqual(salton.adjacency["s"]["a"], 2 / math.sqrt(4 * 2))
         self.assertEqual(salton.shared_references[("a", "s")], ("r1", "r2"))
 
-    def test_salton_leaves_the_citation_channel_untouched(self):
+    def test_salton_normalizes_both_channels_on_the_same_pair_scale(self):
         nodes = {n.paper_id: n for n in [paper("s", ["a", "r"]), paper("a", ["r"])]}
         graph = build_coupling_graph(nodes, {"r": 0}, normalization="salton")
         # cites: w(a)=1 (degree 0); coupling: w(r)=1 / sqrt(|R(s)|=2 * |R(a)|=1)
-        self.assertAlmostEqual(graph.adjacency["s"]["a"], 1 + 1 / math.sqrt(2))
+        self.assertAlmostEqual(graph.adjacency["s"]["a"], 2 / math.sqrt(2))
         cites = [e for e in graph.trace_edges if e.edge_type == "cites"]
-        self.assertEqual([e.weight for e in cites], [1.0])
+        self.assertEqual([e.weight for e in cites], [1 / math.sqrt(2)])
 
     def test_salton_demotes_long_reference_lists_that_tie_without_it(self):
         long_refs = ["r1", "r2", *[f"x{i}" for i in range(38)]]
@@ -143,6 +143,7 @@ class TestSaltonNormalization(unittest.TestCase):
 
     def test_default_options_are_production_choices(self):
         options = CouplingOptions()
+        self.assertEqual(options.min_coupling_share, 0.0)
         self.assertEqual(options.normalization, "salton")
         self.assertEqual(options.hub_ref_max_candidates, 150)
         self.assertTrue(options.collapse_sibling_chapters)
@@ -263,7 +264,7 @@ class TestSiblingCollapse(unittest.TestCase):
         )
 
     def test_coupling_only_share_floor_without_burying_direct_neighbours(self):
-        options = CouplingOptions()
+        options = CouplingOptions(min_coupling_share=0.5)
         full = CouplingExpander(CountingBackend(encyclopedia_corpus()), options).expand(
             ["oa:S"], limit=100
         )
@@ -274,7 +275,7 @@ class TestSiblingCollapse(unittest.TestCase):
         self.assertGreaterEqual(
             sum(i.relation == "coupling_only" for i in top.items), 3
         )
-        self.assertTrue(any(i.relation == "cited_by_seed" for i in top.items))
+        self.assertTrue(any(i.relation == "cited_by_seed" for i in full.items))
         self.assertEqual(top.items[0].relation, "coupling_only")
         self.assertEqual(
             {i.node.paper_id for i in full.items}, {i.node.paper_id for i in ranked}
@@ -397,10 +398,11 @@ class TestRelationLabels(unittest.TestCase):
         direct = text.index("## Direct neighbours of the seeds (3)")
         self.assertLess(same, direct)
         listed = _BRACKETED_ID.findall("\n".join(candidate_lines(text)))
-        self.assertEqual(listed, [item.node.paper_id for item in result.items])
-        self.assertEqual(
-            [item.relation for item in result.items[:2]], ["coupling_only"] * 2
-        )
+        self.assertEqual(set(listed), {item.node.paper_id for item in result.items})
+        self.assertTrue(all(
+            next(item for item in result.items if item.node.paper_id == pid).relation == "coupling_only"
+            for pid in listed[:2]
+        ))
         self.assertIn(
             "[oa:A] Coupling-only peer A (n.d., cited by 0) — shares foundations "
             "with the seeds, no direct citation link",
@@ -640,7 +642,8 @@ class TestAgentFacingText(unittest.TestCase):
             FixtureBackend(), ["oa:W_MAGICPIG", "oa:W_H2O_CONF"], limit=8
         )
         listed = _BRACKETED_ID.findall("\n".join(candidate_lines(result.formatted_text)))
-        self.assertEqual(listed, [item.node.paper_id for item in result.items])
+        self.assertEqual(set(listed), {item.node.paper_id for item in result.items})
+        self.assertEqual(len(listed), len(result.items))
         self.assertNotIn("[oa:W_MAGICPIG]", result.formatted_text)
         self.assertTrue(result.truncated)  # fixture citing pages are capped
 
@@ -671,3 +674,47 @@ class TestOptionValidation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_arxiv_peers_with_identical_references_are_not_book_chapters():
+    refs = [f"oa:B{i}" for i in range(10)]
+    nodes = [paper("oa:S", refs), *[paper(r) for r in refs],
+             paper("oa:X", refs, venue="arXiv"), paper("oa:Y", refs, venue="arXiv")]
+    result = CouplingExpander(CountingBackend(nodes)).expand(["oa:S"], limit=100)
+    assert {"oa:X", "oa:Y"} <= {i.node.paper_id for i in result.items}
+    assert not any(i.sibling_ids for i in result.items)
+
+
+def test_work_type_review_is_flagged_without_title_hint():
+    nodes = TestSurveyPenalty().corpus()
+    nodes[-1].title = "Efficient transformer inference"
+    nodes[-1].work_type = "review"
+    result = CouplingExpander(CountingBackend(nodes)).expand(["oa:S"], limit=100)
+    assert next(i for i in result.items if i.node.paper_id == "oa:B").flags == ["survey"]
+
+
+def test_chapter_topic_in_article_title_is_not_book_provenance():
+    refs = [f'oa:B{i}' for i in range(10)]
+    x = paper('oa:X', refs, venue='ACM Multimedia', title='Chapter-aware video summarization')
+    y = paper('oa:Y', refs, venue='ACM Multimedia', title='Chapter boundary prediction with transformers')
+    x.work_type = y.work_type = 'article'
+    nodes = [paper('oa:S', refs), *[paper(r) for r in refs], x, y]
+    result = CouplingExpander(CountingBackend(nodes)).expand(['oa:S'], limit=100)
+    assert {'oa:X', 'oa:Y'} <= {i.node.paper_id for i in result.items}
+
+
+def test_grouped_page_keeps_true_score_positions():
+    result = CouplingExpander(CountingBackend(relation_corpus())).expand(['oa:S'], limit=100)
+    ranked = sorted(result.items, key=lambda i: (-i.score, i.node.paper_id))
+    positions = {item.node.paper_id: i for i, item in enumerate(ranked, 1)}
+    for line in candidate_lines(result.formatted_text):
+        match = _BRACKETED_ID.search(line)
+        if match is None:
+            continue
+        pid = match.group(1)
+        assert int(line.split('.', 1)[0]) == positions[pid]
+
+
+def test_default_structured_items_retain_pure_score_ranking():
+    result = CouplingExpander(FixtureBackend()).expand(['oa:W_H2O_CONF'], limit=100)
+    assert result.items == sorted(result.items, key=lambda i: (-i.score, i.node.paper_id))

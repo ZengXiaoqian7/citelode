@@ -92,7 +92,7 @@ class TestNoRelevantPaperDiscarded(unittest.TestCase):
             self.assertIn(title_fragment, hit_lines[0])
             self.assertRegex(hit_lines[0], r"\(\d{4}, cited by \d+\)")
         self.assertIn("## Unclustered but relevant", out.formatted_text)
-        self.assertIn("arxiv:2611.09981", {rp.node.paper_id for rp in out.unclustered})
+        self.assertIn("arxiv:2611.09981", _all_candidates(out))
         self.assertNotIn("isolated off-topic", out.formatted_text)
 
     def test_every_retrieved_candidate_is_reported(self) -> None:
@@ -269,3 +269,36 @@ class TestOutputIntegrity(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_default_clusters_have_three_members_and_paper_handoff():
+    out = search_and_cluster(FixtureBackend(), ["KV cache eviction", "LSH sparse attention"])
+    assert all(len(c.members) >= 3 for c in out.clusters)
+    h2o_line = next(line for line in out.formatted_text.splitlines() if "[oa:W_H2O_CONF]" in line)
+    assert h2o_line.endswith("arxiv:2306.14048")
+
+
+def test_reference_lookup_budget_is_stable_across_python_hash_seeds():
+    import json
+    import os
+    import subprocess
+    import sys
+
+    code = '''
+import json
+from types import SimpleNamespace
+from src.algorithms.search_cluster import _build_citation_idf_vectors
+from src.contracts import PaperNode
+requested = []
+def batch(ids):
+    requested.extend(ids)
+    return {}
+refs = [f'oa:R{i:03}' for i in range(140)]
+_build_citation_idf_vectors([PaperNode('oa:A', 'A', references=refs),
+                            PaperNode('oa:B', 'B', references=refs)],
+                           SimpleNamespace(get_papers_batch=batch))
+print(json.dumps(requested))
+'''
+    results = [json.loads(subprocess.check_output([sys.executable, '-c', code],
+               env={**os.environ, 'PYTHONHASHSEED': seed}, text=True)) for seed in ('1', '7')]
+    assert results[0] == results[1] == [f'oa:R{i:03}' for i in range(120)]

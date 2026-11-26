@@ -10,7 +10,7 @@ Supports:
    to verify cross-tool ID continuity, pagination truncation logging, three-state evidence,
    and per-query latency/token cost on `fixture` or `live` backends.
 2. `--driver scripted` / `--driver llm`:
-   Evaluates the 4 controlled single-variable attribution arms:
+   Supports the legacy four-arm names and the B0/B1/Ours-Full comparison:
    `b0` (Raw MCP) -> `b1` (Strong Chunk-RAG) -> `ours_no_sec_weight` -> `ours_full`,
    recording:
    - Explicit `token_count_method` (`tiktoken:cl100k_base` | `char_heuristic_div4` |
@@ -80,6 +80,18 @@ AGENT_SYSTEM_PROMPT = (
     "technical condition before recommending papers. Distinguish a paper's own Method/"
     "Experiments from baselines cited in Related Work, and never claim a paper lacks a "
     "property if only its abstract was available. Conclude with a JSON block "
+    '`{"recommended_ids": ["..."], "notes": "..."}`.'
+)
+
+
+NEUTRAL_SYSTEM_PROMPT = (
+    "You are a computer-science literature research assistant. "
+    "Use the available tools to answer the user's research task. "
+    "Operate only through the mounted MCP tools. Do not read local files, execute shell "
+    "commands, or use external web search. "
+    "Base your answer on the material returned, state uncertainty and text coverage, "
+    "and distinguish quoted descriptions of other work from a paper's own claims. "
+    "Conclude with a JSON block "
     '`{"recommended_ids": ["..."], "notes": "..."}`.'
 )
 
@@ -960,23 +972,11 @@ def _select_verified_recommendations(
     candidate_ids: Sequence[str],
     respect_cautions: bool = True,
 ) -> List[str]:
-    """
-    Pick supported papers from an evidence matrix (`locate_evidence` or `plain_bm25`).
-
-    With `respect_cautions`, a paper needs at least one own-work `✓` cell and no `✗` cell;
-    Related-Work-only `⚠` and unlabeled `?` matches do not count. Without it (plain BM25),
-    any lexical hit counts.
-    """
+    """Scripted smoke-test selection by lexical hits, without semantic verification."""
     selected: List[str] = []
     for line in verify_text.split("\n## Unavailable Papers", 1)[0].splitlines():
         match = _MATRIX_ROW_RE.match(line)
-        if not match:
-            continue
-        cells = match.group("cells")
-        if respect_cautions:
-            if "✓" in cells and "✗" not in cells:
-                selected.append(match.group(1))
-        elif any(symbol in cells for symbol in ("+", "✓", "⚠", "✗", "?")):
+        if match and "HIT" in match.group("cells"):
             selected.append(match.group(1))
     return selected or list(candidate_ids[:2])
 
@@ -987,6 +987,7 @@ def run_scripted_arm_task(
     settings: RuntimeSettings,
     log_dir: Path,
     audit_rows: List[Dict[str, Any]],
+    neutral_system_prompt: bool = False,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Execute a deterministic multi-turn agent trajectory for `arm`
@@ -1005,7 +1006,7 @@ def run_scripted_arm_task(
 
     svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
     messages: List[Dict[str, str]] = [
-        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {"role": "system", "content": (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else AGENT_SYSTEM_PROMPT)},
         {"role": "user", "content": task.prompt},
     ]
     cum_conv_tokens = 0
@@ -1124,7 +1125,7 @@ def run_scripted_arm_task(
                     backend,
                     verify_targets,
                     enable_section_weights=svc.enable_section_weights,
-                    attribution_aware=True,
+                    structure_aware=svc.enable_section_weights,
                     conditions_override=eff_conditions,
                 )
 
@@ -1240,6 +1241,7 @@ def run_llm_arm_task(
     base_url: str,
     max_turns: int,
     audit_rows: List[Dict[str, Any]],
+    neutral_system_prompt: bool = False,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Run genuine tool-calling LLM loop for `arm`, strictly separating provider-returned
@@ -1258,7 +1260,7 @@ def run_llm_arm_task(
     tool_schemas = svc.openai_tool_schemas()
 
     messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": AGENT_SYSTEM_PROMPT},
+        {"role": "system", "content": (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else AGENT_SYSTEM_PROMPT)},
         {"role": "user", "content": task.prompt},
     ]
 
@@ -1361,7 +1363,7 @@ def run_llm_arm_task(
             backend,
             list(dict.fromkeys(verified_papers_seen)),
             enable_section_weights=enable_w,
-            attribution_aware=isinstance(svc, OursMCPService),
+            structure_aware=enable_w,
             conditions_override=eff_conditions,
         )
 
@@ -1475,7 +1477,7 @@ def load_arm_skill_instructions(arm: ArmName) -> str:
     """
     Load controlled per-arm `SKILL.md` instructions.
     `ours_no_sec_weight` and `ours_full` load the EXACT same `skills/citelode/SKILL.md`
-    file byte-for-byte so section-role weighting remains the sole experimental variable.
+    file byte-for-byte; the legacy no-section arm disables paths and section diversity.
     """
     skills_dir = PROJECT_ROOT / "skills"
     if arm == "b0":
@@ -1834,6 +1836,7 @@ def run_host_cli_arm_task(
     audit_rows: List[Dict[str, Any]],
     environ: Optional[Mapping[str, str]] = None,
     timeout_sec: float = 300.0,
+    neutral_system_prompt: bool = False,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Execute a genuine isolated `codex` or `claude` CLI session in a fresh empty temporary
@@ -1848,7 +1851,8 @@ def run_host_cli_arm_task(
         trace_file.unlink()
 
     payload_method = detect_payload_token_count_method()
-    arm_instructions = load_arm_skill_instructions(arm)
+    arm_instructions = (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt
+                        else load_arm_skill_instructions(arm))
     mcp_cmd, mcp_args, mcp_env, tool_names = _build_isolated_mcp_server_spec(
         arm, task, settings, log_dir, sess_id, env_map
     )
@@ -1984,7 +1988,7 @@ def run_host_cli_arm_task(
                 eval_backend,
                 list(dict.fromkeys(verified_papers_seen)),
                 enable_section_weights=enable_w,
-                attribution_aware=arm in ("ours_no_sec_weight", "ours_full"),
+                structure_aware=enable_w,
                 conditions_override=eff_conditions,
             )
         verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
@@ -2128,7 +2132,7 @@ def _collect_audit_rows(
     paper_ids: Sequence[str],
     enable_section_weights: bool,
     *,
-    attribution_aware: bool = False,
+    structure_aware: bool = False,
     conditions_override: Optional[Sequence[str]] = None,
 ) -> None:
     """
@@ -2145,7 +2149,7 @@ def _collect_audit_rows(
             paper_ids=paper_ids,
             conditions=eff_conds,
             enable_section_weights=enable_section_weights,
-            attribution_aware=attribution_aware,
+            structure_aware=structure_aware,
         )
     except Exception as exc:
         for pid in paper_ids:
@@ -2624,6 +2628,7 @@ def evaluate_four_arms(
     environ: Optional[Mapping[str, str]] = None,
     blind_review_size: int = 30,
     seed: int = 42,
+    neutral_system_prompt: bool = False,
 ) -> Dict[str, Any]:
     """
     Run controlled multi-arm agentic evaluation using `src.config` and persist summary JSON,
@@ -2696,7 +2701,8 @@ def evaluate_four_arms(
         for task in task_list:
             if driver == "scripted":
                 rec, t_names = run_scripted_arm_task(
-                    arm, task, arm_settings, eff_log_dir, audit_rows
+                    arm, task, arm_settings, eff_log_dir, audit_rows,
+                    neutral_system_prompt=neutral_system_prompt,
                 )
             elif driver in ("codex", "claude"):
                 rec, t_names = run_host_cli_arm_task(
@@ -2709,6 +2715,7 @@ def evaluate_four_arms(
                     max_turns=max_turns,
                     audit_rows=audit_rows,
                     environ=env_map,
+                    neutral_system_prompt=neutral_system_prompt,
                 )
             else:
                 rec, t_names = run_llm_arm_task(
@@ -2721,6 +2728,7 @@ def evaluate_four_arms(
                     base_url=base_url,
                     max_turns=max_turns,
                     audit_rows=audit_rows,
+                    neutral_system_prompt=neutral_system_prompt,
                 )
             arm_tools[arm] = list(t_names)
             all_runs.append(rec)
@@ -2840,6 +2848,7 @@ def evaluate_four_arms(
         and all(r.conversation_token_count_method == "provider_api_usage" for r in all_runs)
     )
     report = {
+        "neutral_system_prompt": neutral_system_prompt,
         "backend": effective_mode,
         "driver": driver,
         "runtime": base_settings.to_manifest(),
@@ -3116,6 +3125,8 @@ def main(
         action="store_true",
         help="milestone1 only: save one final run-level SQLite backup compressed with gzip",
     )
+    parser.add_argument("--neutral-system-prompt", action="store_true",
+                        help="Use byte-identical neutral instructions in every arm; omit arm skill text.")
     parser.add_argument("--max-turns", type=int, default=12)
     args = parser.parse_args(argv)
     if args.backup_cache and args.driver != "milestone1":
@@ -3168,6 +3179,7 @@ def main(
                 environ=env_map,
                 blind_review_size=args.blind_review_size,
                 seed=args.seed,
+                neutral_system_prompt=args.neutral_system_prompt,
             )
             print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
     except ConfigError as exc:

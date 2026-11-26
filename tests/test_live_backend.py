@@ -223,12 +223,6 @@ class TestLiveParsers(unittest.TestCase):
                 normalized[passage.char_offset : passage.char_offset + len(passage.text)],
                 passage.text,
             )
-        # Flat parsing would have made "2.1 KV Cache Eviction" look like an own-method section.
-        from src.algorithms.section_locator import classify_attribution_context
-
-        self.assertEqual(
-            classify_attribution_context(passages[1].section_title), "prior_work_context"
-        )
 
     def test_gapped_abstract_preserves_graph_metadata_without_fabricating_text(self):
         raw = work(7, refs=[8], count=19)
@@ -1007,9 +1001,9 @@ class TestLiveBackend(unittest.TestCase):
 @unittest.skipUnless(HAS_TRACK_B, "Track B services are not merged into this checkout")
 class TestRealLiveMounting(unittest.TestCase):
     def test_factory_real_backend_and_real_coupling_run_three_tool_chain(self):
+        from src.config import load_settings
         from src.servers import ours_mcp
         from src.servers._runtime import create_backend
-        from src.config import load_settings
         from src.trace_logger import read_trace_events
 
         def handler(host, path, query):
@@ -1067,3 +1061,12 @@ class TestRealLiveMounting(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_openalex_work_type_survives_parse_and_merge():
+    from src.contracts import PaperNode, merge_paper_nodes
+    raw = work(7)
+    raw["type"] = "review"
+    node = parse_openalex_work(raw)
+    assert node.work_type == "review"
+    assert merge_paper_nodes(PaperNode(node.paper_id, node.title), node).work_type == "review"

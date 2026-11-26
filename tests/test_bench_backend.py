@@ -23,7 +23,6 @@ from src.backends.bench_index import BenchDataError, BenchIndexError, EncoderSpe
 from src.config import load_settings
 from src.contracts import CorpusBackend, PassageSourceScope
 
-
 SPEC = EncoderSpec(
     name="synthetic-unit-test-not-a-model",
     revision="a" * 40,

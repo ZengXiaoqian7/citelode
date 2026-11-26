@@ -287,7 +287,7 @@ class OursMCPService:
                 description=(
                     "Start here when exploring an unfamiliar topic. Give 1-4 short keyword queries "
                     "(synonyms or distinct sub-aspects). Returns deduplicated papers grouped into "
-                    "research clusters; each paper appears once as [paper_id] Title (year, cited by K). "
+                    "research clusters; each paper has a paper_id and compact arxiv/doi/URL handoff. "
                     "Pass the bracketed IDs to expand_by_coupling or locate_evidence."
                 ),
                 parameters_schema={
@@ -356,12 +356,12 @@ class OursMCPService:
             RegisteredTool(
                 name="locate_evidence",
                 description=(
-                    "Check specific conditions or claims across several papers at once without reading "
-                    "them in full. Returns a paper x condition matrix with short quotes and section paths: "
-                    "✓ matched in the paper's own sections (method, experiments, ...); ⚠ only mentioned in "
-                    "Related Work/Introduction, likely describing prior work, so do not attribute it to this "
-                    "paper; ✗ matched but negated; ? match in an unlabeled section; · no lexical match "
-                    "(not proof of absence); ∅ no text. "
+                    "Locate relevant original quotes across several papers. Returns at most two "
+                    "nonredundant complete-sentence windows per (paper, condition), with full heading "
+                    "paths and a preference for different top-level sections. HIT is a lexical match; "
+                    "FT_MISS is no match in fulltext, ABS_MISS is no match in abstract only, "
+                    "NO_TEXT is unavailable. You must judge subject, negation and claim support "
+                    "yourself, including baseline and survey mentions. Misses are not proof of absence. "
                     "Use paper_url for deep reading."
                 ),
                 parameters_schema={

@@ -25,7 +25,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from src.contracts import CorpusBackend, PaperNode, merge_paper_nodes
+from src.contracts import CorpusBackend, PaperNode, compact_paper_ref, merge_paper_nodes
 from src.trace_logger import TraceEdgeSnapshot, TraceNodeSnapshot
 
 # --- Constants for Deterministic 64-Dim MinHash (16 bands x 4 rows) ---
@@ -504,13 +504,13 @@ def _build_citation_idf_vectors(
             canon_ref = alias_to_canon.get(ref, ref)
             bag.add(canon_ref)
         bags.append(bag)
-        for item in bag:
+        for item in sorted(bag):
             ref_df[item] += 1
 
     # Only references appearing in >= 2 bags can ever contribute to pairwise similarity
-    external_shared_refs = [
+    external_shared_refs = sorted(
         r for r, count in ref_df.items() if count >= 2 and r not in local_citations
-    ][:120]
+    )[:120]
     if external_shared_refs:
         fetched = backend.get_papers_batch(external_shared_refs)
         for ref_id, ref_node in fetched.items():
@@ -522,7 +522,7 @@ def _build_citation_idf_vectors(
     for bag in bags:
         vec: Dict[str, float] = {}
         norm_sq = 0.0
-        for item in bag:
+        for item in sorted(bag):
             # Only shared items affect inner products; keeping singletons in norm prevents spurious 1.0 scores
             global_cites = local_citations.get(item, 0)
             if global_cites >= mega_hub_citation_cap:
@@ -567,7 +567,7 @@ def build_hybrid_similarity_graph(
             s_cit = _sparse_cosine(cit_vecs[i], cit_vecs[j]) if any_refs else 0.0
 
             # Require meaningful lexical OR citation signal to prevent weak noise bridges
-            if s_cit < 0.12 and s_lex < 0.14:
+            if s_cit < 0.08 and s_lex < 0.10:
                 continue
 
             if any_refs and (cit_vecs[i] or cit_vecs[j]):
@@ -575,7 +575,7 @@ def build_hybrid_similarity_graph(
             else:
                 w = s_lex
 
-            if w < 0.09:
+            if w < 0.05:
                 continue
 
             dominant_type = "bib_coupling" if s_cit >= s_lex and s_cit >= 0.12 else "hybrid_sim"
@@ -614,7 +614,7 @@ def build_hybrid_similarity_graph(
 def louvain_communities(
     adj: Dict[int, Dict[int, float]],
     seed: int = 42,
-    resolution: float = 1.0,
+    resolution: float = 0.8,
 ) -> Dict[int, int]:
     """
     Deterministic two-phase Blondel et al. (2008) Louvain modularity optimization
@@ -757,7 +757,7 @@ def partition_clusters_with_conductance(
     comm_map: Dict[int, int],
     adj: Dict[int, Dict[int, float]],
     *,
-    min_cluster_size: int = 2,
+    min_cluster_size: int = 3,
     enable_cross_cluster_merge: bool = False,
 ) -> Tuple[List[Set[int]], List[int]]:
     """
@@ -780,16 +780,16 @@ def partition_clusters_with_conductance(
         c_set = set(clusters_by_id[cid])
         while len(c_set) >= 3:
             curr_phi = compute_conductance(c_set, adj)
-            if curr_phi <= 0.35:
+            if curr_phi <= 0.50:
                 break
             worst_u: Optional[int] = None
             best_new_phi = curr_phi
             for u in sorted(c_set):
                 deg_u = sum(adj[u].values())
                 in_u = sum(w for v, w in adj[u].items() if v in c_set and v != u)
-                if deg_u > 0 and (in_u / deg_u) < 0.30:
+                if deg_u > 0 and (in_u / deg_u) < 0.20:
                     cand_phi = compute_conductance(c_set - {u}, adj)
-                    if cand_phi < best_new_phi - 0.03:
+                    if cand_phi < best_new_phi - 0.05:
                         best_new_phi = cand_phi
                         worst_u = u
             if worst_u is None:
@@ -971,7 +971,7 @@ def search_and_cluster(
     single_query_rank_cap: int = 35,
     louvain_seed: int = 42,
     enable_cross_cluster_merge: bool = False,
-    min_cluster_size: int = 2,
+    min_cluster_size: int = 3,
 ) -> SearchClusterOutput:
     """
     Execute Tool 1 (`search_and_cluster`):
@@ -1307,7 +1307,7 @@ def _paper_line(node: PaperNode) -> str:
     """Canonical one-line paper rendering: `[paper_id] Title (year, cited by K)`."""
     title = " ".join((node.title or "(untitled)").split())
     year = node.year if node.year else "n.d."
-    return f"[{node.paper_id}] {title} ({year}, cited by {node.cited_by_count})"
+    return f"[{node.paper_id}] {title} ({year}, cited by {node.cited_by_count}) | {compact_paper_ref(node)}"
 
 
 def _format_search_cluster_output(

@@ -29,7 +29,13 @@ from weakref import ReferenceType, ref
 
 from src.algorithms.coupling_contracts import CouplingCandidate, CouplingExpansionResult
 from src.algorithms.search_cluster import one_sentence_summary
-from src.contracts import CorpusBackend, PagedResult, PaperNode, merge_paper_nodes
+from src.contracts import (
+    CorpusBackend,
+    PagedResult,
+    PaperNode,
+    compact_paper_ref,
+    merge_paper_nodes,
+)
 from src.trace_logger import TraceEdgeSnapshot, TraceNodeSnapshot
 
 
@@ -121,23 +127,23 @@ class CouplingOptions:
     Graph weighting:
       degree_penalty  w(r)=1/log(e+global_degree(r)) (False: w=1).
       normalization="salton"  coupling-channel weight between u and v is divided by
-          sqrt(|R(u)|*|R(v)|) (known reference-list lengths); the citation channel is
-          untouched. "none" reproduces the raw sum of w(r).
+          sqrt(max(1, |R(u)|)*max(1, |R(v)|)); the citation channel uses
+          the same pair denominator. "none" reproduces the raw sum of w(r).
       hub_ref_max_candidates=150  a reference cited by more observed papers than
           this is skipped when building coupling pairs (one note). It sits well above
           citing_limit so that foundations themselves are never pruned. None disables.
     Ranking presentation:
-      survey_penalty=0.5  score multiplier for survey-like titles (flag "survey");
+      survey_penalty=0.5  score multiplier for OpenAlex reviews or survey-like titles;
           1.0 flags without penalising.
       collapse_sibling_chapters=True  candidates whose reference sets have Jaccard
           >= sibling_jaccard (0.9) over >= sibling_min_references (8) references and
-          the same venue (when both venues are known) are folded into the
+          explicit chapter/book evidence and the same known non-arXiv venue are folded into the
           best-scoring representative (flag "sibling_group").
-      min_coupling_share=0.5  coupling-only candidates take at least this share of
-          every ranking prefix while any remain (rank 1 is the best coupling-only
-          candidate); otherwise the higher score wins. 0 gives pure score order.
+      min_coupling_share=0.0  pure score order. Nonzero values opt into a
+          coupling-only share floor for ranking prefixes; not used by default.
       group_page_by_relation=True  each output page lists coupling-only candidates
-          before the other (direct-neighbour) candidates; items follow the text order.
+          before the other (direct-neighbour) candidates in text only; structured
+          items retain ranking order, and displayed numbers keep their score positions.
     """
 
     bridge_reference_limit: int = 10
@@ -156,7 +162,7 @@ class CouplingOptions:
     survey_penalty: float = 0.5
     time_budget_s: Optional[float] = 45.0
     group_page_by_relation: bool = True
-    min_coupling_share: float = 0.5
+    min_coupling_share: float = 0.0
 
     def __post_init__(self) -> None:
         _integer(self.bridge_reference_limit, "bridge_reference_limit")
@@ -219,6 +225,7 @@ def build_coupling_graph(
     """Build a symmetric graph over observed canonical papers.
 
     A directed observed citation contributes w(ref) to the undirected pair.
+    Both channels use the same Salton pair scale (empty reference lists count as 1).
     Bibliographic coupling contributes sum(w(ref)) over shared reference IDs,
     divided by sqrt(|R(u)|*|R(v)|) when normalization="salton".
     These channels add; w(r)=1/log(e+global_degree(r)), or 1 in the ablation.
@@ -270,6 +277,8 @@ def build_coupling_graph(
     for source in sorted(papers):
         for target in sorted(refs[source] & papers.keys()):
             value = weight(target)
+            if normalization == "salton":
+                value /= math.sqrt(max(1, len(refs[source])) * max(1, len(refs[target])))
             connect(source, target, value)
             trace_edges.append(TraceEdgeSnapshot(source, target, "cites", value))
 
@@ -657,7 +666,8 @@ def _collapse_siblings(
     candidates: list[CouplingCandidate], options: CouplingOptions
 ) -> tuple[list[CouplingCandidate], int]:
     """Fold near-identical reference lists (e.g. chapters of one book) greedily
-    into the best-scoring representative; candidates must be sorted by rank."""
+    into the best-scoring representative; require explicit chapter/book evidence and the
+    same known venue and relation. A common preprint server is not a book identity."""
     kept: list[CouplingCandidate] = []
     representatives: list[tuple[CouplingCandidate, frozenset[str], str]] = []
     folded = 0
@@ -667,8 +677,14 @@ def _collapse_siblings(
             kept.append(candidate)
             continue
         venue = (candidate.node.venue or "").strip().lower()
+        chapter = candidate.node.work_type == "book-chapter" or bool(
+            re.search(r"\b(?:encyclopedia|handbook)\b", venue, re.I)
+        )
+        if not venue or "arxiv" in venue or not chapter:
+            kept.append(candidate)
+            continue
         for representative, rep_refs, rep_venue in representatives:
-            if venue and rep_venue and venue != rep_venue:
+            if venue != rep_venue or candidate.relation != representative.relation:
                 continue
             small, large = sorted((len(references), len(rep_refs)))
             if small < options.sibling_jaccard * large:
@@ -783,7 +799,7 @@ def _make_ranking(
             continue
         flags = []
         score = scores[cid]
-        if is_survey_title(paper.title):
+        if paper.work_type == "review" or is_survey_title(paper.title):
             flags.append("survey")
             score *= options.survey_penalty
         titles = [
@@ -875,6 +891,7 @@ def _candidate_lines(index: int, item: CouplingCandidate) -> list[str]:
         line += (
             f" (+{len(item.sibling_ids)} sibling records sharing the same reference list)"
         )
+    line += f" | {compact_paper_ref(node)}"
     lines = [line]
     if item.shared_reference_ids:
         shown = item.shared_foundation_titles[:2] or item.shared_reference_ids[:2]
@@ -894,11 +911,8 @@ def _page(
     ranking: _Ranking, offset: int, limit: int, options: CouplingOptions
 ) -> CouplingExpansionResult:
     items = deepcopy(ranking.items[offset : offset + limit])
+    ranks = {item.node.paper_id: offset + i for i, item in enumerate(items, 1)}
     remaining = max(0, len(ranking.items) - offset - len(items))
-    if options.group_page_by_relation:
-        items = [i for i in items if i.relation == "coupling_only"] + [
-            i for i in items if i.relation != "coupling_only"
-        ]
     total = len(ranking.items)
     scope = (
         "coupling-only candidates"
@@ -915,7 +929,6 @@ def _page(
         )
         + f" Backend calls: {ranking.backend_calls}.",
     ]
-    index = offset + 1
     if options.group_page_by_relation:
         groups = [
             (
@@ -929,14 +942,15 @@ def _page(
         ]
     else:
         groups = [("", items)]
+    if options.group_page_by_relation and items:
+        lines.append("Grouped by relation; numbers retain score-ranking positions.")
     for header, members in groups:
         if not members:
             continue
         if header:
             lines.append(f"{header} ({len(members)})")
         for item in members:
-            lines.extend(_candidate_lines(index, item))
-            index += 1
+            lines.extend(_candidate_lines(ranks[item.node.paper_id], item))
     if not items:
         lines.append("No recommendations on this page of the observed graph.")
     shown_notes = ranking.notes[:_MAX_TEXT_NOTES]

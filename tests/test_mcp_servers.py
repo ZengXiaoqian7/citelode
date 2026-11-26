@@ -123,7 +123,7 @@ class TestMCPServers(unittest.TestCase):
             )
             self.assertIn("MATCH_FOUND", t3_text)
             self.assertIn("ABSTRACT_ONLY_NO_MATCH", t3_text)
-            self.assertIn("CAUTION", t3_text)
+            self.assertIn("Interpret subject, negation and support", t3_text)
 
             # Inspect JSONL session trace
             events = read_trace_events(svc.logger.trace_path)

@@ -15,6 +15,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from test_bench_backend import PAPERS, bundle, write_jsonl
+
 from eval.deterministic_metrics import EvaluationError
 from eval.deterministic_support import FrozenObservations, load_inputs
 from eval.run_deterministic import DeterministicOptions, main, run_deterministic
@@ -22,8 +24,6 @@ from src.backends.bench_backend import BenchBackend
 from src.backends.bench_data import file_sha256
 from src.config import load_evaluation, load_settings
 from src.contracts import PaperNode
-from test_bench_backend import PAPERS, bundle, write_jsonl
-
 
 HAS_B = all(
     importlib.util.find_spec(name) is not None

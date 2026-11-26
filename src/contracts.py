@@ -118,6 +118,7 @@ class PaperNode:
     paper_url: str = ""
     code_urls: List[str] = field(default_factory=list)
     raw_score: float = 0.0
+    work_type: str = ""
 
     def __post_init__(self) -> None:
         if not self.paper_url:
@@ -127,6 +128,16 @@ class PaperNode:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def compact_paper_ref(node: PaperNode) -> str:
+    """Compact deep-reading handoff, with the canonical URL as a lossless fallback."""
+    url = node.paper_url or build_paper_url(node.paper_id, node.aliases, node.doi)
+    if url.startswith("https://arxiv.org/abs/"):
+        return "arxiv:" + url.split("/abs/", 1)[1]
+    if url.startswith("https://doi.org/"):
+        return "doi:" + url.split("doi.org/", 1)[1]
+    return url
 
 
 def merge_paper_nodes(node_a: PaperNode, node_b: PaperNode) -> PaperNode:
@@ -180,6 +191,7 @@ def merge_paper_nodes(node_a: PaperNode, node_b: PaperNode) -> PaperNode:
         paper_url=build_paper_url(canonical_id, merged_aliases, doi),
         code_urls=merged_codes,
         raw_score=max(primary.raw_score, secondary.raw_score),
+        work_type=primary.work_type or secondary.work_type,
     )
 
 
