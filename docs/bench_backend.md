@@ -1,10 +1,14 @@
 # BenchBackend：本地语料、混合检索与候选池
 
-更新：2026-11-25。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
+更新：2026-11-26。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
 
 当前完成本地数据包后端与构造语料回归；LitSearch 已下载固定版本并导出准备中间文件，但尚缺全局被引数、空标题接入、许可确认及向量，不能作为正式数据包使用。DORIS 未准备，也未执行确定性质量评测或 Agent 实验。实际获取命令、抽查范围与缺口见 [LitSearch 数据准备](litsearch_preparation.md)。
 
 后续 [元数据补全入口](litsearch_metadata.md)已实现，只有全部来源计数和标题完整时才产出可供后续打包的 papers.jsonl；正式首批获取遇 429，等待 key，实际缺口尚未解决。后端非空标题与真实全局计数校验保持。
+
+[ACL 标题匹配](acl_title_matching.md)已生成 6,689 条空标题补丁，7 篇相关答案空标题全部找回，余 71 条待处理。补丁独立于全局计数，通过显式 merge 参数应用；尚未生成正式数据包、模型向量或质量结果。
+
+[正文检查与导出](litsearch_documents.md)提供纯本地的全量规范化检查和显式单份 JSONL 导出；后端兼容真实 S2ORC 的十进制字符串偏移，保留异常与空正文的区别。正文检查报告不代替全局元数据、许可及向量验收。
 
 ## 调用与共享配置
 

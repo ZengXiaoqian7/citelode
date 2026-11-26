@@ -1,6 +1,6 @@
 # 本地数据（内容默认不入 Git）
 
-LiveBackend 使用 SQLite 存储响应、节点、别名／合并覆盖、规范文本与来源记录。联合 Live 曾使用本地 cache/m1_live.sqlite3，运行与来源快照留在忽略的 outputs/；同版第五题补验当前暂停。正式基准尚未下载。
+LiveBackend 使用 SQLite 存储响应、节点、别名／合并覆盖、规范文本与来源记录。联合 Live 曾使用本地 cache/m1_live.sqlite3，运行与来源快照留在忽略的 outputs/；同版第五题补验当前暂停。LitSearch 原始基准已下载，正式可运行数据包尚未生成。
 
 BenchBackend 只读取 processed/litsearch/ 或 processed/doris/ 下显式清单引用的数据包，不触发下载。目录、清单、向量空间、正文和标签隔离规范见 [BenchBackend 说明](../docs/bench_backend.md)。papers.jsonl、document_vectors.npy 必需；documents.jsonl、query_vectors.jsonl 按需提供，DORIS 另需 candidate_pools.jsonl 并在构造时绑定 query_id。运行期别名缓存与冻结数据包分开放置。
 
@@ -9,6 +9,10 @@ BenchBackend 只读取 processed/litsearch/ 或 processed/doris/ 下显式清单
 LitSearch 已下载固定版本，原始文件位于 raw/litsearch/，本地清点与中间导出位于 staging/litsearch/，见 [数据准备说明](../docs/litsearch_preparation.md)。默认仅抽查 3／15 个原始文件哈希；来源缓存声明与本地重算结果分别记录。中间语料保留空字段和 null 被引数，查询／标签分离，不复制整批全文；正式 processed 数据包与模型向量尚未生成。
 
 [图元数据补全](../docs/litsearch_metadata.md)使用 cache/litsearch_metadata/ 的独立 SQLite 和 staging/litsearch_metadata/ 的小型报告；离线合并输出到 staging/litsearch_enriched/。响应集中压缩保存，不逐题备份数据库，也不重新扫描原始文件哈希。真实首批受匿名限流影响，补全尚未完成，等待 key 后续跑。
+
+[ACL 标题匹配](../docs/acl_title_matching.md)把官方固定版本归档保存在 raw/acl_anthology/，只生成 staging/litsearch_acl_titles/ 下的小型标题补丁、来源与待核查清单，不复制整套语料。后续 merge 可显式传入 --acl-titles-dir，在被引数尚缺时也能保留已补标题。正式打包仍需完整元数据、正文、题集与向量。
+
+[正文检查与导出](../docs/litsearch_documents.md)把全量检查报告、错误和剩余空标题候选写入 staging/litsearch_documents/。默认 check 不复制正文；export 才写单份 documents.jsonl，存在解析错误时明确命名为 documents.incomplete.jsonl。复用原始抽查声明，不重新逐文件算哈希。
 
 基准标签和人工审计答案只供评测侧读取，不进入 Agent 工具可见数据。DORIS 的候选池成员范围与相关性／方面标签分开保存。密钥由进程环境或启动器提供，不进入数据清单；公共配置入口不自动加载本地 `.env`。
 

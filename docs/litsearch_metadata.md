@@ -55,7 +55,9 @@ python -X utf8 -m eval.enrich_litsearch merge --preparation-dir $litSearchPrep -
 
 merge 以只读方式打开元数据缓存，逐行保留原语料顺序和完整成员。有效全局计数必须为非负整数，真实 0 保留；未请求、未找到、缺计数或身份不符时保留 null 并写入 unresolved.jsonl，不用局部入度补齐。
 
-官方非空标题和摘要保持原值；原 null 文本在后端字符串字段中转为空串。仅在原始标题为空、API corpusId 精确一致且计数有效时采用 API 标题；仍缺标题时不生成占位文字。采用补充标题会改变这些论文的检索输入，因此在来源和实验协议中明确记录，不声称与官方原始标题／摘要输入逐字相同。BM25 与向量后续必须同时使用同一份最终文本。
+可加 --acl-titles-dir 显式传入 [ACL 标题补丁](acl_title_matching.md)。先校验其数据 revision、有序 ID 范围、原始空标题、ACL ID 及小文件指纹，再应用补丁；之后仅对仍空的标题采用 S2AG 返回。ACL 标题在没有任何 S2AG 观察时也能应用，被引数仍为 null。来源分别记为 acl_exact_id／s2ag_fill_missing，未传该参数时保留既有行为。
+
+官方非空标题和摘要保持原值；原 null 文本在后端字符串字段中转为空串。除显式 ACL 补丁外，仅在原始标题为空、API corpusId 精确一致且计数有效时采用 API 标题；仍缺标题时不生成占位文字。采用补充标题会改变这些论文的检索输入，因此在来源和实验协议中明确记录，不声称与官方原始标题／摘要输入逐字相同。BM25 与向量后续必须同时使用同一份最终文本。
 
 ```text
 data/staging/litsearch_enriched/<revision>/<merge_id>/

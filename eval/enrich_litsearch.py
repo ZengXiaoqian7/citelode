@@ -14,6 +14,8 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from eval.acl_metadata import normalize_acl_id
+from eval.match_acl_titles import load_title_overlay
 from eval.s2ag_metadata import (
     ENDPOINT,
     FIELDS,
@@ -153,8 +155,17 @@ def fetch_metadata(
     return report
 
 
-def merge_metadata(preparation_dir, cache_path, *, output_root="data/staging/litsearch_enriched"):
+def merge_metadata(
+    preparation_dir,
+    cache_path,
+    *,
+    output_root="data/staging/litsearch_enriched",
+    acl_titles_dir=None,
+):
     preparation, source, ids, scope = preparation_scope(preparation_dir)
+    overlay_report, title_updates = (
+        (None, {}) if acl_titles_dir is None else load_title_overlay(acl_titles_dir, scope)
+    )
     directory = _output_directory(
         output_root, source["revision"], "merge", preparation, source["raw_dir"]
     )
@@ -192,6 +203,20 @@ def merge_metadata(preparation_dir, cache_path, *, output_root="data/staging/lit
             ):
                 raise MetadataError("Corpus text must be strings or explicit nulls")
             title_source = "litsearch_original"
+            title_update = title_updates.get(row["paper_id"])
+            if title_update is not None:
+                source_acl_id = normalize_acl_id((row.get("externalids") or {}).get("acl"))
+                if (
+                    title != title_update["original_title"]
+                    or (title or "").strip()
+                    or source_acl_id != title_update["acl_id"]
+                ):
+                    raise MetadataError(
+                        "ACL overlay does not match the original blank title/ACL ID"
+                    )
+                title = title_update["title"]
+                title_source = "acl_exact_id"
+                counts["acl_titles_filled"] += 1
             if not (title or "").strip():
                 title = item["title"] if valid and item["title"] else title
                 title_source = "s2ag_fill_missing" if (title or "").strip() else "unavailable"
@@ -206,6 +231,8 @@ def merge_metadata(preparation_dir, cache_path, *, output_root="data/staging/lit
                     json_text({"paper_id": row["paper_id"], "reasons": reasons}) + "\n"
                 )
             if title_source == "s2ag_fill_missing":
+                counts["titles_filled"] += 1
+            elif title_source == "acl_exact_id":
                 counts["titles_filled"] += 1
             references = row.get("references")
             if not isinstance(references, list) or any(
@@ -238,6 +265,18 @@ def merge_metadata(preparation_dir, cache_path, *, output_root="data/staging/lit
                 "retrieved_at_utc": item["fetched_at"] if item else None,
                 "resolved_corpus_id": item["resolved_corpus_id"] if item else None,
             }
+            if title_update is not None:
+                detail["acl_title_source"] = {
+                    key: title_update[key]
+                    for key in (
+                        "acl_id",
+                        "source_url",
+                        "source_revision",
+                        "source_archive_sha256",
+                        "source_path",
+                        "source_element",
+                    )
+                }
             provenance_line = json_text(detail) + "\n"
             provenance.write(provenance_line)
             metadata_digest.update(provenance_line.encode("utf-8"))
@@ -245,6 +284,8 @@ def merge_metadata(preparation_dir, cache_path, *, output_root="data/staging/lit
                 retrieval_times.add(item["fetched_at"])
     if len(seen) != len(ids):
         raise MetadataError("Corpus file is incomplete; official membership cannot be reduced")
+    if counts["acl_titles_filled"] != len(title_updates):
+        raise MetadataError("ACL overlay contains out-of-corpus IDs")
     complete = not counts["unresolved_papers"]
     if complete:
         path = path.rename(directory / "papers.jsonl")
@@ -269,8 +310,15 @@ def merge_metadata(preparation_dir, cache_path, *, output_root="data/staging/lit
         },
         "title_policy": (
             "preserve nonempty official text; "
-            "fill only missing titles from exact CorpusID responses"
+            "fill missing titles from an explicit exact-ACL overlay before exact-CorpusID responses"
         ),
+        "acl_title_overlay": None
+        if overlay_report is None
+        else {
+            "directory": str(Path(acl_titles_dir).resolve()),
+            "source_revision": overlay_report["source_revision"],
+            "title_updates_sha256": overlay_report["title_updates_sha256"],
+        },
         "reference_policy": (
             "preserve the observed LitSearch outgoing lists; not a complete global graph"
         ),
@@ -307,6 +355,8 @@ def main(argv=None):
             subparser.add_argument("--max-batches", type=int, default=1)
             subparser.add_argument("--interval", type=float, default=1.1)
             subparser.add_argument("--timeout", type=float, default=30.0)
+        else:
+            subparser.add_argument("--acl-titles-dir", type=Path)
     args = vars(parser.parse_args(argv))
     operation = args.pop("operation")
     if args["output_root"] is None:

@@ -8,6 +8,10 @@ BenchBackend 数据包与向量空间约定见 [Bench 说明](../docs/bench_back
 
 eval.enrich_litsearch 提供 fetch／merge 两个独立子命令，按 Semantic Scholar CorpusID 获取／合并有来源的全局被引数与缺失标题。支持预算、限速、持久进度及 429 冷却；不运行模型或读取查询答案。入口、实际限流结果和后续续跑步骤见 [元数据补全](../docs/litsearch_metadata.md)。
 
+eval.match_acl_titles 提供固定版本 ACL 元数据归档获取与本地精确标题匹配，覆盖新旧编号、内联格式、DOI 冲突和来源记录；只补原空标题。输出小型补丁，可通过 enrich_litsearch merge 的 --acl-titles-dir 显式应用，独立于被引数补全。命令与离线打包含义见 [ACL 标题说明](../docs/acl_title_matching.md)。
+
+eval.prepare_litsearch_documents 提供纯本地 check／export：全量绑定 S2ORC 成员及原始行定位，复用后端规范化和 Unicode 偏移检查，保留正文错误及余下空标题候选。check 只写报告，export 仅写一份原始正文投影，指纹随写入累计；不复制缓存或运行模型。范围与命令见 [正文检查与导出](../docs/litsearch_documents.md)。
+
 ## 已实现的第一级入口
 
 [确定性评测说明](../docs/deterministic_evaluation.md)列出独立 queries／judgments JSONL、三个 suite、共同种子／图观察、失败统计、MRR 深度和贪心 alpha-nDCG 分母。默认只使用预计算查询向量，不运行模型或 Agent；expansion 在当前 A 可用，section／diversity 需要 B 的实际算法。运行会创建独立 outputs/deterministic/det_<UTC>_<uuid>，保留预测、真实后端观察、逐题指标及完整配对差值；不覆盖先前尝试。
