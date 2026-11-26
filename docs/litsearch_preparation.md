@@ -4,6 +4,8 @@
 
 ## 获取来源与实际版本
 
+后续准备已补齐全部 6,760 个原空标题，单份正文导出全量通过（64,161 篇有正文、22 篇空正文）；来源及输入差异见 [外部补丁](source_overlays.md)。全局计数仍有 12,346 个未知，许可／题集划分／模型向量尚未完成，当前不能作为正式 Bench 数据包。
+
 官方来源为 [princeton-nlp/LitSearch](https://huggingface.co/datasets/princeton-nlp/LitSearch)，当前下载的固定 revision 为 `9573fb284a1026c998df47024b888a163f0f0e25`。`query`、`corpus_clean`、`corpus_s2orc` 分别存放查询、清洗语料和带结构标注的语料。
 
 数据已位于 `data/raw/litsearch/<revision>/`。数据准备使用单独的 Conda 环境 `citelode`，本次实际解释器为 Python 3.11.18。基础／开发依赖与 `datasets` 已安装；Parquet 读取使用其依赖 PyArrow，采用[按列、分批读取](https://arrow.apache.org/docs/python/generated/pyarrow.parquet.ParquetFile.html)，不把整批正文加载到内存。

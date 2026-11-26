@@ -169,6 +169,8 @@ def merge_metadata(
     acl_source_dir=None,
     include_acl_url=False,
     s2orc_titles_dir=None,
+    locations_cache_path=None,
+    source_overlays_dir=None,
 ):
     preparation, source, ids, scope = preparation_scope(preparation_dir)
     if provider not in {"s2ag", "openalex"}:
@@ -177,6 +179,13 @@ def merge_metadata(
         (None, {}) if acl_titles_dir is None else load_title_overlay(acl_titles_dir, scope)
     )
     s2orc_report, s2orc_updates = None, {}
+    source_overlay_report, source_title_updates = None, {}
+    if source_overlays_dir is not None:
+        from eval.prepare_source_overlays import load_source_overlay
+
+        source_overlay_report, source_title_updates = load_source_overlay(
+            source_overlays_dir, scope, "titles"
+        )
     if s2orc_titles_dir is not None:
         from eval.match_s2orc_titles import load_s2orc_title_overlay
 
@@ -187,6 +196,8 @@ def merge_metadata(
             overlay_report["title_updates_sha256"] if overlay_report else None
         ):
             raise MetadataError("S2ORC residual title overlay requires the same ACL overlay")
+    if set(source_title_updates).intersection(set(title_updates) | set(s2orc_updates)):
+        raise MetadataError("External source titles must be residual to existing overlays")
     directory = _output_directory(
         output_root, source["revision"], "merge", preparation, source["raw_dir"]
     )
@@ -212,10 +223,16 @@ def merge_metadata(
             preparation, acl_source_dir, include_acl_url=include_acl_url
         )
         with OpenAlexStore(cache_path, scope=scope, readonly=True) as store:
-            observations = map_observations(plans, store.results())
+            from eval.openalex_locations import read_location_results
+
+            base_results = store.results()
+            locations = read_location_results(
+                locations_cache_path, scope, plans, base_results, base_cache_path=cache_path
+            )
+            observations = map_observations(plans, base_results, locations)
         source_url, license_url = OA_SOURCE, OA_LICENSE
     else:
-        if acl_source_dir is not None or include_acl_url:
+        if acl_source_dir is not None or include_acl_url or locations_cache_path is not None:
             raise MetadataError("ACL mapping options only apply to the OpenAlex provider")
         with MetadataStore(cache_path, scope=scope, readonly=True) as store:
             observations = store.observations()
@@ -277,6 +294,17 @@ def merge_metadata(
                 title = s2orc_update["title"]
                 title_source = "s2orc_title_annotation"
                 counts["s2orc_titles_filled"] += 1
+            source_update = source_title_updates.get(row["paper_id"])
+            if source_update:
+                if (
+                    (title or "").strip()
+                    or row.get("title") != source_update["original_title"]
+                    or row.get("externalids") != source_update["original_externalids"]
+                ):
+                    raise MetadataError("External title differs from original blank/identifiers")
+                title = source_update["title"]
+                title_source = "external_exact_source"
+                counts["source_titles_filled"] += 1
             if not (title or "").strip():
                 title = item["title"] if valid and item["title"] else title
                 title_source = (
@@ -294,7 +322,11 @@ def merge_metadata(
                 )
             if title_source == provider + "_fill_missing":
                 counts["titles_filled"] += 1
-            elif title_source in {"acl_exact_id", "s2orc_title_annotation"}:
+            elif title_source in {
+                "acl_exact_id",
+                "s2orc_title_annotation",
+                "external_exact_source",
+            }:
                 counts["titles_filled"] += 1
             references = row.get("references")
             if not isinstance(references, list) or any(
@@ -351,8 +383,16 @@ def merge_metadata(
                         "shared_work_evidence",
                         "next_lookup",
                         "arxivs",
+                        "location_match",
+                        "location_evidence",
+                        "location_identity_conflicts",
+                        "work_response_cache",
                     )
                 }
+            if title_source == "external_exact_source":
+                detail["external_title_evidence"] = source_title_updates[row["paper_id"]][
+                    "evidence"
+                ]
             if title_update is not None:
                 detail["acl_title_source"] = {
                     key: title_update[key]
@@ -379,6 +419,8 @@ def merge_metadata(
                 retrieval_times.add(item["fetched_at"])
     if len(seen) != len(ids):
         raise MetadataError("Corpus file is incomplete; official membership cannot be reduced")
+    if counts["source_titles_filled"] != len(source_title_updates):
+        raise MetadataError("External title overlay contains unconsumed corpus IDs")
     if counts["acl_titles_filled"] != len(title_updates):
         raise MetadataError("ACL overlay contains out-of-corpus IDs")
     if counts["s2orc_titles_filled"] != len(s2orc_updates):
@@ -400,6 +442,15 @@ def merge_metadata(
         "counts": dict(counts),
         "papers_file": path.name,
         "provider": provider,
+        "locations_cache_path": str(Path(locations_cache_path).resolve())
+        if locations_cache_path
+        else None,
+        "source_title_overlay": None
+        if source_overlay_report is None
+        else {
+            "directory": str(Path(source_overlays_dir).resolve()),
+            "sha256": source_overlay_report["title_updates.jsonl_sha256"],
+        },
         "source_url": source_url,
         "source_license_url": license_url,
         "retrieval_window_utc": {
@@ -409,7 +460,7 @@ def merge_metadata(
         "title_policy": (
             "preserve nonempty official text; "
             "fill residual titles from explicit ACL then same-CorpusID S2ORC overlays; "
-            "use provider observations last"
+            "then exact external source overlays; use provider observations last"
         ),
         "acl_title_overlay": None
         if overlay_report is None
@@ -467,6 +518,8 @@ def main(argv=None):
             subparser.add_argument("--acl-source-dir", type=Path)
             subparser.add_argument("--include-acl-url", action="store_true")
             subparser.add_argument("--s2orc-titles-dir", type=Path)
+            subparser.add_argument("--locations-cache-path", type=Path)
+            subparser.add_argument("--source-overlays-dir", type=Path)
     args = vars(parser.parse_args(argv))
     operation = args.pop("operation")
     if args["output_root"] is None:

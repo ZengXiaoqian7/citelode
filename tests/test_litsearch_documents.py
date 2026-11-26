@@ -25,6 +25,69 @@ REVISION = "a" * 40
 
 
 class S2ORCCoordinatesTests(unittest.TestCase):
+    def _repair_row(self):
+        text = "Title\n\nCafé 中文.\n\nReferences\n\nOld reference."
+        return {
+            "paper_id": "s2:1",
+            "s2orc": {
+                "content": {
+                    "text": text,
+                    "annotations": {
+                        "title": [{"start": 0, "end": 5}],
+                        "paragraph": [{"start": 7, "end": text.index("\n\nReferences")}],
+                        "bibentry": json.dumps(
+                            [
+                                {"start": text.index("Old"), "end": len(text)},
+                                {"start": str(len(text) + 1), "end": str(len(text) + 50)},
+                            ]
+                        ),
+                    },
+                }
+            },
+        }
+
+    def test_explicit_tail_projection_preserves_body_unicode_and_raw_input(self):
+        row = self._repair_row()
+        original = deepcopy(row)
+        projected, audit = documents.repair_trailing_bibentries(row)
+        self.assertEqual(row, original)
+        self.assertEqual(projected["s2orc"]["content"]["text"], row["s2orc"]["content"]["text"])
+        self.assertEqual(normalized_document("s2:1", projected)["normalized_text"], "Café 中文.")
+        self.assertEqual(len(audit["discarded_spans"]), 1)
+        self.assertEqual(
+            audit["source_bibentry"], row["s2orc"]["content"]["annotations"]["bibentry"]
+        )
+        self.assertEqual(len(projected["s2orc"]["content"]["annotations"]["bibentry"]), 1)
+        with self.assertRaises(BenchDataError):
+            normalized_document("s2:1", row)
+
+    def test_tail_projection_refuses_missing_or_invalid_paragraphs(self):
+        for paragraphs in (None, [], [{"start": 0, "end": 999}]):
+            row = self._repair_row()
+            row["s2orc"]["content"]["annotations"]["paragraph"] = paragraphs
+            with self.subTest(paragraphs=paragraphs), self.assertRaises(BenchDataError):
+                documents.repair_trailing_bibentries(row)
+
+    def test_tail_projection_refuses_body_overlap_and_invalid_coordinate_types(self):
+        for span in (
+            {"start": 8, "end": 999},
+            {"start": True, "end": 999},
+            {"start": "-1", "end": "999"},
+            {"start": 100, "end": 50},
+            {"start": 100.0, "end": 999},
+            {"start": "１００", "end": "999"},
+        ):
+            row = self._repair_row()
+            row["s2orc"]["content"]["annotations"]["bibentry"] = [span]
+            with self.subTest(span=span), self.assertRaises(BenchDataError):
+                documents.repair_trailing_bibentries(row)
+
+    def test_tail_projection_does_not_mask_distinct_paragraph_overlaps(self):
+        row = self._repair_row()
+        row["s2orc"]["content"]["annotations"]["paragraph"].append({"start": 8, "end": 12})
+        with self.assertRaisesRegex(BenchDataError, "Overlapping S2ORC paragraphs"):
+            documents.repair_trailing_bibentries(row)
+
     def test_bibentry_outside_source_text_is_not_clipped_or_ignored(self):
         row = {
             "s2orc": {
@@ -198,6 +261,46 @@ class LitSearchDocumentsTests(unittest.TestCase):
         self.assertFalse(list(Path(report["directory"]).glob("documents*")))
         self.assertFalse((Path(report["directory"]) / "manifest.json").exists())
         self.assertIn("merged_global_metadata_not_validated", report["readiness_blockers"])
+
+    def test_explicit_tail_repair_exports_valid_projection_and_audits_source(self):
+        body = next(r for r in self.bodies if r["corpusid"] == 1)
+        original_end = len(body["content"]["text"])
+        body["content"]["text"] += "\n\nReference source"
+        body["content"]["annotations"]["bibentry"] = json.dumps(
+            [{"start": original_end + 2, "end": len(body["content"]["text"]) + 50}]
+        )
+        original = deepcopy(self.bodies)
+        self._snapshot()
+        strict = self._run()
+        self.assertFalse(strict["bodies_valid"])
+        projected = self._run("export", repair_trailing_bibentry=True)
+        self.assertTrue(projected["bodies_valid"])
+        self.assertEqual(projected["counts"]["repaired_records"], 1)
+        self.assertEqual(projected["body_repairs"]["validity_scope"], "projected_bodies")
+        self.assertFalse(projected["body_repairs"]["raw_snapshot_modified"])
+        directory = Path(projected["directory"])
+        audit = json.loads((directory / "body_repairs.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual(audit["paper_id"], "s2:1")
+        self.assertEqual(audit["source_bibentry"], body["content"]["annotations"]["bibentry"])
+        store = DocumentStore(directory / "documents.jsonl", {"s2:1", "s2:2", "s2:3"})
+        rows = [
+            json.loads(line)
+            for line in (directory / "documents.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        row = next(r for r in rows if r["paper_id"] == "s2:1")
+        self.assertEqual(row["s2orc"]["content"]["text"], body["content"]["text"])
+        self.assertEqual(len(store.get("s2:1")["passages"]), 1)
+        self.assertEqual(self.bodies, original)
+
+    def test_explicit_tail_repair_keeps_overlapping_source_error(self):
+        body = next(r for r in self.bodies if r["corpusid"] == 1)
+        body["content"]["annotations"]["bibentry"] = json.dumps([{"start": 10, "end": 999}])
+        self._snapshot()
+        report = self._run("export", repair_trailing_bibentry=True)
+        self.assertFalse(report["bodies_valid"])
+        self.assertEqual(report["counts"]["repaired_records"], 0)
+        self.assertEqual(report["documents"]["path"], "documents.incomplete.jsonl")
+        self.assertEqual((Path(report["directory"]) / "body_repairs.jsonl").stat().st_size, 0)
 
     def test_export_is_one_file_accepted_by_document_store_with_streamed_hash(self):
         report = self._run("export")

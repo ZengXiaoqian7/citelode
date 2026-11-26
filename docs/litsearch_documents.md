@@ -10,6 +10,9 @@
 python -X utf8 -m eval.prepare_litsearch_documents check --preparation-dir <prep_directory> --acl-titles-dir <acl_title_output_directory>
 
 python -X utf8 -m eval.prepare_litsearch_documents export --preparation-dir <prep_directory> --acl-titles-dir <acl_title_output_directory>
+
+# 显式准备副本策略；严格默认行为保持，实际范围见下文
+python -X utf8 -m eval.prepare_litsearch_documents check --preparation-dir <prep_directory> --acl-titles-dir <acl_title_output_directory> --repair-trailing-bibentry
 ```
 
 check 流式读取全量 S2ORC，仅写小型检查报告、正文错误清单及剩余空标题核查清单，不复制正文。export 在同样检查的同时写一份 documents.jsonl，不生成逐题正文副本、passages.json 或 SQLite 快照。不要为了获取同样的检查报告重复运行 export；导出的报告已包含完整检查结果。
@@ -33,6 +36,8 @@ data/staging/litsearch_documents/<dataset_revision>/<check_or_export_id>/
   report.json
   body_issues.jsonl
   title_review.jsonl
+  body_repairs.jsonl           # 仅显式启用尾部 bibentry 投影时
+  body_overrides.jsonl         # 仅显式传入同版本来源替代时
   documents.jsonl              # 仅 export 且正文检查通过
   documents.incomplete.jsonl   # 仅 export 且正文检查未通过
 ```
@@ -65,3 +70,31 @@ title_review.jsonl 仅包含应用可选 ACL 补丁后仍为空标题的论文�
 后续仅对上述 5 篇做定位检查，发现 paragraph／title／abstract／sectionheader 坐标均在原文范围内；错误只出现在 bibentry，且其起点晚于最后一个正文 paragraph 的终点。此结果为进一步修复提供依据，但当前解析器仍明确报错，没有直接删除或裁剪标注。
 
 39 个标题候选已通过另一独立步骤生成 [同 CorpusID 的 S2ORC 标题补丁](s2orc_title_recovery.md)，不再只是候选。原正文 check 报告保留当时的 71 条核查结果，不改写历史产物；标题补丁不等于正文源错误已解决。
+
+## 显式派生正文策略
+
+--repair-trailing-bibentry 默认关闭，只适用于确认为 Invalid S2ORC bibentry character range 的记录。必须存在坐标合法、去重后不重叠的 paragraph 标注；每个待排除 bibentry 都须具有合法整数／十进制字符串坐标，满足 end 超出 text 长度，且 start 不早于所有 paragraph 的最大 end。此时该标注不会与任何正文 paragraph 相交，才从准备副本中排除它。
+
+text、paragraph、有效 bibentry 及其他标注保持；负坐标、浮点／布尔、反向区间、侵入正文范围、缺 paragraph、真实段落重叠等仍明确报错。投影后再调用同一严格 normalized_document 校验，全部通过才登记修复；后端不增加忽略错误的开关，原始 Parquet 和历史失败报告也不改写。论文级 references ID 列表属于独立元数据，保持原值。
+
+body_repairs.jsonl 每篇记录原 bibentry、排除的原始跨度、源分片／行定位、正文长度／最大 paragraph end 和小型文本指纹。报告的 policy=drop_invalid_trailing_bibentries_v1、validity_scope=projected_bodies 明确表示派生正文，不把原始有错快照标成通过；未完全通过的记录保留原始内容和错误，不登记成功修复。
+
+实际只读取原 5 篇所在行组定位核验后，4 篇可按此策略通过，合计排除 223 个越界尾部标注、得到 409 段正文。另 s2:263889455 存在 75 处不同 paragraph 区间重叠，不能按该规则修复；仍需核验其他正文来源或设计另一独立可审计方案，不用重复段落合并来隐藏真实重叠。全量结果另行留存，定位核验不代替全库检查。
+
+### 实际全量投影检查
+
+check_20261126T135557Z_05e99cbefc 已完成全 64,183 篇的显式投影检查：64,160 篇 fulltext、22 篇 empty_body、1 篇 normalization_error；2,831,470 个规范段落、1,472,944,636 个规范字符及全部 Unicode 切片校验通过。4 篇成功投影记录排除 223 个无正文交集的越界尾部标注，原标注完整写入 body_repairs.jsonl；另 1 篇仍为 Overlapping S2ORC paragraphs，未登记成功修复。
+
+目录为 data/staging/litsearch_documents/9573fb284a1026c998df47024b888a163f0f0e25/check_20261126T135557Z_05e99cbefc/。bodies_valid=false、ready_for_bench=false，未导出正文 JSONL、创建索引、读取标签或运行模型。原始分片复用已有来源声明及大小／mtime 核验，raw_files_rehashed=0。
+
+剩余 s2:263889455 的原元数据指向 arXiv:2309.04669（由 DOI 精确给出），后续可核查相同论文及版本的替代正文来源，并记录正文来源差异；当前尚未获取或替换该正文。check 的标题核查仍只应用 ACL 补丁，不能把其中的 71 条历史空标题当作最终元数据余量；最新元数据合并后仅余 7 个，见 [来源映射结果](openalex_locations.md)。
+
+## 同版本来源替代及实际完整导出
+
+后续已从原 content.source.pdfurls 精确确认 s2:263889455 的来源为 export.arxiv.org/pdf/2309.04669v2.pdf。使用 [来源补丁](source_overlays.md)冻结同一 v2 HTML，校验文章标题、版本链接、源定位、原 text 指纹及 pdfsha 后，经同一严格后端规范化得到 73 段。通过 --source-overlays-dir 显式接入，原始有错 S2ORC 和历史报告保留。
+
+实际 export_20261126T151723Z_fe7e70f6f5 全量导出完成：64,183 篇保持成员完整，64,161 篇 fulltext、22 篇 empty_body、0 个 normalization_error；2,831,543 段、1,472,984,804 个规范字符及所有 Unicode 切片通过。4 篇尾部标注投影保留 body_repairs.jsonl，1 篇正文替代保留 body_overrides.jsonl。
+
+唯一 documents.jsonl 为 2,846,693,296 字节（约 2.85 GB），SHA256=9734b65c429bde1ea804b56044234b72766968c14a7a20da217ed76ccc90ceb4，在写入时累计一次。抽查首／中／末记录通过，verification.json 记录实际偏移；没有重新扫描整个正文文件算哈希，raw_files_rehashed=0。正文部分 bodies_valid=true，正式 Bench 数据包仍待计数、许可、题集与向量，ready_for_bench=false。
+
+全标题补丁完成后的 metadata 空标题为 0。正文步骤的 title_review 仍只基于原清洗标题＋ACL 补丁，71 条是该步骤输入范围，不代表最终标题缺口。正文导出使用早期 4 标题／1 正文补丁；最终 7 标题补丁的 document_updates 指纹相同，已经复核，正文无需再次导出。

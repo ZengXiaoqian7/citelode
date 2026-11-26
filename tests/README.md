@@ -103,6 +103,10 @@ test_litsearch_documents.py 使用临时小型 Parquet 和禁止 socket 的环�
 
 2026-11-26 正文准备新增 18 项全部通过；该阶段全量共 244 项：236 通过、8 项因 B 未合入跳过。真实全量检查仍有 5 篇源 bibentry 超出文本范围，构造回归通过不代表这些源错误已修复。
 
+后续显式尾部投影另增 6 项回归，正文相关共 24 项；覆盖原文／有效标注／Unicode 不变、缺失／非法 paragraph、越界标注侵入正文、坐标类型、真实段落重叠仍拒绝，以及实际导出经 DocumentStore 读取和原标注审计。默认原始坏标注仍失败，不把投影通过写成源数据已修复。
+
+来源映射及显式投影阶段最新全量共 319 项：311 通过、8 项因 B 未合入跳过；七个改动 Python 文件通过 Ruff、格式及 Python 3.10 语法检查。真实正文全量检查和元数据结构复核单独保存，均不是质量评测。
+
 ## OpenAlex 替代来源验收
 
 test_openalex_metadata.py 的 21 项使用构造 JSON、临时 SQLite 与禁止 socket 的环境，覆盖响应乱序／截断、精确 DOI／MAG／arXiv、location 版本证据、真实零与缺计数、身份矛盾／多对一、后备标识、断点／持久冷却、压缩响应、错误不造映射、缓存／provider 隔离、Bearer／禁重定向、ACL 来源歧义、输入指纹、标签不读取、保持 s2: 成员／引用／非空原文及不完整输出。没有运行模型或在 unittest 内请求公开 API。
@@ -117,7 +121,15 @@ test_openalex_metadata.py 的 21 项使用构造 JSON、临时 SQLite 与禁止 
 
 test_s2orc_titles.py 的 9 项使用临时小型 Parquet 与禁止 socket 的环境，覆盖同 CorpusID／源定位、数字字符串坐标、相同标题去重、多标题／缺失／非法标注、非空原文与标签隔离、输入变更及目录保护、补丁范围／指纹／片段证据、空值变化拒绝、ACL 残余范围，以及与 OpenAlex 计数／真实零分别保留来源的合并。
 
-最新全量 296 项：288 通过、8 项因 B 未合入跳过。实际 39 条本地标题补丁另见 [来源与接入](../docs/s2orc_title_recovery.md)，计数覆盖统一见 [OpenAlex 说明](../docs/openalex_metadata.md)和 [计划](../docs/plan.md)。通过回归不代表元数据已全部完整或取得真实质量收益。
+该阶段全量 296 项：288 通过、8 项因 B 未合入跳过。实际 39 条本地标题补丁另见 [来源与接入](../docs/s2orc_title_recovery.md)，计数覆盖统一见 [OpenAlex 说明](../docs/openalex_metadata.md)和 [计划](../docs/plan.md)。通过回归不代表元数据已全部完整或取得真实质量收益。
+
+## OpenAlex 来源映射验收
+
+test_openalex_locations.py 的 17 项离线测试覆盖原生 namespace／ID、旧式 arXiv、缺页／歧义、来源冲突不隐藏、首选 DOI／多对一、计数真零、复用缓存、两阶段共享预算／独立续跑、429 及主缓存服务冷却、范围保护、work ID 验证和实际 merge／audit 来源。不联网、运行编码器或 Agent。真实批量结果见 [来源映射说明](../docs/openalex_locations.md)，最新全量验收见 [计划](../docs/plan.md)。
+
+## 外部来源补丁验收
+
+来源补丁新增 test_source_overlays.py 的 14 项离线回归，覆盖精确 arXiv／DBLP／历史 ACL ID、同 ID 来源标题共识、Crossref DOI 占位拒绝、固定 SHA／旧式 XML 与格式错误、原正文版本／文章标题／链接、源定位／text／pdfsha 绑定、输入篡改／非空标题保护，以及实际 merge／export／DocumentStore。当前全量 333 项：325 通过、8 项因 B 未合入跳过；模型、真实网络和查询标签均不进入这些测试。实际全部标题及单份正文验收见 [来源补丁说明](../docs/source_overlays.md)。
 
 ## 确定性评测验收
 

@@ -226,6 +226,8 @@ def parse_response(kind, values, response):
             if kind == "arxiv"
             else item["acl_ids"]
             if kind == "acl"
+            else [item["work_id"]]
+            if kind == "work"
             else item["mags"]
         )
         found = set(values).intersection(supported)
@@ -267,7 +269,13 @@ def get_records(kind, values, headers, timeout):
         )
     else:
         field = (
-            "doi" if kind == "doi" else "locations.landing_page_url" if kind == "acl" else "ids.mag"
+            "doi"
+            if kind == "doi"
+            else "locations.landing_page_url"
+            if kind == "acl"
+            else "ids.openalex"
+            if kind == "work"
+            else "ids.mag"
         )
         query_values = (
             [
@@ -294,6 +302,11 @@ def get_records(kind, values, headers, timeout):
                 {"filter": field + ":" + "|".join(query_values), "per_page": 100, "select": FIELDS}
             )
         )
+    return get_response(url, headers, timeout)
+
+
+def get_response(url, headers, timeout):
+    """Read one bounded public response without following authenticated redirects."""
     request = Request(url, headers=headers)
     try:
         try:
@@ -369,8 +382,8 @@ class OpenAlexStore:
         row = self.connection.execute("SELECT value FROM control WHERE name=?", (key,)).fetchone()
         return row[0] if row else None
 
-    def results(self):
-        results = {
+    def raw_results(self):
+        return {
             (r["kind"], r["value"]): {
                 **json.loads(r["result_json"]),
                 "response_id": r["response_id"],
@@ -382,6 +395,9 @@ class OpenAlexStore:
                 "FROM lookups l JOIN responses r USING(response_id)"
             )
         }
+
+    def results(self):
+        results = self.raw_results()
         # Old lookup JSON lacks the MAG locations already present in its source.
         # Derive that evidence in memory; preserve the original cache and response.
         legacy = {}
@@ -401,11 +417,14 @@ class OpenAlexStore:
             item["mags"], item["acl_ids"] = identity["mags"], identity["acl_ids"]
         return results
 
+    def parse(self, kind, values, response):
+        return parse_response(kind, values, response)
+
     def record(self, kind, values, response, now, error=None):
         results = {}
         if response.status in (200, 404) and error is None:
             try:
-                results = parse_response(kind, values, response)
+                results = self.parse(kind, values, response)
             except TruncatedBatchError:
                 error = "truncated_batch_response"
             except (ValueError, TypeError, KeyError):
@@ -449,10 +468,10 @@ def identity_conflicts(plan, item):
         expected = plan["input_" + kind]
         if expected and values and expected not in values:
             conflicts.append({"kind": kind, "input": expected, "observed": list(values)})
-    return conflicts
+    return conflicts + item.get("location_identity_conflicts", [])
 
 
-def observations(plans, results):
+def observations(plans, results, location_results=None):
     output, work_members = {}, defaultdict(list)
     for plan in plans:
         pid = plan["corpus_id"]
@@ -464,6 +483,14 @@ def observations(plans, results):
         }
         for kind, value in plan["lookups"]:
             found = results.get((kind, value))
+            location = (location_results or {}).get((kind, value))
+            if (
+                (found is None or found["status"] == "not_found")
+                and location
+                and location["status"] == "found"
+                and location.get("work_record", {}).get("status") == "found"
+            ):
+                found = {**location["work_record"], "location_match": True}
             if found is None:
                 item = {
                     **item,
@@ -475,6 +502,7 @@ def observations(plans, results):
             if item["status"] == "not_found":
                 continue
             if item["status"] == "found":
+                item = with_location_evidence(plan, item, location_results or {})
                 item["identity_conflicts"] = identity_conflicts(plan, item)
                 if item["identity_conflicts"]:
                     item["status"] = "identifier_conflict_requires_review"
@@ -505,6 +533,45 @@ def observations(plans, results):
                 output[pid]["status"] = "shared_work_requires_review"
                 output[pid]["shared_work_evidence"] = evidence
     return output
+
+
+def with_location_evidence(plan, item, locations):
+    """Only exact source records pointing to this work can add identifier evidence."""
+    item = dict(item)
+    evidence, conflicts = [], []
+    for kind, field in (("mag", "mags"), ("arxiv", "arxivs")):
+        value = plan["input_" + kind]
+        location = locations.get((kind, value)) if value else None
+        if location is None:
+            continue
+        evidence.append({k: v for k, v in location.items() if k != "work_record"})
+        if location["status"] == "found":
+            if location["work_id"] == item["work_id"]:
+                item[field] = sorted(set(item.get(field, [])) | {value})
+            else:
+                conflicts.append(
+                    {
+                        "kind": kind,
+                        "input": value,
+                        "observed": [item["work_id"]],
+                        "location_work_id": location["work_id"],
+                        "reason": "exact_location_points_to_different_work",
+                    }
+                )
+        elif location["status"] == "ambiguous":
+            conflicts.append(
+                {
+                    "kind": kind,
+                    "input": value,
+                    "observed": location["candidate_work_ids"],
+                    "reason": "ambiguous_exact_location",
+                }
+            )
+    if evidence:
+        item["location_evidence"] = evidence
+    if conflicts:
+        item["location_identity_conflicts"] = conflicts
+    return item
 
 
 def seed_cache(source_path, source_scope, target, plans):
@@ -557,6 +624,8 @@ def fetch_lookups(
     clock=time.time,
     sleeper=time.sleep,
     progress=None,
+    batch_limits=None,
+    observation_mapper=observations,
 ):
     if (
         type(batch_size) is not int
@@ -573,9 +642,19 @@ def fetch_lookups(
     if (
         not selected_kinds
         or len(set(selected_kinds)) != len(selected_kinds)
-        or set(selected_kinds) - {"doi", "mag", "arxiv", "acl"}
+        or set(selected_kinds) - {"doi", "mag", "arxiv", "acl", "work"}
     ):
         raise MetadataError("Select nonduplicate supported lookup kinds")
+    limits = {"arxiv": 1, "acl": 16}
+    if batch_limits is not None:
+        if any(
+            k not in {"doi", "mag", "arxiv", "acl", "work"}
+            or type(v) is not int
+            or not 1 <= v <= 100
+            for k, v in batch_limits.items()
+        ):
+            raise MetadataError("Invalid internal per-kind batch limits")
+        limits.update(batch_limits)
     cached, requested, status = store.results(), 0, "budget_exhausted"
     failure_type = None
     failures = consecutive_failures = 0
@@ -602,16 +681,17 @@ def fetch_lookups(
                     status = "lookups_exhausted"
                     break
                 eligible = [
-                    k for k in ("doi", "mag", "arxiv", "acl") if pending[k] and k in selected_kinds
+                    k
+                    for k in ("doi", "mag", "arxiv", "acl", "work")
+                    if pending[k] and k in selected_kinds
                 ]
                 if not eligible:
                     status = "selected_routes_exhausted"
                     break
                 kind = eligible[0]
                 values = list(pending[kind])[:active_batch_size]
-                if kind == "acl":
-                    values = values[:16]
-                if kind == "arxiv" or any("," in x or "|" in x for x in values):
+                values = values[: limits.get(kind, 100)]
+                if any("," in x or "|" in x for x in values):
                     values = values[:1]
                 last = store.control("last_request_started")
                 if last is not None:
@@ -670,7 +750,7 @@ def fetch_lookups(
                     progress(requested, len(cached))
         except KeyboardInterrupt:
             status = "interrupted"
-    paper_observations = observations(plans, cached)
+    paper_observations = observation_mapper(plans, cached)
     counts = dict(Counter(x["status"] for x in paper_observations.values()))
     complete = counts.get("found", 0) == len(plans)
     return {

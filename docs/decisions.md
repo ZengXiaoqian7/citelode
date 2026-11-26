@@ -82,7 +82,11 @@ BenchBackend 只消费显式清单、校验值和固定数据包；检索两路�
 
 S2AG key 不可得时采用 [OpenAlex 独立计数来源](openalex_metadata.md)，通过精确 DOI／MAG／arXiv 证据映射回原 CorpusID。原身份／引用／答案不变，不自动登记 OA alias；标识矛盾、多对一、未收录和未知计数保留待核查。一份合并只使用一个计数 provider，不把不同图的计数拼成同一来源；OpenAlex work 可能包含多个发表版本，须记录匹配证据和实际范围。
 
+原生标识可通过独立 [location 缓存](openalex_locations.md)核验当前 work 归属；完整 native_id／namespace／location ID 一致且 work_id 相同，才补充主 ID 之外的来源证据。未命中不能证明 work 不存在，不跳过未查询首选 DOI；不同 work、其他标识冲突及多对一继续待复核，原始缓存只读。
+
 空标题可独立采用固定 ACL 元数据中的精确 ID 匹配，以小型补丁显式合并，不依赖计数 API 或复制完整语料。补丁绑定数据版本、ID 顺序和原始空值，保留来源；DOI 冲突、源缺失和无效 ID 留待核查，不按标题相似度猜测。标题补充不等于全局被引数或正式索引已准备完成，见 [ACL 标题说明](acl_title_matching.md)。
+
+剩余标题可使用原始 ID 对应的 arXiv／DBLP 记录及官方固定 SHA 的历史 ACL XML；多来源标题一致才接纳，计数来源和冲突独立保留。正文替代仅用于原解析失败记录，须由原 source.pdfurls 明确给出 arXiv 修订号，再验证相同版本／标题／源定位和规范化结果；通过显式补丁使用，原快照不改写。派生输入单列 4 篇尾部标注投影和 1 篇同版本 HTML 来源，详见 [来源补丁](source_overlays.md)。
 
 正文准备分为不复制正文的全量 check 和显式单份 export，均验证原始范围／行定位并复用后端规范化；来源字符串偏移可严格转为整数，但解析错误不转成摘要回退。正文输出仅一份且写入时累计指纹，不逐题保存规范全文、段落或整库副本。原始 title 候选只进入核查清单，不隐式用于检索文本，见 [正文检查与导出](litsearch_documents.md)。
 

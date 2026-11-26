@@ -149,6 +149,72 @@ def _title_review(pid, record, externalids, name, offset):
     }
 
 
+def repair_trailing_bibentries(row):
+    """Explicit derived projection: remove only invalid spans beyond every paragraph.
+
+    Valid paragraph annotations are mandatory. No source text, retained span, or
+    paragraph annotation changes; malformed/intersecting ranges remain errors.
+    """
+    content = row["s2orc"]["content"]
+    text, annotations = content["text"], content["annotations"]
+    paragraphs = _spans(annotations, "paragraph", text)
+    if not paragraphs:
+        raise BenchDataError("Trailing bibentry repair requires explicit valid paragraphs")
+    previous_end = -1
+    for start, end in sorted({(p["start"], p["end"]) for p in paragraphs}):
+        if start < previous_end:
+            raise BenchDataError("Overlapping S2ORC paragraphs")
+        previous_end = end
+    body_end = max(p["end"] for p in paragraphs)
+    original = annotations.get("bibentry")
+    spans = json.loads(original) if isinstance(original, str) else original
+    if not isinstance(spans, list):
+        raise BenchDataError("Invalid S2ORC bibentry character range")
+    kept, removed = [], []
+    for span in spans:
+        if not isinstance(span, dict):
+            raise BenchDataError("Invalid S2ORC bibentry character range")
+        bounds = []
+        for key in ("start", "end"):
+            value = span.get(key)
+            if isinstance(value, str) and re.fullmatch(r"[0-9]{1,16}", value):
+                value = int(value)
+            bounds.append(value)
+        start, end = bounds
+        if type(start) is not int or type(end) is not int or not 0 <= start < end:
+            raise BenchDataError("Invalid S2ORC bibentry character range")
+        if end <= len(text):
+            kept.append(span)
+        elif start >= body_end:
+            removed.append(span)
+        else:
+            raise BenchDataError("Invalid bibentry overlaps the retained paragraph envelope")
+    if not removed:
+        raise BenchDataError("No eligible trailing bibentry repair")
+    projected = {
+        **row,
+        "s2orc": {
+            **row["s2orc"],
+            "content": {
+                **content,
+                "annotations": {**annotations, "bibentry": kept},
+            },
+        },
+    }
+    audit = {
+        "paper_id": row["paper_id"],
+        "policy": "drop_invalid_trailing_bibentries_v1",
+        "text_length": len(text),
+        "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "last_paragraph_end": body_end,
+        "source_bibentry": original,
+        "discarded_spans": removed,
+        "retained_bibentry_sha256": hashlib.sha256(_json(kept).encode("utf-8")).hexdigest(),
+        "text_and_paragraphs_preserved": True,
+    }
+    return projected, audit
+
+
 def prepare_documents(
     preparation_dir,
     *,
@@ -156,16 +222,29 @@ def prepare_documents(
     output_root="data/staging/litsearch_documents",
     acl_titles_dir=None,
     progress=None,
+    repair_trailing_bibentry=False,
+    source_overlays_dir=None,
 ):
     """Stream the full corpus once; check writes only reports, export adds one JSONL."""
     if operation not in {"check", "export"}:
         raise PreparationError("Operation must be check or export")
+    if type(repair_trailing_bibentry) is not bool:
+        raise PreparationError("repair_trailing_bibentry must be an explicit boolean")
     preparation, source, ids, scope = preparation_scope(preparation_dir)
     raw, inventory = _snapshot(source)
     overlay, updates = (
         (None, {}) if acl_titles_dir is None else load_title_overlay(acl_titles_dir, scope)
     )
     locators, blank_titles = _members(preparation, ids, inventory, updates)
+    replacement_report, replacements = None, {}
+    if source_overlays_dir is not None:
+        from eval.prepare_source_overlays import load_source_overlay
+
+        replacement_report, replacements = load_source_overlay(
+            source_overlays_dir, scope, "documents"
+        )
+        if not set(replacements) <= set(locators.values()):
+            raise PreparationError("Document replacements contain out-of-corpus IDs")
     output_root = Path(output_root).resolve()
     if output_root.is_relative_to(raw) or output_root.is_relative_to(preparation):
         raise PreparationError("Output must be outside raw data and the existing preparation")
@@ -180,6 +259,8 @@ def prepare_documents(
     protected = [raw, preparation]
     if acl_titles_dir is not None:
         protected.append(Path(acl_titles_dir).resolve())
+    if source_overlays_dir is not None:
+        protected.append(Path(source_overlays_dir).resolve())
     if any(directory.is_relative_to(path) for path in protected):
         raise PreparationError("Output must be outside raw data and existing preparations/overlays")
     directory.mkdir(parents=True, exist_ok=False)
@@ -191,6 +272,16 @@ def prepare_documents(
     with ExitStack() as stack:
         issues = stack.enter_context((directory / "body_issues.jsonl").open("w", encoding="utf-8"))
         review = stack.enter_context((directory / "title_review.jsonl").open("w", encoding="utf-8"))
+        repairs = (
+            stack.enter_context((directory / "body_repairs.jsonl").open("w", encoding="utf-8"))
+            if repair_trailing_bibentry
+            else None
+        )
+        overrides = (
+            stack.enter_context((directory / "body_overrides.jsonl").open("w", encoding="utf-8"))
+            if source_overlays_dir is not None
+            else None
+        )
         documents = stack.enter_context(path.open("wb")) if operation == "export" else None
         for name in sorted(inventory):
             shard = Counter()
@@ -198,7 +289,8 @@ def prepare_documents(
                 raw,
                 [raw / name],
                 columns=["corpusid", "content.text"]
-                + [f"content.annotations.{x}" for x in ANNOTATIONS],
+                + [f"content.annotations.{x}" for x in ANNOTATIONS]
+                + (["content.source"] if replacements else []),
                 batch_size=32,
             ):
                 corpusid = record.get("corpusid")
@@ -221,7 +313,25 @@ def prepare_documents(
                     counts["title_review_with_candidates"] += bool(item["raw_title_candidates"])
                 try:
                     row = _document(pid, record)
-                    normalized = normalized_document(pid, row)
+                    replacement = replacements.get(pid)
+                    if replacement is not None:
+                        from eval.prepare_source_overlays import validate_original_body
+
+                        validate_original_body(
+                            replacement, record, {"path": relative, "row_index": offset}
+                        )
+                        row = replacement["document"]
+                    repaired = None
+                    try:
+                        normalized = normalized_document(pid, row)
+                    except BenchDataError as exc:
+                        if (
+                            not repair_trailing_bibentry
+                            or str(exc) != "Invalid S2ORC bibentry character range"
+                        ):
+                            raise
+                        row, repaired = repair_trailing_bibentries(row)
+                        normalized = normalized_document(pid, row)
                     text, passages = normalized["normalized_text"], normalized["passages"]
                     if any(
                         text[p["char_offset"] : p["char_offset"] + len(p["text"])] != p["text"]
@@ -232,6 +342,23 @@ def prepare_documents(
                     status = "fulltext" if passages else "empty_body"
                     counts["passages"] += len(passages)
                     counts["normalized_characters"] += len(text)
+                    if replacement:
+                        overrides.write(
+                            _json(
+                                {
+                                    key: value
+                                    for key, value in replacement.items()
+                                    if key != "document"
+                                }
+                            )
+                            + "\n"
+                        )
+                        counts["overridden_records"] += 1
+                    if repaired:
+                        repaired["document_source"] = {"path": relative, "row_index": offset}
+                        repairs.write(_json(repaired) + "\n")
+                        counts["repaired_records"] += 1
+                        counts["discarded_trailing_bibentries"] += len(repaired["discarded_spans"])
                 except (BenchDataError, PreparationError) as exc:
                     status = "normalization_error"
                     errors[str(exc)] += 1
@@ -299,9 +426,29 @@ def prepare_documents(
                 "normalization_error",
                 "passages",
                 "normalized_characters",
+                "repaired_records",
+                "discarded_trailing_bibentries",
+                "overridden_records",
             )
         },
         "normalization_errors": dict(errors),
+        "source_body_overlay": None
+        if replacement_report is None
+        else {
+            "directory": str(Path(source_overlays_dir).resolve()),
+            "sha256": replacement_report["document_updates.jsonl_sha256"],
+            "audit_path": "body_overrides.jsonl",
+            "records": counts["overridden_records"],
+        },
+        "body_repairs": {
+            "policy": "drop_invalid_trailing_bibentries_v1" if repair_trailing_bibentry else None,
+            "path": "body_repairs.jsonl" if repair_trailing_bibentry else None,
+            "records": counts["repaired_records"],
+            "raw_snapshot_modified": False,
+            "validity_scope": "projected_bodies"
+            if counts["repaired_records"] or counts["overridden_records"]
+            else "source_bodies",
+        },
         "per_shard": per_shard,
         "source_inventory": list(inventory.values()),
         "verification": {
@@ -350,6 +497,8 @@ def main(argv=None):
     parser.add_argument("operation", choices=("check", "export"))
     parser.add_argument("--preparation-dir", required=True, type=Path)
     parser.add_argument("--acl-titles-dir", type=Path)
+    parser.add_argument("--repair-trailing-bibentry", action="store_true")
+    parser.add_argument("--source-overlays-dir", type=Path)
     parser.add_argument("--output-root", default="data/staging/litsearch_documents", type=Path)
     args = vars(parser.parse_args(argv))
     try:

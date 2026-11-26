@@ -2,7 +2,7 @@
 
 更新：2026-11-26。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
 
-当前完成本地数据包后端与构造语料回归；LitSearch 已下载固定版本并导出准备中间文件，但尚缺全局被引数、空标题接入、许可确认及向量，不能作为正式数据包使用。DORIS 未准备，也未执行确定性质量评测或 Agent 实验。实际获取命令、抽查范围与缺口见 [LitSearch 数据准备](litsearch_preparation.md)。
+当前完成本地数据包后端与构造语料回归；LitSearch 已补齐全部标题、单份派生正文导出通过，但尚有未知计数、许可确认、题集划分及向量缺口，不能作为正式数据包使用。DORIS 未准备，也未执行确定性质量评测或 Agent 实验。实际获取命令、抽查范围与缺口见 [LitSearch 数据准备](litsearch_preparation.md)及 [当前计划](plan.md)。
 
 后续 [元数据补全入口](litsearch_metadata.md)已实现，只有全部来源计数和标题完整时才产出可供后续打包的 papers.jsonl。S2AG 首批遇 429 后不再等待 key，已接入 [OpenAlex 替代计数](openalex_metadata.md)，通过数与待复核范围统一记录在该说明和 [计划](plan.md)；后端非空标题与真实全局计数校验保持。
 
@@ -10,7 +10,11 @@
 
 后续 [S2ORC 标题恢复](s2orc_title_recovery.md)另生成 39 条同 CorpusID 的原始标题标注补丁，与 ACL 合用后剩余 32 个空标题；数据包原始成员、非空标题和引用保持，计数及正文缺口仍单列。
 
+上述为两份本地标题补丁的阶段结果，后续 provider 标题也仅在身份核验通过时补入。中间合并及 [MAG／arXiv 来源映射](openalex_locations.md)的最新覆盖统一见来源记录和计划，不把历史剩余数当作当前完整数据包状态。
+
 [正文检查与导出](litsearch_documents.md)提供纯本地的全量规范化检查和显式单份 JSONL 导出；后端兼容真实 S2ORC 的十进制字符串偏移，保留异常与空正文的区别。正文检查报告不代替全局元数据、许可及向量验收。
+
+[外部来源补丁](source_overlays.md)已精确补回最后 7 个标题，并按原 PDF 指定的 arXiv v2 替代 1 篇坏正文；与 4 篇尾部标注投影共同导出 64,161 篇 fulltext、22 篇 empty_body、0 个错误。原始成员及严格解析保持；历史剩余数在各阶段报告中保留，最新缺口见计划。
 
 ## 调用与共享配置
 

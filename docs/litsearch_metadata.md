@@ -6,7 +6,11 @@
 
 标题可显式组合 --acl-titles-dir 和 --s2orc-titles-dir：先应用 ACL 的 6,689 条，再应用 [原始 S2ORC 标注恢复](s2orc_title_recovery.md)的 39 条，最后使用所选 provider 的有效观察补剩余空标题；不覆盖原非空原文，也不因标题完整就填造计数。
 
-当前已实际完成一次全 64,183 行的 OpenAlex 离线合并，49,287 个计数有效、14,896 个未知保持 null，空标题降至 13 个；输出仍为 papers.incomplete.jsonl。完整来源／未解决分母与结构复核见 [OpenAlex 当前结果](openalex_metadata.md)，不将它标为正式可加载数据包。
+当前已实际完成全 64,183 行的 OpenAlex 离线合并。51,837 个计数有效、12,346 个未知保持 null；最后 7 个标题通过 [外部精确来源补丁](source_overlays.md)补齐，当前空标题为 0。输出仍为 papers.incomplete.jsonl，完整计数来源见 [OpenAlex 结果](openalex_locations.md)，不将它标为正式可加载数据包。
+
+--source-overlays-dir 显式接入原 ID 来源核验的标题补丁，位于 ACL／S2ORC 补丁之后、provider 标题之前；原空值和原始 externalids 必须相同，不接受覆盖非空原文或与其他补丁重叠。标题证据单独保存，不把 DBLP／Crossref 计数填入 OpenAlex 图。
+
+后续可通过 --locations-cache-path 显式应用 [原始 MAG／arXiv 来源映射](openalex_locations.md)，仅用于 OpenAlex provider；所有计数和 location 分别保留缓存路径／响应指纹，缺失和多对一继续保留。原 work 缓存及既有合并产物不覆盖，最新覆盖见来源记录和计划。
 
 ## 来源与固定范围
 

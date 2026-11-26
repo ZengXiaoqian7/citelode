@@ -10,15 +10,21 @@ eval.enrich_litsearch 提供 fetch／merge 两个独立子命令，按 Semantic 
 
 当前替代路线为 eval.enrich_openalex plan／fetch：按 DOI／MAG／arXiv 精确映射，支持固定 ACL 源 DOI、匿名小批量核验、断点与冲突审计。merge 显式选择 --provider openalex，保留原 s2: 身份及引用，不能混填两种图的计数；命令及实际覆盖见 [OpenAlex 说明](../docs/openalex_metadata.md)。
 
+eval.openalex_locations 通过独立缓存继续核验旧 MAG／arXiv 的完整来源标识，按 work_id 复用或获取计数。两阶段共享请求预算；audit／merge 通过显式 --locations-cache-path 应用来源证据，不更改原缓存、跳过首选标识或自动消除多对一。规则和命令见 [来源映射](../docs/openalex_locations.md)。
+
 后续增加可选 --include-acl-url、--api-key-file、seed／audit。前者绑定独立查询计划，seed 只向空目标离线复用旧响应，audit 输出原始元数据／冲突证据；都不自动运行模型或修改原语料。--lookup-kinds 可分阶段调度，显式 --transport-retries／--split-truncated-batches 可在总请求上限内处理已核验的断连／分页问题；最新通过数与缺口统一见来源说明和计划。
 
 eval.match_acl_titles 提供固定版本 ACL 元数据归档获取与本地精确标题匹配，覆盖新旧编号、内联格式、DOI 冲突和来源记录；只补原空标题。输出小型补丁，可通过 enrich_litsearch merge 的 --acl-titles-dir 显式应用，独立于被引数补全。命令与离线打包含义见 [ACL 标题说明](../docs/acl_title_matching.md)。
 
 eval.prepare_litsearch_documents 提供纯本地 check／export：全量绑定 S2ORC 成员及原始行定位，复用后端规范化和 Unicode 偏移检查，保留正文错误及余下空标题候选。check 只写报告，export 仅写一份原始正文投影，指纹随写入累计；不复制缓存或运行模型。范围与命令见 [正文检查与导出](../docs/litsearch_documents.md)。
 
+显式 --repair-trailing-bibentry 只对位于所有合法 paragraph 之后的越界 bibentry 生成派生副本，保存 body_repairs.jsonl 原标注审计。原文／有效标注不变，原始快照和后端严格校验保留；段落重叠或其他错误不能因此降级成成功。
+
 eval.match_s2orc_titles 将剩余空标题的原始 title 标注按精确 CorpusID／定位复核，生成独立小型补丁；唯一标题才接纳，多标题／缺失／非法标注继续未解决。merge 显式接收 --s2orc-titles-dir，保留原文和独立来源，不依赖全局计数已补齐。实际 39 条补丁与剩余 32 条见 [S2ORC 标题恢复](../docs/s2orc_title_recovery.md)。
 
 ## 已实现的第一级入口
+
+eval.prepare_source_overlays 根据已保存的原始 ID 来源快照补齐剩余标题，并按原 S2ORC PDF 的明确 arXiv 修订号准备正文替代；不联网、读取标签或改变计数。merge／正文准备通过 --source-overlays-dir 显式接入。全部空标题及单份正文导出的实际结果见 [外部来源补丁](../docs/source_overlays.md)。
 
 [确定性评测说明](../docs/deterministic_evaluation.md)列出独立 queries／judgments JSONL、三个 suite、共同种子／图观察、失败统计、MRR 深度和贪心 alpha-nDCG 分母。默认只使用预计算查询向量，不运行模型或 Agent；expansion 在当前 A 可用，section／diversity 需要 B 的实际算法。运行会创建独立 outputs/deterministic/det_<UTC>_<uuid>，保留预测、真实后端观察、逐题指标及完整配对差值；不覆盖先前尝试。
 

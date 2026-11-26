@@ -50,6 +50,7 @@ def prepare_openalex(
     acl_source_dir=None,
     include_acl_url=False,
     seed_cache_path=None,
+    locations_cache_path=None,
     **options,
 ):
     preparation, source, plans, scope, routes = lookup_plan(
@@ -57,6 +58,8 @@ def prepare_openalex(
     )
     if operation not in ("plan", "fetch", "seed", "audit"):
         raise MetadataError("Operation must be plan, fetch, seed or audit")
+    if locations_cache_path is not None and operation != "audit":
+        raise MetadataError("Use the location CLI for fetch; this option only augments audit")
     now = datetime.now(timezone.utc)
     directory = (
         Path(output_root)
@@ -101,8 +104,16 @@ def prepare_openalex(
                 report.update(seed_cache(seed_cache_path, legacy_scope, store, plans))
             elif operation == "audit":
                 from eval.enrich_litsearch import _rows
+                from eval.openalex_locations import read_location_results
 
-                mapped = observations(plans, store.results())
+                base_results = store.results()
+                locations = read_location_results(
+                    locations_cache_path, scope, plans, base_results, base_cache_path=path
+                )
+                mapped = observations(plans, base_results, locations)
+                report["locations_cache_path"] = (
+                    str(Path(locations_cache_path).resolve()) if locations_cache_path else None
+                )
                 counts = dict(Counter(item["status"] for item in mapped.values()))
                 selected = {
                     pid
@@ -183,6 +194,7 @@ def main(argv=None):
     parser.add_argument("--seed-cache-path", type=Path)
     parser.add_argument("--cache-path", type=Path)
     parser.add_argument("--api-key-file", type=Path)
+    parser.add_argument("--locations-cache-path", type=Path)
     parser.add_argument("--output-root", type=Path, default=Path("data/staging/litsearch_openalex"))
     parser.add_argument("--batch-size", type=int, default=100)
     parser.add_argument("--max-requests", type=int, default=1)

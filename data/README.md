@@ -14,10 +14,16 @@ LitSearch 已下载固定版本，原始文件位于 raw/litsearch/，本地清�
 
 [正文检查与导出](../docs/litsearch_documents.md)把全量检查报告、错误和剩余空标题候选写入 staging/litsearch_documents/。默认 check 不复制正文；export 才写单份 documents.jsonl，存在解析错误时明确命名为 documents.incomplete.jsonl。复用原始抽查声明，不重新逐文件算哈希。
 
+--repair-trailing-bibentry 是默认关闭的准备投影，排除范围仅限正文 paragraph 之后的越界参考文献标注；body_repairs.jsonl 保存原标注及源定位，原 text／paragraph／原始快照保持。报告明确区分 projected_bodies 和原始数据有效性，剩余错误继续 incomplete。
+
 OpenAlex 密钥可放在已忽略的 local/openalex_api_key.txt，通过显式 --api-key-file 读取；不作为数据清单或 Git 内容。旧 MAG 来源标识已补充核对；独立 ACL URL 计划可离线 seed 旧响应，audit 将冲突／多对一／缺标识写成复核清单。URL 路线的真实样本尚未命中，不能据此宣称计数覆盖增加。
 
 [S2ORC 标题补丁](../docs/s2orc_title_recovery.md)位于 staging/litsearch_s2orc_titles/，按原始定位／ID 生成 39 条小型记录，保存原始标注片段和指纹；不复制整套正文或覆盖原始空标题。正式 merge 使用 --s2orc-titles-dir，计数仍须单独验证。OpenAlex 的最新覆盖数统一见 [来源说明](../docs/openalex_metadata.md)和 [计划](../docs/plan.md)。
 
 基准标签和人工审计答案只供评测侧读取，不进入 Agent 工具可见数据。DORIS 的候选池成员范围与相关性／方面标签分开保存。密钥由进程环境或启动器提供，不进入数据清单；公共配置入口不自动加载本地 `.env`。
+
+[外部来源补丁](../docs/source_overlays.md)位于 staging/litsearch_source_overlays/，引用 external_source_probe/ 的小型冻结响应。现已补齐全部标题并导出单份约 2.85 GB 的 documents.jsonl；4 篇尾部标注投影、1 篇同版本 HTML 替代分别审计。大正文只在写入时累计指纹，后续验收抽查，不逐题复制或结束后再全量算哈希；正式数据包仍缺计数、许可、划分及向量。
+
+[OpenAlex 来源映射](../docs/openalex_locations.md)另用 cache/litsearch_openalex/*_locations.sqlite3 保存 MAG／arXiv location→work 的精确证据和必要 work 计数；原 *_acl_url.sqlite3 只读复用。审计变化写入 staging/litsearch_openalex_locations/，不会复制原库或整套正文。merge 须显式传 --locations-cache-path，缺失计数仍为未知。
 
 确定性入口使用独立 evaluation/<split>_queries.jsonl 与 <split>_judgments.jsonl，格式和二值化来源要求见 [评测说明](../docs/deterministic_evaluation.md)。只有查询字符串与公开条件进入算法；标签在预测保存后才参与计分。DORIS 对所有官方池成员要求显式判断，不把未知标签或池外项当作负例。
