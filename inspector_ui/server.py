@@ -274,6 +274,9 @@ def _summarize_events_metadata(
     }
 
 
+_SUMMARY_CACHE: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
+
+
 def list_trace_summaries(log_dir: Path) -> List[Dict[str, Any]]:
     """Scan `log_dir` for `trace_*.jsonl` files and return summary metadata sorted newest-first."""
     if not log_dir.exists():
@@ -283,10 +286,19 @@ def list_trace_summaries(log_dir: Path) -> List[Dict[str, Any]]:
     for path in sorted(
         log_dir.glob("trace_*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True
     ):
+        stat = path.stat()
+        fingerprint = (stat.st_mtime_ns, stat.st_size)
+        cache_key = str(path.resolve())
+        cached = _SUMMARY_CACHE.get(cache_key)
+        if cached is not None and cached[0] == fingerprint:
+            summaries.append(dict(cached[1]))
+            continue
         events = read_trace_events(path)
         if not events:
             continue
-        summaries.append(_summarize_events_metadata(path.name, events))
+        summary = _summarize_events_metadata(path.name, events)
+        _SUMMARY_CACHE[cache_key] = (fingerprint, summary)
+        summaries.append(dict(summary))
     return summaries
 
 

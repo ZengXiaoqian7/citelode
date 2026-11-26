@@ -718,3 +718,48 @@ def test_grouped_page_keeps_true_score_positions():
 def test_default_structured_items_retain_pure_score_ranking():
     result = CouplingExpander(FixtureBackend()).expand(['oa:W_H2O_CONF'], limit=100)
     assert result.items == sorted(result.items, key=lambda i: (-i.score, i.node.paper_id))
+
+
+def test_multiseed_shared_foundations_expand_before_single_seed_low_degree_noise():
+    shared_core = paper("oa:F_SHARED", degree=120, title="Core Shared Sketch Foundation")
+    noise_refs = [paper(f"oa:N{i}", degree=1 + i, title=f"Peripheral note {i}") for i in range(5)]
+    s1 = paper("oa:S1", ["oa:F_SHARED", *[n.paper_id for n in noise_refs]])
+    s2 = paper("oa:S2", ["oa:F_SHARED"])
+    peer = paper("oa:PEER_GOLD", ["oa:F_SHARED"], title="Blind-spot peer on shared foundation")
+    backend = CountingBackend([s1, s2, shared_core, *noise_refs, peer])
+    result = CouplingExpander(backend, CouplingOptions(bridge_reference_limit=2)).expand(
+        ["oa:S1", "oa:S2"], limit=10
+    )
+    citing_targets = [c[1] for c in backend.calls if c[0] == "citing"]
+    assert ("oa:F_SHARED",) in citing_targets
+    assert "oa:PEER_GOLD" in [i.node.paper_id for i in result.items]
+
+
+def test_shared_degree_lookup_is_chunked_and_bounded_by_cap_and_clock():
+    clock = [0.0]
+    shared_refs = [f"oa:SH{i:03d}" for i in range(250)]
+    nodes = [
+        paper("oa:S", ["oa:F"]),
+        paper("oa:F", degree=5),
+        paper("oa:C1", ["oa:F", *shared_refs]),
+        paper("oa:C2", ["oa:F", *shared_refs]),
+        *[paper(r, degree=10) for r in shared_refs],
+    ]
+
+    class SlowBatchBackend(CountingBackend):
+        def get_papers_batch(self, paper_ids):
+            if len(paper_ids) > 10:
+                clock[0] += 25.0
+            return super().get_papers_batch(paper_ids)
+
+    backend = SlowBatchBackend(nodes, clock=clock)
+    res = CouplingExpander(
+        backend,
+        CouplingOptions(max_shared_degree_lookups=150, time_budget_s=20.0),
+        clock=lambda: clock[0],
+    ).expand(["oa:S"], limit=10)
+    # Only the first 100-ID chunk runs before clock reaches 25s >= 20s; remaining 150 are skipped.
+    batch_calls = [c[1] for c in backend.calls if c[0] == "batch"]
+    assert len(batch_calls) == 2  # 1 seed-ref batch + 1 chunk of 100 shared refs
+    assert res.truncated
+    assert any("skipped degree lookup for 150 shared references" in n for n in res.truncation_notes)

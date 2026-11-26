@@ -20,9 +20,10 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from src.algorithms.coupling_contracts import CouplingExpansionResult
+from src.algorithms.coupling_ppr import RankingSnapshotError
 from src.algorithms.search_cluster import search_and_cluster
 from src.algorithms.section_locator import locate_evidence
 from src.config import ConfigError, RuntimeSettings, load_settings
@@ -58,8 +59,30 @@ def _load_coupling_fn() -> Callable[..., Any]:
     return fn
 
 
+_MAX_TRACE_COUPLING_EDGES = 600
+
+
+def _bound_trace_edges(
+    edges: Sequence[TraceEdgeSnapshot], priority_ids: Set[str]
+) -> List[TraceEdgeSnapshot]:
+    if len(edges) <= _MAX_TRACE_COUPLING_EDGES:
+        return list(edges)
+    cites = [e for e in edges if e.edge_type == "cites"]
+    coupled = [e for e in edges if e.edge_type != "cites"]
+    coupled.sort(
+        key=lambda e: (
+            -(1 if (e.source in priority_ids or e.target in priority_ids) else 0),
+            -e.weight,
+            e.source,
+            e.target,
+        )
+    )
+    budget = max(50, _MAX_TRACE_COUPLING_EDGES - len(cites))
+    return [*cites[:_MAX_TRACE_COUPLING_EDGES], *coupled[:budget]]
+
+
 def _normalize_coupling_result(
-    raw_out: Any, *, offset: int, limit: int
+    raw_out: Any, *, offset: int, limit: int, seed_ids: Sequence[str] = ()
 ) -> _NormalizedCouplingResult:
     """Adapt a `CouplingExpansionResult` into the text, trace and summary the service logs."""
     if not isinstance(raw_out, CouplingExpansionResult):
@@ -83,12 +106,13 @@ def _normalize_coupling_result(
         summary["remaining_count"] = int(raw_out.remaining_count)
     if raw_out.ranking_snapshot_id:
         summary["has_ranking_snapshot"] = 1
+    priority = {*(item.node.paper_id for item in items), *seed_ids}
     return _NormalizedCouplingResult(
         formatted_text=raw_out.formatted_text,
         truncated=bool(raw_out.truncated),
         truncation_notes=list(raw_out.truncation_notes),
         trace_nodes=list(raw_out.trace_nodes),
-        trace_edges=list(raw_out.trace_edges),
+        trace_edges=_bound_trace_edges(raw_out.trace_edges, priority),
         status_summary=summary,
     )
 
@@ -196,15 +220,37 @@ class OursMCPService:
             extra: Dict[str, Any] = (
                 {"relation_filter": relation_filter} if relation_filter != "all" else {}
             )
-            raw_out = self._coupling_fn(
-                self.backend,
-                safe_seeds,
-                exclude_ids=safe_excl,
-                limit=int(limit),
-                offset=int(offset),
-                **extra,
+            try:
+                raw_out = self._coupling_fn(
+                    self.backend,
+                    safe_seeds,
+                    exclude_ids=safe_excl,
+                    limit=int(limit),
+                    offset=int(offset),
+                    **extra,
+                )
+            except RankingSnapshotError:
+                # Stateless MCP recovery: when an Agent alters exclude_ids or relation_filter on
+                # a continuation page, prime the ranking snapshot at offset=0 and slice cleanly.
+                self._coupling_fn(
+                    self.backend,
+                    safe_seeds,
+                    exclude_ids=safe_excl,
+                    limit=int(limit),
+                    offset=0,
+                    **extra,
+                )
+                raw_out = self._coupling_fn(
+                    self.backend,
+                    safe_seeds,
+                    exclude_ids=safe_excl,
+                    limit=int(limit),
+                    offset=int(offset),
+                    **extra,
+                )
+            norm_res = _normalize_coupling_result(
+                raw_out, offset=int(offset), limit=int(limit), seed_ids=safe_seeds
             )
-            norm_res = _normalize_coupling_result(raw_out, offset=int(offset), limit=int(limit))
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             self.logger.log_call(
                 tool_name="expand_by_coupling",

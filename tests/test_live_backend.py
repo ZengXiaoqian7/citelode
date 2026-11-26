@@ -1070,3 +1070,61 @@ def test_openalex_work_type_survives_parse_and_merge():
     node = parse_openalex_work(raw)
     assert node.work_type == "review"
     assert merge_paper_nodes(PaperNode(node.paper_id, node.title), node).work_type == "review"
+
+
+def test_html_table_rows_extract_cleanly_with_valid_offsets():
+    html = b"""<html><body><article class="ltx_document">
+<h2>4 Experiments</h2>
+<figure class="ltx_table"><figcaption>Table 1: Throughput on A100</figcaption>
+<table><tr><th>Method</th><th>Model</th><th>Tok/s</th></tr>
+<tr><td>Ours</td><td>LLaMA-2-7B</td><td>142.5</td></tr></table></figure>
+</article></body></html>"""
+    passages, normalized = normalize_arxiv_html(html, "oa:W1")
+    texts = [p.text for p in passages]
+    assert "Method | Model | Tok/s" in texts
+    assert "Ours | LLaMA-2-7B | 142.5" in texts
+    for p in passages:
+        assert p.section_title == "4 Experiments"
+        assert normalized[p.char_offset : p.char_offset + len(p.text)] == p.text
+
+
+def test_redirect_to_abs_and_source_no_html_fall_back_to_abstract(tmp_path):
+    def handler(host, path, query):
+        if host == "api.openalex.org":
+            return work(1, arxiv="2204.00650", abstract="Double hashing stream sketch.")
+        if host == "arxiv.org":
+            return HTTPResponse(
+                200,
+                b"<html><h1>HTML is not available for the source</h1></html>",
+                {"Content-Type": "text/html"},
+                "https://arxiv.org/html/2204.00650",
+            )
+        return HTTPResponse(
+            200,
+            b"<html><body>Abstract landing page</body></html>",
+            {"Content-Type": "text/html"},
+            "https://arxiv.org/abs/2204.00650",
+        )
+
+    with LiveBackend(tmp_path / "live.db", transport=Router(handler), slot=lambda _: nullcontext()) as backend:
+        res = backend.get_paper_passages("oa:W1")
+        assert len(res.items) == 1
+        assert res.items[0].source_scope == PassageSourceScope.ABSTRACT_FALLBACK
+        assert "Double hashing" in res.items[0].text
+
+
+def test_exact_title_coalesces_preprint_and_proceedings_of_same_work(tmp_path):
+    long_title = "Draft and Verify: Lossless Large Language Model Acceleration via Self-Speculative Decoding"
+    conf = work(10, title=long_title, refs=[1], count=45, published="2024-08-01")
+    conf["doi"] = "https://doi.org/10.18653/v1/2024.acl-long.607"
+    preprint = work(11, title=long_title, refs=[2], count=12, arxiv="2404.00244", published="2024-04-01")
+    preprint["doi"] = "https://doi.org/10.48550/arxiv.2404.00244"
+    with LiveBackend(
+        tmp_path / "live.db",
+        transport=Router(lambda *a: page([conf, preprint])),
+        slot=lambda _: nullcontext(),
+    ) as backend:
+        resolved = backend.resolve_papers([long_title])[long_title]
+        assert resolved.paper_id == "oa:W10"
+        assert "arxiv:2404.00244" in resolved.aliases
+        assert resolved.references == ["oa:W1", "oa:W2"]

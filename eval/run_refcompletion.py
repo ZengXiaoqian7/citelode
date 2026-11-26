@@ -34,9 +34,12 @@ VARIANTS = (
     "ours_salton",
     "pure_coupling_salton",
 )
+# Match the frozen snapshot's pre-acquired citing slice (`build_refcompletion.py:plan_snapshot`).
 OPTIONS = CouplingOptions(
     min_coupling_share=0.0,
     time_budget_s=None,
+    max_shared_degree_lookups=None,
+    prioritize_shared_foundations=False,
     group_page_by_relation=False,
     collapse_sibling_chapters=False,
 )
@@ -141,6 +144,7 @@ def rankings(backend, seeds):
     for name in VARIANTS[2:]:
         controls = VARIANT_CONTROLS[name]
         graph_key = (
+            controls["degree_penalty"],
             controls["normalization"],
             controls["hub_ref_max_candidates"],
             controls["include_direct_citations"],
@@ -149,7 +153,7 @@ def rankings(backend, seeds):
             graph = build_coupling_graph(
                 nodes,
                 corpus.degrees,
-                degree_penalty=True,
+                degree_penalty=controls["degree_penalty"],
                 normalization=controls["normalization"],
                 hub_ref_max_candidates=controls["hub_ref_max_candidates"],
                 include_direct_citations=controls["include_direct_citations"],

@@ -839,8 +839,20 @@ _LABEL_BOILERPLATE: Set[str] = {
     "et", "al", "https", "http", "www", "github", "gitlab", "com", "org", "io", "net", "html",
     "doi", "arxiv", "available", "code", "publicly", "url", "pdf", "abs", "preprint", "fig",
     "figure", "table", "section", "appendix", "papers", "results", "experiments", "experimental",
-    "extensive", "significantly", "outperforms", "state", "art", "existing", "prior",
+    "extensive", "significantly", "significant", "outperforms", "state", "art", "existing", "prior",
+    "performance", "grows", "linearly", "widely", "recently", "however", "although", "despite",
+    "furthermore", "moreover", "specifically", "particularly", "remain", "remains", "bottleneck",
 }
+
+_SURVEY_TITLE_MARKER_RE = re.compile(
+    r"\b(?:surveys?|reviews?|overviews?|tutorials?)\b"
+    r"|\ba comprehensive\b|\bsystematic literature\b",
+    re.IGNORECASE,
+)
+
+
+def _is_survey_node(node: PaperNode) -> bool:
+    return node.work_type == "review" or bool(_SURVEY_TITLE_MARKER_RE.search(node.title or ""))
 
 
 _LABEL_BIGRAM_BONUS: float = 1.6
@@ -941,19 +953,51 @@ def extract_lift_phrases(
     return selected
 
 
+_CONTRIBUTION_CUE_RE = re.compile(
+    r"\b(?:we\s+(?:propose|present|introduce|develop|design|discover|formulate|build|construct|study|show)"
+    r"|this\s+(?:paper|work|study|article)"
+    r"|in\s+this\s+(?:paper|work|study)"
+    r"|our\s+(?:method|approach|framework|algorithm|model|system|scheme))\b",
+    re.IGNORECASE,
+)
+
+
+def _split_abstract_sentences(text: str) -> List[str]:
+    sentences: List[str] = []
+    start = 0
+    for boundary in _SENT_SPLIT_RE.finditer(text):
+        prefix = text[start : boundary.start()]
+        if re.search(r"\b(?:et al|e\.g|i\.e|fig|eq|sec|dr|prof|vs|resp|[A-Z])\.$", prefix, re.I):
+            continue
+        seg = prefix.strip()
+        if seg:
+            sentences.append(seg)
+        start = boundary.end()
+    tail = text[start:].strip()
+    if tail:
+        sentences.append(tail)
+    return sentences
+
+
 def one_sentence_summary(abstract: str) -> str:
-    """Extract a clean single-sentence core summary from abstract without arbitrary token caps."""
+    """Extract a clean single-sentence contribution summary from abstract without arbitrary token caps."""
     clean = " ".join((abstract or "").split())
     if not clean:
         return ""
-    sentences = _SENT_SPLIT_RE.split(clean)
+    sentences = _split_abstract_sentences(clean)
+    if not sentences:
+        return ""
+    if _CONTRIBUTION_CUE_RE.search(sentences[0]):
+        return sentences[0]
+    for sent in sentences[1:5]:
+        if _CONTRIBUTION_CUE_RE.search(sent):
+            return sent
     if len(sentences) >= 2 and len(sentences[0]) < 85:
-        # Often Sentence 1 is problem context and Sentence 2 states "We propose ..."
         for sent in sentences[1:3]:
             low = sent.lower()
-            if any(cue in low for cue in ("we ", "this paper", "present", "propose", "introduce", "discover")):
-                return sent.strip()
-    return sentences[0].strip()
+            if any(cue in low for cue in ("we ", "present", "propose", "introduce", "discover")):
+                return sent
+    return sentences[0]
 
 
 # --- Main Entry Point for Tool 1 ---
@@ -1176,7 +1220,10 @@ def search_and_cluster(
         for idx in c_indices:
             in_deg = sum(w for v, w in adj[idx].items() if v in c_indices and v != idx)
             cite_norm = math.log1p(max(0, ranked_papers[idx].node.cited_by_count)) / max_cite_log
-            ranked_papers[idx].centrality_score = round(0.65 * (in_deg / max_in_deg) + 0.35 * cite_norm, 4)
+            raw_central = 0.65 * (in_deg / max_in_deg) + 0.35 * cite_norm
+            if _is_survey_node(ranked_papers[idx].node):
+                raw_central *= 0.55
+            ranked_papers[idx].centrality_score = round(raw_central, 4)
 
         members_by_central = sorted(
             (ranked_papers[idx] for idx in c_indices),
@@ -1307,7 +1354,8 @@ def _paper_line(node: PaperNode) -> str:
     """Canonical one-line paper rendering: `[paper_id] Title (year, cited by K)`."""
     title = " ".join((node.title or "(untitled)").split())
     year = node.year if node.year else "n.d."
-    return f"[{node.paper_id}] {title} ({year}, cited by {node.cited_by_count}) | {compact_paper_ref(node)}"
+    survey_tag = " [survey]" if _is_survey_node(node) else ""
+    return f"[{node.paper_id}] {title} ({year}, cited by {node.cited_by_count}){survey_tag} | {compact_paper_ref(node)}"
 
 
 def _format_search_cluster_output(
@@ -1351,8 +1399,11 @@ def _format_search_cluster_output(
             prefix = f"C{cluster_of[pid]}: "
         lines.append(f"{rank}. {prefix}{_paper_line(rp.node)}")
         summary = one_sentence_summary(rp.node.abstract)
+        code_hint = f" (Code: {rp.node.code_urls[0]})" if rp.node.code_urls else ""
         if summary:
-            lines.append(f"   {summary}")
+            lines.append(f"   {summary}{code_hint}")
+        elif code_hint:
+            lines.append(f"   Code: {rp.node.code_urls[0]}")
 
     if clusters:
         lines.append("")

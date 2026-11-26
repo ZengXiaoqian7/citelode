@@ -115,31 +115,69 @@ class LocateEvidenceOutput:
     structure_aware: bool = True
 
 
+_ABSENCE_CUE_STEMS: Set[str] = {
+    "no",
+    "not",
+    "without",
+    "zero",
+    "free",
+    "never",
+    "neither",
+    "non",
+    "avoid",
+    "off",
+}
+
+
 def _light_stem(word: str) -> str:
     """Conservative deterministic suffix stripper for English technical terms."""
     w = word.lower()
     if len(w) <= 3 or any(ch.isdigit() for ch in w):
         return w
+    # 1. Normalize plurals first so plural nouns hit derivational rules identically to singulars.
     if w.endswith("ies") and len(w) > 4:
-        return w[:-3] + "y"
+        w = w[:-3] + "y"
+    elif (w.endswith(("ses", "xes", "zes")) and len(w) > 4) or (
+        w.endswith(("ches", "shes")) and len(w) > 5
+    ):
+        w = w[:-2]
+    elif w.endswith("s") and not w.endswith(("ss", "us", "is")) and len(w) >= 4:
+        w = w[:-1]
+    if len(w) <= 3:
+        return w
+
+    # 2. Derivational & technical noun/verb alignments (`compress/compression`, `evict/eviction`, `sparse/sparsity`).
+    if w.endswith("ity") and len(w) - 3 >= 5:
+        return w[:-3]
     for suffix in ("ization", "isation", "ational", "fulness", "ousness"):
         if w.endswith(suffix) and len(w) - len(suffix) >= 3:
             return w[: -len(suffix)] + ("iz" if "iz" in suffix or "is" in suffix else "")
     for suffix in ("ingly", "edly"):
         if w.endswith(suffix) and len(w) - len(suffix) >= 3:
             return w[: -len(suffix)]
-    for suffix in ("ation", "ition", "ment", "ness"):
+    if w.endswith("duction") and len(w) - 4 >= 4:
+        return w[:-4]
+    if w.endswith("ssion") and len(w) - 3 >= 4:
+        return w[:-3]
+    if w.endswith("ction") and len(w) - 3 >= 3:
+        return w[:-3]
+    for suffix in ("ation", "ition", "ated", "ating"):
         if w.endswith(suffix) and len(w) - len(suffix) >= 3:
             return w[: -len(suffix)]
+    if w.endswith("ate") and len(w) - 3 >= 4:
+        return w[:-3]
+    for suffix in ("ment", "ness"):
+        if w.endswith(suffix) and len(w) - len(suffix) >= 3:
+            return w[: -len(suffix)]
+
+    # 3. Inflectional verb endings; never collapse double l/s/z (`compressed` -> `compress`, `passing` -> `pass`).
     for suffix in ("ing", "ers", "ed", "es"):
         if w.endswith(suffix) and len(w) - len(suffix) >= 4:
             stem = w[: -len(suffix)]
-            if len(stem) >= 2 and stem[-1] == stem[-2]:
+            if len(stem) >= 2 and stem[-1] == stem[-2] and stem[-1] not in ("l", "s", "z"):
                 stem = stem[:-1]
             return stem
     if w.endswith("e") and len(w) >= 5 and not w.endswith(("ee", "le")):
-        return w[:-1]
-    if w.endswith("s") and not w.endswith(("ss", "us", "is")) and len(w) >= 4:
         return w[:-1]
     return w
 
@@ -275,6 +313,8 @@ def locate_evidence_in_passages(
                 required = len(terms) if len(terms) <= 2 else max(2, math.ceil(0.6 * len(terms)))
                 if not terms or hits < required:
                     continue
+                if (terms & _ABSENCE_CUE_STEMS) and not (tf[i].keys() & _ABSENCE_CUE_STEMS):
+                    continue
                 score = 0.0
                 for t in sorted(terms):
                     f = tf[i][t]
@@ -365,9 +405,31 @@ def locate_evidence(
             structure_aware=structure_aware,
         )
 
-    batch_meta = backend.get_papers_batch(clean_pids)
-    unresolved = [pid for pid in clean_pids if pid not in batch_meta]
-    resolved_fallback = backend.resolve_papers(unresolved) if unresolved else {}
+    first_exc: Optional[Exception] = None
+    error_messages: List[str] = []
+    meta_errors: Dict[str, Exception] = {}
+
+    try:
+        batch_meta = backend.get_papers_batch(clean_pids)
+    except Exception:
+        batch_meta = {}
+        for pid in clean_pids:
+            try:
+                batch_meta.update(backend.get_papers_batch([pid]))
+            except Exception as exc:
+                meta_errors[pid] = exc
+
+    unresolved = [pid for pid in clean_pids if pid not in batch_meta and pid not in meta_errors]
+    resolved_fallback: Dict[str, PaperNode] = {}
+    if unresolved:
+        try:
+            resolved_fallback = backend.resolve_papers(unresolved)
+        except Exception:
+            for pid in unresolved:
+                try:
+                    resolved_fallback.update(backend.resolve_papers([pid]))
+                except Exception as exc:
+                    meta_errors[pid] = exc
 
     all_results: List[ConditionEvidenceResult] = []
     unavailable_papers: List[UnavailablePaperRecord] = []
@@ -377,16 +439,38 @@ def locate_evidence(
     truncated_any = False
     truncation_notes: List[str] = []
     trace_nodes: List[TraceNodeSnapshot] = []
-    first_exc: Optional[Exception] = None
-    error_messages: List[str] = []
 
     # Fetch passages across the batch first, separating fulltext / abstract_fallback / no_text / error
     paper_records: List[Tuple[str, str, str, Optional[PaperNode], Sequence[SectionPassage]]] = []
-    pool_df: Counter[str] = Counter()
-    total_win_len = 0
-    pool_n_win = 0
 
     for raw_pid in clean_pids:
+        if raw_pid in meta_errors:
+            exc = meta_errors[raw_pid]
+            if first_exc is None:
+                first_exc = exc
+            error_messages.append(f"{raw_pid}: {exc}")
+            unavailable_papers.append(
+                UnavailablePaperRecord(
+                    paper_id=raw_pid,
+                    paper_title=raw_pid,
+                    paper_url=build_paper_url(raw_pid),
+                    reason=f"backend_error: {exc}",
+                    is_error=True,
+                )
+            )
+            scope_counts["unavailable"] += 1
+            trace_nodes.append(
+                TraceNodeSnapshot(
+                    paper_id=raw_pid,
+                    title=raw_pid,
+                    year=None,
+                    cited_by_count=0,
+                    role="candidate",
+                    score=0.0,
+                    source_origin="locate_evidence_unavailable",
+                )
+            )
+            continue
         meta: Optional[PaperNode] = batch_meta.get(raw_pid) or resolved_fallback.get(raw_pid)
         canonical_pid = meta.paper_id if meta else raw_pid
         title = meta.title if meta and meta.title else canonical_pid
@@ -473,17 +557,9 @@ def locate_evidence(
         verified_paper_ids.append(canonical_pid)
         paper_records.append((canonical_pid, title, url, meta, searchable))
 
-        for w in segmented:
-            pool_n_win += 1
-            total_win_len += max(1, len(w.bm25_terms))
-            for term in set(w.bm25_terms):
-                pool_df[term] += 1
-
     # Do not disguise a total backend exception across all requested papers as a valid empty reply
     if first_exc is not None and not paper_records and all(u.is_error for u in unavailable_papers):
         raise first_exc
-
-    pool_avgdl = (total_win_len / pool_n_win) if pool_n_win > 0 else 1.0
 
     for canonical_pid, title, url, meta, p_items in paper_records:
         paper_results = locate_evidence_in_passages(
@@ -495,9 +571,6 @@ def locate_evidence(
             enable_section_weights=enable_section_weights,
             structure_aware=structure_aware,
             max_snippets_per_condition=max_snippets_per_condition,
-            pool_df=pool_df if pool_n_win > 0 else None,
-            pool_n_win=pool_n_win if pool_n_win > 0 else None,
-            pool_avgdl=pool_avgdl if pool_n_win > 0 else None,
         )
         all_results.extend(paper_results)
         for r in paper_results:

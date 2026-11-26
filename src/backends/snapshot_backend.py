@@ -15,6 +15,18 @@ from pathlib import Path
 
 from src.contracts import CorpusBackend, PagedResult, PaperNode, PassageSourceScope, SectionPassage
 
+_SEARCH_FUNC_WORDS = frozenset(
+    {"a", "an", "the", "of", "in", "on", "to", "for", "with", "by", "and", "or", "at", "from"}
+)
+_ARXIV_URL_OR_ID_RE = re.compile(
+    r"^(?:https?://(?:www\.|export\.)?arxiv\.org/(?:abs|pdf|html)/|arxiv:)?(\d{4}\.\d{4,5}|[a-z][a-z.\-]*/\d{7})(?:v\d+)?(?:\.pdf)?$",
+    re.I,
+)
+
+
+def _norm_title_key(text: str) -> str:
+    return " ".join(re.findall(r"[0-9a-z]+", (text or "").casefold()))
+
 
 class SnapshotBackend(CorpusBackend):
     citing_requires_resolved_targets = True
@@ -57,19 +69,85 @@ class SnapshotBackend(CorpusBackend):
             return self._aliases[value]
         if value in self._canon_cache:
             return self._canon_cache[value]
-        variants = [value, "arxiv:" + value, "doi:" + value.removeprefix("https://doi.org/")]
-        for alias in variants:
+        # Fast path for canonical-form OpenAlex IDs (99%+ of graph reference edges)
+        if len(value) > 4 and value.startswith("oa:W") and value[4:].isdigit():
+            row = self.connection.execute(
+                "SELECT paper_id FROM aliases WHERE alias=?", (value,)
+            ).fetchone()
+            if row:
+                self._canon_cache[value] = row[0]
+                return row[0]
+            row = self.connection.execute("SELECT id FROM papers WHERE id=?", (value,)).fetchone()
+            res = row[0] if row else value
+            self._canon_cache[value] = res
+            return res
+        clean_doi = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", "", value, flags=re.I).strip()
+        variants = [value]
+        m_arxiv = _ARXIV_URL_OR_ID_RE.match(value)
+        if m_arxiv:
+            base_aid = m_arxiv.group(1).lower()
+            variants.extend([f"arxiv:{base_aid}", base_aid])
+        else:
+            variants.append("arxiv:" + value)
+        if re.match(r"^W\d+$", value, re.I):
+            variants.append("oa:" + value.upper())
+        elif value.lower().startswith("oa:w"):
+            variants.append("oa:" + value[3:].upper())
+        if clean_doi.startswith("10."):
+            variants.extend(
+                [
+                    f"doi:{clean_doi}",
+                    f"doi:{clean_doi.lower()}",
+                    clean_doi,
+                    clean_doi.lower(),
+                    f"https://doi.org/{clean_doi}",
+                    f"https://doi.org/{clean_doi.lower()}",
+                ]
+            )
+        for alias in dict.fromkeys(variants):
             row = self.connection.execute(
                 "SELECT paper_id FROM aliases WHERE alias=?", (alias,)
             ).fetchone()
             if row:
                 self._canon_cache[value] = row[0]
                 return row[0]
-        row = self.connection.execute("SELECT id FROM papers WHERE id=?", (value,)).fetchone()
-        if row:
-            self._canon_cache[value] = row[0]
-            return row[0]
-        if not value.startswith(("oa:", "arxiv:", "doi:")):
+        for cand_id in dict.fromkeys([value, *(v for v in variants if v.startswith(("oa:", "arxiv:")))]):
+            row = self.connection.execute("SELECT id FROM papers WHERE id=?", (cand_id,)).fetchone()
+            if row:
+                self._canon_cache[value] = row[0]
+                return row[0]
+        if not value.startswith(("oa:", "arxiv:", "doi:")) and not clean_doi.startswith("10."):
+            base_title = value.rstrip(".!? ")
+            for title_cand in dict.fromkeys([value, base_title, base_title + "."]):
+                if not title_cand:
+                    continue
+                row = self.connection.execute(
+                    "SELECT paper_id FROM aliases WHERE alias=?", (title_cand,)
+                ).fetchone()
+                if row:
+                    self._canon_cache[value] = row[0]
+                    return row[0]
+            t_words = re.findall(r"[0-9a-z]+", value.casefold())
+            if t_words:
+                tkey = " ".join(t_words)
+                fts_expr = " AND ".join(f'title:"{w}"' for w in t_words[:12])
+                rows = self.connection.execute(
+                    "SELECT p.id, json_extract(p.payload,'$.title') FROM search s "
+                    "JOIN papers p ON p.id=s.paper_id WHERE search MATCH ? ORDER BY p.id LIMIT 20",
+                    (fts_expr,),
+                ).fetchall()
+                for pid, cand_title in rows:
+                    if isinstance(cand_title, str) and _norm_title_key(cand_title) == tkey:
+                        self._canon_cache[value] = pid
+                        return pid
+                low_base = base_title.casefold()
+                row = self.connection.execute(
+                    "SELECT paper_id FROM aliases WHERE lower(alias) IN (?, ?) ORDER BY paper_id LIMIT 1",
+                    (low_base, low_base + "."),
+                ).fetchone()
+                if row:
+                    self._canon_cache[value] = row[0]
+                    return row[0]
             row = self.connection.execute(
                 "SELECT id FROM papers WHERE json_extract(payload,'$.title')=? ORDER BY id LIMIT 1",
                 (value,),
@@ -153,9 +231,11 @@ class SnapshotBackend(CorpusBackend):
         )
 
     def search_papers(self, query, limit=50, date_to=None):
-        terms = re.findall(r"\w+", query)
-        if not terms:
+        raw_terms = re.findall(r"\w+", query)
+        if not raw_terms:
             return PagedResult([])
+        content_terms = [t for t in raw_terms if t.casefold() not in _SEARCH_FUNC_WORDS]
+        terms = content_terms or raw_terms
         expression = " OR ".join('"' + t + '"' for t in terms)
         cursor = self.connection.execute(
             "SELECT p.payload FROM search s JOIN papers p ON p.id=s.paper_id WHERE search MATCH ? ORDER BY bm25(search),p.id",

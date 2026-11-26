@@ -136,6 +136,49 @@ def _title_key(value: str) -> str:
     return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKC", value).casefold()))
 
 
+def _coalesce_same_work_title_matches(nodes: Sequence[PaperNode]) -> Optional[PaperNode]:
+    """Coalesce preprint/proceedings records of one specific work when safe; else None."""
+    if len(nodes) < 2:
+        return nodes[0] if nodes else None
+    tokens = _title_key(nodes[0].title).split()
+    if len(tokens) < 4:
+        return None
+    non_arxiv_dois = {
+        node.doi.casefold()
+        for node in nodes
+        if node.doi and not node.doi.casefold().startswith("10.48550/arxiv.")
+    }
+    if len(non_arxiv_dois) > 1:
+        return None
+    surnames = [
+        {
+            parts[-1]
+            for author in node.authors
+            if (parts := re.findall(r"[a-z0-9]+", author.casefold()))
+        }
+        for node in nodes
+    ]
+    years = [node.year for node in nodes if node.year is not None]
+    if years and max(years) - min(years) > 2:
+        return None
+    for i in range(len(nodes)):
+        for j in range(i + 1, len(nodes)):
+            if surnames[i] and surnames[j] and not (surnames[i] & surnames[j]):
+                return None
+    ordered = sorted(
+        nodes,
+        key=lambda n: (
+            -(1 if n.doi and not n.doi.casefold().startswith("10.48550/arxiv.") else 0),
+            -n.cited_by_count,
+            n.paper_id,
+        ),
+    )
+    merged = ordered[0]
+    for extra in ordered[1:]:
+        merged = merge_paper_nodes(merged, extra)
+    return merged
+
+
 def _inputs(values: Sequence[str]) -> list[str]:
     if isinstance(values, (str, bytes)):
         raise ValueError("identifiers must be a sequence, not a string")
@@ -385,7 +428,7 @@ def normalize_arxiv_html(
     passages = []
     texts = []
     offset = 0
-    block_tags = {"p", "li", "figcaption", "caption"}
+    block_tags = {"p", "li", "figcaption", "caption", "tr"}
     for element in article.find_all(
         ["h2", "h3", "h4", "h5", "h6", *sorted(block_tags)]
     ):
@@ -404,7 +447,16 @@ def normalize_arxiv_html(
             if parent is not article
         ):
             continue
-        text = _text(element.get_text(" ", strip=True))
+        if element.name == "tr":
+            cells = [
+                _text(cell.get_text(" ", strip=True))
+                for cell in element.find_all(["th", "td"], recursive=False)
+            ]
+            text = " | ".join(c for c in cells if c) or _text(
+                element.get_text(" ", strip=True)
+            )
+        else:
+            text = _text(element.get_text(" ", strip=True))
         if not text:
             continue
         if texts:
@@ -815,6 +867,14 @@ class LiveBackend(CorpusBackend):
             if _title_key(node.title) == _title_key(value)
         }
         if len(matches) > 1:
+            coalesced = _coalesce_same_work_title_matches(list(matches.values()))
+            if coalesced is not None:
+                for other_id in sorted(set(matches) - {coalesced.paper_id}):
+                    coalesced.aliases = sorted(
+                        (set(coalesced.aliases) | {other_id}) - {coalesced.paper_id}
+                    )
+                self.register_alias_merge(coalesced.paper_id, coalesced)
+                return self._save(coalesced, identifier)
             raise AmbiguousPaperError(
                 "Exact title matches multiple works; use an identifier"
             )
@@ -924,7 +984,7 @@ class LiveBackend(CorpusBackend):
                     {
                         "search_query": expression,
                         "start": 0,
-                        "max_results": min(limit, 100),
+                        "max_results": min(limit, 15),
                         "sortBy": "relevance",
                     }
                 )
@@ -1141,6 +1201,19 @@ class LiveBackend(CorpusBackend):
                         )
                         attempts.append("html_not_available:" + urlsplit(url).netloc)
                         continue
+                    resp_path = urlsplit(response.url).path
+                    if re.match(r"^/(?:abs|pdf|format|src)/", resp_path):
+                        raise _HTMLUnavailableError(
+                            "Provider redirected HTML request to non-HTML landing page"
+                        )
+                    if b"ltx_document" not in response.body and re.search(
+                        rb"HTML is not available for (?:this|the) source",
+                        response.body,
+                        re.I,
+                    ):
+                        raise _HTMLUnavailableError(
+                            "Provider explicitly reports HTML unavailable for source"
+                        )
                     passages, normalized = normalize_arxiv_html(
                         response.body, node.paper_id
                     )

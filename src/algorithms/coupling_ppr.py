@@ -161,6 +161,8 @@ class CouplingOptions:
     sibling_jaccard: float = 0.9
     survey_penalty: float = 0.5
     time_budget_s: Optional[float] = 45.0
+    max_shared_degree_lookups: Optional[int] = 300
+    prioritize_shared_foundations: bool = True
     group_page_by_relation: bool = True
     min_coupling_share: float = 0.0
 
@@ -169,7 +171,12 @@ class CouplingOptions:
         _integer(self.exclude_above_cited_by_count, "exclude_above_cited_by_count")
         _integer(self.citing_limit, "citing_limit", 1)
         _integer(self.max_iterations, "max_iterations", 1)
-        for name in ("degree_penalty", "collapse_sibling_chapters", "group_page_by_relation"):
+        for name in (
+            "degree_penalty",
+            "collapse_sibling_chapters",
+            "prioritize_shared_foundations",
+            "group_page_by_relation",
+        ):
             if type(getattr(self, name)) is not bool:
                 raise ValueError(f"{name} must be boolean")
         if self.aggregation not in ("sum", "sqrt_sum_squared"):
@@ -184,6 +191,8 @@ class CouplingOptions:
             raise ValueError("normalization must be none or salton")
         if self.hub_ref_max_candidates is not None:
             _integer(self.hub_ref_max_candidates, "hub_ref_max_candidates", 2)
+        if self.max_shared_degree_lookups is not None:
+            _integer(self.max_shared_degree_lookups, "max_shared_degree_lookups", 1)
         _integer(self.sibling_min_references, "sibling_min_references", 1)
         _real(self.sibling_jaccard, "sibling_jaccard")
         if not 0 < self.sibling_jaccard <= 1:
@@ -492,7 +501,7 @@ def _collect_corpus(
         for seed in canonical_seeds
         for reference in {aliases.get(ref, ref) for ref in metadata[seed].references}
     )
-    eligible: list[tuple[int, str]] = []
+    eligible: list[tuple[int, int, str]] = []
     skipped_unresolved = 0
     skipped_zero_degree = 0
     skip_zero = getattr(backend.backend, "skip_zero_citation_foundations", False)
@@ -512,7 +521,8 @@ def _collect_corpus(
                 f"bridge degree_source=observed_local_lower_bound: {reference}={degree}"
             )
         if degree <= options.exclude_above_cited_by_count:
-            eligible.append((degree, reference))
+            seed_support = local_degrees[reference] if options.prioritize_shared_foundations else 1
+            eligible.append((-seed_support, degree, reference))
     if skipped_unresolved:
         info_notes.append(
             f"unresolved citation targets not expanded: {skipped_unresolved}; "
@@ -525,7 +535,7 @@ def _collect_corpus(
         )
     eligible.sort()
     foundations = tuple(
-        reference for _, reference in eligible[: options.bridge_reference_limit]
+        reference for _, _, reference in eligible[: options.bridge_reference_limit]
     )
     if len(eligible) > options.bridge_reference_limit:
         notes.append(
@@ -580,19 +590,37 @@ def _collect_corpus(
         )
     hub_cap = options.hub_ref_max_candidates
     needed = sorted(
-        reference
-        for reference, count in reference_counts.items()
-        if count >= 2
-        and (hub_cap is None or count <= hub_cap)
-        and reference not in aliases
+        (
+            reference
+            for reference, count in reference_counts.items()
+            if count >= 2
+            and (hub_cap is None or count <= hub_cap)
+            and reference not in aliases
+        ),
+        key=lambda ref: (-reference_counts[ref], ref),
     )
+    cap_lookup = options.max_shared_degree_lookups
+    capped_needed = needed[:cap_lookup] if cap_lookup is not None else needed
+    capped_dropped = len(needed) - len(capped_needed)
     skipped_lookup = 0
     if needed:
         if budget_hit or over_budget():
             budget_hit = True
             skipped_lookup = len(needed)
         else:
-            accept(backend.get_papers_batch(needed), candidates=False)
+            for start_idx in range(0, len(capped_needed), 100):
+                if over_budget():
+                    budget_hit = True
+                    skipped_lookup = (len(capped_needed) - start_idx) + capped_dropped
+                    break
+                chunk = capped_needed[start_idx : start_idx + 100]
+                accept(backend.get_papers_batch(chunk), candidates=False)
+            else:
+                if capped_dropped:
+                    info_notes.append(
+                        f"max_shared_degree_lookups={cap_lookup}: skipped degree lookup "
+                        f"for {capped_dropped} low-multiplicity shared references"
+                    )
     if budget_hit:
         message = (
             f"time_budget_s={options.time_budget_s:g} exceeded: expanded "
@@ -930,6 +958,8 @@ def _candidate_lines(index: int, item: CouplingCandidate) -> list[str]:
     summary = _summary(node.abstract)
     if summary:
         lines.append("   Summary: " + summary)
+    if node.code_urls:
+        lines.append("   Code: " + node.code_urls[0])
     return lines
 
 

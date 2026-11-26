@@ -167,6 +167,51 @@ class TestSectionLocator(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "upstream ar5iv timeout"):
             locate_evidence(flaky, paper_ids=["oa:W_BROKEN_FETCH"], conditions=["training-free"])
 
+    def test_derivational_stemming_negation_guard_and_per_paper_bm25_independence(self) -> None:
+        passages_a = [
+            SectionPassage(
+                paper_id="oa:W_NEG",
+                section_title="3 Method",
+                text="We perform supervised fine-tuning on LLaMA-2 for 2,000 steps.",
+                source_scope=PassageSourceScope.FULLTEXT,
+                passage_index=0,
+            ),
+            SectionPassage(
+                paper_id="oa:W_NEG",
+                section_title="4 Ablation",
+                text="Evicting compressed keys increases sparsity with zero fine-tuning overhead.",
+                source_scope=PassageSourceScope.FULLTEXT,
+                passage_index=1,
+            ),
+        ]
+        res = locate_evidence_in_passages(
+            paper_id="oa:W_NEG",
+            paper_title="Test",
+            paper_url="https://example.org/p",
+            passages=passages_a,
+            conditions=[
+                "no fine-tuning",
+                "key eviction compression",
+                "sparse evaluations",
+            ],
+        )
+        by_cond = {r.condition: r for r in res}
+        # Affirmative fine-tuning sentence must NOT steal the match for "no fine-tuning"
+        self.assertEqual(by_cond["no fine-tuning"].status, EvidenceStatus.MATCH_FOUND)
+        self.assertEqual(len(by_cond["no fine-tuning"].snippets), 1)
+        self.assertIn("zero fine-tuning", by_cond["no fine-tuning"].snippets[0].text)
+        # Derivational alignment: eviction/evicting, compression/compressed
+        self.assertEqual(by_cond["key eviction compression"].status, EvidenceStatus.MATCH_FOUND)
+
+        # Per-paper BM25 independence: adding a second paper to locate_evidence never alters Paper 1's scores
+        solo = locate_evidence(self.backend, ["oa:W_H2O_CONF"], ["training-free KV cache"])
+        paired = locate_evidence(
+            self.backend, ["oa:W_H2O_CONF", "oa:W_FINETUNE_TRAP"], ["training-free KV cache"]
+        )
+        solo_score = solo.results[0].snippets[0].score
+        paired_score = next(r for r in paired.results if r.paper_id == "oa:W_H2O_CONF").snippets[0].score
+        self.assertEqual(solo_score, paired_score)
+
 
 if __name__ == "__main__":
     unittest.main()

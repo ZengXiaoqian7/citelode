@@ -400,6 +400,26 @@ class TestMCPServers(unittest.TestCase):
             self.assertEqual(ours_ev["status_summary"].get("unavailable_papers"), 1)
             self.assertEqual(b1_ev["status_summary"].get("unavailable_papers"), 1)
 
+    def test_stateless_coupling_pagination_recovers_on_modified_excludes_or_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            svc = OursMCPService(
+                FixtureBackend(default_citing_cap=6),
+                backend_name="fixture",
+                log_dir=Path(tmpdir),
+                session_id="stateless_page",
+            )
+            p1 = svc.expand_by_coupling(seeds=["oa:W_H2O_CONF", "oa:W_MAGICPIG"], limit=2, offset=0)
+            self.assertIn("Showing 1-2", p1)
+            # Agent adds exclude_ids or switches relation_filter while requesting offset=1 without prior matching key
+            p2 = svc.expand_by_coupling(
+                seeds=["oa:W_H2O_CONF", "oa:W_MAGICPIG"],
+                exclude_ids=["oa:W_HASH_ATTN"],
+                limit=2,
+                offset=1,
+                relation_filter="coupling_only",
+            )
+            self.assertIn("expand_by_coupling", p2)
+
 
 if __name__ == "__main__":
     unittest.main()

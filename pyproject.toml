@@ -25,6 +25,11 @@ dev = [
     "pytest>=8.0.0", "ruff"
 ]
 
+[project.scripts]
+citelode-mcp = "src.servers.ours_mcp:main"
+citelode-baseline-mcp = "src.servers.baseline_mcp:main"
+citelode-inspector = "inspector_ui.server:main"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["src*", "eval*", "inspector_ui*"]

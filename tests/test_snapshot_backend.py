@@ -165,3 +165,30 @@ def test_citing_limit_uses_live_citation_date_id_order(tmp_path):
         result = backend.get_citing_papers(["oa:S"], limit=2)
         assert [p.paper_id for p in result.items] == ["oa:B", "oa:C"]
         assert result.truncated and result.total_estimate == 4
+
+
+def test_normalized_title_doi_and_arxiv_url_resolution(tmp_path):
+    from eval.build_refcompletion import SnapshotWriter
+    from src.contracts import PaperNode
+
+    writer = SnapshotWriter(tmp_path)
+    writer.paper(
+        PaperNode(
+            "oa:W100",
+            "Learning-Based Frequency Estimation Algorithms.",
+            pub_date="2023-05-01",
+            doi="10.18653/v1/2023.acl-long.10",
+            aliases=["arxiv:2305.00100"],
+        )
+    )
+    writer.close()
+    with SnapshotBackend(tmp_path) as backend:
+        for query in (
+            "learning-based frequency estimation algorithms",
+            "doi:10.18653/v1/2023.acl-long.10",
+            "10.18653/v1/2023.acl-long.10",
+            "https://arxiv.org/abs/2305.00100v2",
+            "W100",
+        ):
+            resolved = backend.resolve_papers([query])
+            assert resolved[query].paper_id == "oa:W100", query
