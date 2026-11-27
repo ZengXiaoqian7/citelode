@@ -12,6 +12,8 @@ eval.enrich_litsearch 提供 fetch／merge 两个独立子命令，按 Semantic 
 
 eval.openalex_locations 通过独立缓存继续核验旧 MAG／arXiv 的完整来源标识，按 work_id 复用或获取计数。两阶段共享请求预算；audit／merge 通过显式 --locations-cache-path 应用来源证据，不更改原缓存、跳过首选标识或自动消除多对一。规则和命令见 [来源映射](../docs/openalex_locations.md)。
 
+eval.enrich_dblp 按原记录 key 核验 DOI／论文页，eval.enrich_count_sources 显式使用 OpenAlex 全部范围和独立缓存补取计数；原缓存只读、DBLP 标题矛盾／多 work 映射保留。真实查询范围差异、固定基线、合并参数及结果见 [计数补全](../docs/count_enrichment.md)。
+
 后续增加可选 --include-acl-url、--api-key-file、seed／audit。前者绑定独立查询计划，seed 只向空目标离线复用旧响应，audit 输出原始元数据／冲突证据；都不自动运行模型或修改原语料。--lookup-kinds 可分阶段调度，显式 --transport-retries／--split-truncated-batches 可在总请求上限内处理已核验的断连／分页问题；最新通过数与缺口统一见来源说明和计划。
 
 eval.match_acl_titles 提供固定版本 ACL 元数据归档获取与本地精确标题匹配，覆盖新旧编号、内联格式、DOI 冲突和来源记录；只补原空标题。输出小型补丁，可通过 enrich_litsearch merge 的 --acl-titles-dir 显式应用，独立于被引数补全。命令与离线打包含义见 [ACL 标题说明](../docs/acl_title_matching.md)。

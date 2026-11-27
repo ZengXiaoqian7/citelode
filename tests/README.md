@@ -129,7 +129,13 @@ test_openalex_locations.py 的 17 项离线测试覆盖原生 namespace／ID、�
 
 ## 外部来源补丁验收
 
-来源补丁新增 test_source_overlays.py 的 14 项离线回归，覆盖精确 arXiv／DBLP／历史 ACL ID、同 ID 来源标题共识、Crossref DOI 占位拒绝、固定 SHA／旧式 XML 与格式错误、原正文版本／文章标题／链接、源定位／text／pdfsha 绑定、输入篡改／非空标题保护，以及实际 merge／export／DocumentStore。当前全量 333 项：325 通过、8 项因 B 未合入跳过；模型、真实网络和查询标签均不进入这些测试。实际全部标题及单份正文验收见 [来源补丁说明](../docs/source_overlays.md)。
+来源补丁新增 test_source_overlays.py 的 14 项离线回归，覆盖精确 arXiv／DBLP／历史 ACL ID、同 ID 来源标题共识、Crossref DOI 占位拒绝、固定 SHA／旧式 XML 与格式错误、原正文版本／文章标题／链接、源定位／text／pdfsha 绑定、输入篡改／非空标题保护，以及实际 merge／export／DocumentStore。该阶段全量 333 项：325 通过、8 项因 B 未合入跳过；模型、真实网络和查询标签均不进入这些测试。实际全部标题及单份正文验收见 [来源补丁说明](../docs/source_overlays.md)。
+
+## 查询范围与 DBLP 计数补全验收
+
+test_count_enrichment.py 的 16 项使用构造 JSON、临时 SQLite 和禁止 socket 的环境，覆盖原 DBLP key／属性核验、分页截断、标题一致性门槛、显式 API 视图与旧默认兼容、精确 URL、真零／未知、原标识冲突、派生来源不一致、多对一收回旧结果、跨缓存冷却、断点／scope、真实 merge 和逐响应缓存来源。
+
+本阶段全量共 349 项：341 通过、8 项因 B 模块未合入跳过。真实 DBLP／OpenAlex 获取独立记录在 [计数补全说明](../docs/count_enrichment.md)，不进入 unittest；未运行编码器、Agent 或质量评测。
 
 ## 确定性评测验收
 

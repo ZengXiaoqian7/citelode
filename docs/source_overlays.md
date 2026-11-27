@@ -44,4 +44,4 @@ python -X utf8 -m eval.prepare_source_overlays --preparation-dir <prep_directory
 
 正文 export_20261126T151723Z_fe7e70f6f5 包含 64,161 篇 fulltext、22 篇 empty_body、0 个解析错误，合计 2,831,543 段。唯一 documents.jsonl 为 2,846,693,296 字节，指纹随写入生成；保留 4 篇尾部标注投影和 1 篇正文替代审计。首／中／末抽查通过，没有重新扫描整文件算哈希；此阶段正文通过属于派生输入验收。
 
-metadata_complete／ready_for_bench 仍为 false：缺计数、许可确认、dev/test 冻结与获准模型向量未完成。count_availability.json 显示未知项中有 3,562 篇带原 DBLP ID，且属于尚未请求／无支持标识／未命中，可作为后续精确标识补全的优先范围；身份冲突／多对一仍需独立核验，不能删论文或填零。
+上述合并的 metadata_complete／ready_for_bench 为 false：缺计数、许可确认、dev/test 冻结与获准模型向量未完成。当时 count_availability.json 中 3,562 篇带原 DBLP ID 且属于尚未请求／无支持标识／未命中，已作为固定目标进入后续 [计数来源补全](count_enrichment.md)。该阶段覆盖改为有效 53,176／未知 11,007，不覆盖本页历史产物；身份冲突／多对一仍需独立核验，不能删论文或填零。

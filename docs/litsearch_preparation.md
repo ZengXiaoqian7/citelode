@@ -1,10 +1,10 @@
 # LitSearch 本地清点与数据准备
 
-更新：2026-11-25。第一阶段入口为 [`eval/prepare_litsearch.py`](../eval/prepare_litsearch.py)。只读取本地 Parquet、下载元数据与数据卡，不联网取数、不调用模型，也不执行质量评测。后续 [图元数据获取／离线合并](litsearch_metadata.md)使用独立入口。
+更新：2026-11-27。第一阶段入口为 [`eval/prepare_litsearch.py`](../eval/prepare_litsearch.py)。只读取本地 Parquet、下载元数据与数据卡，不联网取数、不调用模型，也不执行质量评测。后续 [图元数据获取／离线合并](litsearch_metadata.md)使用独立入口。
 
 ## 获取来源与实际版本
 
-后续准备已补齐全部 6,760 个原空标题，单份正文导出全量通过（64,161 篇有正文、22 篇空正文）；来源及输入差异见 [外部补丁](source_overlays.md)。全局计数仍有 12,346 个未知，许可／题集划分／模型向量尚未完成，当前不能作为正式 Bench 数据包。
+后续准备已补齐全部 6,760 个原空标题，单份正文导出全量通过（64,161 篇有正文、22 篇空正文）；来源及输入差异见 [外部补丁](source_overlays.md)。经 [查询范围与 DBLP 补全](count_enrichment.md)，全局计数有效 53,176、未知 11,007；许可／题集划分／模型向量尚未完成，当前不能作为正式 Bench 数据包。
 
 官方来源为 [princeton-nlp/LitSearch](https://huggingface.co/datasets/princeton-nlp/LitSearch)，当前下载的固定 revision 为 `9573fb284a1026c998df47024b888a163f0f0e25`。`query`、`corpus_clean`、`corpus_s2orc` 分别存放查询、清洗语料和带结构标注的语料。
 

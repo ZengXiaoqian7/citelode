@@ -140,7 +140,7 @@ def work_identity(record):
     ids = record.get("ids") or {}
     if not isinstance(ids, dict):
         raise MetadataError("Invalid OpenAlex identifiers")
-    dois, arxivs, mags, acl_ids = set(), set(), set(), set()
+    dois, arxivs, mags, acl_ids, source_urls = set(), set(), set(), set(), set()
     mag = ids.get("mag")
     mag = str(mag) if type(mag) in (str, int) and re.fullmatch(r"[1-9][0-9]*", str(mag)) else None
     if mag:
@@ -160,6 +160,12 @@ def work_identity(record):
             mags.add(identifier[4:])
         for name in ("doi", "landing_page_url", "pdf_url"):
             value = location.get(name)
+            if (
+                name != "doi"
+                and isinstance(value, str)
+                and value.startswith(("https://", "http://"))
+            ):
+                source_urls.add(value)
             if doi_id(value):
                 dois.add(doi_id(value))
             if arxiv_id(value):
@@ -185,6 +191,7 @@ def work_identity(record):
         "mag": mag,
         "mags": sorted(mags),
         "acl_ids": sorted(acl_ids),
+        "source_urls": sorted(source_urls),
         "citation_count": count if type(count) is int and count >= 0 else None,
         "title": title if isinstance(title, str) and title.strip() else None,
     }
@@ -228,6 +235,8 @@ def parse_response(kind, values, response):
             if kind == "acl"
             else [item["work_id"]]
             if kind == "work"
+            else item["source_urls"]
+            if kind == "url"
             else item["mags"]
         )
         found = set(values).intersection(supported)
@@ -255,7 +264,7 @@ def parse_response(kind, values, response):
     return result
 
 
-def get_records(kind, values, headers, timeout):
+def get_records(kind, values, headers, timeout, *, corpus=None, include_pulled=None):
     singleton = kind == "arxiv" or any("," in x or "|" in x for x in values)
     if singleton and len(values) != 1:
         raise MetadataError("Unsafe identifiers require singleton requests")
@@ -272,7 +281,7 @@ def get_records(kind, values, headers, timeout):
             "doi"
             if kind == "doi"
             else "locations.landing_page_url"
-            if kind == "acl"
+            if kind in {"acl", "url"}
             else "ids.openalex"
             if kind == "work"
             else "ids.mag"
@@ -302,6 +311,14 @@ def get_records(kind, values, headers, timeout):
                 {"filter": field + ":" + "|".join(query_values), "per_page": 100, "select": FIELDS}
             )
         )
+    if corpus is not None:
+        if corpus not in {"core", "all", "expansion"}:
+            raise MetadataError("Unsupported explicit OpenAlex corpus")
+        url += "&" + urlencode({"corpus": corpus})
+    if include_pulled is not None:
+        if type(include_pulled) is not bool:
+            raise MetadataError("include_pulled must be a boolean")
+        url += "&" + urlencode({"include_pulled": str(include_pulled).lower()})
     return get_response(url, headers, timeout)
 
 
@@ -468,7 +485,21 @@ def identity_conflicts(plan, item):
         expected = plan["input_" + kind]
         if expected and values and expected not in values:
             conflicts.append({"kind": kind, "input": expected, "observed": list(values)})
-    return conflicts + item.get("location_identity_conflicts", [])
+    derived = plan.get("verified_derived_work_ids", [])
+    if derived and item["work_id"] not in derived:
+        conflicts.append(
+            {
+                "kind": "derived_sources",
+                "input": derived,
+                "observed": [item["work_id"]],
+                "reason": "candidate_disagrees_with_exact_derived_source",
+            }
+        )
+    return (
+        conflicts
+        + item.get("location_identity_conflicts", [])
+        + plan.get("derived_identity_conflicts", [])
+    )
 
 
 def observations(plans, results, location_results=None):
@@ -642,13 +673,13 @@ def fetch_lookups(
     if (
         not selected_kinds
         or len(set(selected_kinds)) != len(selected_kinds)
-        or set(selected_kinds) - {"doi", "mag", "arxiv", "acl", "work"}
+        or set(selected_kinds) - {"doi", "mag", "arxiv", "acl", "work", "url", "dblp"}
     ):
         raise MetadataError("Select nonduplicate supported lookup kinds")
     limits = {"arxiv": 1, "acl": 16}
     if batch_limits is not None:
         if any(
-            k not in {"doi", "mag", "arxiv", "acl", "work"}
+            k not in {"doi", "mag", "arxiv", "acl", "work", "url", "dblp"}
             or type(v) is not int
             or not 1 <= v <= 100
             for k, v in batch_limits.items()
@@ -682,7 +713,7 @@ def fetch_lookups(
                     break
                 eligible = [
                     k
-                    for k in ("doi", "mag", "arxiv", "acl", "work")
+                    for k in ("doi", "mag", "work", "url", "arxiv", "acl", "dblp")
                     if pending[k] and k in selected_kinds
                 ]
                 if not eligible:
@@ -722,6 +753,7 @@ def fetch_lookups(
                             "RemoteDisconnected",
                             "ConnectionAbortedError",
                             "IncompleteRead",
+                            "DBLPTransportError",
                         }
                         and consecutive_failures <= transport_retries
                         and (not max_requests or requested < max_requests)

@@ -64,4 +64,4 @@ python -X utf8 -m eval.enrich_litsearch merge --provider openalex --preparation-
 
 已实际生成新合并 merge_20261126T135922Z_1731a4686d，位于 data/staging/litsearch_enriched/9573fb284a1026c998df47024b888a163f0f0e25/：51,837 个有效计数含 3,453 个真零，其余 12,346 个保持 null；累计补回 6,753 个空标题，余 7 个。逐行结构复核验证全部 ID 顺序、344,703 条引用、原摘要／非空标题保持，verification.json 和 remaining_titles.jsonl 单列结果；没有读取查询答案。
 
-metadata_revision=6242e17c5ea0ace9248540e8135625ad5945b12770ba38548800f8afd2ab8027，metadata_complete=false、ready_for_bench=false。未生成正式清单、向量或质量评测。下一步继续核验待决身份／ACL 路线和未知计数处理，保留原生论文，不私改共享契约。
+metadata_revision=6242e17c5ea0ace9248540e8135625ad5945b12770ba38548800f8afd2ab8027，metadata_complete=false、ready_for_bench=false。未生成正式清单、向量或质量评测。后续 [明确查询视图与 DBLP 标识补全](count_enrichment.md)的新合并为有效 53,176／未知 11,007；本页保留原阶段来源和产物，不覆盖旧缓存。待决身份／ACL 路线及未知计数处理仍需核验，保留原生论文，不私改共享契约。

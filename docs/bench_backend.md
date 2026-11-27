@@ -1,8 +1,8 @@
 # BenchBackend：本地语料、混合检索与候选池
 
-更新：2026-11-26。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
+更新：2026-11-27。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
 
-当前完成本地数据包后端与构造语料回归；LitSearch 已补齐全部标题、单份派生正文导出通过，但尚有未知计数、许可确认、题集划分及向量缺口，不能作为正式数据包使用。DORIS 未准备，也未执行确定性质量评测或 Agent 实验。实际获取命令、抽查范围与缺口见 [LitSearch 数据准备](litsearch_preparation.md)及 [当前计划](plan.md)。
+当前完成本地数据包后端与构造语料回归；LitSearch 已补齐全部标题、单份派生正文导出通过，[计数补全](count_enrichment.md)后有效 53,176、未知 11,007。未知计数、许可确认、题集划分及向量缺口仍阻止正式打包；没有放宽严格后端要求。DORIS 未准备，也未执行确定性质量评测或 Agent 实验。实际获取命令、抽查范围与缺口见 [LitSearch 数据准备](litsearch_preparation.md)及 [当前计划](plan.md)。
 
 后续 [元数据补全入口](litsearch_metadata.md)已实现，只有全部来源计数和标题完整时才产出可供后续打包的 papers.jsonl。S2AG 首批遇 429 后不再等待 key，已接入 [OpenAlex 替代计数](openalex_metadata.md)，通过数与待复核范围统一记录在该说明和 [计划](plan.md)；后端非空标题与真实全局计数校验保持。
 

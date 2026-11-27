@@ -1,6 +1,6 @@
 # 设计决策记录
 
-依据：[当前主架构](ARCHITECTURE_AND_PLAN.md)、[`src/contracts.py`](../src/contracts.py)、[`src/trace_logger.py`](../src/trace_logger.py) 和 [接入文档](track_a_integration.md)。已删除资料与早期归档不作为当前开发依据。更新：2026-11-23。
+依据：[当前主架构](ARCHITECTURE_AND_PLAN.md)、[`src/contracts.py`](../src/contracts.py)、[`src/trace_logger.py`](../src/trace_logger.py) 和 [接入文档](track_a_integration.md)。已删除资料与早期归档不作为当前开发依据。更新：2026-11-27。
 
 ## D01：三个无状态工具与宿主协同
 
@@ -83,6 +83,8 @@ BenchBackend 只消费显式清单、校验值和固定数据包；检索两路�
 S2AG key 不可得时采用 [OpenAlex 独立计数来源](openalex_metadata.md)，通过精确 DOI／MAG／arXiv 证据映射回原 CorpusID。原身份／引用／答案不变，不自动登记 OA alias；标识矛盾、多对一、未收录和未知计数保留待核查。一份合并只使用一个计数 provider，不把不同图的计数拼成同一来源；OpenAlex work 可能包含多个发表版本，须记录匹配证据和实际范围。
 
 原生标识可通过独立 [location 缓存](openalex_locations.md)核验当前 work 归属；完整 native_id／namespace／location ID 一致且 work_id 相同，才补充主 ID 之外的来源证据。未命中不能证明 work 不存在，不跳过未查询首选 DOI；不同 work、其他标识冲突及多对一继续待复核，原始缓存只读。
+
+默认列表视图的未命中可在显式 corpus=all／include_pulled=true 下复核，使用独立 scope／缓存。原 DBLP key 的 DOI／论文页须与冻结标题一致后才补充计数查询路线；实际数字仍取 OpenAlex，同 work 证据与跨 work 矛盾分别保留。新路线不阻断原已通过结果，也不消除多对一；详见 [计数来源说明](count_enrichment.md)。
 
 空标题可独立采用固定 ACL 元数据中的精确 ID 匹配，以小型补丁显式合并，不依赖计数 API 或复制完整语料。补丁绑定数据版本、ID 顺序和原始空值，保留来源；DOI 冲突、源缺失和无效 ID 留待核查，不按标题相似度猜测。标题补充不等于全局被引数或正式索引已准备完成，见 [ACL 标题说明](acl_title_matching.md)。
 

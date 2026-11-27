@@ -171,6 +171,9 @@ def merge_metadata(
     s2orc_titles_dir=None,
     locations_cache_path=None,
     source_overlays_dir=None,
+    count_enrichment_cache_path=None,
+    dblp_cache_path=None,
+    count_baseline_dir=None,
 ):
     preparation, source, ids, scope = preparation_scope(preparation_dir)
     if provider not in {"s2ag", "openalex"}:
@@ -204,6 +207,7 @@ def merge_metadata(
     if acl_source_dir is not None and directory.is_relative_to(Path(acl_source_dir).resolve()):
         raise MetadataError("Output must be outside the ACL source snapshot")
     source_url, license_url = SOURCE_URL, LICENSE_URL
+    count_enrichment = None
     if provider == "openalex":
         from eval.openalex_metadata import (
             LICENSE_URL as OA_LICENSE,
@@ -222,17 +226,49 @@ def merge_metadata(
         _, _, plans, scope, _ = lookup_plan(
             preparation, acl_source_dir, include_acl_url=include_acl_url
         )
-        with OpenAlexStore(cache_path, scope=scope, readonly=True) as store:
-            from eval.openalex_locations import read_location_results
+        if any(
+            p is not None
+            for p in (count_enrichment_cache_path, dblp_cache_path, count_baseline_dir)
+        ):
+            from eval.enrich_count_sources import read_count_observations
 
-            base_results = store.results()
-            locations = read_location_results(
-                locations_cache_path, scope, plans, base_results, base_cache_path=cache_path
+            if not all(
+                p is not None
+                for p in (count_enrichment_cache_path, dblp_cache_path, count_baseline_dir)
+            ):
+                raise MetadataError(
+                    "Count enrichment requires cache, DBLP cache and fixed baseline"
+                )
+            observations, count_enrichment = read_count_observations(
+                preparation,
+                count_baseline_dir,
+                cache_path,
+                dblp_cache_path,
+                count_enrichment_cache_path,
+                locations_cache_path=locations_cache_path,
+                acl_source_dir=acl_source_dir,
+                include_acl_url=include_acl_url,
             )
-            observations = map_observations(plans, base_results, locations)
+        else:
+            with OpenAlexStore(cache_path, scope=scope, readonly=True) as store:
+                from eval.openalex_locations import read_location_results
+
+                base_results = store.results()
+                locations = read_location_results(
+                    locations_cache_path, scope, plans, base_results, base_cache_path=cache_path
+                )
+                observations = map_observations(plans, base_results, locations)
         source_url, license_url = OA_SOURCE, OA_LICENSE
     else:
-        if acl_source_dir is not None or include_acl_url or locations_cache_path is not None:
+        if (
+            acl_source_dir is not None
+            or include_acl_url
+            or locations_cache_path is not None
+            or any(
+                p is not None
+                for p in (count_enrichment_cache_path, dblp_cache_path, count_baseline_dir)
+            )
+        ):
             raise MetadataError("ACL mapping options only apply to the OpenAlex provider")
         with MetadataStore(cache_path, scope=scope, readonly=True) as store:
             observations = store.observations()
@@ -387,6 +423,8 @@ def merge_metadata(
                         "location_evidence",
                         "location_identity_conflicts",
                         "work_response_cache",
+                        "additional_identifier_evidence",
+                        "derived_identifier_evidence",
                     )
                 }
             if title_source == "external_exact_source":
@@ -442,6 +480,7 @@ def merge_metadata(
         "counts": dict(counts),
         "papers_file": path.name,
         "provider": provider,
+        "count_enrichment": count_enrichment,
         "locations_cache_path": str(Path(locations_cache_path).resolve())
         if locations_cache_path
         else None,
@@ -520,6 +559,9 @@ def main(argv=None):
             subparser.add_argument("--s2orc-titles-dir", type=Path)
             subparser.add_argument("--locations-cache-path", type=Path)
             subparser.add_argument("--source-overlays-dir", type=Path)
+            subparser.add_argument("--count-enrichment-cache-path", type=Path)
+            subparser.add_argument("--dblp-cache-path", type=Path)
+            subparser.add_argument("--count-baseline-dir", type=Path)
     args = vars(parser.parse_args(argv))
     operation = args.pop("operation")
     if args["output_root"] is None:

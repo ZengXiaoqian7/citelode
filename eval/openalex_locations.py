@@ -185,7 +185,10 @@ def work_records(results, origin):
             continue
         previous = output.get(item["work_id"])
         if previous is None or item["fetched_at"] > previous["fetched_at"]:
-            output[item["work_id"]] = {**item, "work_response_cache": str(origin)}
+            output[item["work_id"]] = {
+                **item,
+                "work_response_cache": item.get("work_response_cache", str(origin)),
+            }
     return output
 
 

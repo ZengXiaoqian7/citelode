@@ -22,6 +22,8 @@ OpenAlex 密钥可放在已忽略的 local/openalex_api_key.txt，通过显式 -
 
 基准标签和人工审计答案只供评测侧读取，不进入 Agent 工具可见数据。DORIS 的候选池成员范围与相关性／方面标签分开保存。密钥由进程环境或启动器提供，不进入数据清单；公共配置入口不自动加载本地 `.env`。
 
+[明确查询范围的计数补全](../docs/count_enrichment.md)另用 cache/litsearch_dblp/ 保存原 DBLP ID 的公开标识证据，cache/litsearch_count_enrichment/ 保存显式 OpenAlex all 视图响应。旧计数及 location 缓存只读，原生成员和未知 null 保留；相应 staging 只写审计／元数据，不复制正文或旧库。
+
 [外部来源补丁](../docs/source_overlays.md)位于 staging/litsearch_source_overlays/，引用 external_source_probe/ 的小型冻结响应。现已补齐全部标题并导出单份约 2.85 GB 的 documents.jsonl；4 篇尾部标注投影、1 篇同版本 HTML 替代分别审计。大正文只在写入时累计指纹，后续验收抽查，不逐题复制或结束后再全量算哈希；正式数据包仍缺计数、许可、划分及向量。
 
 [OpenAlex 来源映射](../docs/openalex_locations.md)另用 cache/litsearch_openalex/*_locations.sqlite3 保存 MAG／arXiv location→work 的精确证据和必要 work 计数；原 *_acl_url.sqlite3 只读复用。审计变化写入 staging/litsearch_openalex_locations/，不会复制原库或整套正文。merge 须显式传 --locations-cache-path，缺失计数仍为未知。
