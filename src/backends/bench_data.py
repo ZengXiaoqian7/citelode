@@ -66,15 +66,25 @@ def _spans(annotations: dict, name: str, text: str) -> list[dict]:
             raise BenchDataError(f"Invalid S2ORC {name} annotations") from exc
     if not isinstance(value, list):
         raise BenchDataError(f"S2ORC {name} annotations must be a list")
+    result = []
     for span in value:
+        if not isinstance(span, dict):
+            raise BenchDataError(f"Invalid S2ORC {name} character range")
+        # Some official S2ORC records serialize offsets as decimal strings.
+        # Copy rather than mutate the source, and keep rejecting floats/bools.
+        span = dict(span)
+        for bound in ("start", "end"):
+            coordinate = span.get(bound)
+            if isinstance(coordinate, str) and re.fullmatch(r"[0-9]{1,16}", coordinate):
+                span[bound] = int(coordinate)
         if (
-            not isinstance(span, dict)
-            or type(span.get("start")) is not int
+            type(span.get("start")) is not int
             or type(span.get("end")) is not int
             or not 0 <= span["start"] < span["end"] <= len(text)
         ):
             raise BenchDataError(f"Invalid S2ORC {name} character range")
-    return sorted(value, key=lambda item: (item["start"], item["end"]))
+        result.append(span)
+    return sorted(result, key=lambda item: (item["start"], item["end"]))
 
 
 def _s2orc_sections(record: dict) -> list[tuple[str, str]]:
@@ -98,8 +108,12 @@ def _s2orc_sections(record: dict) -> list[tuple[str, str]]:
         ]
     )
     paragraphs = _spans(annotations, "paragraph", text)
+    # Official LitSearch records can repeat exactly the same annotation range.
+    # Collapse those identical spans, while retaining errors for distinct overlaps.
     ranges = (
-        [(s["start"], s["end"]) for s in paragraphs] if paragraphs else [(0, len(text))]
+        sorted({(s["start"], s["end"]) for s in paragraphs})
+        if paragraphs
+        else [(0, len(text))]
     )
     result = []
     last_end = -1

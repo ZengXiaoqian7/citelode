@@ -608,6 +608,63 @@ class TestBenchBackend(unittest.TestCase):
         with self.assertRaisesRegex(BenchDataError, "character range"):
             self.backend().get_paper_passages("s2:1")
 
+    def test_identical_s2orc_paragraph_spans_emit_text_once(self):
+        text = "Café 算法.\n\nSecond paragraph."
+        end = text.index("\n\n")
+        paragraphs = [
+            {"start": 0, "end": end},
+            {"start": 0, "end": end},
+            {"start": end + 2, "end": len(text)},
+        ]
+        bundle(
+            self.data_dir,
+            documents=[
+                {
+                    "paper_id": "s2:1",
+                    "s2orc": {
+                        "content": {
+                            "text": text,
+                            "annotations": {"paragraph": json.dumps(paragraphs)},
+                        }
+                    },
+                }
+            ],
+        )
+        backend = self.backend()
+        result = backend.get_paper_passages("s2:1")
+        self.assertEqual(
+            [p.text for p in result.items], ["Café 算法.", "Second paragraph."]
+        )
+        normalized = backend.get_document_record("s2:1")["normalized_text"]
+        self.assertEqual(normalized, text)
+        for passage in result.items:
+            self.assertEqual(
+                normalized[
+                    passage.char_offset : passage.char_offset + len(passage.text)
+                ],
+                passage.text,
+            )
+
+    def test_distinct_overlapping_s2orc_paragraphs_still_fail(self):
+        bundle(
+            self.data_dir,
+            documents=[
+                {
+                    "paper_id": "s2:1",
+                    "s2orc": {
+                        "content": {
+                            "text": "abcdefghij",
+                            "annotations": {
+                                "paragraph": '[{"start":0,"end":7},{"start":4,"end":10}]'
+                            },
+                        }
+                    },
+                }
+            ],
+        )
+        with self.assertRaisesRegex(BenchDataError, "Overlapping S2ORC paragraphs"):
+            self.backend().get_paper_passages("s2:1")
+
     def test_empty_supported_body_can_fall_back(self):
         bundle(self.data_dir, documents=[{"paper_id": "s2:1", "body_text": []}])
         self.assertEqual(
