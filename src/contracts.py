@@ -249,9 +249,6 @@ class CorpusBackend(ABC):
     Unified data access contract shared across FixtureBackend, BenchBackend, and LiveBackend.
     """
 
-    # Default shared dense encoder name for BenchBackend corpus & runtime query encoding
-    DEFAULT_QUERY_ENCODER: str = "BAAI/bge-small-en-v1.5"
-
     @abstractmethod
     def search_papers(
         self,

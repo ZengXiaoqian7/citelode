@@ -16,12 +16,12 @@ from urllib.parse import unquote, urlparse
 
 from bs4 import BeautifulSoup
 
-from eval.acl_metadata import _text, collection_records, normalize_acl_id
-from eval.enrich_litsearch import _rows, preparation_scope
-from eval.openalex_metadata import arxiv_id, doi_id
-from eval.prepare_litsearch import _parquet
-from eval.prepare_litsearch_documents import _document, _snapshot
-from eval.s2ag_metadata import MetadataError, json_text
+from eval.litsearch_prep.acl_metadata import _text, collection_records, normalize_acl_id
+from eval.litsearch_prep.enrich_litsearch import _rows, preparation_scope
+from eval.litsearch_prep.openalex_metadata import arxiv_id, doi_id
+from eval.litsearch_prep.prepare_litsearch import _parquet
+from eval.litsearch_prep.prepare_litsearch_documents import _document, _snapshot
+from eval.litsearch_prep.s2ag_metadata import MetadataError, json_text
 from src.backends.bench_data import BenchDataError, clean_text, normalized_document
 from src.backends.live_backend import arxiv_identifier, normalize_arxiv_html
 

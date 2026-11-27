@@ -80,7 +80,7 @@ manifest = settings.to_manifest()
 
 ## 已接入消费者
 
-公共加载器、参数转换、组约束与测试已全面集成，运行口径见 [评测说明](../docs/evaluation.md) 与 [确定性评测说明](../docs/deterministic_evaluation.md)：
+公共加载器、参数转换、组约束与测试已全面集成，运行口径见 [评测说明](../docs/evaluation.md)：
 
 1. `_runtime.create_backend` 统一接收 `settings`（支持 `fixture`、`live`、`snapshot`、`litsearch`、`doris`），提供时不二次读取环境；两套 MCP CLI 与 `eval.run_agentic` 共用同一入口和组约束。
 2. `LiveBackend`／`SnapshotBackend`／`BenchBackend` 可由 `settings.backend_kwargs()` 直接构造；DORIS 显式逐题传 `query_id`，耦合消融通过 `CouplingOptions` 显式传入而不隐式读环境变量。

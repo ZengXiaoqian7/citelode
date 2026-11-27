@@ -53,6 +53,36 @@ class SnapshotBackend(CorpusBackend):
             *(target_raw or {}).get("aliases", []),
         } - {None}
         self._target_ids.update(self._canonical(a) for a in list(self._target_ids))
+        self._meta_index: dict[str, tuple[str, int | None, bool]] | None = None
+        self._title_index: dict[str, str] | None = None
+
+    def _ensure_indexes(self) -> None:
+        if self._meta_index is not None:
+            return
+        meta: dict[str, tuple[str, int | None, bool]] = {}
+        title_buckets: dict[str, list[str]] = {}
+        rows = self.connection.execute(
+            "SELECT id, "
+            "json_extract(payload,'$.pub_date'), "
+            "json_extract(payload,'$.year'), "
+            "json_extract(payload,'$.title'), "
+            "json_extract(payload,'$.aliases') "
+            "FROM papers"
+        )
+        for pid, pub_date, year, title, aliases_json in rows:
+            aliases = json.loads(aliases_json) if isinstance(aliases_json, str) else (aliases_json or [])
+            has_target = (pid in self._target_ids) or bool(self._target_ids and (set(aliases) & self._target_ids))
+            meta[pid] = (
+                pub_date if isinstance(pub_date, str) else "",
+                year if type(year) is int else None,
+                has_target,
+            )
+            if isinstance(title, str) and title:
+                tkey = _norm_title_key(title)
+                if tkey:
+                    title_buckets.setdefault(tkey, []).append(pid)
+        self._meta_index = meta
+        self._title_index = {k: min(pids) for k, pids in title_buckets.items()}
 
     def close(self):
         self.connection.close()
@@ -130,16 +160,11 @@ class SnapshotBackend(CorpusBackend):
             t_words = re.findall(r"[0-9a-z]+", value.casefold())
             if t_words:
                 tkey = " ".join(t_words)
-                fts_expr = " AND ".join(f'title:"{w}"' for w in t_words[:12])
-                rows = self.connection.execute(
-                    "SELECT p.id, json_extract(p.payload,'$.title') FROM search s "
-                    "JOIN papers p ON p.id=s.paper_id WHERE search MATCH ? ORDER BY p.id LIMIT 20",
-                    (fts_expr,),
-                ).fetchall()
-                for pid, cand_title in rows:
-                    if isinstance(cand_title, str) and _norm_title_key(cand_title) == tkey:
-                        self._canon_cache[value] = pid
-                        return pid
+                self._ensure_indexes()
+                if self._title_index is not None and tkey in self._title_index:
+                    pid = self._title_index[tkey]
+                    self._canon_cache[value] = pid
+                    return pid
                 low_base = base_title.casefold()
                 row = self.connection.execute(
                     "SELECT paper_id FROM aliases WHERE lower(alias) IN (?, ?) ORDER BY paper_id LIMIT 1",
@@ -169,6 +194,33 @@ class SnapshotBackend(CorpusBackend):
         self._raw_cache[pid] = parsed
         return parsed
 
+    def _allowed_id(self, paper_id, boundary=None, *, inclusive=False):
+        if not paper_id or paper_id in self._target_ids:
+            return False
+        if paper_id in self._merges:
+            return self._allowed(self._merges[paper_id], boundary, inclusive=inclusive)
+        if paper_id in self._raw_cache:
+            return self._allowed(self._raw_cache[paper_id], boundary, inclusive=inclusive)
+        self._ensure_indexes()
+        assert self._meta_index is not None
+        meta = self._meta_index.get(paper_id)
+        if meta is None or meta[2]:
+            return False
+        pub_date, year, _ = meta
+        return self._date_allowed(pub_date, year, boundary, inclusive=inclusive)
+
+    def _date_allowed(self, pub_date, year, boundary=None, *, inclusive=False):
+        def before(cut, include):
+            if not cut:
+                return True
+            try:
+                published = date.fromisoformat(pub_date or "")
+                return published <= cut if include else published < cut
+            except (ValueError, TypeError):
+                return type(year) is int and year < cut.year
+
+        return before(self.cutoff, False) and before(boundary, inclusive)
+
     def _allowed(self, raw, boundary=None, *, inclusive=False):
         if (
             not raw
@@ -176,18 +228,9 @@ class SnapshotBackend(CorpusBackend):
             or set(raw.get("aliases", [])) & self._target_ids
         ):
             return False
-
-        def before(cut, include):
-            if not cut:
-                return True
-            try:
-                published = date.fromisoformat(raw.get("pub_date") or "")
-                return published <= cut if include else published < cut
-            except (ValueError, TypeError):
-                year = raw.get("year")
-                return type(year) is int and year < cut.year
-
-        return before(self.cutoff, False) and before(boundary, inclusive)
+        return self._date_allowed(
+            raw.get("pub_date") or "", raw.get("year"), boundary, inclusive=inclusive
+        )
 
     def _node(self, raw):
         if not self._allowed(raw):
@@ -197,32 +240,34 @@ class SnapshotBackend(CorpusBackend):
             references = set()
             for ref in raw.get("references", []):
                 canonical = self._canonical(ref)
-                metadata = self._raw(canonical)
-                if (
-                    ref not in self._target_ids
-                    and canonical not in self._target_ids
-                    and (metadata is None or self._allowed(metadata))
-                ):
-                    references.add(canonical)
+                if ref in self._target_ids or canonical in self._target_ids:
+                    continue
+                if self._meta_index is not None and canonical in self._meta_index and canonical not in self._merges:
+                    if self._allowed_id(canonical):
+                        references.add(canonical)
+                else:
+                    metadata = self._raw(canonical)
+                    if metadata is None or self._allowed(metadata):
+                        references.add(canonical)
             values["references"] = sorted(references)
         return PaperNode(**values)
 
     def _page(self, cursor, limit, boundary=None):
         if type(limit) is not int or limit < 0:
             raise ValueError("limit must be a nonnegative integer")
+        self._ensure_indexes()
         items = []
         seen = set()
         count = 0
-        for (payload,) in cursor:
-            raw = json.loads(payload)
-            raw = self._raw(raw["paper_id"]) or raw
-            if raw["paper_id"] in seen:
+        for (raw_pid,) in cursor:
+            pid = self._aliases.get(raw_pid, raw_pid)
+            if pid in seen:
                 continue
-            seen.add(raw["paper_id"])
-            if self._allowed(raw, boundary, inclusive=True):
+            seen.add(pid)
+            if self._allowed_id(pid, boundary, inclusive=True):
                 count += 1
                 if len(items) < limit:
-                    items.append(self._node(raw))
+                    items.append(self._node(self._raw(pid)))
         return PagedResult(
             items,
             truncated=count > limit,
@@ -238,7 +283,7 @@ class SnapshotBackend(CorpusBackend):
         terms = content_terms or raw_terms
         expression = " OR ".join('"' + t + '"' for t in terms)
         cursor = self.connection.execute(
-            "SELECT p.payload FROM search s JOIN papers p ON p.id=s.paper_id WHERE search MATCH ? ORDER BY bm25(search),p.id",
+            "SELECT p.id FROM search s JOIN papers p ON p.id=s.paper_id WHERE search MATCH ? ORDER BY bm25(search),p.id",
             (expression,),
         )
         return self._page(cursor, limit, date.fromisoformat(date_to) if date_to else None)
@@ -262,7 +307,7 @@ class SnapshotBackend(CorpusBackend):
         # All citation rows are derived from stored references; filter BOTH endpoints.
         marks = ",".join("?" for _ in targets)
         cursor = self.connection.execute(
-            f"SELECT DISTINCT p.payload FROM citations c JOIN papers p ON p.id=c.source WHERE c.target IN ({marks}) OR c.target IN (SELECT alias FROM aliases WHERE paper_id IN ({marks})) ORDER BY COALESCE(CAST(json_extract(p.payload,'$.cited_by_count') AS INTEGER),0) DESC, json_extract(p.payload,'$.pub_date') DESC, p.id ASC",
+            f"SELECT DISTINCT p.id FROM citations c JOIN papers p ON p.id=c.source WHERE c.target IN ({marks}) OR c.target IN (SELECT alias FROM aliases WHERE paper_id IN ({marks})) ORDER BY COALESCE(CAST(json_extract(p.payload,'$.cited_by_count') AS INTEGER),0) DESC, json_extract(p.payload,'$.pub_date') DESC, p.id ASC",
             targets + targets,
         )
         return self._page(cursor, limit, date.fromisoformat(date_to) if date_to else None)

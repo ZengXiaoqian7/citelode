@@ -1,6 +1,6 @@
 # CiteLode 轨迹与局部图生长查看器（`inspector_ui`）
 
-只读消费 `logs/trace_<session_id>.jsonl` 的零外网依赖可视化面板（实现位于 [`server.py`](server.py) 与 [`index.html`](index.html)），用于透明回放无状态 MCP 工具链在每一步获取到的局部引文／文献耦合子图、分簇诊断与跨节原话核验结果。
+只读消费 `logs/trace_<session_id>.jsonl` 的零外网依赖可视化面板（实现位于 [`server.py`](server.py)、[`index.html`](index.html) 与紧凑内置演示集 [`demo_suite.js`](demo_suite.js)），用于透明回放无状态 MCP 工具链在每一步获取到的局部引文／文献耦合子图、分簇诊断与跨节原话核验结果。
 
 ## 核心特性
 

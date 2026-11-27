@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import time
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 
@@ -26,17 +25,19 @@ from src.algorithms.section_locator import locate_evidence
 from src.config import ConfigError, RuntimeSettings, load_settings
 from src.contracts import CorpusBackend, PaperNode
 from src.servers._runtime import (
+    MCPServiceBase,
     RegisteredTool,
-    build_sdk_mcp_server,
     create_backend,
+    resolve_session_id,
     run_mcp_stdio,
+    run_traced_tool,
 )
 from src.trace_logger import TraceEdgeSnapshot, TraceLogger, TraceNodeSnapshot
 
 BaselineMode = Literal["b0", "b1"]
 
 
-class BaselineMCPService:
+class BaselineMCPService(MCPServiceBase):
     """Stateless baseline MCP service (`b0` Raw MCP or `b1` plain BM25 snippets)."""
 
     def __init__(
@@ -55,6 +56,8 @@ class BaselineMCPService:
         self.backend = backend
         self.backend_name = backend_name
         self.mode: BaselineMode = norm_mode  # type: ignore[assignment]
+        self._server_name = f"citelode-baseline-{self.mode}-mcp"
+        self._server_description = f"CiteLode symmetric baseline MCP server ({self.mode.upper()})."
         self.logger = trace_logger or TraceLogger(
             log_dir=log_dir,
             session_id=session_id,
@@ -63,10 +66,10 @@ class BaselineMCPService:
 
     def raw_search(self, query: str, limit: int = 10) -> str:
         """Flat single-query search returning raw paper records with full abstracts."""
-        t0 = time.perf_counter()
         eff_limit = max(1, int(limit))
         inputs = {"query": query or "", "limit": eff_limit}
-        try:
+
+        def _run() -> Tuple[str, Dict[str, Any]]:
             res = self.backend.search_papers(query or "", limit=eff_limit)
             lines = [
                 f"=== Raw Search Results (query={query!r}, showing {len(res.items)}/{res.total_estimate or len(res.items)}) ==="
@@ -98,30 +101,19 @@ class BaselineMCPService:
                 lines.append(
                     f"Truncation Note: showing top {res.fetched_count} of {res.total_estimate or '?'}"
                 )
-            text_out = "\n".join(lines)
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="raw_search",
-                inputs=inputs,
-                output_text=text_out,
-                elapsed_ms=elapsed_ms,
-                truncated=res.truncated,
-                truncation_notes=notes,
-                nodes=t_nodes,
-                phase="exploration",
-            )
-            return text_out
-        except Exception as exc:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="raw_search",
-                inputs=inputs,
-                output_text=f"Error in raw_search: {exc}",
-                elapsed_ms=elapsed_ms,
-                error=str(exc),
-                phase="exploration",
-            )
-            raise
+            return "\n".join(lines), {
+                "truncated": res.truncated,
+                "truncation_notes": notes,
+                "nodes": t_nodes,
+            }
+
+        return run_traced_tool(
+            self.logger,
+            tool_name="raw_search",
+            inputs=inputs,
+            phase="exploration",
+            fn=_run,
+        )
 
     def raw_citations(
         self,
@@ -130,27 +122,18 @@ class BaselineMCPService:
         limit: int = 20,
     ) -> str:
         """Naive 1-hop incoming/outgoing citation listing sorted by global citation count."""
-        t0 = time.perf_counter()
         eff_limit = max(1, int(limit))
         norm_dir = (direction or "both").lower().strip()
         inputs = {"paper_id": paper_id, "direction": norm_dir, "limit": eff_limit}
-        try:
+
+        def _run() -> Tuple[str, Dict[str, Any]]:
             clean_pid = (paper_id or "").strip()
             batch = self.backend.get_papers_batch([clean_pid]) if clean_pid else {}
             if clean_pid and clean_pid not in batch:
                 batch.update(self.backend.resolve_papers([clean_pid]))
             seed: Optional[PaperNode] = batch.get(clean_pid)
             if seed is None:
-                msg = f"Paper not found: {paper_id!r}"
-                elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                self.logger.log_call(
-                    tool_name="raw_citations",
-                    inputs=inputs,
-                    output_text=msg,
-                    elapsed_ms=elapsed_ms,
-                    phase="exploration",
-                )
-                return msg
+                return f"Paper not found: {paper_id!r}", {}
 
             lines: List[str] = [
                 f"=== 1-Hop Raw Citations for [{seed.paper_id}] {seed.title} (direction={norm_dir}) ==="
@@ -230,38 +213,27 @@ class BaselineMCPService:
 
             if notes:
                 lines.append(f"Truncation Note: {'; '.join(notes)}")
-            text_out = "\n".join(lines)
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="raw_citations",
-                inputs=inputs,
-                output_text=text_out,
-                elapsed_ms=elapsed_ms,
-                truncated=truncated,
-                truncation_notes=notes,
-                nodes=t_nodes,
-                edges=t_edges,
-                phase="exploration",
-            )
-            return text_out
-        except Exception as exc:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="raw_citations",
-                inputs=inputs,
-                output_text=f"Error in raw_citations: {exc}",
-                elapsed_ms=elapsed_ms,
-                error=str(exc),
-                phase="exploration",
-            )
-            raise
+            return "\n".join(lines), {
+                "truncated": truncated,
+                "truncation_notes": notes,
+                "nodes": t_nodes,
+                "edges": t_edges,
+            }
+
+        return run_traced_tool(
+            self.logger,
+            tool_name="raw_citations",
+            inputs=inputs,
+            phase="exploration",
+            fn=_run,
+        )
 
     def raw_fulltext(self, paper_id: str) -> str:
         """Return all available raw passages of a single paper (`B0` verification tool)."""
-        t0 = time.perf_counter()
         clean_pid = (paper_id or "").strip()
         inputs = {"paper_id": clean_pid}
-        try:
+
+        def _run() -> Tuple[str, Dict[str, Any]]:
             batch = self.backend.get_papers_batch([clean_pid]) if clean_pid else {}
             if clean_pid and clean_pid not in batch:
                 batch.update(self.backend.resolve_papers([clean_pid]))
@@ -281,16 +253,10 @@ class BaselineMCPService:
                 lines.append(f"\n## {p.section_title} (scope={p.source_scope.value})")
                 lines.append(p.text)
 
-            text_out = "\n".join(lines)
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
             ft_status = {"unavailable_papers": 1} if not p_res.items else {"sections": len(p_res.items)}
-            self.logger.log_call(
-                tool_name="raw_fulltext",
-                inputs=inputs,
-                output_text=text_out,
-                elapsed_ms=elapsed_ms,
-                truncated=p_res.truncated,
-                nodes=[
+            return "\n".join(lines), {
+                "truncated": p_res.truncated,
+                "nodes": [
                     TraceNodeSnapshot(
                         paper_id=canon_pid,
                         title=title,
@@ -300,32 +266,27 @@ class BaselineMCPService:
                         source_origin="raw_fulltext" if p_res.items else "raw_fulltext_unavailable",
                     )
                 ],
-                status_summary=ft_status,
-                phase="verification",
-            )
-            return text_out
-        except Exception as exc:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="raw_fulltext",
-                inputs=inputs,
-                output_text=f"Error in raw_fulltext: {exc}",
-                elapsed_ms=elapsed_ms,
-                error=str(exc),
-                phase="verification",
-            )
-            raise
+                "status_summary": ft_status,
+            }
+
+        return run_traced_tool(
+            self.logger,
+            tool_name="raw_fulltext",
+            inputs=inputs,
+            phase="verification",
+            fn=_run,
+        )
 
     def plain_bm25(self, paper_ids: list[str], conditions: list[str]) -> str:
         """
         `B1: plain BM25 snippets` snippet locator using the exact same `locate_evidence`
         implementation with heading paths and section diversity disabled (flat BM25).
         """
-        t0 = time.perf_counter()
         safe_pids = list(paper_ids or [])
         safe_conds = list(conditions or [])
         inputs = {"paper_ids": safe_pids, "conditions": safe_conds}
-        try:
+
+        def _run() -> Tuple[str, Dict[str, Any]]:
             out = locate_evidence(
                 self.backend,
                 paper_ids=safe_pids,
@@ -333,31 +294,21 @@ class BaselineMCPService:
                 enable_section_weights=False,
                 structure_aware=False,
             )
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="plain_bm25",
-                inputs=inputs,
-                output_text=out.formatted_text,
-                elapsed_ms=elapsed_ms,
-                truncated=out.truncated,
-                truncation_notes=out.truncation_notes,
-                nodes=out.trace_nodes,
-                status_summary=out.status_summary,
-                error=out.partial_error,
-                phase="verification",
-            )
-            return out.formatted_text
-        except Exception as exc:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="plain_bm25",
-                inputs=inputs,
-                output_text=f"Error in plain_bm25: {exc}",
-                elapsed_ms=elapsed_ms,
-                error=str(exc),
-                phase="verification",
-            )
-            raise
+            return out.formatted_text, {
+                "truncated": out.truncated,
+                "truncation_notes": out.truncation_notes,
+                "nodes": out.trace_nodes,
+                "status_summary": out.status_summary,
+                "error": out.partial_error,
+            }
+
+        return run_traced_tool(
+            self.logger,
+            tool_name="plain_bm25",
+            inputs=inputs,
+            phase="verification",
+            fn=_run,
+        )
 
     def registered_tools(self) -> List[RegisteredTool]:
         common = [
@@ -461,26 +412,6 @@ class BaselineMCPService:
             )
         return common
 
-    def openai_tool_schemas(self) -> List[Dict[str, Any]]:
-        return [
-            {
-                "type": "function",
-                "function": {
-                    "name": t.name,
-                    "description": t.description,
-                    "parameters": t.parameters_schema,
-                },
-            }
-            for t in self.registered_tools()
-        ]
-
-    def build_sdk_server(self) -> Any:
-        return build_sdk_mcp_server(
-            server_name=f"citelode-baseline-{self.mode}-mcp",
-            description=f"CiteLode symmetric baseline MCP server ({self.mode.upper()}).",
-            tools=self.registered_tools(),
-        )
-
 
 def build_baseline_service_from_argv(
     argv: Optional[Sequence[str]] = None,
@@ -534,7 +465,7 @@ def build_baseline_service_from_argv(
         parser.error(str(exc))
 
     assert settings.group is not None
-    session_id = args.session_id or (env_map.get("CITELODE_SESSION_ID", "").strip() or None)
+    session_id = resolve_session_id(args.session_id, env_map)
     extra_b_kw = {"query_id": args.query_id} if args.query_id else {}
     backend, b_name = create_backend(settings=settings, **extra_b_kw)
     service = BaselineMCPService(

@@ -13,10 +13,10 @@ from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eval.acl_metadata import normalize_acl_id
-from eval.enrich_litsearch import preparation_scope
-from eval.match_acl_titles import load_title_overlay
-from eval.prepare_litsearch import PreparationError, _parquet, _rows
+from eval.litsearch_prep.acl_metadata import normalize_acl_id
+from eval.litsearch_prep.enrich_litsearch import preparation_scope
+from eval.litsearch_prep.match_acl_titles import load_title_overlay
+from eval.litsearch_prep.prepare_litsearch import PreparationError, _parquet, _rows
 from src.backends.bench_data import BenchDataError, _spans, clean_text, normalized_document
 
 ANNOTATIONS = ("title", "abstract", "bibentry", "sectionheader", "paragraph")
@@ -238,7 +238,7 @@ def prepare_documents(
     locators, blank_titles = _members(preparation, ids, inventory, updates)
     replacement_report, replacements = None, {}
     if source_overlays_dir is not None:
-        from eval.prepare_source_overlays import load_source_overlay
+        from eval.litsearch_prep.prepare_source_overlays import load_source_overlay
 
         replacement_report, replacements = load_source_overlay(
             source_overlays_dir, scope, "documents"
@@ -315,7 +315,9 @@ def prepare_documents(
                     row = _document(pid, record)
                     replacement = replacements.get(pid)
                     if replacement is not None:
-                        from eval.prepare_source_overlays import validate_original_body
+                        from eval.litsearch_prep.prepare_source_overlays import (
+                            validate_original_body,
+                        )
 
                         validate_original_body(
                             replacement, record, {"path": relative, "row_index": offset}

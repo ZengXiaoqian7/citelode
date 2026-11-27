@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eval.openalex_metadata import (
+from eval.litsearch_prep.openalex_metadata import (
     LICENSE_URL,
     OpenAlexStore,
     fetch_lookups,
@@ -20,7 +20,7 @@ from eval.openalex_metadata import (
     observations,
     seed_cache,
 )
-from eval.s2ag_metadata import MetadataError, json_text
+from eval.litsearch_prep.s2ag_metadata import MetadataError, json_text
 
 
 def read_api_key(path, environ=None):
@@ -103,8 +103,8 @@ def prepare_openalex(
                 legacy_scope = lookup_plan(preparation_dir, acl_source_dir)[3]
                 report.update(seed_cache(seed_cache_path, legacy_scope, store, plans))
             elif operation == "audit":
-                from eval.enrich_litsearch import _rows
-                from eval.openalex_locations import read_location_results
+                from eval.litsearch_prep.enrich_litsearch import _rows
+                from eval.litsearch_prep.openalex_locations import read_location_results
 
                 base_results = store.results()
                 locations = read_location_results(

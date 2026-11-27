@@ -12,10 +12,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from eval import acl_metadata as acl
-from eval.enrich_litsearch import merge_metadata, preparation_scope
-from eval.match_acl_titles import load_title_overlay, match_acl_titles
-from eval.s2ag_metadata import MetadataResponse, MetadataStore
+from eval.litsearch_prep import acl_metadata as acl
+from eval.litsearch_prep.enrich_litsearch import merge_metadata, preparation_scope
+from eval.litsearch_prep.match_acl_titles import load_title_overlay, match_acl_titles
+from eval.litsearch_prep.s2ag_metadata import MetadataResponse, MetadataStore
 
 ACL_REVISION = "b" * 40
 DATASET_REVISION = "a" * 40

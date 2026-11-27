@@ -11,8 +11,8 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from eval import prepare_litsearch_documents as documents
-from eval.prepare_litsearch import PreparationError, prepare_litsearch
+from eval.litsearch_prep import prepare_litsearch_documents as documents
+from eval.litsearch_prep.prepare_litsearch import PreparationError, prepare_litsearch
 from src.backends.bench_data import BenchDataError, DocumentStore, normalized_document
 
 try:
@@ -248,7 +248,7 @@ class LitSearchDocumentsTests(unittest.TestCase):
     def test_check_validates_all_bodies_without_copy_or_labels_or_hash_sweep(self):
         for name in ("queries.jsonl", "judgments.jsonl", "query_origins.jsonl"):
             (self.preparation / name).write_text("invalid label data; never read", encoding="utf-8")
-        with patch("eval.prepare_litsearch._sha256", side_effect=AssertionError("No input rehash")):
+        with patch("eval.litsearch_prep.prepare_litsearch._sha256", side_effect=AssertionError("No input rehash")):
             report = self._run()
         self.assertTrue(report["bodies_valid"])
         self.assertFalse(report["ready_for_bench"])

@@ -11,11 +11,11 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from eval import prepare_source_overlays as overlays
-from eval.enrich_litsearch import merge_metadata, preparation_scope
-from eval.prepare_litsearch import prepare_litsearch
-from eval.prepare_litsearch_documents import prepare_documents
-from eval.s2ag_metadata import MetadataError, MetadataStore
+from eval.litsearch_prep import prepare_source_overlays as overlays
+from eval.litsearch_prep.enrich_litsearch import merge_metadata, preparation_scope
+from eval.litsearch_prep.prepare_litsearch import prepare_litsearch
+from eval.litsearch_prep.prepare_litsearch_documents import prepare_documents
+from eval.litsearch_prep.s2ag_metadata import MetadataError, MetadataStore
 from src.backends.bench_data import DocumentStore
 
 try:

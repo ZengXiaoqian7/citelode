@@ -15,24 +15,24 @@ Design Red Lines Enforced:
 from __future__ import annotations
 
 import argparse
-import importlib
 import os
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from src.algorithms.coupling_contracts import CouplingExpansionResult
-from src.algorithms.coupling_ppr import RankingSnapshotError
+from src.algorithms.coupling_ppr import RankingSnapshotError, expand_by_coupling
 from src.algorithms.search_cluster import search_and_cluster
 from src.algorithms.section_locator import locate_evidence
 from src.config import ConfigError, RuntimeSettings, load_settings
 from src.contracts import CorpusBackend
 from src.servers._runtime import (
+    MCPServiceBase,
     RegisteredTool,
-    build_sdk_mcp_server,
     create_backend,
+    resolve_session_id,
     run_mcp_stdio,
+    run_traced_tool,
 )
 from src.trace_logger import TraceEdgeSnapshot, TraceLogger, TraceNodeSnapshot
 
@@ -45,18 +45,6 @@ class _NormalizedCouplingResult:
     trace_nodes: List[TraceNodeSnapshot] = field(default_factory=list)
     trace_edges: List[TraceEdgeSnapshot] = field(default_factory=list)
     status_summary: Dict[str, int] = field(default_factory=dict)
-
-
-# --- Tool 2 adapter: mount the real coupling algorithm (no built-in fallback) ---
-
-
-def _load_coupling_fn() -> Callable[..., Any]:
-    """Resolve `src.algorithms.coupling_ppr.expand_by_coupling`; fail loudly if unavailable."""
-    module = importlib.import_module("src.algorithms.coupling_ppr")
-    fn = getattr(module, "expand_by_coupling", None)
-    if not callable(fn):
-        raise ImportError("src.algorithms.coupling_ppr.expand_by_coupling is not callable")
-    return fn
 
 
 _MAX_TRACE_COUPLING_EDGES = 600
@@ -120,11 +108,16 @@ def _normalize_coupling_result(
 # --- Stateless OursMCPService ---
 
 
-class OursMCPService:
+class OursMCPService(MCPServiceBase):
     """
     Stateless CiteLode MCP tool service binding `search_and_cluster`, `expand_by_coupling`,
     and `locate_evidence` to a `CorpusBackend` and `TraceLogger`.
     """
+
+    _server_name = "citelode-ours-mcp"
+    _server_description = (
+        "CiteLode low-overhead literature exploration, coupling, and evidence localization MCP tools."
+    )
 
     def __init__(
         self,
@@ -145,7 +138,7 @@ class OursMCPService:
             session_id=session_id,
             backend_name=backend_name,
         )
-        self._coupling_fn = coupling_fn if coupling_fn is not None else _load_coupling_fn()
+        self._coupling_fn = coupling_fn if coupling_fn is not None else expand_by_coupling
 
     def search_and_cluster(
         self,
@@ -156,40 +149,29 @@ class OursMCPService:
         Multi-query literature retrieval with post-RRF noise pruning, MinHash-LSH + exact
         version-safe deduplication, fixed-seed Louvain lineage clustering, and dual-channel output.
         """
-        t0 = time.perf_counter()
         inputs = {"queries": list(queries or []), "top_n_per_cluster": int(top_n_per_cluster)}
-        try:
+
+        def _run() -> Tuple[str, Dict[str, Any]]:
             out = search_and_cluster(
                 self.backend,
                 queries=queries,
                 top_n_per_cluster=top_n_per_cluster,
             )
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="search_and_cluster",
-                inputs=inputs,
-                output_text=out.formatted_text,
-                elapsed_ms=elapsed_ms,
-                truncated=out.truncated,
-                truncation_notes=out.truncation_notes,
-                nodes=out.trace_nodes,
-                edges=out.trace_edges,
-                clusters=out.trace_clusters,
-                phase="exploration",
-            )
-            return out.formatted_text
-        except Exception as exc:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            err_msg = f"Error in search_and_cluster: {exc}"
-            self.logger.log_call(
-                tool_name="search_and_cluster",
-                inputs=inputs,
-                output_text=err_msg,
-                elapsed_ms=elapsed_ms,
-                error=str(exc),
-                phase="exploration",
-            )
-            raise
+            return out.formatted_text, {
+                "truncated": out.truncated,
+                "truncation_notes": out.truncation_notes,
+                "nodes": out.trace_nodes,
+                "edges": out.trace_edges,
+                "clusters": out.trace_clusters,
+            }
+
+        return run_traced_tool(
+            self.logger,
+            tool_name="search_and_cluster",
+            inputs=inputs,
+            phase="exploration",
+            fn=_run,
+        )
 
     def expand_by_coupling(
         self,
@@ -203,10 +185,9 @@ class OursMCPService:
         Coupling + degree-penalized multi-seed PPR expansion. `exclude_ids` filters output
         without blocking walks; `relation_filter="coupling_only"` keeps non-adjacent papers.
         """
-        t0 = time.perf_counter()
         safe_seeds = list(seeds or [])
         safe_excl = list(exclude_ids or [])
-        inputs = {
+        inputs: Dict[str, Any] = {
             "seeds": safe_seeds,
             "exclude_ids": safe_excl,
             "limit": int(limit),
@@ -216,7 +197,8 @@ class OursMCPService:
             raise ValueError("relation_filter must be 'all' or 'coupling_only'")
         if relation_filter != "all":
             inputs["relation_filter"] = relation_filter
-        try:
+
+        def _run() -> Tuple[str, Dict[str, Any]]:
             extra: Dict[str, Any] = (
                 {"relation_filter": relation_filter} if relation_filter != "all" else {}
             )
@@ -251,32 +233,21 @@ class OursMCPService:
             norm_res = _normalize_coupling_result(
                 raw_out, offset=int(offset), limit=int(limit), seed_ids=safe_seeds
             )
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="expand_by_coupling",
-                inputs=inputs,
-                output_text=norm_res.formatted_text,
-                elapsed_ms=elapsed_ms,
-                truncated=norm_res.truncated,
-                truncation_notes=norm_res.truncation_notes,
-                nodes=norm_res.trace_nodes,
-                edges=norm_res.trace_edges,
-                status_summary=norm_res.status_summary,
-                phase="exploration",
-            )
-            return norm_res.formatted_text
-        except Exception as exc:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            err_msg = f"Error in expand_by_coupling: {exc}"
-            self.logger.log_call(
-                tool_name="expand_by_coupling",
-                inputs=inputs,
-                output_text=err_msg,
-                elapsed_ms=elapsed_ms,
-                error=str(exc),
-                phase="exploration",
-            )
-            raise
+            return norm_res.formatted_text, {
+                "truncated": norm_res.truncated,
+                "truncation_notes": norm_res.truncation_notes,
+                "nodes": norm_res.trace_nodes,
+                "edges": norm_res.trace_edges,
+                "status_summary": norm_res.status_summary,
+            }
+
+        return run_traced_tool(
+            self.logger,
+            tool_name="expand_by_coupling",
+            inputs=inputs,
+            phase="exploration",
+            fn=_run,
+        )
 
     def locate_evidence(
         self,
@@ -288,43 +259,32 @@ class OursMCPService:
         per `(paper_id, condition)` with honest three-state status (`MATCH_FOUND`,
         `NO_MATCH_IN_FULLTEXT`, `ABSTRACT_ONLY_NO_MATCH`) and `paper_url` for host handoff.
         """
-        t0 = time.perf_counter()
         safe_pids = list(paper_ids or [])
         safe_conds = list(conditions or [])
         inputs = {"paper_ids": safe_pids, "conditions": safe_conds}
-        try:
+
+        def _run() -> Tuple[str, Dict[str, Any]]:
             out = locate_evidence(
                 self.backend,
                 paper_ids=safe_pids,
                 conditions=safe_conds,
                 enable_section_weights=self.enable_section_weights,
             )
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            self.logger.log_call(
-                tool_name="locate_evidence",
-                inputs=inputs,
-                output_text=out.formatted_text,
-                elapsed_ms=elapsed_ms,
-                truncated=out.truncated,
-                truncation_notes=out.truncation_notes,
-                nodes=out.trace_nodes,
-                status_summary=out.status_summary,
-                error=out.partial_error,
-                phase="verification",
-            )
-            return out.formatted_text
-        except Exception as exc:
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            err_msg = f"Error in locate_evidence: {exc}"
-            self.logger.log_call(
-                tool_name="locate_evidence",
-                inputs=inputs,
-                output_text=err_msg,
-                elapsed_ms=elapsed_ms,
-                error=str(exc),
-                phase="verification",
-            )
-            raise
+            return out.formatted_text, {
+                "truncated": out.truncated,
+                "truncation_notes": out.truncation_notes,
+                "nodes": out.trace_nodes,
+                "status_summary": out.status_summary,
+                "error": out.partial_error,
+            }
+
+        return run_traced_tool(
+            self.logger,
+            tool_name="locate_evidence",
+            inputs=inputs,
+            phase="verification",
+            fn=_run,
+        )
 
     def registered_tools(self) -> List[RegisteredTool]:
         return [
@@ -430,26 +390,6 @@ class OursMCPService:
             ),
         ]
 
-    def openai_tool_schemas(self) -> List[Dict[str, Any]]:
-        return [
-            {
-                "type": "function",
-                "function": {
-                    "name": t.name,
-                    "description": t.description,
-                    "parameters": t.parameters_schema,
-                },
-            }
-            for t in self.registered_tools()
-        ]
-
-    def build_sdk_server(self) -> Any:
-        return build_sdk_mcp_server(
-            server_name="citelode-ours-mcp",
-            description="CiteLode low-overhead literature exploration, coupling, and evidence localization MCP tools.",
-            tools=self.registered_tools(),
-        )
-
 
 def build_ours_service_from_argv(
     argv: Optional[Sequence[str]] = None,
@@ -534,7 +474,7 @@ def build_ours_service_from_argv(
     except ConfigError as exc:
         parser.error(str(exc))
 
-    session_id = args.session_id or (env_map.get("CITELODE_SESSION_ID", "").strip() or None)
+    session_id = resolve_session_id(args.session_id, env_map)
     extra_b_kw = {"query_id": args.query_id} if args.query_id else {}
     backend, b_name = create_backend(settings=settings, **extra_b_kw)
     svc_kwargs = (

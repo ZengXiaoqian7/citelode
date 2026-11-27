@@ -17,8 +17,14 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlparse
 from urllib.request import Request, build_opener
 
-from eval.acl_metadata import index_acl_targets, load_acl_snapshot, normalize_acl_id
-from eval.s2ag_metadata import MetadataError, MetadataResponse, _NoRedirect, json_text, retry_delay
+from eval.litsearch_prep.acl_metadata import index_acl_targets, load_acl_snapshot, normalize_acl_id
+from eval.litsearch_prep.s2ag_metadata import (
+    MetadataError,
+    MetadataResponse,
+    _NoRedirect,
+    json_text,
+    retry_delay,
+)
 from src.backends.live_backend import arxiv_identifier
 
 ENDPOINT = "https://api.openalex.org/works"
@@ -54,7 +60,7 @@ def acl_id(value):
 
 def lookup_plan(preparation_dir, acl_source_dir=None, *, include_acl_url=False):
     # Lazy import keeps the existing S2AG CLI independent of this optional provider.
-    from eval.enrich_litsearch import _rows, preparation_scope
+    from eval.litsearch_prep.enrich_litsearch import _rows, preparation_scope
 
     preparation, source, ids, base_scope = preparation_scope(preparation_dir)
     rows = list(_rows(preparation / "metadata_requests.jsonl"))

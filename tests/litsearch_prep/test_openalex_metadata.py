@@ -13,10 +13,10 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from eval import openalex_metadata as oa
-from eval.enrich_litsearch import merge_metadata
-from eval.enrich_openalex import main, prepare_openalex, read_api_key
-from eval.s2ag_metadata import MetadataError, MetadataResponse
+from eval.litsearch_prep import openalex_metadata as oa
+from eval.litsearch_prep.enrich_litsearch import merge_metadata
+from eval.litsearch_prep.enrich_openalex import main, prepare_openalex, read_api_key
+from eval.litsearch_prep.s2ag_metadata import MetadataError, MetadataResponse
 
 
 def work(number=1, doi="10.1000/a", count=7, **extra):

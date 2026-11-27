@@ -421,5 +421,112 @@ class TestMCPServers(unittest.TestCase):
             self.assertIn("expand_by_coupling", p2)
 
 
+class TestBackendAndCouplingContracts(unittest.TestCase):
+    """Merged from `test_track_a_integration.py` to enforce CorpusBackend & CouplingExpansionResult invariants."""
+
+    def setUp(self) -> None:
+        self.backend = FixtureBackend()
+        self.paper = self.backend.get_papers_batch(["oa:W_H2O_CONF"])["oa:W_H2O_CONF"]
+
+    def test_six_backend_methods_remain_synchronous(self) -> None:
+        from src.contracts import CorpusBackend
+
+        expected = {
+            "search_papers",
+            "resolve_papers",
+            "get_papers_batch",
+            "get_citing_papers",
+            "get_paper_passages",
+            "register_alias_merge",
+        }
+        self.assertEqual(CorpusBackend.__abstractmethods__, expected)
+        for name in expected:
+            self.assertFalse(inspect.iscoroutinefunction(getattr(CorpusBackend, name)))
+
+    def test_alias_lookup_keys_are_the_original_inputs(self) -> None:
+        inputs = ["2306.14048", "arxiv:2306.14048", "oa:W_H2O_CONF"]
+        resolved = self.backend.resolve_papers(inputs)
+        self.assertEqual(set(resolved), set(inputs))
+        aliases = ["arxiv:2306.14048", "oa:W_H2O_CONF"]
+        batch = self.backend.get_papers_batch(aliases)
+        self.assertEqual(set(batch), set(aliases))
+
+    def test_output_separates_source_truncation_from_recommendation_pages(self) -> None:
+        from src.algorithms.coupling_contracts import CouplingCandidate, CouplingExpansionResult
+
+        result = CouplingExpansionResult(
+            formatted_text="Synthetic output: one candidate; two known results remain.",
+            items=[CouplingCandidate(self.paper, 0.25, ["oa:W_NICHE_COUNT_SKETCH"])],
+            remaining_count=2,
+        )
+        self.assertFalse(result.truncated)
+        self.assertEqual(result.to_dict()["items"][0]["node"]["paper_id"], self.paper.paper_id)
+        result.truncated = True
+        with self.assertRaisesRegex(ValueError, "truncation explanation"):
+            result.to_dict()
+
+    def test_invalid_scores_pagination_and_duplicate_work_are_rejected(self) -> None:
+        from src.algorithms.coupling_contracts import CouplingCandidate, CouplingExpansionResult
+
+        for score in (-1, float("nan"), float("inf"), True):
+            with self.subTest(score=score), self.assertRaises(ValueError):
+                CouplingCandidate(self.paper, score)
+        for values in ({"limit": 0}, {"offset": -1}, {"offset": 1}, {"remaining_count": True}):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                CouplingExpansionResult("Synthetic output", **values)
+        candidate = CouplingCandidate(self.paper, 0.1)
+        with self.assertRaisesRegex(ValueError, "repeat"):
+            CouplingExpansionResult("Duplicate work", items=[candidate, candidate])
+
+    def test_trace_payloads_use_shared_snapshot_classes(self) -> None:
+        from src.algorithms.coupling_contracts import CouplingExpansionResult
+
+        with self.assertRaisesRegex(ValueError, "TraceNodeSnapshot"):
+            CouplingExpansionResult(
+                "Synthetic output", trace_nodes=[{"paper_id": self.paper.paper_id}]
+            )
+
+    def test_backend_factory_forwards_environment_keywords_and_mounts_real_coupling(self) -> None:
+        from unittest.mock import patch
+
+        from src.algorithms.coupling_ppr import expand_by_coupling
+        from src.contracts import CorpusBackend
+        from src.servers import _runtime, ours_mcp
+
+        class LiveProbe(FixtureBackend):
+            def __init__(self, cache_path="data/cache/live.sqlite3", mailto=None):
+                super().__init__()
+                self.received = (cache_path, mailto)
+
+        class BenchProbe(FixtureBackend):
+            def __init__(self, dataset="litsearch", data_dir="data", query_id=None):
+                super().__init__()
+                self.received = (dataset, data_dir, query_id)
+
+        environment = {
+            "CITELODE_SQLITE_PATH": "synthetic-cache.sqlite3",
+            "CITELODE_OPENALEX_MAILTO": "test@example.org",
+            "CITELODE_DATA_DIR": "synthetic-data",
+        }
+        with (
+            patch.object(_runtime, "LiveBackend", LiveProbe),
+            patch.object(_runtime, "BenchBackend", BenchProbe),
+            patch.dict("os.environ", environment),
+        ):
+            live_instance, live_name = _runtime.create_backend("live")
+            bench_instance, bench_name = _runtime.create_backend("doris", query_id="q-synthetic")
+        self.assertIsInstance(live_instance, CorpusBackend)
+        self.assertEqual(live_name, "live")
+        self.assertEqual(live_instance.received, ("synthetic-cache.sqlite3", "test@example.org"))
+        self.assertEqual(bench_name, "doris")
+        self.assertEqual(bench_instance.received, ("doris", "synthetic-data", "q-synthetic"))
+
+        with tempfile.TemporaryDirectory() as temporary:
+            service = ours_mcp.OursMCPService(FixtureBackend(), log_dir=Path(temporary))
+            self.assertIs(service._coupling_fn, expand_by_coupling)
+            self.assertTrue(service.expand_by_coupling(["oa:W_H2O_CONF"], limit=3).strip())
+        self.assertFalse(inspect.iscoroutinefunction(expand_by_coupling))
+
+
 if __name__ == "__main__":
     unittest.main()

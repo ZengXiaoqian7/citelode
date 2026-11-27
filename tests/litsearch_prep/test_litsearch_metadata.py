@@ -16,8 +16,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 
-from eval import enrich_litsearch as enrichment
-from eval import s2ag_metadata as metadata
+from eval.litsearch_prep import enrich_litsearch as enrichment
+from eval.litsearch_prep import s2ag_metadata as metadata
 from src.backends.bench_backend import BenchBackend
 from tests.test_bench_backend import bundle
 

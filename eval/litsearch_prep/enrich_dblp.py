@@ -16,9 +16,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
-from eval.enrich_litsearch import _rows, preparation_scope
-from eval.openalex_locations import phase_report, target_observations, target_plan
-from eval.openalex_metadata import (
+from eval.litsearch_prep.enrich_litsearch import _rows, preparation_scope
+from eval.litsearch_prep.openalex_locations import phase_report, target_observations, target_plan
+from eval.litsearch_prep.openalex_metadata import (
     OpenAlexStore,
     TruncatedBatchError,
     arxiv_id,
@@ -26,7 +26,7 @@ from eval.openalex_metadata import (
     fetch_lookups,
     get_response,
 )
-from eval.s2ag_metadata import MetadataError, MetadataResponse, json_text
+from eval.litsearch_prep.s2ag_metadata import MetadataError, MetadataResponse, json_text
 
 ENDPOINT = "https://sparql.dblp.org/sparql"
 PREFIX = "https://dblp.org/rdf/schema#"

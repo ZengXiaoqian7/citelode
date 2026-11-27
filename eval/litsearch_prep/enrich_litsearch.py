@@ -14,9 +14,9 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eval.acl_metadata import normalize_acl_id
-from eval.match_acl_titles import load_title_overlay
-from eval.s2ag_metadata import (
+from eval.litsearch_prep.acl_metadata import normalize_acl_id
+from eval.litsearch_prep.match_acl_titles import load_title_overlay
+from eval.litsearch_prep.s2ag_metadata import (
     ENDPOINT,
     FIELDS,
     LICENSE_URL,
@@ -184,13 +184,13 @@ def merge_metadata(
     s2orc_report, s2orc_updates = None, {}
     source_overlay_report, source_title_updates = None, {}
     if source_overlays_dir is not None:
-        from eval.prepare_source_overlays import load_source_overlay
+        from eval.litsearch_prep.prepare_source_overlays import load_source_overlay
 
         source_overlay_report, source_title_updates = load_source_overlay(
             source_overlays_dir, scope, "titles"
         )
     if s2orc_titles_dir is not None:
-        from eval.match_s2orc_titles import load_s2orc_title_overlay
+        from eval.litsearch_prep.match_s2orc_titles import load_s2orc_title_overlay
 
         s2orc_report, s2orc_updates = load_s2orc_title_overlay(s2orc_titles_dir, scope)
         if set(title_updates).intersection(s2orc_updates):
@@ -209,17 +209,17 @@ def merge_metadata(
     source_url, license_url = SOURCE_URL, LICENSE_URL
     count_enrichment = None
     if provider == "openalex":
-        from eval.openalex_metadata import (
+        from eval.litsearch_prep.openalex_metadata import (
             LICENSE_URL as OA_LICENSE,
         )
-        from eval.openalex_metadata import (
+        from eval.litsearch_prep.openalex_metadata import (
             SOURCE_URL as OA_SOURCE,
         )
-        from eval.openalex_metadata import (
+        from eval.litsearch_prep.openalex_metadata import (
             OpenAlexStore,
             lookup_plan,
         )
-        from eval.openalex_metadata import (
+        from eval.litsearch_prep.openalex_metadata import (
             observations as map_observations,
         )
 
@@ -230,7 +230,7 @@ def merge_metadata(
             p is not None
             for p in (count_enrichment_cache_path, dblp_cache_path, count_baseline_dir)
         ):
-            from eval.enrich_count_sources import read_count_observations
+            from eval.litsearch_prep.enrich_count_sources import read_count_observations
 
             if not all(
                 p is not None
@@ -251,7 +251,7 @@ def merge_metadata(
             )
         else:
             with OpenAlexStore(cache_path, scope=scope, readonly=True) as store:
-                from eval.openalex_locations import read_location_results
+                from eval.litsearch_prep.openalex_locations import read_location_results
 
                 base_results = store.results()
                 locations = read_location_results(

@@ -22,7 +22,7 @@ import time
 import uuid
 from collections import Counter, OrderedDict, defaultdict
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import combinations
 from typing import Callable, Mapping, Optional, Sequence
 from weakref import ReferenceType, ref
@@ -327,6 +327,57 @@ def build_coupling_graph(
     )
 
 
+def _normalize_transition_rows(
+    adjacency: Mapping[str, Mapping[str, float]],
+) -> dict[str, dict[str, float]]:
+    """Validate weights once and build row-stochastic transition dictionaries."""
+    rows: dict[str, dict[str, float]] = {}
+    for source in sorted(adjacency):
+        row = {}
+        for target, value in sorted(adjacency[source].items()):
+            _real(value, "edge weight")
+            if target not in adjacency or value < 0:
+                raise ValueError(
+                    "graph edges need known endpoints and nonnegative weights"
+                )
+            if value > 0:
+                row[target] = float(value)
+        total = math.fsum(row.values())
+        if not math.isfinite(total):
+            raise ValueError("graph row weight must be finite")
+        rows[source] = {target: value / total for target, value in row.items()}
+    return rows
+
+
+def _solve_ppr_on_rows(
+    rows: Mapping[str, Mapping[str, float]],
+    seed: str,
+    *,
+    continuation_probability: float,
+    tolerance: float,
+    max_iterations: int,
+) -> dict[str, float]:
+    """Solve p=(1-c)e_seed+c*P^T*p on pre-normalized transition rows."""
+    if seed not in rows:
+        raise ValueError("seed must occur in the graph")
+    dangling = [node for node, row in rows.items() if not row]
+    probability = {node: float(node == seed) for node in rows}
+    c = continuation_probability
+    for _ in range(max_iterations):
+        updated = {node: 0.0 for node in rows}
+        updated[seed] = (1.0 - c) + c * math.fsum(probability[node] for node in dangling)
+        for source, row in rows.items():
+            mass = c * probability[source]
+            for target, transition in row.items():
+                updated[target] += mass * transition
+        residual = math.fsum(abs(updated[node] - probability[node]) for node in rows)
+        probability = updated
+        if residual <= tolerance:
+            total = math.fsum(probability.values())
+            return {node: value / total for node, value in probability.items()}
+    raise PPRConvergenceError(f"PPR did not converge in {max_iterations} iterations")
+
+
 def personalized_pagerank(
     adjacency: Mapping[str, Mapping[str, float]],
     seed: str,
@@ -345,39 +396,14 @@ def personalized_pagerank(
         )
     if seed not in adjacency:
         raise ValueError("seed must occur in the graph")
-    rows: dict[str, dict[str, float]] = {}
-    for source in sorted(adjacency):
-        row = {}
-        for target, value in sorted(adjacency[source].items()):
-            _real(value, "edge weight")
-            if target not in adjacency or value < 0:
-                raise ValueError(
-                    "graph edges need known endpoints and nonnegative weights"
-                )
-            if value > 0:
-                row[target] = float(value)
-        total = math.fsum(row.values())
-        if not math.isfinite(total):
-            raise ValueError("graph row weight must be finite")
-        rows[source] = {target: value / total for target, value in row.items()}
-    probability = {node: float(node == seed) for node in rows}
-    c = continuation_probability
-    for _ in range(max_iterations):
-        updated = {node: 0.0 for node in rows}
-        updated[seed] = 1.0 - c
-        updated[seed] += c * math.fsum(
-            probability[node] for node, row in rows.items() if not row
-        )
-        for source, row in rows.items():
-            mass = c * probability[source]
-            for target, transition in row.items():
-                updated[target] += mass * transition
-        residual = math.fsum(abs(updated[node] - probability[node]) for node in rows)
-        probability = updated
-        if residual <= tolerance:
-            total = math.fsum(probability.values())
-            return {node: value / total for node, value in probability.items()}
-    raise PPRConvergenceError(f"PPR did not converge in {max_iterations} iterations")
+    rows = _normalize_transition_rows(adjacency)
+    return _solve_ppr_on_rows(
+        rows,
+        seed,
+        continuation_probability=continuation_probability,
+        tolerance=tolerance,
+        max_iterations=max_iterations,
+    )
 
 
 def aggregate_ppr_scores(
@@ -803,9 +829,10 @@ def _make_ranking(
         normalization=options.normalization,
         hub_ref_max_candidates=options.hub_ref_max_candidates,
     )
+    transition_rows = _normalize_transition_rows(graph.adjacency)
     vectors = [
-        personalized_pagerank(
-            graph.adjacency,
+        _solve_ppr_on_rows(
+            transition_rows,
             seed,
             continuation_probability=options.continuation_probability,
             tolerance=options.tolerance,
@@ -1023,8 +1050,8 @@ def _page(
         items=items,
         truncated=ranking.truncated,
         truncation_notes=list(ranking.notes),
-        trace_nodes=deepcopy(ranking.nodes),
-        trace_edges=deepcopy(ranking.edges),
+        trace_nodes=[replace(n) for n in ranking.nodes],
+        trace_edges=[replace(e) for e in ranking.edges],
         offset=offset,
         limit=limit,
         remaining_count=remaining,

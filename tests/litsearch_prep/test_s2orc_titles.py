@@ -10,11 +10,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from eval.enrich_litsearch import merge_metadata, preparation_scope
-from eval.match_s2orc_titles import load_s2orc_title_overlay, match_s2orc_titles
-from eval.openalex_metadata import OpenAlexStore, lookup_plan
-from eval.prepare_litsearch import prepare_litsearch
-from eval.s2ag_metadata import MetadataError, MetadataResponse, MetadataStore
+from eval.litsearch_prep.enrich_litsearch import merge_metadata, preparation_scope
+from eval.litsearch_prep.match_s2orc_titles import load_s2orc_title_overlay, match_s2orc_titles
+from eval.litsearch_prep.openalex_metadata import OpenAlexStore, lookup_plan
+from eval.litsearch_prep.prepare_litsearch import prepare_litsearch
+from eval.litsearch_prep.s2ag_metadata import MetadataError, MetadataResponse, MetadataStore
 
 try:
     import pyarrow as pa
@@ -278,7 +278,7 @@ class S2ORCTitleTests(unittest.TestCase):
             "s2:2": {"original_title": "", "acl_id": "2020.acl-main.2", "title": "ACL title"}
         }
         with patch(
-            "eval.match_s2orc_titles.load_title_overlay", return_value=(acl_report, updates)
+            "eval.litsearch_prep.match_s2orc_titles.load_title_overlay", return_value=(acl_report, updates)
         ):
             report = self._run(acl_titles_dir=self.root / "acl")
         self.assertEqual(report["counts"]["residual_blank_titles"], 1)

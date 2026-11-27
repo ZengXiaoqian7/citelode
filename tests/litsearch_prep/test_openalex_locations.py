@@ -10,11 +10,11 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
-from eval import openalex_locations as loc
-from eval import openalex_metadata as oa
-from eval.enrich_litsearch import merge_metadata
-from eval.enrich_openalex import prepare_openalex
-from eval.s2ag_metadata import MetadataError, MetadataResponse
+from eval.litsearch_prep import openalex_locations as loc
+from eval.litsearch_prep import openalex_metadata as oa
+from eval.litsearch_prep.enrich_litsearch import merge_metadata
+from eval.litsearch_prep.enrich_openalex import prepare_openalex
+from eval.litsearch_prep.s2ag_metadata import MetadataError, MetadataResponse
 
 
 def response(records, count=None):

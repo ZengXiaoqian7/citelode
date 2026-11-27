@@ -32,7 +32,7 @@ citelode-inspector = "inspector_ui.server:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*", "eval*", "inspector_ui*"]
+include = ["src*", "inspector_ui*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

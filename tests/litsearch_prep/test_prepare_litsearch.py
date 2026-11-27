@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from eval import prepare_litsearch as preparation
 from eval.deterministic_support import load_inputs
+from eval.litsearch_prep import prepare_litsearch as preparation
 
 try:
     import pyarrow as pa

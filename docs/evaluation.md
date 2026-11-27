@@ -33,7 +33,18 @@
 
 先开发样本验证数据与指标，再冻结测试配置、跑全量；调参不看最终测试集。
 
-入口和当前可执行口径见 [确定性评测说明](deterministic_evaluation.md)：默认 Recall@10/20，RR 的均值为 MRR@输出深度（默认 200）；alpha-nDCG 明确采用贪心理想分母，不强裁到 1。零正例／零理想增益记 null，失败／无文本单列，并报告有效分母和同题完整配对结果。构造数据通过不等于已执行以下真实实验。
+针对防泄漏 OpenAlex + arXiv 快照的参考文献补全消融（E1）与原话定位盲评（E2）分别由 [`eval/run_refcompletion.py`](../eval/run_refcompletion.py) 与 [`eval/run_evidence_audit.py`](../eval/run_evidence_audit.py) 执行（详见 [`experimental_results.md`](experimental_results.md)）。针对 [`BenchBackend`](bench_backend.md) 固定数据包（LitSearch / DORIS-MAE）的确定性入口为 [`eval/run_deterministic.py`](../eval/run_deterministic.py)（支撑模块为 [`deterministic_support.py`](../eval/deterministic_support.py) 与 [`deterministic_metrics.py`](../eval/deterministic_metrics.py)）：
+
+```bash
+.venv/bin/python -m eval.run_deterministic \
+  --dataset litsearch --data-dir data \
+  --queries data/evaluation/dev_queries.jsonl \
+  --judgments data/evaluation/dev_judgments.jsonl \
+  --suites expansion --split dev
+```
+
+- **查询与标签物理分离**：`queries.jsonl` 仅含 `query_id`、`query` 及可选 `search_queries`/`conditions`/`query_type`（拒绝夹带 `relevant_ids`）；`judgments.jsonl` 仅在预测落盘后由评测侧读取，显式声明 `label_source`（`kind`、`reference`、`revision`、`binarization`）。DORIS 额外校验 `judged_ids`、`doc_aspects` 与 `required_aspects`，池外预测或跨实体合并标签均直接报错。
+- **统计口径**：默认报告 `Recall@10/20` 与输出深度受限的 `MRR@candidate_limit`（默认 `MRR@200`）；`alpha_ndcg_greedy@K` 采用贪心理想序列分母且不硬截断到 `1`；零正例／零理想增益记 `null`，单变量对照同时输出同题完整配对差值与排除原因，所有耦合变体通过 `FrozenObservations` 共享完全相同的取数返回与拓扑指纹。
 
 ### 扩图与聚合
 

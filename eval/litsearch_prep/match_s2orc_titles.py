@@ -12,11 +12,11 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eval.enrich_litsearch import _rows, preparation_scope
-from eval.match_acl_titles import load_title_overlay
-from eval.prepare_litsearch import _parquet
-from eval.prepare_litsearch_documents import _members, _snapshot
-from eval.s2ag_metadata import MetadataError, json_text
+from eval.litsearch_prep.enrich_litsearch import _rows, preparation_scope
+from eval.litsearch_prep.match_acl_titles import load_title_overlay
+from eval.litsearch_prep.prepare_litsearch import _parquet
+from eval.litsearch_prep.prepare_litsearch_documents import _members, _snapshot
+from eval.litsearch_prep.s2ag_metadata import MetadataError, json_text
 from src.backends.bench_data import BenchDataError, _spans, clean_text
 
 

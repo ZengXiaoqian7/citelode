@@ -21,14 +21,14 @@ from eval.run_agentic import (
 )
 from inspector_ui.server import (
     create_inspector_http_server,
-    list_trace_summaries,
-    load_trace_detail,
+    list_trace_files,
+    load_trace_events,
 )
 
 
 class TestAgenticEvalAndInspectorUI(unittest.TestCase):
     def test_milestone1_five_query_closed_loop_and_ui_replay(self) -> None:
-        """Milestone 1 runner executes 5 queries end-to-end and Inspector UI serves cumulative graphs."""
+        """Milestone 1 runner executes 5 queries end-to-end and Inspector UI serves static + trace routes."""
         with tempfile.TemporaryDirectory() as tmpdir:
             log_dir = Path(tmpdir) / "logs"
             summary = run_milestone1_closed_loop(backend_spec="fixture", log_dir=log_dir)
@@ -38,16 +38,11 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             self.assertEqual(summary["completion_rate"], 1.0)
             self.assertGreater(summary["avg_payload_tokens"], 0)
 
-            traces = list_trace_summaries(log_dir)
+            traces = list_trace_files(log_dir)
             self.assertEqual(len(traces), 5)
             first_fname = traces[0]["filename"]
-            detail = load_trace_detail(log_dir, first_fname)
+            detail = load_trace_events(log_dir, first_fname)
             self.assertEqual(len(detail["events"]), 3)
-            self.assertEqual(len(detail["cumulative_graphs"]), 3)
-            self.assertGreaterEqual(
-                len(detail["cumulative_graphs"][2]["nodes"]),
-                len(detail["cumulative_graphs"][0]["nodes"]),
-            )
 
             # Verify live HTTP endpoints of Inspector UI + path traversal protection
             srv = create_inspector_http_server(host="127.0.0.1", port=0, log_dir=log_dir)
@@ -57,11 +52,19 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r_html:
                     self.assertEqual(r_html.status, 200)
-                    self.assertIn("CiteLode Inspector", r_html.read().decode("utf-8"))
+                    html_body = r_html.read().decode("utf-8")
+                    self.assertIn("CiteLode Inspector", html_body)
+                    self.assertIn('<script src="demo_suite.js"></script>', html_body)
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/demo_suite.js", timeout=5) as r_demo:
+                    self.assertEqual(r_demo.status, 200)
+                    demo_js = r_demo.read().decode("utf-8")
+                    self.assertTrue(demo_js.startswith("window.BUILTIN_DEMO_SUITE="))
 
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/traces", timeout=5) as r_list:
                     data_list = json.loads(r_list.read().decode("utf-8"))
                     self.assertEqual(len(data_list["traces"]), 5)
+                    self.assertEqual(len(data_list["traces"][0]["events"]), 3)
 
                 with urllib.request.urlopen(
                     f"http://127.0.0.1:{port}/api/traces/{first_fname}", timeout=5
@@ -447,47 +450,21 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
 
     def test_stage3_inspector_unavailable_coupling_and_arm_comparison(self) -> None:
         """
-        Verify Stage 3 `inspector_ui` upgrades:
-        1. Same-task `B0 / B1 / Ours-NoSecW / Ours-Full` sessions group cleanly in `/api/comparisons`.
-        2. `load_trace_detail` surfaces `unavailable` nodes, `partial_error`, `excluded_from_output`,
-           and `shared_reference_ids` / `step_coupling_details`.
-        3. `index.html` exposes bilingual multi-arm comparison & unavailable/coupling UI components.
+        Verify Inspector UI raw-trace contract, external `demo_suite.js` bundle, and
+        frontend multi-arm / unavailable / coupling UI components.
         """
-        from eval.run_agentic import AgenticTaskSpec
-        from inspector_ui.server import group_trace_comparisons
         from src.backends.fixture_backend import FixtureBackend
         from src.servers.ours_mcp import OursMCPService
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp = Path(tmpdir)
-            log_dir = tmp / "ui_logs"
+            log_dir = Path(tmpdir) / "ui_logs"
 
-            # Run 4 arms on a task that also hits an unavailable no-text stub + mixed error
             class MixedErrorBackend(FixtureBackend):
                 def get_paper_passages(self, paper_id: str):
                     if paper_id == "oa:W_BROKEN_FETCH":
                         raise RuntimeError("simulated ar5iv timeout")
                     return super().get_paper_passages(paper_id)
 
-            evaluate_four_arms(
-                arms=["b0", "b1", "ours_no_sec_weight", "ours_full"],
-                backend_spec="fixture",
-                driver="scripted",
-                tasks=[
-                    AgenticTaskSpec(
-                        task_id="ui_cmp_q1",
-                        prompt="Compare KV eviction and LSH routing.",
-                        search_queries=["H2O heavy-hitter KV cache", "MagicPIG LSH KV cache"],
-                        conditions=["training-free"],
-                        gold_ids=["oa:W_H2O_CONF"],
-                    )
-                ],
-                log_dir=log_dir,
-                output_dir=tmp / "ui_out",
-                environ={},
-            )
-
-            # Also record a dedicated session with unavailable (`oa:W_HUB_ATTENTION`) + partial_error (`oa:W_BROKEN_FETCH`)
             svc = OursMCPService(
                 MixedErrorBackend(),
                 log_dir=log_dir,
@@ -504,44 +481,27 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                 conditions=["training-free"],
             )
 
-            summaries = list_trace_summaries(log_dir)
-            comparisons = group_trace_comparisons(summaries)
-            self.assertEqual(len(comparisons), 1)
-            self.assertEqual(
-                [a["arm"] for a in comparisons[0]["arms"]],
-                ["b0", "b1", "ours_no_sec_weight", "ours_full"],
-            )
-            self.assertGreater(comparisons[0]["baseline_b0_payload_tokens"], 0)
-
-            mixed_det = load_trace_detail(log_dir, "trace_ours_mixed_unavail.jsonl")
-            meta = mixed_det["session_meta"]
-            self.assertEqual(meta["unavailable_paper_count"], 2)
-            self.assertEqual(meta["paper_error_count"], 1)
-            self.assertTrue(meta["has_error"])
-            self.assertIn("simulated ar5iv timeout", meta["error_messages"][0])
-            self.assertGreater(len(meta["shared_reference_ids"]), 0)
-            self.assertGreater(
-                len(mixed_det["step_coupling_details"][0]["shared_foundations"]),
-                0,
-            )
-
-            final_nodes = {
-                n["paper_id"]: n for n in mixed_det["cumulative_graphs"][-1]["nodes"]
-            }
-            self.assertTrue(final_nodes["oa:W_HUB_ATTENTION"]["unavailable"])
-            self.assertTrue(final_nodes["oa:W_BROKEN_FETCH"]["unavailable"])
+            events = load_trace_events(log_dir, "trace_ours_mixed_unavail.jsonl")["events"]
+            self.assertEqual(len(events), 2)
+            self.assertTrue(any(n.get("role") == "coupling_only" for n in events[0]["nodes"]))
+            self.assertTrue(any(e.get("shared_via") for e in events[0]["edges"]))
+            self.assertEqual(events[1]["status_summary"]["unavailable_papers"], 2)
+            self.assertEqual(events[1]["status_summary"]["paper_errors"], 1)
+            self.assertIn("simulated ar5iv timeout", events[1]["error"])
 
             srv = create_inspector_http_server(host="127.0.0.1", port=0, log_dir=log_dir)
             port = srv.server_address[1]
             thread = threading.Thread(target=srv.serve_forever, daemon=True)
             thread.start()
             try:
-                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/comparisons", timeout=5) as resp:
-                    cmp_payload = json.loads(resp.read().decode("utf-8"))
-                    self.assertEqual(len(cmp_payload["comparisons"]), 1)
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/demo_suite.js", timeout=5) as r_demo:
+                    demo_js = r_demo.read().decode("utf-8").strip()
+                    demo_suite = json.loads(demo_js[len("window.BUILTIN_DEMO_SUITE=") : -1])
+                    self.assertEqual(len(demo_suite), 3)
 
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r_html:
                     html_text = r_html.read().decode("utf-8")
+                    self.assertIn('<script src="demo_suite.js"></script>', html_text)
                     self.assertIn("arm-compare-band", html_text)
                     self.assertIn("UNAVAILABLE_PAPERS", html_text)
                     self.assertIn("SHARED FOUNDATIONS DRIVING COUPLING", html_text)
@@ -553,9 +513,6 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             finally:
                 srv.shutdown()
                 srv.server_close()
-
-            self.assertGreaterEqual(mixed_det["session_meta"]["coupling_only_count"], 1)
-            self.assertTrue(mixed_det["step_evidence_matrices"][-1]["papers"])
 
     def test_host_cli_codex_and_claude_drivers_with_isolated_cwd_and_mock_subprocesses(self) -> None:
         """
@@ -574,7 +531,6 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             AgenticTaskSpec,
             load_arm_skill_instructions,
         )
-        from inspector_ui.server import group_trace_comparisons
         from src.backends.fixture_backend import FixtureBackend
         from src.servers.baseline_mcp import BaselineMCPService
         from src.servers.ours_mcp import OursMCPService
@@ -694,11 +650,9 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             ours_run = [r for r in claude_rep["runs"] if r["arm"] == "ours_full"][0]
             self.assertEqual(ours_run["api_reasoning_tokens"], 20)
 
-            # Inspector UI groups `claude` traces across arms cleanly
-            c_summaries = list_trace_summaries(tmp / "claude_logs")
-            c_groups = group_trace_comparisons(c_summaries)
-            self.assertEqual(len(c_groups), 1)
-            self.assertEqual([a["arm"] for a in c_groups[0]["arms"]], ["b1", "ours_full"])
+            # Inspector UI lists raw `claude` traces across arms cleanly
+            c_traces = list_trace_files(tmp / "claude_logs")
+            self.assertEqual(len(c_traces), 2)
 
             # 3. Test `--driver codex` JSONL event stream (OpenAI non-double-counted cached_input_tokens)
             def _mock_codex_proc(cmd, *, cwd, env, timeout_sec):
@@ -809,3 +763,113 @@ def test_neutral_prompt_is_identical_for_all_host_arms(tmp_path):
                                  model=None, max_turns=1, audit_rows=[], environ={},
                                  neutral_system_prompt=True)
     assert prompts == [NEUTRAL_SYSTEM_PROMPT] * 6
+
+
+def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
+    import subprocess
+    from unittest.mock import patch
+
+    from eval.run_agentic import (
+        FIXTURE_CLOSED_LOOP_QUERIES,
+        _parse_claude_cli_output,
+        run_host_cli_arm_task,
+    )
+    from src.backends.fixture_backend import FixtureBackend
+    from src.config import load_settings
+    from src.servers.ours_mcp import OursMCPService
+
+    tmp_path = tmp_path / "host-中文-é"
+    tmp_path.mkdir()
+    answer = "Full final text\n" + json.dumps({"recommended_ids": ["oa:W_H2O_CONF"]})
+    payload = {
+        "type": "result",
+        "result": answer,
+        "modelUsage": {"claude-real-version": {"outputTokens": 10}},
+    }
+    assert _parse_claude_cli_output(json.dumps(payload))["model_id"] == "claude-real-version"
+    rows = []
+
+    def invoke(argv, **kwargs):
+        with open(argv[argv.index("--mcp-config") + 1], encoding="utf-8") as stream:
+            cfg = json.load(stream)
+        args = cfg["mcpServers"]["citelode"]["args"]
+        sid = args[args.index("--session-id") + 1]
+        service = OursMCPService(FixtureBackend(), log_dir=tmp_path, session_id=sid)
+        service.locate_evidence(["oa:W_H2O_CONF"], ["training-free"])
+        return subprocess.CompletedProcess(argv, 0, json.dumps(payload), "")
+
+    with (
+        patch("eval.run_agentic.resolve_host_cli_binary", return_value="/offline/claude"),
+        patch("eval.run_agentic._invoke_host_subprocess", side_effect=invoke),
+        patch(
+            "eval.run_agentic._collect_audit_rows", side_effect=AssertionError("posthoc forbidden")
+        ),
+    ):
+        record, _ = run_host_cli_arm_task(
+            "claude",
+            "b1",
+            FIXTURE_CLOSED_LOOP_QUERIES[0],
+            load_settings(environ={}),
+            tmp_path,
+            model="requested-alias",
+            max_turns=1,
+            audit_rows=rows,
+            environ={},
+        )
+    assert record.error_or_failure_reason is None, record.error_or_failure_reason
+    assert record.final_text == answer and record.model_id == "claude-real-version"
+    with open(record.run_artifact_path, encoding="utf-8") as stream:
+        saved = json.load(stream)
+    assert saved["final_text"] == answer and saved["tool_events"][0]["output_text"]
+    assert rows == []
+
+
+def test_repeats_counted_and_legacy_four_arms_retained(tmp_path):
+    from eval.run_agentic import FIXTURE_CLOSED_LOOP_QUERIES, evaluate_four_arms
+
+    report = evaluate_four_arms(
+        arms=["b0", "b1", "ours_full"],
+        backend_spec="fixture",
+        driver="scripted",
+        tasks=FIXTURE_CLOSED_LOOP_QUERIES[:1],
+        log_dir=tmp_path / "logs",
+        output_dir=tmp_path / "output",
+        environ={},
+        repeats=2,
+        neutral_system_prompt=True,
+    )
+    assert len(report["runs"]) == 6 and report["repeats"] == 2
+    assert {r["repeat_index"] for r in report["runs"]} == {0, 1}
+
+
+def test_snapshot_task_guard_crosses_real_mcp_argv_boundary(tmp_path):
+    from dataclasses import replace
+
+    from eval.build_refcompletion import SnapshotWriter
+    from eval.run_agentic import (
+        FIXTURE_CLOSED_LOOP_QUERIES,
+        _build_isolated_mcp_server_spec,
+        _instantiate_task_backend,
+    )
+    from src.config import load_settings
+    from src.contracts import PaperNode
+
+    writer = SnapshotWriter(tmp_path / "snapshot")
+    writer.paper(PaperNode("oa:W1", "Hidden", pub_date="2025-01-01"))
+    writer.close()
+    settings = load_settings(
+        environ={},
+        overrides={"backend.mode": "snapshot", "backend.snapshot_dir": str(tmp_path / "snapshot")},
+    )
+    task = replace(
+        FIXTURE_CLOSED_LOOP_QUERIES[0], target_paper_id="oa:W1", cutoff_date="2025-01-01"
+    )
+    backend, _ = _instantiate_task_backend(settings, task)
+    assert not backend.resolve_papers(["oa:W1"])
+    backend.close()
+    _, argv, env, _ = _build_isolated_mcp_server_spec(
+        "b0", task, settings, tmp_path, "bound", {"OPENALEX_API_KEY": "secret"}
+    )
+    assert argv[argv.index("--target-paper-id") + 1] == "oa:W1"
+    assert argv[argv.index("--cutoff-date") + 1] == "2025-01-01"
+    assert "OPENALEX_API_KEY" not in env

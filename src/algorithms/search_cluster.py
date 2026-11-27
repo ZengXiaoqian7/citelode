@@ -221,11 +221,6 @@ class SearchClusterOutput:
     trace_edges: List[TraceEdgeSnapshot] = field(default_factory=list)
     trace_clusters: List[Dict[str, Any]] = field(default_factory=list)
 
-    @property
-    def stripped_noise(self) -> List[RankedPaper]:
-        """Backward-compatible view: Tool 1 no longer strips any paper above the relevance floor."""
-        return []
-
 
 # --- Shingling, MinHash-LSH & Exact Duplicate Verification ---
 
@@ -758,13 +753,11 @@ def partition_clusters_with_conductance(
     adj: Dict[int, Dict[int, float]],
     *,
     min_cluster_size: int = 3,
-    enable_cross_cluster_merge: bool = False,
 ) -> Tuple[List[Set[int]], List[int]]:
     """
     Turn Louvain communities into displayable clusters using conductance phi(C) as a diagnostic:
     1. Peel weakly attached boundary nodes whose removal substantially lowers cluster conductance.
-    2. Optionally merge high-conductance split clusters (`enable_cross_cluster_merge=True`).
-    3. Communities smaller than `min_cluster_size` (e.g. isolated singletons) are not clusters.
+    2. Communities smaller than `min_cluster_size` (e.g. isolated singletons) become unclustered.
 
     Returns `(clusters, unclustered_indices)`. Nothing is discarded: peeled and isolated nodes are
     returned as `unclustered_indices` so the caller lists them as "Unclustered but relevant".
@@ -797,25 +790,6 @@ def partition_clusters_with_conductance(
             c_set.remove(worst_u)
             loose.append(worst_u)
         active_clusters.append(c_set)
-
-    if enable_cross_cluster_merge and len(active_clusters) >= 2:
-        merged_flag = True
-        while merged_flag and len(active_clusters) >= 2:
-            merged_flag = False
-            for i in range(len(active_clusters)):
-                for j in range(i + 1, len(active_clusters)):
-                    phi_i = compute_conductance(active_clusters[i], adj)
-                    phi_j = compute_conductance(active_clusters[j], adj)
-                    if max(phi_i, phi_j) > 0.48:
-                        union_set = active_clusters[i] | active_clusters[j]
-                        phi_u = compute_conductance(union_set, adj)
-                        if phi_u < min(phi_i, phi_j) - 0.05:
-                            active_clusters[i] = union_set
-                            del active_clusters[j]
-                            merged_flag = True
-                            break
-                if merged_flag:
-                    break
 
     final_clusters: List[Set[int]] = []
     for c_set in active_clusters:
@@ -1014,7 +988,6 @@ def search_and_cluster(
     rrf_k: int = 60,
     single_query_rank_cap: int = 35,
     louvain_seed: int = 42,
-    enable_cross_cluster_merge: bool = False,
     min_cluster_size: int = 3,
 ) -> SearchClusterOutput:
     """
@@ -1182,7 +1155,6 @@ def search_and_cluster(
         raw_comm_map,
         adj,
         min_cluster_size=min_cluster_size,
-        enable_cross_cluster_merge=enable_cross_cluster_merge,
     )
 
     # Order clusters by top-3 cumulative RRF relevance

@@ -6,16 +6,13 @@
 
 - **同步运行契约**：[`src/contracts.py`](../src/contracts.py)
 - **轨迹序列化规范**：[`src/trace_logger.py`](../src/trace_logger.py) 与 [`logs/README.md`](../logs/README.md)
-- **跨模块接入契约**：[`docs/track_a_integration.md`](track_a_integration.md)
-- **里程碑与完成状态**：[`docs/plan.md`](plan.md)
+- **设计决策与里程碑**：[`docs/decisions.md`](decisions.md) 与 [`docs/plan.md`](plan.md)
 - **评测设计与真实实验结果**：[`docs/evaluation.md`](evaluation.md) 与 [`docs/experimental_results.md`](experimental_results.md)
 
-早期归档不作为开发依据；已删除的执行方案副本、来源清单与历史讨论不再是文档依赖。以代码签名、本文及接入文档共同维护当前基线，出现不一致时先核对实际调用方并更新文档。
-
-共享契约与配置通过 PR #1（`047443e`）先行冻结后，双线开发（Track A 数据底座／耦合算法／基准准备与 Track B 搜索分簇／跨节定位／MCP 服务／快照评测／可视化面板）已在 `release/v1` 完成全量汇流集成（PR #2，`614a57d`）：
+系统以 [`src/contracts.py`](../src/contracts.py) 的代码签名与本文共同维护单一架构基线：
 
 1. **v1 正式实证评测主线（防泄漏冻结快照闭环）**：基于真实 OpenAlex + arXiv `citelode-html-v2` 语料与只读 `SnapshotBackend`，已完成空白缓存冷启动实测、E1 参考文献补全与选种离线消融、E2 结构感知原话定位物理隔离盲评，以及 E3 宿主 Claude Code 三臂受控端到端对照，完整协议与结果汇总见 [`experimental_results.md`](experimental_results.md)。
-2. **官方基准（LitSearch）大规模离线数据工程与跨源审计管线**：围绕 [`BenchBackend`](bench_backend.md) 与 [`eval/run_deterministic.py`](deterministic_evaluation.md) 完成了固定版本 LitSearch（64,183 篇／597 题）的[原始清点](litsearch_preparation.md)、[图元数据补全框架](litsearch_metadata.md)、[OpenAlex 精确身份映射](openalex_metadata.md)与[旧 MAG／arXiv 来源核验](openalex_locations.md)、[ACL 官方归档标题匹配](acl_title_matching.md)（6,689 条）、[S2ORC 标题恢复](s2orc_title_recovery.md)（39 条）、[外部来源补丁](source_overlays.md)（补齐最后 7 个标题与 1 篇同版本 HTML 正文替代）、[全量正文检查与单份导出](litsearch_documents.md)（64,161 篇 `fulltext`／22 篇 `empty_body`／0 错误）以及[显式全视图与 DBLP 计数补全](count_enrichment.md)（有效全局被引计数 53,176，剩余 11,007 个未知保持 `null` 不伪造填零；预计算稠密向量与 DORIS 数据包留作后续官方基准扩展）。
+2. **公开基准（LitSearch）离线数据准备与跨源审计子包**：围绕 [`BenchBackend`](bench_backend.md) 与确定性评测入口 [`eval/run_deterministic.py`](../eval/run_deterministic.py)，在 [`eval/litsearch_prep/`](../eval/litsearch_prep/) 中完成了固定版本 LitSearch（64,183 篇／597 题）的清点、全部 6,760 个空标题精确恢复、单份 S2ORC 正文规范化导出（64,161 篇 `fulltext`／22 篇 `empty_body`／0 错误）及 OpenAlex/ACL/DBLP 跨源全局被引计数核验（有效 53,176，11,007 个未决项诚实保留 `null`），详见 [`litsearch_data_audit.md`](litsearch_data_audit.md)。
 
 ## 二、分层与职责
 

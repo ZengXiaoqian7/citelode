@@ -13,9 +13,9 @@ from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 
-from eval.enrich_dblp import DBLPStore, identifier_plan
-from eval.enrich_litsearch import _rows
-from eval.openalex_locations import (
+from eval.litsearch_prep.enrich_dblp import DBLPStore, identifier_plan
+from eval.litsearch_prep.enrich_litsearch import _rows
+from eval.litsearch_prep.openalex_locations import (
     LocationStore,
     location_scope,
     phase_report,
@@ -23,14 +23,14 @@ from eval.openalex_locations import (
     target_observations,
     target_plan,
 )
-from eval.openalex_metadata import (
+from eval.litsearch_prep.openalex_metadata import (
     OpenAlexStore,
     fetch_lookups,
     get_records,
     lookup_plan,
     observations,
 )
-from eval.s2ag_metadata import MetadataError, json_text
+from eval.litsearch_prep.s2ag_metadata import MetadataError, json_text
 from src.backends.bench_data import clean_text
 
 API_VIEW = {"corpus": "all", "include_pulled": True}
@@ -427,7 +427,7 @@ def prepare_counts(
 
 
 def main(argv=None):
-    from eval.enrich_openalex import read_api_key
+    from eval.litsearch_prep.enrich_openalex import read_api_key
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("fetch", "audit"))

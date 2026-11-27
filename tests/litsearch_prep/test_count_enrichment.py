@@ -10,12 +10,12 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
-from eval import enrich_count_sources as counts
-from eval import enrich_dblp as db
-from eval import openalex_metadata as oa
-from eval.enrich_litsearch import merge_metadata
-from eval.openalex_locations import target_observations, target_plan
-from eval.s2ag_metadata import MetadataError, MetadataResponse
+from eval.litsearch_prep import enrich_count_sources as counts
+from eval.litsearch_prep import enrich_dblp as db
+from eval.litsearch_prep import openalex_metadata as oa
+from eval.litsearch_prep.enrich_litsearch import merge_metadata
+from eval.litsearch_prep.openalex_locations import target_observations, target_plan
+from eval.litsearch_prep.s2ag_metadata import MetadataError, MetadataResponse
 
 
 def dblp_response(keys, *, properties=None, total=None):

@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
-from eval.openalex_metadata import (
+from eval.litsearch_prep.openalex_metadata import (
     OpenAlexStore,
     TruncatedBatchError,
     fetch_lookups,
@@ -22,7 +22,7 @@ from eval.openalex_metadata import (
     observations,
     parse_response,
 )
-from eval.s2ag_metadata import MetadataError, json_text
+from eval.litsearch_prep.s2ag_metadata import MetadataError, json_text
 
 LOCATION_ENDPOINT = "https://api.openalex.org/locations"
 LOCATION_FIELDS = "id,work_id,native_id,native_id_namespace,title"
@@ -380,7 +380,7 @@ def phase_report(name, result):
 
 
 def main(argv=None):
-    from eval.enrich_openalex import read_api_key
+    from eval.litsearch_prep.enrich_openalex import read_api_key
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("fetch", "audit"))

@@ -13,7 +13,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from eval.acl_metadata import (
+from eval.litsearch_prep.acl_metadata import (
     LICENSE_POLICY,
     REPOSITORY,
     ACLMetadataError,

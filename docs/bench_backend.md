@@ -1,20 +1,8 @@
 # BenchBackend：本地语料、混合检索与候选池
 
-更新：2026-11-27。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。使用冻结的六个同步方法；不导入 Track B、不读取环境、不访问网络、不下载或自动加载模型。
+更新：2026-11-27。实现位于 [`bench_backend.py`](../src/backends/bench_backend.py)，检索与解析支撑分别为 [`bench_index.py`](../src/backends/bench_index.py)、[`bench_data.py`](../src/backends/bench_data.py)。统一实现 [`src/contracts.py`](../src/contracts.py) 的六个同步方法；不读取进程环境、不访问网络、不下载或隐式加载编码器模型。
 
-当前完成本地数据包后端与构造语料回归；LitSearch 已补齐全部标题、单份派生正文导出通过，[计数补全](count_enrichment.md)后有效 53,176、未知 11,007。未知计数、许可确认、题集划分及向量缺口仍阻止正式打包；没有放宽严格后端要求。DORIS 未准备，也未执行确定性质量评测或 Agent 实验。实际获取命令、抽查范围与缺口见 [LitSearch 数据准备](litsearch_preparation.md)及 [当前计划](plan.md)。
-
-后续 [元数据补全入口](litsearch_metadata.md)已实现，只有全部来源计数和标题完整时才产出可供后续打包的 papers.jsonl。S2AG 首批遇 429 后不再等待 key，已接入 [OpenAlex 替代计数](openalex_metadata.md)，通过数与待复核范围统一记录在该说明和 [计划](plan.md)；后端非空标题与真实全局计数校验保持。
-
-[ACL 标题匹配](acl_title_matching.md)已生成 6,689 条空标题补丁，7 篇相关答案空标题全部找回，余 71 条待处理。补丁独立于全局计数，通过显式 merge 参数应用；尚未生成正式数据包、模型向量或质量结果。
-
-后续 [S2ORC 标题恢复](s2orc_title_recovery.md)另生成 39 条同 CorpusID 的原始标题标注补丁，与 ACL 合用后剩余 32 个空标题；数据包原始成员、非空标题和引用保持，计数及正文缺口仍单列。
-
-上述为两份本地标题补丁的阶段结果，后续 provider 标题也仅在身份核验通过时补入。中间合并及 [MAG／arXiv 来源映射](openalex_locations.md)的最新覆盖统一见来源记录和计划，不把历史剩余数当作当前完整数据包状态。
-
-[正文检查与导出](litsearch_documents.md)提供纯本地的全量规范化检查和显式单份 JSONL 导出；后端兼容真实 S2ORC 的十进制字符串偏移，保留异常与空正文的区别。正文检查报告不代替全局元数据、许可及向量验收。
-
-[外部来源补丁](source_overlays.md)已精确补回最后 7 个标题，并按原 PDF 指定的 arXiv v2 替代 1 篇坏正文；与 4 篇尾部标注投影共同导出 64,161 篇 fulltext、22 篇 empty_body、0 个错误。原始成员及严格解析保持；历史剩余数在各阶段报告中保留，最新缺口见计划。
+针对官方 LitSearch（64,183 篇／597 题）的离线数据清点、100% 空标题恢复、单份 S2ORC 正文规范化导出（64,161 篇 `fulltext`／22 篇 `empty_body`／0 错误）与 OpenAlex/ACL/DBLP 全局被引计数核验（有效 53,176、未决 `null` 11,007）已收敛于 [`eval/litsearch_prep/`](../eval/litsearch_prep/)，完整审计结论与剩余打包条件见 [`litsearch_data_audit.md`](litsearch_data_audit.md)。
 
 ## 调用与共享配置
 
@@ -109,7 +97,7 @@ documents.jsonl 每行包含 paper_id，另且仅含以下一种正文字段：
 - [DORIS 官方数据处理代码](https://github.com/Real-Doris-Mae/Doris-Mae-Dataset/blob/main/benchmarking/dataset_util.py)：Query 列表位置用于 query_id，candidate_pool 为成员 ID，Corpus 使用 original_abstract。doris_record() 与 doris_pools() 只选取元数据及成员，不复制 masked_abstract、方面答案或分数。[官方说明](https://github.com/Real-Doris-Mae/Doris-Mae-Dataset)说明数据与代码的许可不同，实际归档版本、规模和条款仍须取得数据后逐项清点。
 - [S2ORC 官方说明](https://github.com/allenai/s2orc)：S2ORC 与图元数据是不同数据来源；不能假定每份正文记录必含全局被引数。
 
-2026-11-25 已在本地清点上述固定 LitSearch 版本，清点脚本与中间产物见 [数据准备说明](litsearch_preparation.md)。原始文件较多时默认只抽查 3 个文件哈希，其余记录已有来源声明。下一阶段需解决实际许可、图元数据与空标题，导出正式数据包并生成获准编码器的真实向量。当前构造数据及真实数据清点不能报告正式 Recall、MRR 或速度收益。
+2026-11-25 至 11-27 已在本地完成固定 LitSearch 版本的全量清点、标题恢复、正文导出与跨源计数核验，详见 [`litsearch_data_audit.md`](litsearch_data_audit.md)。正式生成 `manifest.json` 前仍需明确未知全局计数协议、确认许可并生成固定 revision 编码器的同空间向量。
 
 ## 验收
 

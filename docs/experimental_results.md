@@ -37,7 +37,9 @@
 | **`ours_salton`（+综述降权 0.5，CiteLode 默认配置）** | **0.61%** | 1.67% | **4.56%** | **9.90%** | **0.1544** | 20 |
 | `pure_coupling_salton`（诊断组：剔除直接引用边） | 0.59% | **1.79%** | 4.21% | 8.83% | 0.1343 | 20 |
 
-**关键配对 Bootstrap 95% 置信区间（右减左）**：
+**关键配对 Bootstrap 95% 置信区间与消融归因说明（右减左）**：
+> **单变量与组合阶梯口径说明**：上表中 `deg_ppr_sum → deg_ppr_sqrt`（仅切换多源聚合算子）、`deg_ppr_salton → ours_salton`（仅引入综述标题温和降权 `0.5`）与 `ours_salton → pure_coupling_salton`（仅剔除直接引用边）为严格单变量对照；而 `raw_coupling → deg_ppr_sum`（由共引计数切换为度惩罚图上的 PPR 求和）与 `deg_ppr_sqrt → deg_ppr_salton`（同时引入边级 Salton 余弦归一化与局部 `hub_ref_max_candidates=150` 枢纽剪枝）属于组合阶梯对照，解读时应按组合机制归因。
+
 - **`one_hop → ours_salton`**：`Non-adjacent Recall@20` 均值差 **`+0.58%`**（95% CI **`[+0.10%, +1.15%]`**，显著 $>0$）；`Non-adjacent Recall@50` 均值差 **`+1.64%`**（95% CI **`[+0.64%, +2.85%]`**，显著 $>0$）。
 - **`deg_ppr_sqrt → ours_salton`**（验证 Salton 归一化与枢纽剪枝的必要性）：`Recall@20` **`+2.26%`**（CI **`[+1.03%, +3.57%]`**），`nDCG@20` **`+0.0689`**（CI **`[+0.0285, +0.1170]`**），消除长参考文献综述吸走随机游走概率质量的偏差。
 - **`raw_coupling → ours_salton`**：`Recall@20` **`+1.15%`**（CI **`[+0.07%, +2.30%]`**），`nDCG@20` **`+0.0421`**（CI **`[+0.0064, +0.0813]`**）。

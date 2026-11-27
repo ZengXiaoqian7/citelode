@@ -1,110 +1,33 @@
-# 设计决策记录
+# 设计决策记录（ADR）
 
-依据：[当前主架构](ARCHITECTURE_AND_PLAN.md)、[`src/contracts.py`](../src/contracts.py)、[`src/trace_logger.py`](../src/trace_logger.py) 和 [接入文档](track_a_integration.md)。已删除资料与早期归档不作为当前开发依据。更新：2026-11-27。
+依据：[`ARCHITECTURE_AND_PLAN.md`](ARCHITECTURE_AND_PLAN.md)、[`src/contracts.py`](../src/contracts.py) 与 [`src/trace_logger.py`](../src/trace_logger.py)。
 
 ## D01：三个无状态工具与宿主协同
+采用 `search_and_cluster`、`expand_by_coupling`、`locate_evidence` 三个无状态 MCP 工具。宿主大模型自主维护探索上下文并决定何时通过 `paper_url` 深读单篇全文；服务端不要求宿主传递会话 `graph_id`，仅在后端透明维护 SQLite 缓存与同源别名连续性。
 
-采用 search_and_cluster、expand_by_coupling、locate_evidence。宿主维护探索上下文，后端按需取数和缓存，JSONL 记录调用观察。没有模型必填 graph_id，也不将轨迹回放宣称为服务端自动复用会话图。
+## D02：同步六方法契约与正文规范化下沉
+以 `CorpusBackend` 六个同步方法为唯一数据底座契约（`LiveBackend`、`SnapshotBackend`、`BenchBackend`、`FixtureBackend` 共用）。后端统一负责元数据解析、HTML/S2ORC 正文规范化（`citelode-html-v2`）与摘要回退；算法层只消费标准 `PaperNode` 与 `SectionPassage`，不耦合具体数据源或 MCP 传输层。
 
-## D02：同步后端，正文规范化归 A
+## D03：结构指标用于诊断而非盲目硬裁剪
+Louvain 社区导电率（Conductance）仅作为簇边界内聚度的结构诊断指标输出（全图或零体积社区显式记 `None`），不自动剔除跨社区桥梁节点；同样，`locate_evidence` 移除硬编码章节乘数与规则式支持/否定裁决，保留完整 HTML 层级路径与跨顶层大节多样性取样，把语义裁决交还宿主智能体。
 
-以当前六个同步方法为唯一后端契约。元数据解析／批量接口返回以原输入为键的字典，搜索／施引／正文接口返回 PagedResult。A 负责取数、正文清洗及摘要回退，B 只消费段落并做排序。B0/B1/Ours 共享数据底座和规范文本。
+## D04：工作身份（Work Identity）与文档修订版分离
+去重优先依赖精确外部标识（DOI、arXiv ID、OpenAlex/S2 ID）与版本号/罗马数字后缀核验，MinHash-LSH 同桶候选绝不未经复核直接合并，防止误合 `Part I / Part II` 等独立工作。指定 `arXiv vN` 时仅采纳版本匹配的 native HTML，不用单版本未核验的 `ar5iv` 冒充特定修订。
 
-## D03：导电率先用于诊断
+## D05：受控多臂对照与消融隔离
+`B0`（原始搜索/引文/全文）、`B1`（原始搜索/引文 + 扁平纯 BM25）、`Ours-NoSecWeight` 与 `Ours-Full` 共享完全相同的后端实例与数据切片。E3 宿主端到端评测启用 `--neutral-system-prompt`，保证各臂系统提示词逐字一致，仅以工具集本身作为自变量。
 
-结构集合指标不直接决定删除哪个节点。首版不自动剥离或合并社区节点；后续规则若启用，需单独定义并检验，避免删除有价值的跨社区节点。
+## D06：上游取数截断与进程内排名快照分页分离
+上游数据源截断通过 `PagedResult.truncated` 与 `source_note` 如实披露；`expand_by_coupling` 内部维护绑定后端实例与参数的进程内 TTL/LRU 排名快照，`offset` 续页直接切分不可变快照副本而不重复发起网络请求。
 
-## D04：工作身份与文档版本分开
+## D07：文献耦合度惩罚、Salton 归一化与多源聚合
+每个合格低度基石独立拉取施引者以防万引综述挤占采样窗口。传播图对共享引文施加 $1/\ln(e+d)$ 度惩罚，对局部超高频共引枢纽（默认 `>150`）剪枝，并对直接引用边与文献耦合边统一施加 Salton 余弦归一化（除以 $\sqrt{|R(u)|\cdot|R(v)|}$），消除长参考文献综述吸走随机游走概率质量的偏差；逐种子 PPR（$c=0.75$）经 $(\sum_s \sqrt{\pi_s})^2$ 聚合突出多源共识，显式标注 `coupling_only` 非直连盲区候选。
 
-可靠标识与身份复核优先，LSH 同桶不直接合并。保留主图 ID、别名与 URL，Part I/II 等独立工作不可误合。同一 arXiv 工作的修订版本信息应由后端来源缓存保留；当前共享节点没有独立 SourceRecord 字段，不能声称已提供完整版本级来源链。
+## D08：双口径 Token 诚实记账与防泄漏快照
+严格区分工具返回文本净荷（`tiktoken:cl100k_base`）与宿主 CLI 真实模型账单（`provider_api_usage`）。离线评测使用 `SnapshotBackend`（SQLite `mode=ro` + `query_only=ON`），物理移除目标论文及其预印本别名分身并严格执行 `pub_date < cutoff_date` 过滤。
 
-## D05：四组对照与单变量消融
+## D09：共享配置优先级与密钥零落盘
+[`configs/default.toml`](../configs/default.toml) 与 [`configs/evaluation.toml`](../configs/evaluation.toml) 由 [`src/config.py`](../src/config.py) 统一校验（默认值 < TOML < 环境变量 < 显式 CLI）。不自动加载 `.env`，`OPENALEX_API_KEY` 仅从进程环境读取，绝不写入缓存库、日志或实验 `manifest.json`。
 
-B1 与 Ours-NoSecWeight 共用无章节权重定位器；Full 仅增加章节权重。同度惩罚下比较普通 PPR 求和与半方和平方聚合，避免同时改变边权和聚合而混淆归因。方法收益仍需真实实验；工具名由服务注册表生成，配置代码校验组约束，消费者仍需接入。
-
-## D06：区分当前分页能力与排名快照目标
-
-当前 PagedResult 有 next_cursor 字段，但六方法无 cursor 入参。首版后端内部取数至 limit 并显式标注截断，通用续取需另行共同扩展接口。
-
-工具 offset 基于同一固定排名。耦合结果携带 offset／limit／remaining_count／ranking_snapshot_id，当前算法已实现按后端实例的进程内 TTL／LRU 快照，续页不重新取数，结果使用副本。上游数据截断与推荐视图剩余数量分开记录；不新增模型必填图会话参数。
-
-当前接口没有输入快照 ID，同参数调用共享活动快照。跨进程续页、区分同参数并发客户端的旧快照，以及持久化恢复仍需共同扩展调用约定，不能以现有输出标识声称这些能力已实现。
-
-## D07：标注范围和人工核查
-
-LitSearch 主检索，DORIS 限官方候选池，inline 不充当片段真值。数据可用性、检索未命中与事实判断分别解释；完全无文本的误标按接入文档第 3 项修正。核查范围在正式分析前声明，无法判定单独报告。
-
-## D08：包路径统一为 src/
-
-全仓使用 src/contracts.py、src/backends/、src/algorithms/、src/servers/。不恢复另一套包根，旧仓库备份不能整批替换 CiteLode 的同步实现。A/B 通过共同主干和 PR 集成共享改动。
-
-## D09：完整记账，明确估算
-
-不设置为证明节省而人为设计的 Token 硬上限。报告质量、完成率、耗时、净荷、累计模型 usage 与失败。当前 logger 的计数可能是 cl100k_base，也可能是字符估算，尚无计数方法字段；正式评测前补可追溯标记，不称为精确账单。
-
-## D10：明确 A 的动态挂载出口
-
-后端类继承同步 CorpusBackend，构造参数匹配 B 工厂。耦合函数导出 expand_by_coupling，返回 CouplingExpansionResult 对象，保留结构化候选、截断与公共图快照。字典导出仅用于评测文件，不交给当前 MCP 适配器；算法不反向导入服务器私有 fallback。
-
-接入测试在 B 可用时验证真实工厂和动态发现，算法完成后验证真实 A 函数被调用。探针或 fallback 通过不等于 A 的算法、Live 或检索质量已验证。
-
-## D11：共享配置入口，实验组约束明确
-
-default.toml 描述运行参数，evaluation.toml 描述实验协议，由 src/config.py 分别解析，schema_version 为 0.2。优先级固定为默认值 < TOML < 环境 < 显式 CLI；未指定章节权重时由组填入，显式值最终须与组一致。工具名来自实际注册表，不另写配置清单。未知字段／类型／组冲突报错，密钥仅从环境读取且不写入 manifest，.env 不自动加载。
-
-公共层、后端（Live / Snapshot / Bench / Fixture）、MCP 服务端与评测运行器均已统一接入该配置入口；尚未映射为 TOML 字段的高阶算法消融参数通过 Python 配置对象显式传入，说明见 `configs/README.md`。
-
-## D12：共享基座先行冻结，双线模块汇流集成
-
-共享契约与配置通过 PR #1 先行冻结后，数据底座／耦合算法与搜索分簇／跨节定位／MCP 服务／评测面板已完成全链路汇流集成，统一遵循无文本与请求失败显式分离的可用性约定。
-
-## D13：引用与耦合贡献明确，基石分别取数
-
-传播图的节点为已取得的 canonical 论文，引用贡献 `1/ln(e+被引数)`，共享参考文献的耦合贡献为同类权重之和；两类信号相加且图对称。度惩罚消融保持候选集与信号通道不变，仅将贡献置为 1；聚合消融保持图不变。论文仍可通过直接引用或中间论文传播获得推荐，不强制每个推荐与种子直接共引。
-
-每个所选基石分别取施引者，避免联合响应中的热门基石挤掉小领域的零被引论文。取数默认上限、来源截断、基石数量上限和全局度数缺失均保留说明。外部参考文献缺元数据时仍参与共享参考文献计算，但不为其编造可推荐 PaperNode；局部度数下界与真实全局零被引分开处理。
-
-PPR 固定继续概率 0.75、重启与悬空质量回当前种子，L1 相邻迭代差默认 1e-12，最多 300 次；不收敛时报错。计算与取数分层暴露，供后续确定性评测复用。构造语料的数学／接口验收不代替真实检索质量结论。
-
-## D14：Live 来源诚实与版本可核对
-
-LiveBackend 使用明确的 OpenAlex 元数据构造图节点，不将未收录 arXiv 条目的未知被引数填成 0；原始来源仍缓存，图接入需共同扩展未知度数契约。正文优先 native arXiv HTML，ar5iv 不保证具体修订，指定 vN 不使用其单版本结果代替。
-
-网络／认证／解析失败不等于无文本；仅已知不支持或明确不可用才允许摘要回退。规范化文本、HTML 哈希、版本状态与 Unicode 字符偏移在后端保存，缓存读取时再次校验切片。来源／缓存规则见 [live_backend.md](live_backend.md)。
-
-## D15：Bench 数据与模型空间先校验，逐题范围不隐式扩大
-
-BenchBackend 只消费显式清单、校验值和固定数据包；检索两路共享标题／摘要输入与行序，向量元信息必须固定模型／tokenizer revision、前缀、维度、归一化和预处理。运行期不自动下载或选择模型，新查询使用获准后显式注入的编码器，或预先准备的同空间向量。构造向量回归与真实模型／质量实验分别记录。
-
-大量原始文件的清点采用明确记录范围的哈希抽样，复用下载元数据中的声明值，避免默认逐文件重复重算。未抽查文件不能标成本地验证通过；正式索引必须绑定的文件／模型输入指纹继续遵守数据包 schema。LitSearch 中间语料与查询／标签池的范围和实际缺口见 [数据准备](litsearch_preparation.md)。
-
-图元数据在独立准备入口按 CorpusID 精确获取并冻结来源响应；全球计数缺失、身份变化和未找到分别记录。只补充原空标题，不覆盖非空官方检索文本；所有补充声明来源与时间，BM25／向量使用同一最终文本，不将修改后的输入冒充官方原始输入。批次响应集中压缩保存，限流立即停并保留进度；不逐题复制缓存。实际状态见 [元数据补全](litsearch_metadata.md)。
-
-S2AG key 不可得时采用 [OpenAlex 独立计数来源](openalex_metadata.md)，通过精确 DOI／MAG／arXiv 证据映射回原 CorpusID。原身份／引用／答案不变，不自动登记 OA alias；标识矛盾、多对一、未收录和未知计数保留待核查。一份合并只使用一个计数 provider，不把不同图的计数拼成同一来源；OpenAlex work 可能包含多个发表版本，须记录匹配证据和实际范围。
-
-原生标识可通过独立 [location 缓存](openalex_locations.md)核验当前 work 归属；完整 native_id／namespace／location ID 一致且 work_id 相同，才补充主 ID 之外的来源证据。未命中不能证明 work 不存在，不跳过未查询首选 DOI；不同 work、其他标识冲突及多对一继续待复核，原始缓存只读。
-
-默认列表视图的未命中可在显式 corpus=all／include_pulled=true 下复核，使用独立 scope／缓存。原 DBLP key 的 DOI／论文页须与冻结标题一致后才补充计数查询路线；实际数字仍取 OpenAlex，同 work 证据与跨 work 矛盾分别保留。新路线不阻断原已通过结果，也不消除多对一；详见 [计数来源说明](count_enrichment.md)。
-
-空标题可独立采用固定 ACL 元数据中的精确 ID 匹配，以小型补丁显式合并，不依赖计数 API 或复制完整语料。补丁绑定数据版本、ID 顺序和原始空值，保留来源；DOI 冲突、源缺失和无效 ID 留待核查，不按标题相似度猜测。标题补充不等于全局被引数或正式索引已准备完成，见 [ACL 标题说明](acl_title_matching.md)。
-
-剩余标题可使用原始 ID 对应的 arXiv／DBLP 记录及官方固定 SHA 的历史 ACL XML；多来源标题一致才接纳，计数来源和冲突独立保留。正文替代仅用于原解析失败记录，须由原 source.pdfurls 明确给出 arXiv 修订号，再验证相同版本／标题／源定位和规范化结果；通过显式补丁使用，原快照不改写。派生输入单列 4 篇尾部标注投影和 1 篇同版本 HTML 来源，详见 [来源补丁](source_overlays.md)。
-
-正文准备分为不复制正文的全量 check 和显式单份 export，均验证原始范围／行定位并复用后端规范化；来源字符串偏移可严格转为整数，但解析错误不转成摘要回退。正文输出仅一份且写入时累计指纹，不逐题保存规范全文、段落或整库副本。原始 title 候选只进入核查清单，不隐式用于检索文本，见 [正文检查与导出](litsearch_documents.md)。
-
-DORIS 绑定 query_id 后，搜索、解析、正文、施引和身份合并都不能扩大到池外；候选成员只表达评测范围，相关性／方面标签保留在评测侧。出向引用可保留悬空 ID，但不补造节点或全局被引数。当前共享类型不能表示未知全局度数，离线准备须补充真实计数再接入，不在本分支私改契约。
-
-正式 Agent／LLM 实验须先报告模型、推理强度、独立会话或 API、提示词／工具配置、样本和预算，经用户批准后执行。当前 Live 补验暂停，Bench 阶段只进行实现和离线构造回归。
-
-## D16：确定性对照固定观察，计分不能改变预测
-
-确定性入口只使用本地数据包及预计算查询向量，不运行 Agent 或编码器。先保存结构化预测，再在评测侧使用独立标签计分；正式题集／参数仍须在真实数据准备后冻结。三种耦合配置复用相同取数结果和错误、验证同图拓扑，避免把缓存重试或候选变化误当作度惩罚／聚合收益。
-
-Recall 保留全部给定相关 ID 的分母；DORIS 完整官方池成员、相关性与方面标签必须对应，池外预测和不同标签实体被合并均不能静默过滤。MRR 明确输出深度，alpha-nDCG 明确贪心理想近似及未裁剪比值；无定义的指标记 null。失败、无文本及配对排除均保留，均值不能掩盖各组不同的成功样本。
-
-接口支持真实 B 模块的章节／组织结果；依赖缺失明确失败。构造语料回归及固定 B 源码的内存兼容检查只验证实现，不作为真实数据的质量或性能实验。
-
-## 已完成的实证闭环与边界记录
-
-- 基于只读防泄漏 `SnapshotBackend` 完成 20 篇目标参考文献补全消融（E1）、12 篇 `citelode-html-v2` 全文跨节原话盲评（E2）、空白缓存冷启动实测及 15 次 Claude Code 三臂受控端到端对照（E3），结果汇总见 [`experimental_results.md`](experimental_results.md)。
-- 课程范围说明见 [`requirements.md`](requirements.md)。
+## D10：公开基准（LitSearch / DORIS-MAE）严格输入边界
+[`BenchBackend`](bench_backend.md) 强制校验文件 SHA-256、文档输入指纹与固定编码器 revision，DORIS 逐题绑定 `query_id` 硬隔离候选池。离线准备管线（[`docs/litsearch_data_audit.md`](litsearch_data_audit.md)）对未决全局被引数保留 `null`（`papers.incomplete.jsonl`），绝不用局部语料入度或 `0` 伪造全局计数。

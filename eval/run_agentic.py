@@ -30,7 +30,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import math
 import os
 import random
 import re
@@ -47,6 +46,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple
 
 import src.trace_logger as _trace_logger_mod
+from eval.deterministic_metrics import (
+    alpha_ndcg_at_k as _det_alpha_ndcg_at_k,
+)
+from eval.deterministic_metrics import (
+    aspect_coverage_at_k as _det_aspect_coverage_at_k,
+)
 from eval.milestone_artifacts import MilestoneArtifacts, ObservedBackend, utc_now
 from src.algorithms.section_locator import locate_evidence
 from src.config import (
@@ -300,10 +305,15 @@ def compute_aspect_coverage_at_k(
         return 1.0
     pool = official_pool_ids if official_pool_ids is not None else set(doc_to_aspects.keys())
     in_pool_ranked = [pid for pid in ranked_ids if pid in pool] if pool else list(ranked_ids)
-    covered: Set[str] = set()
-    for pid in in_pool_ranked[: max(1, k)]:
-        covered |= doc_to_aspects.get(pid, set()) & all_required_aspects
-    return round(len(covered) / len(all_required_aspects), 4)
+    norm_aspects = {pid: (set(doc_to_aspects.get(pid, set())) & all_required_aspects) for pid in pool}
+    cov = _det_aspect_coverage_at_k(
+        in_pool_ranked,
+        norm_aspects,
+        all_required_aspects,
+        max(1, int(k)),
+        official_pool=pool,
+    )
+    return round(cov or 0.0, 4)
 
 
 def compute_alpha_ndcg_at_k(
@@ -323,48 +333,17 @@ def compute_alpha_ndcg_at_k(
         return 0.0
     pool = official_pool_ids if official_pool_ids is not None else set(doc_to_aspects.keys())
     in_pool_ranked = [pid for pid in ranked_ids if pid in pool] if pool else list(ranked_ids)
-
-    def _dcg(seq: Sequence[str]) -> float:
-        aspect_counts: Dict[str, int] = {a: 0 for a in all_required_aspects}
-        val = 0.0
-        for rank_idx, pid in enumerate(seq[:k], start=1):
-            aspects = doc_to_aspects.get(pid, set()) & all_required_aspects
-            gain = 0.0
-            for asp in aspects:
-                gain += (1.0 - alpha) ** aspect_counts[asp]
-                aspect_counts[asp] += 1
-            if gain > 0:
-                val += gain / math.log2(rank_idx + 1.0)
-        return val
-
-    actual_dcg = _dcg(in_pool_ranked)
-    if actual_dcg <= 0.0:
-        return 0.0
-
-    pool_ids = [pid for pid in doc_to_aspects.keys() if not pool or pid in pool]
-    ideal_seq: List[str] = []
-    used: Set[str] = set()
-    ideal_counts: Dict[str, int] = {a: 0 for a in all_required_aspects}
-    for _step in range(min(k, len(pool_ids))):
-        best_pid: Optional[str] = None
-        best_gain = -1.0
-        for pid in pool_ids:
-            if pid in used:
-                continue
-            aspects = doc_to_aspects.get(pid, set()) & all_required_aspects
-            gain = sum((1.0 - alpha) ** ideal_counts[a] for a in aspects)
-            if gain > best_gain:
-                best_gain = gain
-                best_pid = pid
-        if best_pid is None or best_gain <= 0.0:
-            break
-        ideal_seq.append(best_pid)
-        used.add(best_pid)
-        for a in doc_to_aspects.get(best_pid, set()) & all_required_aspects:
-            ideal_counts[a] += 1
-
-    ideal_dcg = _dcg(ideal_seq)
-    return round(actual_dcg / ideal_dcg, 4) if ideal_dcg > 0 else 0.0
+    norm_aspects = {pid: (set(doc_to_aspects.get(pid, set())) & all_required_aspects) for pid in pool}
+    res = _det_alpha_ndcg_at_k(
+        in_pool_ranked,
+        norm_aspects,
+        all_required_aspects,
+        k,
+        official_pool=pool,
+        alpha=alpha,
+    )
+    val = res.get("value")
+    return round(float(val), 4) if val is not None else 0.0
 
 
 # --- Single-Task Execution Data Structures ---
@@ -2137,8 +2116,6 @@ AUDIT_FIELDNAMES: Tuple[str, ...] = (
     "section_role",
     "score",
     "caution_note",
-    "system_attribution",
-    "system_verdict",
     "snippet_text",
     "unavailable_reason",
     "claim_supported",
@@ -2251,8 +2228,6 @@ def _collect_audit_rows(
                     "section_role": snip.section_role.value,
                     "score": snip.score,
                     "caution_note": snip.caution_note,
-                    "system_attribution": getattr(snip, "attribution", ""),
-                    "system_verdict": getattr(res, "verdict", ""),
                     "snippet_text": snip.text,
                     "unavailable_reason": "",
                     "claim_supported": "",
@@ -3235,27 +3210,26 @@ def main(
             )
             print(json.dumps(res, ensure_ascii=False, indent=2))
             return 0 if res["all_complete"] else 1
-        else:
-            res = evaluate_four_arms(
-                arms=[a for a in args.arms] if args.arms is not None else None,  # type: ignore[misc]
-                backend_spec=args.backend,
-                driver=args.driver,
-                tasks=custom_tasks,
-                log_dir=args.log_dir,
-                output_dir=args.output_dir,
-                model=resolved_model,
-                max_turns=args.max_turns,
-                config_path=args.config,
-                evaluation_config_path=args.evaluation_config,
-                environ=env_map,
-                blind_review_size=args.blind_review_size,
-                seed=args.seed,
-                neutral_system_prompt=args.neutral_system_prompt,
-                snapshot_dir=args.snapshot_dir,
-                repeats=args.repeats,
-                skip_posthoc_audit=not args.posthoc_audit,
-            )
-            print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
+        res = evaluate_four_arms(
+            arms=[a for a in args.arms] if args.arms is not None else None,  # type: ignore[misc]
+            backend_spec=args.backend,
+            driver=args.driver,
+            tasks=custom_tasks,
+            log_dir=args.log_dir,
+            output_dir=args.output_dir,
+            model=resolved_model,
+            max_turns=args.max_turns,
+            config_path=args.config,
+            evaluation_config_path=args.evaluation_config,
+            environ=env_map,
+            blind_review_size=args.blind_review_size,
+            seed=args.seed,
+            neutral_system_prompt=args.neutral_system_prompt,
+            snapshot_dir=args.snapshot_dir,
+            repeats=args.repeats,
+            skip_posthoc_audit=not args.posthoc_audit,
+        )
+        print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
     except ConfigError as exc:
         parser.error(str(exc))
     return 0
