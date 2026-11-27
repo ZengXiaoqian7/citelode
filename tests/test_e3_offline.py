@@ -14,6 +14,8 @@ from src.servers.ours_mcp import OursMCPService
 
 
 def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
+    tmp_path = tmp_path / "host-中文-é"
+    tmp_path.mkdir()
     answer = "Full final text\n" + json.dumps({"recommended_ids": ["oa:W_H2O_CONF"]})
     payload = {
         "type": "result",
@@ -24,7 +26,8 @@ def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
     rows = []
 
     def invoke(argv, **kwargs):
-        cfg = json.loads(open(argv[argv.index("--mcp-config") + 1]).read())
+        with open(argv[argv.index("--mcp-config") + 1], encoding="utf-8") as stream:
+            cfg = json.load(stream)
         args = cfg["mcpServers"]["citelode"]["args"]
         sid = args[args.index("--session-id") + 1]
         service = OursMCPService(FixtureBackend(), log_dir=tmp_path, session_id=sid)
@@ -49,8 +52,10 @@ def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
             audit_rows=rows,
             environ={},
         )
+    assert record.error_or_failure_reason is None, record.error_or_failure_reason
     assert record.final_text == answer and record.model_id == "claude-real-version"
-    saved = json.loads(open(record.run_artifact_path).read())
+    with open(record.run_artifact_path, encoding="utf-8") as stream:
+        saved = json.load(stream)
     assert saved["final_text"] == answer and saved["tool_events"][0]["output_text"]
     assert rows == []
 

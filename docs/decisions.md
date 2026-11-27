@@ -1,6 +1,6 @@
 # 设计决策记录
 
-依据：[当前主架构](ARCHITECTURE_AND_PLAN.md)、[`src/contracts.py`](../src/contracts.py)、[`src/trace_logger.py`](../src/trace_logger.py) 和 [接入文档](track_a_integration.md)。已删除资料与早期归档不作为当前开发依据。更新：2026-11-23。
+依据：[当前主架构](ARCHITECTURE_AND_PLAN.md)、[`src/contracts.py`](../src/contracts.py)、[`src/trace_logger.py`](../src/trace_logger.py) 和 [接入文档](track_a_integration.md)。已删除资料与早期归档不作为当前开发依据。更新：2026-11-27。
 
 ## D01：三个无状态工具与宿主协同
 
@@ -75,6 +75,22 @@ LiveBackend 使用明确的 OpenAlex 元数据构造图节点，不将未收录 
 ## D15：Bench 数据与模型空间先校验，逐题范围不隐式扩大
 
 BenchBackend 只消费显式清单、校验值和固定数据包；检索两路共享标题／摘要输入与行序，向量元信息必须固定模型／tokenizer revision、前缀、维度、归一化和预处理。运行期不自动下载或选择模型，新查询使用获准后显式注入的编码器，或预先准备的同空间向量。构造向量回归与真实模型／质量实验分别记录。
+
+大量原始文件的清点采用明确记录范围的哈希抽样，复用下载元数据中的声明值，避免默认逐文件重复重算。未抽查文件不能标成本地验证通过；正式索引必须绑定的文件／模型输入指纹继续遵守数据包 schema。LitSearch 中间语料与查询／标签池的范围和实际缺口见 [数据准备](litsearch_preparation.md)。
+
+图元数据在独立准备入口按 CorpusID 精确获取并冻结来源响应；全球计数缺失、身份变化和未找到分别记录。只补充原空标题，不覆盖非空官方检索文本；所有补充声明来源与时间，BM25／向量使用同一最终文本，不将修改后的输入冒充官方原始输入。批次响应集中压缩保存，限流立即停并保留进度；不逐题复制缓存。实际状态见 [元数据补全](litsearch_metadata.md)。
+
+S2AG key 不可得时采用 [OpenAlex 独立计数来源](openalex_metadata.md)，通过精确 DOI／MAG／arXiv 证据映射回原 CorpusID。原身份／引用／答案不变，不自动登记 OA alias；标识矛盾、多对一、未收录和未知计数保留待核查。一份合并只使用一个计数 provider，不把不同图的计数拼成同一来源；OpenAlex work 可能包含多个发表版本，须记录匹配证据和实际范围。
+
+原生标识可通过独立 [location 缓存](openalex_locations.md)核验当前 work 归属；完整 native_id／namespace／location ID 一致且 work_id 相同，才补充主 ID 之外的来源证据。未命中不能证明 work 不存在，不跳过未查询首选 DOI；不同 work、其他标识冲突及多对一继续待复核，原始缓存只读。
+
+默认列表视图的未命中可在显式 corpus=all／include_pulled=true 下复核，使用独立 scope／缓存。原 DBLP key 的 DOI／论文页须与冻结标题一致后才补充计数查询路线；实际数字仍取 OpenAlex，同 work 证据与跨 work 矛盾分别保留。新路线不阻断原已通过结果，也不消除多对一；详见 [计数来源说明](count_enrichment.md)。
+
+空标题可独立采用固定 ACL 元数据中的精确 ID 匹配，以小型补丁显式合并，不依赖计数 API 或复制完整语料。补丁绑定数据版本、ID 顺序和原始空值，保留来源；DOI 冲突、源缺失和无效 ID 留待核查，不按标题相似度猜测。标题补充不等于全局被引数或正式索引已准备完成，见 [ACL 标题说明](acl_title_matching.md)。
+
+剩余标题可使用原始 ID 对应的 arXiv／DBLP 记录及官方固定 SHA 的历史 ACL XML；多来源标题一致才接纳，计数来源和冲突独立保留。正文替代仅用于原解析失败记录，须由原 source.pdfurls 明确给出 arXiv 修订号，再验证相同版本／标题／源定位和规范化结果；通过显式补丁使用，原快照不改写。派生输入单列 4 篇尾部标注投影和 1 篇同版本 HTML 来源，详见 [来源补丁](source_overlays.md)。
+
+正文准备分为不复制正文的全量 check 和显式单份 export，均验证原始范围／行定位并复用后端规范化；来源字符串偏移可严格转为整数，但解析错误不转成摘要回退。正文输出仅一份且写入时累计指纹，不逐题保存规范全文、段落或整库副本。原始 title 候选只进入核查清单，不隐式用于检索文本，见 [正文检查与导出](litsearch_documents.md)。
 
 DORIS 绑定 query_id 后，搜索、解析、正文、施引和身份合并都不能扩大到池外；候选成员只表达评测范围，相关性／方面标签保留在评测侧。出向引用可保留悬空 ID，但不补造节点或全局被引数。当前共享类型不能表示未知全局度数，离线准备须补充真实计数再接入，不在本分支私改契约。
 
