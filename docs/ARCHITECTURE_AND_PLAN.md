@@ -12,17 +12,10 @@
 
 早期归档不作为开发依据；已删除的执行方案副本、来源清单与历史讨论不再是文档依赖。以代码签名、本文及接入文档共同维护当前基线，出现不一致时先核对实际调用方并更新文档。
 
-共享契约与配置已通过 PR #1 合入 main，公共基线为 047443e。track-a 已实现耦合、Live、本地 BenchBackend 和确定性评测入口，联合后端修复已同步至 9623cb5；LitSearch 已完成清点、全部标题补齐和单份派生正文导出，正式数据包仍缺完整图元数据、许可确认、题集划分与模型向量，具体见 [数据准备](litsearch_preparation.md)。B 的 cbbc53e 已接入配置并分离缺文本项，其模块尚未合入当前 A 或 main。联合 Live 修复版完成前四题，第五题受 429 影响且当前暂停补验；未执行正式质量或 Agent 实验。
+共享契约与配置通过 PR #1（`047443e`）先行冻结后，双线开发（Track A 数据底座／耦合算法／基准准备与 Track B 搜索分簇／跨节定位／MCP 服务／快照评测／可视化面板）已在 `release/v1` 完成全量汇流集成（PR #2，`614a57d`）：
 
-LitSearch 的 [图元数据获取与合并](litsearch_metadata.md)已实现，使用独立持久缓存并在离线阶段补空标题与真实计数，不改变六方法契约。S2AG 首批遇 429 后，按用户安排不再等待 key，转向 [OpenAlex 替代计数](openalex_metadata.md)。本地密钥文件已接入，实际覆盖与冲突范围统一见来源说明和 [计划](plan.md)；数据身份、引用与计数来源分别保留。
-
-[S2ORC 标题恢复](s2orc_title_recovery.md)按原 CorpusID／定位／唯一标注补回 ACL 后剩余的 39 个标题，显式合并后仍有 32 个空标题。它不调用模型、改变原数据成员或代替计数／正文验收。
-
-[正文检查与单份导出](litsearch_documents.md)复用后端规范化，流式校验全量 CorpusID／原始定位和 Unicode 偏移；默认 check 只写小型报告，显式 export 才写一份正文，不自动生成索引或调用模型。十进制字符串偏移按实际来源格式接纳，异常仍明确保留。
-
-[外部来源补丁](source_overlays.md)对最后 7 个空标题核验原 ID；对 1 篇失败正文核验原 PDF 明确指定的 arXiv v2，再使用相同版本 HTML。补丁须显式传入，标题和计数分别保存来源；原始数据和严格后端不改写。全量正文导出通过；后续 [OpenAlex 查询范围与 DBLP 精确标识补全](count_enrichment.md)将有效计数提高至 53,176，仍有 11,007 个未知。新视图及派生来源使用独立缓存，冲突／多对一不自动放行。
-
-[ACL 标题匹配](acl_title_matching.md)已从固定版本官方元数据生成 6,689 条小型标题补丁，原有空标题剩 71 条；7 篇相关答案空标题全部命中。补丁显式接入离线 merge，原始语料、标签和全局计数契约保持；正式打包仍待数据、许可、题集与向量齐备。
+1. **v1 正式实证评测主线（防泄漏冻结快照闭环）**：基于真实 OpenAlex + arXiv `citelode-html-v2` 语料与只读 `SnapshotBackend`，已完成空白缓存冷启动实测、E1 参考文献补全与选种离线消融、E2 结构感知原话定位物理隔离盲评，以及 E3 宿主 Claude Code 三臂受控端到端对照，完整协议与结果汇总见 [`experimental_results.md`](experimental_results.md)。
+2. **官方基准（LitSearch）大规模离线数据工程与跨源审计管线**：围绕 [`BenchBackend`](bench_backend.md) 与 [`eval/run_deterministic.py`](deterministic_evaluation.md) 完成了固定版本 LitSearch（64,183 篇／597 题）的[原始清点](litsearch_preparation.md)、[图元数据补全框架](litsearch_metadata.md)、[OpenAlex 精确身份映射](openalex_metadata.md)与[旧 MAG／arXiv 来源核验](openalex_locations.md)、[ACL 官方归档标题匹配](acl_title_matching.md)（6,689 条）、[S2ORC 标题恢复](s2orc_title_recovery.md)（39 条）、[外部来源补丁](source_overlays.md)（补齐最后 7 个标题与 1 篇同版本 HTML 正文替代）、[全量正文检查与单份导出](litsearch_documents.md)（64,161 篇 `fulltext`／22 篇 `empty_body`／0 错误）以及[显式全视图与 DBLP 计数补全](count_enrichment.md)（有效全局被引计数 53,176，剩余 11,007 个未知保持 `null` 不伪造填零；预计算稠密向量与 DORIS 数据包留作后续官方基准扩展）。
 
 ## 二、分层与职责
 

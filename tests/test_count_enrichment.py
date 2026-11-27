@@ -50,7 +50,7 @@ class CountSourceTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         blocked = patch.object(socket.socket, "connect", side_effect=AssertionError("No network"))
         blocked.start()
         self.addCleanup(blocked.stop)
@@ -150,7 +150,7 @@ class CountMergeTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         blocked = patch.object(socket.socket, "connect", side_effect=AssertionError("No network"))
         blocked.start()
         self.addCleanup(blocked.stop)

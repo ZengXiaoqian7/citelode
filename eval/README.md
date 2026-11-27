@@ -14,7 +14,7 @@
 | **`eval.run_deterministic`** | 面向 `BenchBackend` 固定数据包（LitSearch / DORIS-MAE）的确定性模块评测入口（详见 [`docs/deterministic_evaluation.md`](../docs/deterministic_evaluation.md)） | `.venv/bin/python -m eval.run_deterministic --help` |
 | **`eval.run_dedup_eval`** | 多源异构文献去重精确率／召回率评估辅助脚本 | `.venv/bin/python -m eval.run_dedup_eval --help` |
 
-BenchBackend 数据包与向量空间约定见 [Bench 说明](../docs/bench_backend.md)。A 入口已校验固定数据包、为 DORIS 逐题传 query_id 并导出 get_index_manifest()；不得把未标注池外结果判为负例。LitSearch 原始数据已清点并导出查询／标签池，正式数据包与模型向量仍未准备，见 [数据准备入口](../docs/litsearch_preparation.md)。Agent／LLM 实验须先报模型、强度、服务、提示词／工具、样本及预算并取得用户明确批准；Live 补验当前暂停。
+BenchBackend 数据包与向量空间约定见 [Bench 说明](../docs/bench_backend.md)。A 入口已校验固定数据包、为 DORIS 逐题传 query_id 并导出 get_index_manifest()；不得把未标注池外结果判为负例。v1 正式实证评测主线已基于只读防泄漏 `SnapshotBackend` 完成冷启动、E1、E2 与 E3 全套闭环（详见 [`docs/experimental_results.md`](../docs/experimental_results.md)）；与此同时，LitSearch 64,183 篇语料已完成清点、全部标题恢复、单份正文导出与 53,176 篇全局被引计数核验（剩余未知计数与预计算向量留待后续扩展，见 [数据准备入口](../docs/litsearch_preparation.md)）。任何新增 Agent／LLM 运行须先报模型、强度、服务、提示词／工具、样本及预算并取得用户明确批准；早期 Milestone-1 Live 第五题 429 补验保持暂停。
 
 eval.enrich_litsearch 提供 fetch／merge 两个独立子命令，按 Semantic Scholar CorpusID 获取／合并有来源的全局被引数与缺失标题。支持预算、限速、持久进度及 429 冷却；不运行模型或读取查询答案。入口、实际限流结果和后续续跑步骤见 [元数据补全](../docs/litsearch_metadata.md)。
 

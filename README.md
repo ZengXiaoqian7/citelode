@@ -35,7 +35,7 @@
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 
-# 运行完整离线测试套件（312 passed）与代码静态检查
+# 运行完整离线测试套件（基础环境 446 passed, 53 skipped；安装可选 pyarrow 后 499 passed）与静态检查
 .venv/bin/python -m pytest -q
 .venv/bin/ruff check .
 

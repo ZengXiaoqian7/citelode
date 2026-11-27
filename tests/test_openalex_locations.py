@@ -56,7 +56,7 @@ class OpenAlexLocationTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
         no_network = patch.object(
             socket.socket, "connect", side_effect=AssertionError("No network")
         )

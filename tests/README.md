@@ -1,6 +1,6 @@
 # 自动化测试矩阵与验收范围（`tests/`）
 
-推荐使用 `pytest` 运行完整离线测试套件。2026-11-27 工具进程对 release/v1 的 dfefb07 与 track-a 的 2e1cf3c 集成工作树验收：使用 citelode 环境 Python 3.11.18，普通 python -m pytest -q（不启用 UTF-8 启动模式）得到 **499 passed, 228 subtests passed，0 errors／0 skipped**，耗时 64.54s；测试不请求外部 API、下载模型或运行真实模型实验。用户终端与工具进程的临时目录权限差异及独立目录运行方式见下一节。
+推荐使用 `pytest` 运行完整离线测试套件。在 `release/v1` 双线汇流代码树上：安装可选依赖 `pyarrow`/`datasets` 的完整环境下 `python -m pytest -q` 为 **499 passed, 228 subtests passed（0 errors／0 skipped）**；未安装 `pyarrow` 的轻量环境下 Parquet 相关准备测试按设计条件跳过，为 **446 passed, 53 skipped, 217 subtests passed（0 errors）**。所有测试均不请求外部公开 API、不下载模型、不运行真实 LLM 实验。用户终端与工具进程的临时目录权限差异及独立目录运行方式见下一节。
 
 ```bash
 python -m pytest -q
@@ -8,7 +8,7 @@ python -m pytest -q
 python -m unittest discover -s tests -v
 ```
 
-Windows 默认 CP936 下曾另有 1 项 E3 测试失败：测试替身按默认编码读取实际 UTF-8 的 MCP 配置，中文路径触发 GBK 解码错误，导致模拟宿主返回空回答。已在 test_e3_offline.py 中显式按 UTF-8 读取配置与产物、增加中文路径和调用错误断言；不修改业务实现或跳过报错项。工具进程的原命令复验输出位于 outputs/local/merge_validation/pytest_after_fix.txt，按运行产物忽略，不提交；下文较早阶段的测试数量保留为历史记录。
+Windows 默认 CP936 下曾另有 1 项 E3 测试因默认编码读取 UTF-8 配置失败，已在 `test_e3_offline.py` 中显式指定 `encoding="utf-8"` 并增加中文路径断言；macOS 下 `tempfile.TemporaryDirectory()` 返回 `/var/folders/...` 符号链接曾导致 `test_count_enrichment.py` 与 `test_openalex_locations.py` 的 3 项缓存路径字符串断言不一致，已在测试 `setUp` 中统一 `Path(...).resolve()`，均不修改业务实现或跳过测试。下文第 105 行之后的分阶段记录保留双线合入前的历史计数，当前全量计数以本节顶部为准。
 
 ## Windows 下的 pytest 临时目录权限
 
@@ -47,21 +47,15 @@ python -m pytest -q --basetemp "$pytestTempPath"
    - `test_deterministic_metrics.py`、`test_deterministic_eval.py`、`test_milestone_artifacts.py`、`test_source_archive.py`：验证确定性指标手算真值與内容寻址 HTTP 归档。
    - `test_agentic_and_ui.py`：验证双口径 Token 记账、中性系统提示词、`claude`/`codex` 宿主 CLI 隔离驱动及 `inspector_ui` REST 接口与离线渲染。
 
-Fixture 含构造或示例内容，用于处理逻辑，不作为真实质量、论文版本或检索性能真值。完全无文本消费者修正已存在于 B 的 cbbc53e；当前 A 不含其模块，联合验收注明所用快照，不将构造语料结论解释为真实质量。
+Fixture 含构造或示例内容，用于验证确定性处理逻辑，不作为真实检索质量或论文版本真值。双线模块已在 `release/v1` 完整汇合，下方跨模块接入测试与配置测试在当前主线全部直接执行（不再因缺少另一侧模块而 skip）。
 
 ## A/B 接入测试
 
-公共部分在当前分支运行：六方法同步约定、原输入字典键、候选与来源截断／视图分页的区分、结果校验以及公共 trace 快照类型。
-
-当 src/servers/ours_mcp.py 存在时，B 专属测试才启用，调用实际适配器与工厂，使用明确标记的探针模块验证动态发现、参数传递、trace 元信息与 fallback 未被调用。真实 coupling_ppr 模块存在后，额外验证其真实函数被挂载。
-
-B 或真实 A 算法未实现时，会显示有原因的 skip；不能将 skip 或探针通过写成实际 PPR／Live 验收。跨分支可在临时目录叠加 B 快照和本轮接入文件验证，不切换当前分支、不恢复旧仓库整套代码。
+`test_track_a_integration.py` 验证六方法同步约定、原输入字典键、候选与来源截断／视图分页的区分、结果校验以及公共 trace 快照类型，并通过实际 `OursMCPService` 与工厂验证动态发现、参数传递、trace 元信息、真实 `coupling_ppr` 挂载及禁用服务端私有 fallback。
 
 ## 共享配置测试
 
-test_config.py 验证两份实际 TOML、默认／TOML／环境／CLI 覆盖顺序、配置路径与项目相对路径、类型和未知键、实验组冲突、公平对照／候选池约束、旧环境变量兼容、密钥缺失及安全导出，并将解析参数传入真实 FixtureBackend。
-
-B 可用时额外创建四组真实服务，核验构造参数与实际 registered_tools，包括 B1 的 plain_bm25。该测试在当前未合入 B 的分支跳过；不代表配置层测试失败。现有测试尚不代替未来 B CLI／运行器的完整配置接入测试。
+`test_config.py` 验证两份实际 TOML、默认／TOML／环境／CLI 覆盖顺序、配置路径与项目相对路径、类型和未知键、实验组冲突、公平对照／候选池约束、旧环境变量兼容、密钥缺失及安全导出，并将解析参数传入真实 `FixtureBackend` 与四组真实 MCP 服务，核验构造参数与实际 `registered_tools`（含 `B1` 的 `plain_bm25`）。
 
 ## 耦合算法验收
 
