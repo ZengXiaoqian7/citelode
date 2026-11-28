@@ -111,7 +111,17 @@ class LocateEvidenceOutput:
     verified_paper_ids: List[str] = field(default_factory=list)
     scope_counts: Dict[str, int] = field(default_factory=dict)
     partial_error: Optional[str] = None
-    structure_aware: bool = True
+
+    @property
+    def structure_aware(self) -> bool:
+        return self.enable_section_weights
+
+
+def _resolve_structure_aware(
+    enable_section_weights: bool,
+    structure_aware: Optional[bool],
+) -> bool:
+    return bool(enable_section_weights if structure_aware is None else structure_aware)
 
 
 _ABSENCE_CUE_STEMS: Set[str] = {
@@ -275,13 +285,9 @@ def locate_evidence_in_passages(
     max_snippets_per_condition: int = 2,
     bm25_k1: float = 1.5,
     bm25_b: float = 0.75,
-    pool_df: Optional[Counter[str]] = None,
-    pool_n_win: Optional[int] = None,
-    pool_avgdl: Optional[float] = None,
 ) -> List[ConditionEvidenceResult]:
-    """Shared lexical retrieval; structure affects only Top-2 selection and path display."""
-    if structure_aware is None:
-        structure_aware = enable_section_weights
+    """Shared per-paper lexical retrieval; structure affects only Top-2 selection and path display."""
+    use_structure = _resolve_structure_aware(enable_section_weights, structure_aware)
     has_fulltext = any(p.source_scope == PassageSourceScope.FULLTEXT for p in passages)
     passages = [
         p for p in passages if not has_fulltext or p.source_scope == PassageSourceScope.FULLTEXT
@@ -297,9 +303,9 @@ def locate_evidence_in_passages(
     )
     tf = [Counter(w.bm25_terms) for w in windows]
     lengths = [max(1, len(w.bm25_terms)) for w in windows]
-    df = pool_df if pool_df is not None else Counter(t for terms in tf for t in terms)
-    n = pool_n_win or len(windows)
-    avgdl = pool_avgdl or sum(lengths) / len(windows)
+    df = Counter(t for terms in tf for t in terms)
+    n = len(windows)
+    avgdl = sum(lengths) / n
     results = []
     cap = max(1, min(2, int(max_snippets_per_condition)))
     for condition in conditions:
@@ -341,11 +347,11 @@ def locate_evidence_in_passages(
                 for s in eligible
                 if _top_section(s[2].section_title) != _top_section(selected[0][2].section_title)
             ]
-            second = (diverse if structure_aware and diverse else eligible)[:1]
+            second = (diverse if use_structure and diverse else eligible)[:1]
             selected.extend(second)
         snippets = [
             EvidenceSnippet(
-                w.section_title if structure_aware else "",
+                w.section_title if use_structure else "",
                 w.text,
                 round(score, 4),
             )
@@ -384,8 +390,7 @@ def locate_evidence(
     enable_section_weights is a legacy configuration name for structural retrieval;
     no semantic section weights are applied. Explicit structure_aware overrides it.
     """
-    if structure_aware is None:
-        structure_aware = enable_section_weights
+    use_structure = _resolve_structure_aware(enable_section_weights, structure_aware)
     clean_pids = list(dict.fromkeys(p.strip() for p in (paper_ids or []) if p and p.strip()))
     clean_conds = list(dict.fromkeys(c.strip() for c in (conditions or []) if c and c.strip()))
 
@@ -394,13 +399,12 @@ def locate_evidence(
         return LocateEvidenceOutput(
             paper_ids=clean_pids,
             conditions=clean_conds,
-            enable_section_weights=enable_section_weights,
+            enable_section_weights=use_structure,
             results=[],
             status_summary={},
             truncated=False,
             truncation_notes=[],
             formatted_text=msg,
-            structure_aware=structure_aware,
         )
 
     first_exc: Optional[Exception] = None
@@ -566,8 +570,7 @@ def locate_evidence(
             paper_url=url,
             passages=p_items,
             conditions=clean_conds,
-            enable_section_weights=enable_section_weights,
-            structure_aware=structure_aware,
+            structure_aware=use_structure,
             max_snippets_per_condition=max_snippets_per_condition,
         )
         all_results.extend(paper_results)
@@ -602,14 +605,14 @@ def locate_evidence(
         results=all_results,
         unavailable_papers=unavailable_papers,
         status_summary=summary,
-        structure_aware=structure_aware,
+        structure_aware=use_structure,
         truncation_notes=truncation_notes,
     )
 
     return LocateEvidenceOutput(
         paper_ids=clean_pids,
         conditions=clean_conds,
-        enable_section_weights=enable_section_weights,
+        enable_section_weights=use_structure,
         results=all_results,
         status_summary=summary,
         truncated=truncated_any,
@@ -620,7 +623,6 @@ def locate_evidence(
         verified_paper_ids=verified_paper_ids,
         scope_counts=dict(scope_counts),
         partial_error=partial_err_str,
-        structure_aware=structure_aware,
     )
 
 

@@ -259,6 +259,8 @@ def test_top_two_prefer_different_top_level_sections_without_keyword_roles():
     assert all(s.section_title == "" for s in flat.snippets)
     assert structured.snippets[0].text == flat.snippets[0].text
     assert structured.snippets[0].score == flat.snippets[0].score
+    flat_out = locate_evidence(FixtureBackend(), ["oa:W_H2O_CONF"], ["training-free"], structure_aware=False)
+    assert flat_out.enable_section_weights is False and flat_out.structure_aware is False
 
 
 def test_weak_cross_section_hit_does_not_displace_strong_second_hit():

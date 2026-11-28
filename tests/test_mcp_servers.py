@@ -512,7 +512,7 @@ class TestBackendAndCouplingContracts(unittest.TestCase):
         with (
             patch.object(_runtime, "LiveBackend", LiveProbe),
             patch.object(_runtime, "SnapshotBackend", SnapshotProbe),
-            patch.dict("os.environ", environment),
+            patch.dict("os.environ", environment, clear=True),
         ):
             live_instance, live_name = _runtime.create_backend("live")
             snap_instance, snap_name = _runtime.create_backend(
@@ -525,6 +525,8 @@ class TestBackendAndCouplingContracts(unittest.TestCase):
         self.assertEqual(
             snap_instance.received, ("synthetic-snapshot", "oa:W_TARGET", "2025-01-01")
         )
+        with self.assertRaises(TypeError):
+            _runtime.create_backend("fixture", unknown_kwarg=1)
 
         with tempfile.TemporaryDirectory() as temporary:
             service = ours_mcp.OursMCPService(FixtureBackend(), log_dir=Path(temporary))

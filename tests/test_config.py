@@ -123,6 +123,8 @@ class TestSharedConfiguration(unittest.TestCase):
                     self.load()
                 self.assertNotIn("synthetic-secret", str(raised.exception))
         self.write(self.runtime)
+        with self.assertRaisesRegex(ConfigError, "snapshot"):
+            self.load(overrides={"backend.mode": "unknown"})
         with self.assertRaisesRegex(ConfigError, "Unknown configuration key"):
             self.load(overrides={"backend.typo": "live"})
         with self.assertRaisesRegex(ConfigError, "bool"):

@@ -292,7 +292,6 @@ class BaselineMCPService(MCPServiceBase):
                 paper_ids=safe_pids,
                 conditions=safe_conds,
                 enable_section_weights=False,
-                structure_aware=False,
             )
             return out.formatted_text, {
                 "truncated": out.truncated,

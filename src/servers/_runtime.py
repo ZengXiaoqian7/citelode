@@ -16,7 +16,7 @@ import json
 import os
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Annotated, Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 
 from src.backends.fixture_backend import FixtureBackend
@@ -47,48 +47,6 @@ def has_mcp_sdk() -> bool:
     return _SDKMCPServer is not None
 
 
-def _instantiate_with_supported_kwargs(cls: type, kwargs: Dict[str, Any]) -> Any:
-    sig = inspect.signature(cls.__init__)
-    accepts_var_kw = any(
-        p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
-    )
-    if accepts_var_kw:
-        filtered = {k: v for k, v in kwargs.items() if v is not None}
-    else:
-        filtered = {
-            k: v
-            for k, v in kwargs.items()
-            if k in sig.parameters and k != "self" and v is not None
-        }
-    return cls(**filtered)
-
-
-def _settings_kwargs_for_mode(settings: RuntimeSettings, mode: str) -> Dict[str, Any]:
-    """Derive backend kwargs purely from pre-resolved `RuntimeSettings` without re-reading `os.environ`."""
-    if mode == settings.backend.mode:
-        base = dict(settings.backend_kwargs())
-    elif mode == "fixture":
-        base = {"default_citing_cap": settings.backend.default_citing_cap}
-    elif mode == "live":
-        base = {"cache_path": str(settings.backend.cache_path)}
-        if settings.backend.mailto:
-            base["mailto"] = settings.backend.mailto
-        if settings.openalex_api_key:
-            base["api_key"] = settings.openalex_api_key
-    elif mode == "snapshot":
-        base = {
-            "snapshot_dir": str(settings.backend.snapshot_dir),
-            "target_paper_id": settings.backend.target_paper_id,
-            "cutoff_date": settings.backend.cutoff_date,
-        }
-    else:
-        base = {}
-
-    if mode == "live" and "cache_path" in base and "db_path" not in base:
-        base["db_path"] = base["cache_path"]
-    return base
-
-
 def create_backend(
     backend_spec: Optional[str] = None,
     *,
@@ -96,49 +54,51 @@ def create_backend(
     **kwargs: Any,
 ) -> Tuple[CorpusBackend, str]:
     """
-    Instantiate a `CorpusBackend` (`fixture` | `snapshot` | `live`).
+    Instantiate a `CorpusBackend` (`fixture` | `snapshot` | `live`) explicitly.
     When `settings` (`RuntimeSettings` from `src.config.load_settings`) is supplied,
-    never re-reads `os.environ` so CLI > env > TOML > default precedence stays authoritative.
+    reuses `RuntimeSettings.backend_kwargs()` without re-reading `os.environ` so
+    `defaults < TOML < env < CLI` precedence stays authoritative.
     """
     if settings is not None:
         spec = (backend_spec or settings.backend.mode).strip().lower()
-        merged_kwargs = {**_settings_kwargs_for_mode(settings, spec), **kwargs}
+        if spec not in ("fixture", "snapshot", "live"):
+            raise ValueError(
+                f"Unsupported backend specification: {spec!r}. Expected fixture | snapshot | live."
+            )
+        effective = (
+            settings
+            if spec == settings.backend.mode
+            else replace(settings, backend=replace(settings.backend, mode=spec))
+        )
+        base = effective.backend_kwargs()
     else:
         spec = (backend_spec or os.environ.get("CITELODE_BACKEND", "fixture")).strip().lower()
-        merged_kwargs = dict(kwargs)
+        if spec == "fixture":
+            cap_env = os.environ.get("CITELODE_FIXTURE_CITING_CAP", "").strip()
+            base = {"default_citing_cap": int(cap_env)} if cap_env else {}
+        elif spec == "snapshot":
+            base = {
+                "snapshot_dir": os.environ.get("CITELODE_SNAPSHOT_DIR", "").strip() or None,
+                "target_paper_id": os.environ.get("CITELODE_TARGET_PAPER_ID", "").strip() or None,
+                "cutoff_date": os.environ.get("CITELODE_CUTOFF_DATE", "").strip() or None,
+            }
+        elif spec == "live":
+            base = {
+                "cache_path": os.environ.get("CITELODE_SQLITE_PATH", "").strip() or None,
+                "mailto": os.environ.get("CITELODE_OPENALEX_MAILTO", "").strip() or None,
+                "api_key": os.environ.get("OPENALEX_API_KEY", "").strip() or None,
+            }
+        else:
+            raise ValueError(
+                f"Unsupported backend specification: {spec!r}. Expected fixture | snapshot | live."
+            )
 
+    resolved_kwargs = {k: v for k, v in {**base, **kwargs}.items() if v is not None}
     if spec == "fixture":
-        if settings is None:
-            cap_env = os.environ.get("CITELODE_FIXTURE_CITING_CAP")
-            if cap_env and "default_citing_cap" not in merged_kwargs:
-                merged_kwargs["default_citing_cap"] = int(cap_env)
-        return _instantiate_with_supported_kwargs(FixtureBackend, merged_kwargs), "fixture"
-
+        return FixtureBackend(**resolved_kwargs), "fixture"
     if spec == "snapshot":
-        if settings is None:
-            merged_kwargs = {
-                "snapshot_dir": os.environ.get("CITELODE_SNAPSHOT_DIR"),
-                "target_paper_id": os.environ.get("CITELODE_TARGET_PAPER_ID"),
-                "cutoff_date": os.environ.get("CITELODE_CUTOFF_DATE"),
-                **merged_kwargs,
-            }
-        return _instantiate_with_supported_kwargs(SnapshotBackend, merged_kwargs), "snapshot"
-
-    if spec == "live":
-        if settings is None:
-            api_key_env = os.environ.get("OPENALEX_API_KEY", "").strip() or None
-            merged_kwargs = {
-                "db_path": os.environ.get("CITELODE_SQLITE_PATH"),
-                "cache_path": os.environ.get("CITELODE_SQLITE_PATH"),
-                "mailto": os.environ.get("CITELODE_OPENALEX_MAILTO"),
-                "api_key": api_key_env,
-                **merged_kwargs,
-            }
-        return _instantiate_with_supported_kwargs(LiveBackend, merged_kwargs), "live"
-
-    raise ValueError(
-        f"Unsupported backend specification: {spec!r}. Expected fixture | snapshot | live."
-    )
+        return SnapshotBackend(**resolved_kwargs), "snapshot"
+    return LiveBackend(**resolved_kwargs), "live"
 
 
 def run_traced_tool(
