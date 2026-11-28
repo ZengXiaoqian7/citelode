@@ -18,7 +18,7 @@ import unicodedata
 from copy import deepcopy
 from datetime import date
 from pathlib import Path
-from typing import Callable, ContextManager, Mapping, Optional, Sequence
+from typing import Any, Callable, ContextManager, Mapping, Optional, Sequence
 from urllib.parse import quote, unquote, urlsplit
 from xml.etree import ElementTree as ET
 
@@ -886,10 +886,75 @@ class LiveBackend(CorpusBackend):
             return None
         return self._save(next(iter(matches.values())), identifier)
 
+    def _cached_for_arxiv_entry(self, entry: Mapping[str, Any]) -> Optional[PaperNode]:
+        node = self._cached("arxiv:" + entry["id"])
+        if node is not None:
+            return node
+        raw_doi = entry.get("doi")
+        if isinstance(raw_doi, str) and raw_doi.strip():
+            kind, norm_doi = _identifier(raw_doi)
+            if kind == "doi":
+                by_doi = self._cached(norm_doi)
+                if by_doi is not None:
+                    return by_doi
+        return self._cached("10.48550/arxiv." + entry["id"].lower())
+
+    def _warm_arxiv_entries_batch(self, entries: Sequence[Mapping[str, Any]]) -> None:
+        """Batch-warm >=2 uncached arXiv search hits via landing URLs and DOIs before _single."""
+        uncached = [e for e in entries if self._cached_for_arxiv_entry(e) is None]
+        if len(uncached) < 2:
+            return
+        landing_urls = list(
+            dict.fromkeys(
+                url
+                for e in uncached
+                for url in (
+                    "https://arxiv.org/abs/" + e["id"],
+                    "http://arxiv.org/abs/" + e["id"],
+                )
+            )
+        )
+        for start in range(0, len(landing_urls), 100):
+            chunk = landing_urls[start : start + 100]
+            self._list(
+                self._selected({"filter": "locations.landing_page_url:" + "|".join(chunk)}),
+                len(chunk),
+            )
+
+        still_uncached = [e for e in uncached if self._cached_for_arxiv_entry(e) is None]
+        if not still_uncached:
+            return
+        doi_values: list[str] = []
+        for e in still_uncached:
+            raw_doi = e.get("doi")
+            if isinstance(raw_doi, str) and raw_doi.strip():
+                kind, norm_doi = _identifier(raw_doi)
+                if kind == "doi":
+                    doi_values.append(norm_doi)
+            doi_values.append("10.48550/arxiv." + e["id"].lower())
+        unique_dois = list(dict.fromkeys(doi_values))
+        for start in range(0, len(unique_dois), 100):
+            chunk = unique_dois[start : start + 100]
+            self._list(self._selected({"filter": "doi:" + "|".join(chunk)}), len(chunk))
+
     def resolve_papers(self, identifiers: Sequence[str]) -> dict[str, PaperNode]:
+        originals = _inputs(identifiers)
+        uncached_oa = [
+            raw
+            for raw in originals
+            if self._cached(raw) is None and _identifier(self._canonical(raw))[0] == "oa"
+        ]
+        prefetched_oa: dict[str, PaperNode] = {}
+        prefetched_oa_inputs: set[str] = set()
+        if len({_identifier(self._canonical(raw))[1] for raw in uncached_oa}) >= 2:
+            prefetched_oa = self.get_papers_batch(uncached_oa)
+            prefetched_oa_inputs = set(uncached_oa)
         result = {}
-        for original in _inputs(identifiers):
-            node = self._resolve(original)
+        for original in originals:
+            if original in prefetched_oa_inputs:
+                node = prefetched_oa.get(original)
+            else:
+                node = self._resolve(original)
             if node is not None:
                 result[original] = node
         return result
@@ -988,9 +1053,10 @@ class LiveBackend(CorpusBackend):
                         "sortBy": "relevance",
                     }
                 )
+                self._warm_arxiv_entries_batch(entries)
                 arxiv_nodes = []
                 for entry in entries:
-                    node = self._cached("arxiv:" + entry["id"]) or self._single(
+                    node = self._cached_for_arxiv_entry(entry) or self._single(
                         "arxiv:" + entry["id"]
                     )
                     if node is None:

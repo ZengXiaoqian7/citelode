@@ -1117,14 +1117,31 @@ class TestAgentFacingText(unittest.TestCase):
         import re
 
         unknown = [f"oa:U{i}" for i in range(6)]
+        book_refs = [f"oa:BK{i}" for i in range(6)]
+        seed = _w1_paper("oa:S", ["oa:HUB", *unknown], title="Seed Sketch Paper")
         backend = _CountingBackend(
             [
-                _w1_paper("oa:S", unknown),
-                _w1_paper("oa:A", unknown, title="Peer A"),
-                _w1_paper("oa:B", unknown[:2], title="Peer B"),
+                seed,
+                _w1_paper("oa:HUB", degree=50, title="Hub Foundation"),
+                _w1_paper(
+                    "oa:A",
+                    ["oa:HUB", *unknown, *book_refs],
+                    title="Peer A",
+                    venue="Handbook of IR",
+                ),
+                _w1_paper(
+                    "oa:B",
+                    ["oa:HUB", *unknown, *book_refs],
+                    title="Peer B",
+                    venue="Handbook of IR",
+                ),
+                _w1_paper("oa:C", ["oa:HUB"], title="Peer C"),
             ]
         )
-        result = CouplingExpander(backend).expand(["oa:S"], limit=1)
+        result = CouplingExpander(
+            backend,
+            CouplingOptions(hub_ref_max_candidates=2, max_shared_degree_lookups=1),
+        ).expand(["oa:S"], limit=1)
         text = result.formatted_text
         for banned in ("Ranking snapshot", "Aggregation", "score=", "coupling-"):
             self.assertNotIn(banned, text)
@@ -1266,6 +1283,88 @@ def test_shared_degree_lookup_is_chunked_and_bounded_by_cap_and_clock():
     assert len(batch_calls) == 2
     assert res.truncated
     assert any("skipped degree lookup for 150 shared references" in n for n in res.truncation_notes)
+
+
+def test_exclude_ids_matches_locally_across_doi_arxiv_title_without_remote_resolve():
+    seed = _w1_paper("oa:S", ["oa:F"], title="Seed Sketch Paper")
+    fnd = _w1_paper("oa:F", degree=8, title="Foundation Sketch")
+    c_doi = _w1_paper("oa:C_DOI", ["oa:F"], title="Candidate By DOI")
+    c_doi.doi = "10.1145/3589334.3645001"
+    c_arxiv = _w1_paper("oa:C_ARXIV", ["oa:F"], title="Candidate By ArXiv")
+    c_arxiv.aliases = ["arxiv:2409.12345"]
+    c_title = _w1_paper(
+        "oa:C_TITLE", ["oa:F"], title="Excluded Title Variant: With Punctuation!"
+    )
+    c_keep = _w1_paper("oa:C_KEEP", ["oa:F"], title="Retained Coupling Peer")
+
+    class StrictSeedOnlyResolveBackend(_CountingBackend):
+        def resolve_papers(self, identifiers):
+            if tuple(identifiers) != ("oa:S",):
+                raise RuntimeError(f"Unexpected remote resolve_papers call: {identifiers!r}")
+            return super().resolve_papers(identifiers)
+
+    backend = StrictSeedOnlyResolveBackend([seed, fnd, c_doi, c_arxiv, c_title, c_keep])
+    res = CouplingExpander(backend).expand(
+        ["oa:S"],
+        exclude_ids=[
+            "oa:F",
+            "doi:10.1145/3589334.3645001",
+            "https://arxiv.org/abs/2409.12345v3",
+            "excluded title variant with punctuation",
+            "arxiv:2612.99999",  # Unindexed preprint must never trigger remote resolve or crash
+        ],
+        limit=20,
+    )
+    resolve_calls = [c for c in backend.calls if c[0] == "resolve"]
+    assert len(resolve_calls) == 1
+    returned_ids = [item.node.paper_id for item in res.items]
+    assert returned_ids == ["oa:C_KEEP"]
+
+
+def test_multiple_lower_bound_degree_notes_collapse_preserving_hub_and_sibling_diagnostics():
+    from src.algorithms.coupling_ppr import build_coupling_graph
+
+    unresolved_refs = [f"oa:EXT_UNRES_{i}" for i in range(6)]
+    book_refs = [f"oa:BOOK_REF_{i}" for i in range(8)]
+    seed = _w1_paper("oa:S", ["oa:F_BRIDGE", "oa:HUB_SHARED"])
+    fnd = _w1_paper("oa:F_BRIDGE", degree=5)
+    hub = _w1_paper("oa:HUB_SHARED", degree=50)
+    ch1 = _w1_paper(
+        "oa:CH1",
+        ["oa:F_BRIDGE", "oa:HUB_SHARED", *unresolved_refs, *book_refs],
+        venue="Handbook of Streaming Algorithms",
+        title="Chapter 1: Heavy Hitters",
+    )
+    ch2 = _w1_paper(
+        "oa:CH2",
+        ["oa:F_BRIDGE", "oa:HUB_SHARED", *unresolved_refs, *book_refs],
+        venue="Handbook of Streaming Algorithms",
+        title="Chapter 2: Frequency Moments",
+    )
+    ch1.work_type = ch2.work_type = "book-chapter"
+    extra_hub_holder = _w1_paper("oa:EXTRA_HUB", ["oa:F_BRIDGE", "oa:HUB_SHARED"])
+
+    # 1. Raw CouplingGraph.degree_notes retains per-reference details
+    raw_graph = build_coupling_graph(
+        {"oa:CH1": ch1, "oa:CH2": ch2},
+        {},
+        degree_penalty=True,
+    )
+    assert len(raw_graph.degree_notes) >= 6
+
+    # 2. _make_ranking collapses lower-bound flood into 1 note so hub & sibling notes stay in Top-3
+    backend = _CountingBackend(
+        [seed, fnd, hub, ch1, ch2, extra_hub_holder, *[_w1_paper(r) for r in book_refs]]
+    )
+    res = CouplingExpander(
+        backend,
+        CouplingOptions(hub_ref_max_candidates=2, collapse_sibling_chapters=True),
+    ).expand(["oa:S"], limit=10)
+    lb_notes = [n for n in res.truncation_notes if "degree_source=observed_local_lower_bound:" in n]
+    assert len(lb_notes) == 1
+    assert "6 unresolved references" in lb_notes[0]
+    assert "hub_ref_max_candidates=2" in res.formatted_text
+    assert "sibling_collapse: 1" in res.formatted_text
 
 
 if __name__ == "__main__":

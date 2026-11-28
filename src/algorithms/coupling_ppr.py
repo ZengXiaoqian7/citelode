@@ -25,6 +25,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from itertools import combinations
 from typing import Callable, Mapping, Optional, Sequence
+from urllib.parse import unquote
 from weakref import ReferenceType, ref
 
 from src.algorithms.coupling_contracts import CouplingCandidate, CouplingExpansionResult
@@ -76,11 +77,86 @@ def _real(value: float, name: str) -> None:
 
 
 _NON_ALNUM_RE = re.compile(r"[^0-9a-z]+")
+_LOCAL_OA_RE = re.compile(
+    r"^(?:https?://(?:api\.)?openalex\.org/|oa:)?(W[A-Za-z0-9_]+)$", re.IGNORECASE
+)
+_LOCAL_ARXIV_RE = re.compile(
+    r"^(?:https?://(?:www\.|export\.|ar5iv\.labs\.)?arxiv\.org/(?:abs|pdf|html)/|"
+    r"https?://ar5iv\.org/html/|arxiv:|10\.48550/arxiv\.)?"
+    r"(\d{4}\.\d{4,5}|[a-z][a-z.\-]*/\d{7})(?:v\d+)?(?:\.pdf)?$",
+    re.IGNORECASE,
+)
+_LOCAL_DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", re.IGNORECASE)
+_LOCAL_BARE_DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
 
 
 def normalized_title(title: str) -> str:
     """Casefold, keep alphanumerics only, collapse whitespace."""
     return " ".join(_NON_ALNUM_RE.sub(" ", (title or "").casefold()).split())
+
+
+def _local_identity_keys(value: str, *, include_title: bool = True) -> set[str]:
+    """Derive normalized local lookup keys (ID, OA, DOI, versionless arXiv, title) with zero I/O."""
+    clean = unquote((value or "").strip()).strip()
+    if not clean:
+        return set()
+    keys = {f"raw:{clean.casefold()}"}
+    m_oa = _LOCAL_OA_RE.match(clean)
+    if m_oa:
+        keys.add(f"oa:{m_oa.group(1).casefold()}")
+    doi_cand = _LOCAL_DOI_PREFIX_RE.sub("", clean).strip()
+    is_doi = bool(_LOCAL_BARE_DOI_RE.match(doi_cand))
+    if is_doi:
+        low_doi = doi_cand.casefold()
+        keys.add(f"doi:{low_doi}")
+        if low_doi.startswith("10.48550/arxiv."):
+            m_ax_doi = _LOCAL_ARXIV_RE.match(low_doi)
+            if m_ax_doi:
+                keys.add(f"arxiv:{m_ax_doi.group(1).casefold()}")
+    m_ax = _LOCAL_ARXIV_RE.match(clean)
+    if m_ax:
+        base_ax = m_ax.group(1).casefold()
+        keys.add(f"arxiv:{base_ax}")
+        keys.add(f"doi:10.48550/arxiv.{base_ax}")
+    if (
+        include_title
+        and not m_oa
+        and not m_ax
+        and not is_doi
+        and not re.match(r"^(?:oa|s2|doris|arxiv|doi):", clean, re.IGNORECASE)
+    ):
+        nt = normalized_title(clean)
+        if nt:
+            keys.add(f"title:{nt}")
+    return keys
+
+
+def _collapse_lower_bound_notes(notes: Sequence[str]) -> list[str]:
+    """Fold multiple `degree_source=observed_local_lower_bound:` lines into one summary line."""
+    lb_indices = [
+        idx for idx, n in enumerate(notes) if "degree_source=observed_local_lower_bound:" in n
+    ]
+    if len(lb_indices) <= 1:
+        return list(notes)
+    ref_ids: list[str] = []
+    for idx in lb_indices:
+        after = notes[idx].split("degree_source=observed_local_lower_bound:", 1)[1].strip()
+        ref_id = after.split("=", 1)[0].strip()
+        if ref_id and ref_id not in ref_ids:
+            ref_ids.append(ref_id)
+    summary = (
+        f"degree_source=observed_local_lower_bound: used local citation lower bounds for "
+        f"{len(ref_ids) or len(lb_indices)} unresolved references; global citation count unavailable"
+    )
+    first_pos = lb_indices[0]
+    lb_set = set(lb_indices)
+    collapsed: list[str] = []
+    for idx, note in enumerate(notes):
+        if idx == first_pos:
+            collapsed.append(summary)
+        elif idx not in lb_set:
+            collapsed.append(note)
+    return collapsed
 
 
 def _jaccard(left: set, right: set) -> float:
@@ -841,16 +917,21 @@ def _make_ranking(
         for seed in corpus.seeds
     ]
     scores = aggregate_ppr_scores(vectors, options.aggregation)
-    # Exclude resolution must not enrich or prune the graph used for propagation.
-    resolved_excludes = counter.resolve_papers(excludes) if excludes else {}
-    blocked = (
-        set(excludes)
-        | set(corpus.seeds)
-        | {node.paper_id for node in resolved_excludes.values()}
-    )
-    for cid, paper in corpus.papers.items():
-        if set(paper.aliases) & set(excludes):
-            blocked.add(cid)
+    # Match exclude_ids strictly locally over corpus.papers (zero network / zero crash risk).
+    exclude_keys: set[str] = set()
+    for raw_excl in excludes:
+        exclude_keys.update(_local_identity_keys(raw_excl, include_title=True))
+    blocked = set(excludes) | set(corpus.seeds)
+    if exclude_keys:
+        for cid, paper in corpus.papers.items():
+            paper_keys: set[str] = set()
+            for ident in (cid, paper.paper_id, *paper.aliases, *([paper.doi] if paper.doi else [])):
+                paper_keys.update(_local_identity_keys(ident, include_title=False))
+            nt = normalized_title(paper.title)
+            if nt:
+                paper_keys.add(f"title:{nt}")
+            if paper_keys & exclude_keys:
+                blocked.add(cid)
     seed_refs = {
         reference for seed in corpus.seeds for reference in corpus.papers[seed].references
     }
@@ -898,7 +979,7 @@ def _make_ranking(
             )
         )
     candidates.sort(key=lambda item: (-item.score, item.node.paper_id))
-    info_notes = [*corpus.info_notes, *graph.degree_notes]
+    info_notes = _collapse_lower_bound_notes([*corpus.info_notes, *graph.degree_notes])
     if seed_duplicates:
         info_notes.append(f"dropped {seed_duplicates} duplicate record(s) of seeds")
     if graph.pruned_hub_references:

@@ -1873,12 +1873,16 @@
           if (UNAVAILABLE_ORIGINS.has(n.source_origin)) unavailIds.add(n.paper_id);
           if (n.role === "coupling_only") couplingOnlyIds.add(n.paper_id);
         });
-        (e.edges || []).forEach((ed) => {
-          if (ed.edge_type === "bib_coupling") {
-            couplingEdgeCount += 1;
-            if (ed.shared_via) sharedRefs.add(String(ed.shared_via));
-          }
-        });
+        if (Array.isArray(e.edges)) {
+          e.edges.forEach((ed) => {
+            if (ed.edge_type === "bib_coupling") {
+              couplingEdgeCount += 1;
+              if (ed.shared_via) sharedRefs.add(String(ed.shared_via));
+            }
+          });
+        } else if (e.bib_coupling_count) {
+          couplingEdgeCount += Number(e.bib_coupling_count || 0);
+        }
       });
 
       const sessId = String((events[0] && events[0].session_id) || filename.replace(/\.jsonl$/, ""));
@@ -1989,26 +1993,36 @@
         const res = await fetch("/api/traces");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
-        const nextDetails = {};
-        const serverItems = (data.traces || []).map((t) => {
-          const det = buildDetailFromEvents(t.filename, t.events || []);
-          nextDetails[t.filename] = det;
-          return det.session_meta;
-        });
+        const serverItems = (data.traces || []).map((t) =>
+          summarizeEventsClient(t.filename, t.events || [])
+        );
         serverOnline = true;
         dot.classList.remove("offline");
 
         if (serverItems.length > 0) {
-          localDetailsByFile = nextDetails;
+          // Drop cached server details whose step_count or payload changed on refresh
+          serverItems.forEach((item) => {
+            const cached = localDetailsByFile[item.filename];
+            if (
+              cached &&
+              cached.session_meta &&
+              (cached.session_meta.step_count !== item.step_count ||
+                cached.session_meta.total_payload_tokens !== item.total_payload_tokens)
+            ) {
+              delete localDetailsByFile[item.filename];
+            }
+          });
           allTraceSummaries = serverItems;
           if (autoSelectFirst) {
             await loadAnyTrace(allTraceSummaries[0].filename);
             return;
           }
-          if (currentDetail && nextDetails[currentDetail.filename]) {
-            currentDetail = nextDetails[currentDetail.filename];
-            activeStepIdx = Math.min(activeStepIdx, Math.max(0, currentDetail.events.length - 1));
-            computeDeterministicLayout();
+          if (currentDetail && !localDetailsByFile[currentDetail.filename]) {
+            const existsOnServer = serverItems.some((s) => s.filename === currentDetail.filename);
+            if (existsOnServer) {
+              await loadAnyTrace(currentDetail.filename);
+              return;
+            }
           }
           renderAll();
           return;
@@ -2038,8 +2052,13 @@
       const res = await fetch("/api/traces/" + encodeURIComponent(filename));
       if (!res.ok) return;
       const raw = await res.json();
-      const detail = buildDetailFromEvents(raw.filename || filename, raw.events || []);
+      const resolvedName = raw.filename || filename;
+      const detail = buildDetailFromEvents(resolvedName, raw.events || []);
+      localDetailsByFile[resolvedName] = detail;
       localDetailsByFile[filename] = detail;
+      allTraceSummaries = allTraceSummaries.map((s) =>
+        s.filename === resolvedName ? detail.session_meta : s
+      );
       activateDetail(detail);
     }
 

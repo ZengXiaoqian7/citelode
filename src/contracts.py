@@ -1,21 +1,24 @@
 """
 Frozen Core Data Contracts & CorpusBackend Protocol (`src/contracts.py`).
 
-Rules agreed upon before parallel development:
+Core invariants across `LiveBackend`, `SnapshotBackend`, and `FixtureBackend`:
 1. Canonical ID Namespace:
-   - Prefixed IDs: `oa:W...`, `s2:...`, `doris:...`, `arxiv:...`.
+   - Prefixed IDs: `oa:W...`, `s2:...`, `arxiv:...`.
    - Deduplication in Tool 1 NEVER mints synthetic IDs. It keeps the highest-priority
-     graph ID (oa / s2 / doris > arxiv), appends secondary IDs into `PaperNode.aliases`,
+     graph ID (`oa` > `s2` > `arxiv`), appends secondary IDs into `PaperNode.aliases`,
      and calls `backend.register_alias_merge(canonical_id, merged_node)`.
 2. Passage Normalization Single Ownership:
-   - HTML (`ar5iv`) and `S2ORC` parsing happen inside `CorpusBackend.get_paper_passages`,
-     returning clean `SectionPassage` items with explicit `source_scope`.
+   - Native arXiv / `ar5iv` HTML (`citelode-html-v2` hierarchical section paths) and
+     abstract fallback happen inside `CorpusBackend.get_paper_passages`, returning clean
+     `SectionPassage` items with explicit `source_scope`.
 3. Explicit Pagination & Truncation Metadata:
    - Search and citation queries return `PagedResult[T]` recording `truncated`,
      `fetched_count`, and `total_estimate` rather than hiding partial views.
-4. Three-State Honest Evidence Status:
-   - `locate_evidence` distinguishes `MATCH_FOUND`, `NO_MATCH_IN_FULLTEXT`,
-     and `ABSTRACT_ONLY_NO_MATCH`.
+4. Honest Lexical Evidence Status & Zero-Text Isolation:
+   - `EvidenceStatus` distinguishes `MATCH_FOUND` (`HIT`), `NO_MATCH_IN_FULLTEXT`
+     (`FT_MISS`), and `ABSTRACT_ONLY_NO_MATCH` (`ABS_MISS`) on searchable papers, while
+     papers with neither fulltext nor abstract (or per-paper backend errors) are strictly
+     isolated into `unavailable_papers` (`NO_TEXT`).
 """
 
 from __future__ import annotations
@@ -57,6 +60,18 @@ def extract_code_urls(text: str) -> List[str]:
     return list(seen.keys())
 
 
+_DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", re.IGNORECASE)
+_BARE_DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
+
+
+def _extract_clean_doi(value: Optional[str]) -> Optional[str]:
+    raw = (value or "").strip()
+    if not raw:
+        return None
+    cleaned = _DOI_PREFIX_RE.sub("", raw).strip()
+    return cleaned if _BARE_DOI_RE.match(cleaned) else None
+
+
 def build_paper_url(
     paper_id: str,
     aliases: Sequence[str] = (),
@@ -71,9 +86,13 @@ def build_paper_url(
         if pid.startswith("arxiv:"):
             aid = pid.split("arxiv:", 1)[1]
             return f"https://arxiv.org/abs/{aid}"
-    if doi:
-        clean_doi = doi.replace("https://doi.org/", "").strip()
+    clean_doi = _extract_clean_doi(doi)
+    if clean_doi:
         return f"https://doi.org/{clean_doi}"
+    for pid in all_ids:
+        pid_doi = _extract_clean_doi(pid)
+        if pid_doi:
+            return f"https://doi.org/{pid_doi}"
     for pid in all_ids:
         if pid.startswith("oa:"):
             return f"https://openalex.org/{pid.split('oa:', 1)[1]}"

@@ -34,7 +34,7 @@
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 
-# 运行完整离线测试套件（244 passed，零跳过、零外部网络依赖）与静态检查
+# 运行完整离线测试套件（249 passed，零跳过、零外部网络依赖）与静态检查
 .venv/bin/python -m pytest -q
 .venv/bin/ruff check .
 

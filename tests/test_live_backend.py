@@ -536,7 +536,10 @@ class TestLiveBackend(unittest.TestCase):
             )
         )
         backend = self.backend(router, clock=lambda: clock[0], cache_ttl_seconds=10)
-        nodes = backend.resolve_papers(["oa:W1", "oa:W2"])
+        nodes = {
+            **backend.resolve_papers(["oa:W1"]),
+            **backend.resolve_papers(["oa:W2"]),
+        }
         merged = merge_paper_nodes(nodes["oa:W1"], nodes["oa:W2"])
         backend.register_alias_merge("oa:W1", merged)
         self.close(backend)
@@ -751,14 +754,14 @@ class TestLiveBackend(unittest.TestCase):
     def test_metadata_cache_expiry_and_404_negative_cache(self):
         clock = [0.0]
         router = Router(
-            lambda host, path, query: 404 if path.endswith("W404") else work()
+            lambda host, path, query: 404 if path.endswith("w404") else work()
         )
         backend = self.backend(router, clock=lambda: clock[0], cache_ttl_seconds=10)
-        backend.resolve_papers(["oa:W1", "oa:W404"])
-        backend.resolve_papers(["oa:W1", "oa:W404"])
+        backend.resolve_papers(["doi:10.1234/w1", "doi:10.1234/w404"])
+        backend.resolve_papers(["doi:10.1234/w1", "doi:10.1234/w404"])
         self.assertEqual(len(router.calls), 2)
         clock[0] = 11
-        backend.resolve_papers(["oa:W1", "oa:W404"])
+        backend.resolve_papers(["doi:10.1234/w1", "doi:10.1234/w404"])
         self.assertEqual(len(router.calls), 4)
 
     def test_native_fulltext_provenance_code_urls_offsets_and_reopen_cache(self):
@@ -1128,3 +1131,81 @@ def test_exact_title_coalesces_preprint_and_proceedings_of_same_work(tmp_path):
         assert resolved.paper_id == "oa:W10"
         assert "arxiv:2404.00244" in resolved.aliases
         assert resolved.references == ["oa:W1", "oa:W2"]
+
+
+def test_resolve_papers_batches_multiple_uncached_openalex_ids_before_other_types(tmp_path):
+    def handler(host, path, query):
+        if path == "/works" and query.get("filter", "").startswith("ids.openalex:"):
+            ids = query["filter"].split(":", 1)[1].split("|")
+            assert ids == ["W1", "W2", "W3"]
+            return page([work(1), work(2)])  # W3 absent in complete batch -> no extra /works/W3 call!
+        if path == "/works/doi:10.5555/extra4":
+            w4 = work(4)
+            w4["doi"] = "https://doi.org/10.5555/extra4"
+            return w4
+        raise AssertionError(f"Unexpected call: {host}{path}?{query}")
+
+    router = Router(handler)
+    with LiveBackend(tmp_path / "live.db", transport=router, slot=lambda _: nullcontext()) as backend:
+        out = backend.resolve_papers(
+            ["oa:W1", "W2", "https://openalex.org/W3", "doi:10.5555/extra4"]
+        )
+        assert set(out) == {"oa:W1", "W2", "doi:10.5555/extra4"}
+        assert len(router.calls) == 2
+
+
+def test_search_papers_batch_warms_multiple_uncached_arxiv_hits_via_landing_url_and_doi(tmp_path):
+    ns_atom = "http://www.w3.org/2005/Atom"
+    ns_arxiv = "http://arxiv.org/schemas/atom"
+    root = Element("{" + ns_atom + "}feed")
+    SubElement(root, "{http://a9.com/-/spec/opensearch/1.1/}totalResults").text = "3"
+    specs = [
+        ("2306.14048v2", "H2O KV Eviction", None),
+        ("2405.11111v1", "ACL Published Paper", "10.18653/v1/2024.acl-long.99"),
+        ("2611.99999v1", "Brand New Unindexed Preprint", None),
+    ]
+    for aid, title, pub_doi in specs:
+        entry = SubElement(root, "{" + ns_atom + "}entry")
+        SubElement(entry, "{" + ns_atom + "}id").text = f"http://arxiv.org/abs/{aid}"
+        SubElement(entry, "{" + ns_atom + "}title").text = title
+        SubElement(entry, "{" + ns_atom + "}summary").text = "Abstract text."
+        SubElement(entry, "{" + ns_atom + "}published").text = "2024-06-01T00:00:00Z"
+        SubElement(entry, "{" + ns_atom + "}updated").text = "2024-06-02T00:00:00Z"
+        author = SubElement(entry, "{" + ns_atom + "}author")
+        SubElement(author, "{" + ns_atom + "}name").text = "Test Author"
+        if pub_doi:
+            SubElement(entry, "{" + ns_arxiv + "}doi").text = pub_doi
+    atom_bytes = tostring(root)
+
+    single_calls = []
+
+    def handler(host, path, query):
+        if host == "export.arxiv.org":
+            return atom_bytes
+        if path == "/works" and "search" in query:
+            return page([])
+        if path == "/works" and query.get("filter", "").startswith("locations.landing_page_url:"):
+            # W10 has publisher DOI in OpenAlex, matched via its arXiv landing_page_url!
+            w10 = work(10, title="H2O KV Eviction", arxiv="2306.14048")
+            w10["doi"] = "https://doi.org/10.5555/neurips.h2o"
+            return page([w10])
+        if path == "/works" and query.get("filter", "").startswith("doi:"):
+            assert "10.18653/v1/2024.acl-long.99" in query["filter"]
+            assert "10.48550/arxiv.2611.99999" in query["filter"]
+            # W11 lacks arXiv location in OpenAlex, matched via Atom publisher DOI!
+            w11 = work(11, title="ACL Published Paper", arxiv=None)
+            w11["doi"] = "https://doi.org/10.18653/v1/2024.acl-long.99"
+            return page([w11])
+        if path.startswith("/works/arxiv:"):
+            single_calls.append(path)
+            return 404
+        raise AssertionError(f"Unexpected call: {host}{path}?{query}")
+
+    router = Router(handler)
+    with LiveBackend(tmp_path / "live.db", transport=router, slot=lambda _: nullcontext()) as backend:
+        res = backend.search_papers("kv cache", limit=5)
+        assert [p.paper_id for p in res.items] == ["oa:W10", "oa:W11"]
+        assert "arxiv:2306.14048" in res.items[0].aliases
+        assert "arxiv:2405.11111" in res.items[1].aliases
+        assert single_calls == ["/works/arxiv:2611.99999"]
+        assert "arxiv_graph_metadata_unavailable:2611.99999" in res.source_note

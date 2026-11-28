@@ -67,13 +67,18 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/traces", timeout=5) as r_list:
                     data_list = json.loads(r_list.read().decode("utf-8"))
                     self.assertEqual(len(data_list["traces"]), 5)
-                    self.assertEqual(len(data_list["traces"][0]["events"]), 3)
+                    skel_events = data_list["traces"][0]["events"]
+                    self.assertEqual(len(skel_events), 3)
+                    self.assertTrue(
+                        all("edges" not in ev and "output_text" not in ev for ev in skel_events)
+                    )
 
                 with urllib.request.urlopen(
                     f"http://127.0.0.1:{port}/api/traces/{first_fname}", timeout=5
                 ) as r_det:
                     data_det = json.loads(r_det.read().decode("utf-8"))
                     self.assertEqual(len(data_det["events"]), 3)
+                    self.assertTrue(all("output_text" in ev for ev in data_det["events"]))
 
                 with self.assertRaises(urllib.error.HTTPError) as ctx:
                     urllib.request.urlopen(f"http://127.0.0.1:{port}/api/traces/..%2Fsecret.jsonl", timeout=5)
@@ -310,11 +315,70 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             self.assertEqual(events[1]["status_summary"]["paper_errors"], 1)
             self.assertIn("simulated ar5iv timeout", events[1]["error"])
 
+            # Write a synthetic historical trace with >600 dense coupling edges to verify server cap & skeleton stripping
+            dense_trace = log_dir / "trace_historical_dense.jsonl"
+            dense_edges = [
+                {"source": "oa:SEED_1", "target": "oa:BRIDGE_1", "edge_type": "cites", "weight": 0.9},
+                {"source": "oa:SEED_1", "target": "oa:CPL_GOLD", "edge_type": "bib_coupling", "weight": 0.85, "shared_via": "oa:BRIDGE_1"},
+                *[
+                    {
+                        "source": f"oa:N_{i}",
+                        "target": f"oa:N_{i + 1}",
+                        "edge_type": "bib_coupling",
+                        "weight": round(0.001 * (i % 50 + 1), 4),
+                        "shared_via": "oa:F_COMMON",
+                    }
+                    for i in range(900)
+                ],
+            ]
+            dense_trace.write_text(
+                json.dumps(
+                    {
+                        "session_id": "claude_ours_full_dense_q",
+                        "backend_name": "snapshot",
+                        "timestamp_utc": "2026-11-28T00:00:00Z",
+                        "step_index": 1,
+                        "tool_name": "expand_by_coupling",
+                        "phase": "exploration",
+                        "payload_tokens": 920,
+                        "elapsed_ms": 42.0,
+                        "truncated": False,
+                        "output_text": "x" * 20000,
+                        "nodes": [
+                            {"paper_id": "oa:SEED_1", "title": "Seed", "role": "seed"},
+                            {"paper_id": "oa:CPL_GOLD", "title": "Gold", "role": "coupling_only"},
+                        ],
+                        "edges": dense_edges,
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            bounded_dense = load_trace_events(log_dir, "trace_historical_dense.jsonl")["events"][0]
+            self.assertEqual(len(bounded_dense["edges"]), 600)
+            self.assertTrue(any(e["edge_type"] == "cites" for e in bounded_dense["edges"]))
+            self.assertTrue(
+                any(e.get("target") == "oa:CPL_GOLD" for e in bounded_dense["edges"])
+            )
+
             srv = create_inspector_http_server(host="127.0.0.1", port=0, log_dir=log_dir)
             port = srv.server_address[1]
             thread = threading.Thread(target=srv.serve_forever, daemon=True)
             thread.start()
             try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/traces", timeout=5) as r_tr:
+                    tr_body = r_tr.read().decode("utf-8")
+                    self.assertLess(len(tr_body), 8000)
+                    tr_payload = json.loads(tr_body)
+                    dense_skel = next(
+                        t["events"][0]
+                        for t in tr_payload["traces"]
+                        if t["filename"] == "trace_historical_dense.jsonl"
+                    )
+                    self.assertNotIn("edges", dense_skel)
+                    self.assertNotIn("output_text", dense_skel)
+                    self.assertEqual(dense_skel["bib_coupling_count"], 599)
+
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/demo_suite.js", timeout=5) as r_demo:
                     demo_js = r_demo.read().decode("utf-8").strip()
                     demo_suite = json.loads(demo_js[len("window.BUILTIN_DEMO_SUITE=") : -1])
@@ -323,6 +387,8 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r_html:
                     html_text = r_html.read().decode("utf-8")
                     self.assertIn('<script src="demo_suite.js"></script>', html_text)
+                    self.assertIn("summarizeEventsClient(t.filename, t.events || [])", html_text)
+                    self.assertIn('fetch("/api/traces/" + encodeURIComponent(filename))', html_text)
                     self.assertIn("arm-compare-band", html_text)
                     self.assertIn("UNAVAILABLE_PAPERS", html_text)
                     self.assertIn("SHARED FOUNDATIONS DRIVING COUPLING", html_text)
