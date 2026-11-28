@@ -9,7 +9,6 @@ import json
 import os
 import tempfile
 import unittest
-import warnings
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -60,8 +59,12 @@ class TestSharedConfiguration(unittest.TestCase):
     def test_python_toml_environment_cli_precedence_and_omitted_cli_values(self):
         self.write(self.runtime, '[backend]\nmode="live"\ndefault_citing_cap=8\n')
         self.assertEqual(self.load().backend.mode, "live")
-        env = {"CITELODE_BACKEND": "doris", "CITELODE_FIXTURE_CITING_CAP": "9"}
-        self.assertEqual(self.load(environ=env).backend.mode, "doris")
+        env = {
+            "CITELODE_BACKEND": "snapshot",
+            "CITELODE_SNAPSHOT_DIR": "snaps/v1",
+            "CITELODE_FIXTURE_CITING_CAP": "9",
+        }
+        self.assertEqual(self.load(environ=env).backend.mode, "snapshot")
         resolved = self.load(
             environ=env,
             overrides={"backend.mode": "fixture", "backend.default_citing_cap": None},
@@ -93,10 +96,9 @@ class TestSharedConfiguration(unittest.TestCase):
     def test_relative_paths_are_project_relative_and_reach_real_fixture(self):
         self.write(
             self.runtime,
-            '[backend]\ndata_dir="corpus"\ncache_path="cache/a.db"\ndefault_citing_cap=2\n',
+            '[backend]\ncache_path="cache/a.db"\ndefault_citing_cap=2\n',
         )
         settings = self.load()
-        self.assertEqual(settings.backend.data_dir, self.root / "corpus")
         self.assertEqual(settings.backend.cache_path, self.root / "cache/a.db")
         self.assertEqual(settings.log_dir, self.root / "logs")
         backend = FixtureBackend(**settings.backend_kwargs())
@@ -121,6 +123,8 @@ class TestSharedConfiguration(unittest.TestCase):
                     self.load()
                 self.assertNotIn("synthetic-secret", str(raised.exception))
         self.write(self.runtime)
+        with self.assertRaisesRegex(ConfigError, "snapshot"):
+            self.load(overrides={"backend.mode": "unknown"})
         with self.assertRaisesRegex(ConfigError, "Unknown configuration key"):
             self.load(overrides={"backend.typo": "live"})
         with self.assertRaisesRegex(ConfigError, "bool"):
@@ -172,32 +176,19 @@ class TestSharedConfiguration(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, "Unknown experiment group"):
             self.load(group="other")
 
-    def test_legacy_environment_names_are_supported_in_one_place(self):
-        env = {
-            "SCHOLAR_CONFIG": str(self.runtime),
-            "OPENALEX_CONTACT_EMAIL": "test@example.org",
-        }
-        with warnings.catch_warnings(record=True) as seen:
-            warnings.simplefilter("always")
-            settings = self.load(environ=env)
-        self.assertEqual(settings.backend.mailto, "test@example.org")
-        self.assertEqual(len(seen), 2)
-        for old, new in (
-            ("SCHOLAR_CONFIG", "CITELODE_CONFIG"),
-            ("OPENALEX_CONTACT_EMAIL", "CITELODE_OPENALEX_MAILTO"),
-        ):
-            with (
-                self.subTest(old=old),
-                self.assertRaisesRegex(ConfigError, "Conflicting environment"),
-            ):
-                self.load(environ={old: "old", new: "new"})
-
     def test_dotenv_is_not_implicitly_read_and_unrelated_environment_is_ignored(self):
         (self.root / ".env").write_text(
             "CITELODE_BACKEND=live\nOPENALEX_API_KEY=do-not-read", encoding="utf-8"
         )
-        settings = self.load(environ={"CITELODE_SESSION_ID": "test-session"})
+        settings = self.load(
+            environ={
+                "CITELODE_SESSION_ID": "test-session",
+                "SCHOLAR_CONFIG": "ignored.toml",
+                "OPENALEX_CONTACT_EMAIL": "ignored@example.org",
+            }
+        )
         self.assertEqual(settings.backend.mode, "fixture")
+        self.assertIsNone(settings.backend.mailto)
         self.assertIsNone(settings.openalex_api_key)
 
     def test_live_credentials_are_explicit_redacted_and_only_required_on_demand(self):
@@ -217,26 +208,26 @@ class TestSharedConfiguration(unittest.TestCase):
         self.assertNotIn("synthetic-secret", repr(settings))
         self.assertNotIn("synthetic-secret", json.dumps(settings.to_manifest()))
 
-    def test_bench_kwargs_select_dataset_without_leaking_live_credentials(self):
-        for mode, dataset in (
-            ("bench", "litsearch"),
-            ("litsearch", "litsearch"),
-            ("doris", "doris"),
-            ("doris-mae", "doris"),
-        ):
-            with self.subTest(mode=mode):
-                settings = self.load(
-                    environ={
-                        "CITELODE_BACKEND": mode,
-                        "OPENALEX_API_KEY": "synthetic-secret",
-                    }
-                )
-                self.assertEqual(
-                    settings.backend_kwargs(),
-                    {"dataset": dataset, "data_dir": str(self.root / "data")},
-                )
+    def test_snapshot_kwargs_resolve_paths_without_leaking_live_credentials(self):
+        settings = self.load(
+            environ={
+                "CITELODE_BACKEND": "snapshot",
+                "CITELODE_SNAPSHOT_DIR": "snaps/refcompletion_v1",
+                "CITELODE_TARGET_PAPER_ID": "oa:W1",
+                "CITELODE_CUTOFF_DATE": "2025-01-01",
+                "OPENALEX_API_KEY": "synthetic-secret",
+            }
+        )
+        self.assertEqual(
+            settings.backend_kwargs(),
+            {
+                "snapshot_dir": self.root / "snaps/refcompletion_v1",
+                "target_paper_id": "oa:W1",
+                "cutoff_date": "2025-01-01",
+            },
+        )
 
-    def test_evaluation_rejects_invalid_groups_controls_scopes_and_scales(self):
+    def test_evaluation_rejects_invalid_groups_controls_and_unknown_sections(self):
         for body in (
             "groups=[]",
             'groups=["unknown"]',
@@ -245,13 +236,7 @@ class TestSharedConfiguration(unittest.TestCase):
             '[groups.b1]\ntools=["plain_bm25_snippets"]',
             "[controls]\nshared_backend=false",
             "[controls]\nartificial_token_cap=true",
-            "[datasets.doris_mae]\ntreat_unjudged_as_negative=true",
-            '[datasets.litsearch]\nscope="inline"',
-            "[agentic]\nlive_initial_questions=11\nlive_target_max=10",
-            "[agentic]\nearly_live_integration_questions=0",
-            "[agentic]\nlitsearch_target_max=true",
-            '[deterministic]\nexpansion_variants=["unsupported"]',
-            '[deterministic]\nsection_weight_variants=["off","off"]',
+            '[datasets.litsearch]\nscope="full_corpus"',
         ):
             with self.subTest(body=body):
                 self.write(self.evaluation, body)
@@ -311,6 +296,34 @@ class TestSharedConfiguration(unittest.TestCase):
             with self.assertRaises(SystemExit) as raised:
                 main(args)
         self.assertEqual(raised.exception.code, 2)
+
+    def test_standalone_wheel_fallback_uses_builtin_defaults_and_user_cache_dir(self):
+        with tempfile.TemporaryDirectory() as fake_site_pkgs, tempfile.TemporaryDirectory() as xdg:
+            site_root = Path(fake_site_pkgs).resolve()
+            xdg_root = Path(xdg).resolve()
+            with patch("src.config.PROJECT_ROOT", site_root):
+                evaluation = load_evaluation(environ={"XDG_CACHE_HOME": str(xdg_root)})
+                self.assertEqual(
+                    [g.name for g in evaluation.groups],
+                    ["b0", "b1", "ours_no_sec_weight", "ours_full"],
+                )
+                settings = load_settings(
+                    environ={
+                        "XDG_CACHE_HOME": str(xdg_root),
+                        "CITELODE_BACKEND": "live",
+                    }
+                )
+                self.assertEqual(settings.backend.mode, "live")
+                self.assertEqual(
+                    settings.backend.cache_path, xdg_root / "citelode" / "live.sqlite3"
+                )
+                self.assertEqual(settings.log_dir, xdg_root / "citelode" / "logs")
+                self.assertTrue(settings.section_weighting)
+                with self.assertRaisesRegex(ConfigError, "Cannot read"):
+                    load_settings(
+                        "nonexistent_custom.toml",
+                        environ={"XDG_CACHE_HOME": str(xdg_root)},
+                    )
 
 
 @unittest.skipUnless(HAS_TRACK_B, "Track B services are not merged into this checkout")

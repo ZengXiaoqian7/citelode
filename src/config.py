@@ -11,7 +11,6 @@ import argparse
 import copy
 import json
 import os
-import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
@@ -32,10 +31,12 @@ class ConfigError(ValueError):
 @dataclass(frozen=True)
 class BackendSettings:
     mode: str
-    data_dir: Path
     cache_path: Path
     mailto: Optional[str]
     default_citing_cap: int
+    snapshot_dir: Optional[Path] = None
+    target_paper_id: Optional[str] = None
+    cutoff_date: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,10 @@ class RuntimeSettings:
         """Constructor arguments; no consumer needs to re-read env or TOML."""
         if self.backend.mode == "fixture":
             return {"default_citing_cap": self.backend.default_citing_cap}
+        if self.backend.mode == "snapshot":
+            return {"snapshot_dir": self.backend.snapshot_dir,
+                    "target_paper_id": self.backend.target_paper_id,
+                    "cutoff_date": self.backend.cutoff_date}
         if self.backend.mode == "live":
             values: dict[str, Any] = {"cache_path": str(self.backend.cache_path)}
             if self.backend.mailto:
@@ -112,10 +117,7 @@ class RuntimeSettings:
             if self.openalex_api_key:
                 values["api_key"] = self.openalex_api_key
             return values
-        dataset = (
-            "doris" if self.backend.mode in ("doris", "doris-mae") else "litsearch"
-        )
-        return {"dataset": dataset, "data_dir": str(self.backend.data_dir)}
+        raise ConfigError(f"Unsupported backend mode: {self.backend.mode}")
 
     def require_openalex_api_key(self) -> str:
         """For consumers whose selected endpoint requires authentication."""
@@ -130,10 +132,12 @@ class RuntimeSettings:
             "config_path": str(self.config_path),
             "backend": {
                 "mode": self.backend.mode,
-                "data_dir": str(self.backend.data_dir),
                 "cache_path": str(self.backend.cache_path),
                 "mailto": self.backend.mailto,
                 "default_citing_cap": self.backend.default_citing_cap,
+                "snapshot_dir": str(self.backend.snapshot_dir) if self.backend.snapshot_dir else None,
+                "target_paper_id": self.backend.target_paper_id,
+                "cutoff_date": self.backend.cutoff_date,
             },
             "tracing": {"directory": str(self.log_dir)},
             "evidence": {"section_weighting": self.section_weighting},
@@ -145,39 +149,64 @@ class RuntimeSettings:
 _RUNTIME_DEFAULTS = {
     "backend": {
         "mode": "fixture",
-        "data_dir": "data",
         "cache_path": "data/cache/live.sqlite3",
         "mailto": "",
         "default_citing_cap": 6,
+        "snapshot_dir": "",
+        "target_paper_id": "",
+        "cutoff_date": "",
     },
     "tracing": {"directory": "logs"},
     "evidence": {"section_weighting": True},
 }
 _ENV_FIELDS = {
     "CITELODE_BACKEND": "backend.mode",
-    "CITELODE_DATA_DIR": "backend.data_dir",
+    "CITELODE_SNAPSHOT_DIR": "backend.snapshot_dir",
+    "CITELODE_TARGET_PAPER_ID": "backend.target_paper_id",
+    "CITELODE_CUTOFF_DATE": "backend.cutoff_date",
     "CITELODE_SQLITE_PATH": "backend.cache_path",
     "CITELODE_OPENALEX_MAILTO": "backend.mailto",
     "CITELODE_FIXTURE_CITING_CAP": "backend.default_citing_cap",
     "CITELODE_LOG_DIR": "tracing.directory",
     "CITELODE_SECTION_WEIGHTING": "evidence.section_weighting",
 }
-_LEGACY_ENV = {
-    "SCHOLAR_CONFIG": "CITELODE_CONFIG",
-    "OPENALEX_CONTACT_EMAIL": "CITELODE_OPENALEX_MAILTO",
-}
 
 
 def _environment(environ: Optional[Mapping[str, str]]) -> dict[str, str]:
-    values = dict(os.environ if environ is None else environ)
-    for old, new in _LEGACY_ENV.items():
-        if not values.get(old, "").strip():
-            continue
-        if values.get(new, "").strip() and values[new].strip() != values[old].strip():
-            raise ConfigError(f"Conflicting environment variables: {old} and {new}")
-        values[new] = values[old].strip()
-        warnings.warn(f"{old} is deprecated; use {new}", FutureWarning, stacklevel=3)
-    return values
+    return dict(os.environ if environ is None else environ)
+
+
+def is_source_checkout(root: Path = PROJECT_ROOT) -> bool:
+    """True when `root` carries the repository's `configs/default.toml`."""
+    return (root / "configs" / "default.toml").is_file()
+
+
+def user_cache_dir(environ: Optional[Mapping[str, str]] = None) -> Path:
+    """User-level cache directory used when running from a standalone wheel install."""
+    env = _environment(environ)
+    if os.name == "nt":
+        raw_base = env.get("LOCALAPPDATA", "").strip()
+        base = Path(raw_base).expanduser() if raw_base else (Path.home() / "AppData" / "Local")
+    else:
+        raw_base = env.get("XDG_CACHE_HOME", "").strip()
+        base = Path(raw_base).expanduser() if raw_base else (Path.home() / ".cache")
+    return (base / "citelode").resolve()
+
+
+def default_log_dir(
+    environ: Optional[Mapping[str, str]] = None,
+    *,
+    project_root: Optional[Path] = None,
+) -> Path:
+    """Resolve default trace directory consistently across source checkouts and wheel installs."""
+    env = _environment(environ)
+    root = (project_root or PROJECT_ROOT).resolve()
+    standalone = project_root is None and not is_source_checkout(root)
+    base_root = user_cache_dir(env) if standalone else root
+    raw = env.get("CITELODE_LOG_DIR", "").strip()
+    if raw:
+        return _path(raw, base_root)
+    return (base_root / "logs").resolve()
 
 
 def _path(value: str | Path, root: Path) -> Path:
@@ -235,10 +264,25 @@ def load_settings(
 ) -> RuntimeSettings:
     root = (project_root or PROJECT_ROOT).resolve()
     env = _environment(environ)
-    selected = config_path or env.get("CITELODE_CONFIG") or "configs/default.toml"
-    path = _path(selected, root)
-    supplied = _read_config(path)
+    standalone = project_root is None and not is_source_checkout(root)
+    data_root = user_cache_dir(env) if standalone else root
+    explicit_cfg = (
+        config_path
+        if config_path is not None
+        else (env.get("CITELODE_CONFIG", "").strip() or None)
+    )
+    if explicit_cfg is not None:
+        path = _path(explicit_cfg, data_root)
+        supplied = _read_config(path)
+    elif standalone:
+        path = data_root / "default.toml"
+        supplied = _read_config(path) if path.is_file() else {}
+    else:
+        path = _path("configs/default.toml", root)
+        supplied = _read_config(path)
     values = copy.deepcopy(_RUNTIME_DEFAULTS)
+    if standalone:
+        values["backend"]["cache_path"] = "live.sqlite3"
     _merge_table(values, supplied, _RUNTIME_DEFAULTS, "")
     explicit_weight = "section_weighting" in supplied.get("evidence", {})
     for variable, key in _ENV_FIELDS.items():
@@ -264,21 +308,19 @@ def load_settings(
         explicit_weight = explicit_weight or key == "evidence.section_weighting"
     backend = values["backend"]
     backend["mode"] = backend["mode"].strip().lower()
-    if backend["mode"] not in (
-        "fixture",
-        "live",
-        "bench",
-        "litsearch",
-        "doris",
-        "doris-mae",
-    ):
-        raise ConfigError(
-            "backend.mode must be fixture, live, bench, litsearch, doris or doris-mae"
-        )
+    if backend["mode"] not in ("fixture", "snapshot", "live"):
+        raise ConfigError("backend.mode must be fixture, snapshot or live")
+    if backend["mode"] == "snapshot" and not backend["snapshot_dir"].strip():
+        raise ConfigError("snapshot mode requires snapshot_dir")
+    if backend["cutoff_date"]:
+        from datetime import date
+        try:
+            date.fromisoformat(backend["cutoff_date"])
+        except ValueError:
+            raise ConfigError("cutoff_date must be YYYY-MM-DD") from None
     if backend["default_citing_cap"] <= 0:
         raise ConfigError("backend.default_citing_cap must be positive")
     for table, key in (
-        (backend, "data_dir"),
         (backend, "cache_path"),
         (values["tracing"], "directory"),
     ):
@@ -295,12 +337,16 @@ def load_settings(
     return RuntimeSettings(
         backend=BackendSettings(
             mode=backend["mode"],
-            data_dir=_path(backend["data_dir"], root),
-            cache_path=_path(backend["cache_path"], root),
+            snapshot_dir=(
+                _path(backend["snapshot_dir"], data_root) if backend["snapshot_dir"] else None
+            ),
+            target_paper_id=backend["target_paper_id"] or None,
+            cutoff_date=backend["cutoff_date"] or None,
+            cache_path=_path(backend["cache_path"], data_root),
             mailto=backend["mailto"].strip() or None,
             default_citing_cap=backend["default_citing_cap"],
         ),
-        log_dir=_path(values["tracing"]["directory"], root),
+        log_dir=_path(values["tracing"]["directory"], data_root),
         section_weighting=weighting,
         config_path=path,
         group=arm,
@@ -312,41 +358,11 @@ _EVALUATION_DEFAULTS = {
     "groups": list(_GROUPS),
     "controls": {
         "shared_backend": True,
-        "shared_retriever": True,
         "shared_cache_policy": True,
         "shared_normalized_passages": True,
         "fixed_model_and_prompt": True,
         "fresh_conversation_per_run": True,
         "artificial_token_cap": False,
-    },
-    "datasets": {
-        "litsearch": {
-            "scope": "full_corpus",
-            "inline_usage": "document_reranking_not_evidence_ground_truth",
-        },
-        "doris_mae": {
-            "scope": "official_labeled_candidate_pool_per_query",
-            "treat_unjudged_as_negative": False,
-            "coverage_label": "requirement_aspect",
-        },
-    },
-    "deterministic": {
-        "expansion_variants": [
-            "no_expansion",
-            "one_hop",
-            "coupling_no_degree_penalty_ppr_sum",
-            "coupling_degree_penalty_ppr_sum",
-            "coupling_degree_penalty_sqrt_sum_squared",
-        ],
-        "section_weight_variants": ["off", "on"],
-    },
-    "agentic": {
-        "litsearch_initial_questions": 25,
-        "litsearch_target_max": 30,
-        "live_initial_questions": 8,
-        "live_target_max": 10,
-        "early_live_integration_questions": 5,
-        "audit_policy": "full_core_run_then_predeclared_stratified_sampling_if_needed",
     },
 }
 
@@ -355,9 +371,6 @@ _EVALUATION_DEFAULTS = {
 class EvaluationSettings:
     groups: tuple[ExperimentGroup, ...]
     controls: Mapping[str, bool]
-    datasets: Mapping[str, Mapping[str, Any]]
-    deterministic: Mapping[str, Sequence[str]]
-    agentic: Mapping[str, Any]
     config_path: Path
 
 
@@ -378,39 +391,30 @@ def load_evaluation(
 ) -> EvaluationSettings:
     root = (project_root or PROJECT_ROOT).resolve()
     env = _environment(environ)
-    selected = (
+    standalone = project_root is None and not is_source_checkout(root)
+    data_root = user_cache_dir(env) if standalone else root
+    explicit_cfg = (
         config_path
-        or env.get("CITELODE_EVALUATION_CONFIG")
-        or "configs/evaluation.toml"
+        if config_path is not None
+        else (env.get("CITELODE_EVALUATION_CONFIG", "").strip() or None)
     )
-    path = _path(selected, root)
     values = copy.deepcopy(_EVALUATION_DEFAULTS)
-    _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
+    if explicit_cfg is not None:
+        path = _path(explicit_cfg, data_root)
+        _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
+    elif standalone:
+        path = data_root / "evaluation.toml"
+        if path.is_file():
+            _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
+    else:
+        path = _path("configs/evaluation.toml", root)
+        _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
     _validate_selection(values["groups"], tuple(_GROUPS), "groups")
-    for key in ("controls", "datasets"):
-        if values[key] != _EVALUATION_DEFAULTS[key]:
-            raise ConfigError(
-                f"{key} conflicts with the controlled evaluation protocol"
-            )
-    for key, allowed in _EVALUATION_DEFAULTS["deterministic"].items():
-        _validate_selection(
-            values["deterministic"][key], allowed, f"deterministic.{key}"
-        )
-    agentic = values["agentic"]
-    for key, value in agentic.items():
-        if key != "audit_policy" and value <= 0:
-            raise ConfigError(f"agentic.{key} must be positive")
-    for dataset in ("litsearch", "live"):
-        if agentic[f"{dataset}_initial_questions"] > agentic[f"{dataset}_target_max"]:
-            raise ConfigError(f"agentic.{dataset}_initial_questions exceeds target_max")
-    if agentic["audit_policy"] != _EVALUATION_DEFAULTS["agentic"]["audit_policy"]:
-        raise ConfigError("agentic.audit_policy is not supported")
+    if values["controls"] != _EVALUATION_DEFAULTS["controls"]:
+        raise ConfigError("controls conflicts with the controlled evaluation protocol")
     return EvaluationSettings(
         groups=tuple(experiment_group(name) for name in values["groups"]),
         controls=values["controls"],
-        datasets=values["datasets"],
-        deterministic=values["deterministic"],
-        agentic=agentic,
         config_path=path,
     )
 
@@ -419,6 +423,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Validate shared configuration; no backend is run."
     )
+    parser.add_argument("--snapshot-dir")
+    parser.add_argument("--target-paper-id")
+    parser.add_argument("--cutoff-date")
     parser.add_argument("--config")
     parser.add_argument("--evaluation-config")
     parser.add_argument("--group", choices=tuple(_GROUPS))
@@ -436,6 +443,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             group=args.group,
             overrides={
                 "backend.mode": args.backend,
+                "backend.snapshot_dir": args.snapshot_dir,
+                "backend.target_paper_id": args.target_paper_id,
+                "backend.cutoff_date": args.cutoff_date,
                 "evidence.section_weighting": (
                     None
                     if args.section_weighting is None

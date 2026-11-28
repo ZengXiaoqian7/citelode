@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "citelode": {
+      "type": "stdio",
+      "command": "citelode-mcp",
+      "args": [
+        "--backend",
+        "live"
+      ],
+      "env": {
+        "CITELODE_OPENALEX_MAILTO": "you@example.edu"
+      }
+    }
+  }
+}

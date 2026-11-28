@@ -1,10 +1,8 @@
 # Parsed by src.config.load_settings; consumers pass settings explicitly.
-# Existing Track B CLIs still need to adopt the shared loader.
 schema_version = "0.2"
 
 [backend]
 mode = "fixture"
-data_dir = "data"
 cache_path = "data/cache/live.sqlite3"
 mailto = ""
 default_citing_cap = 6

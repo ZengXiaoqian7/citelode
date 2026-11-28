@@ -1,21 +1,24 @@
 """
 Frozen Core Data Contracts & CorpusBackend Protocol (`src/contracts.py`).
 
-Rules agreed upon before parallel development:
+Core invariants across `LiveBackend`, `SnapshotBackend`, and `FixtureBackend`:
 1. Canonical ID Namespace:
-   - Prefixed IDs: `oa:W...`, `s2:...`, `doris:...`, `arxiv:...`.
+   - Prefixed IDs: `oa:W...`, `s2:...`, `arxiv:...`.
    - Deduplication in Tool 1 NEVER mints synthetic IDs. It keeps the highest-priority
-     graph ID (oa / s2 / doris > arxiv), appends secondary IDs into `PaperNode.aliases`,
+     graph ID (`oa` > `s2` > `arxiv`), appends secondary IDs into `PaperNode.aliases`,
      and calls `backend.register_alias_merge(canonical_id, merged_node)`.
 2. Passage Normalization Single Ownership:
-   - HTML (`ar5iv`) and `S2ORC` parsing happen inside `CorpusBackend.get_paper_passages`,
-     returning clean `SectionPassage` items with explicit `source_scope`.
+   - Native arXiv / `ar5iv` HTML (`citelode-html-v2` hierarchical section paths) and
+     abstract fallback happen inside `CorpusBackend.get_paper_passages`, returning clean
+     `SectionPassage` items with explicit `source_scope`.
 3. Explicit Pagination & Truncation Metadata:
    - Search and citation queries return `PagedResult[T]` recording `truncated`,
      `fetched_count`, and `total_estimate` rather than hiding partial views.
-4. Three-State Honest Evidence Status:
-   - `locate_evidence` distinguishes `MATCH_FOUND`, `NO_MATCH_IN_FULLTEXT`,
-     and `ABSTRACT_ONLY_NO_MATCH`.
+4. Honest Lexical Evidence Status & Zero-Text Isolation:
+   - `EvidenceStatus` distinguishes `MATCH_FOUND` (`HIT`), `NO_MATCH_IN_FULLTEXT`
+     (`FT_MISS`), and `ABSTRACT_ONLY_NO_MATCH` (`ABS_MISS`) on searchable papers, while
+     papers with neither fulltext nor abstract (or per-paper backend errors) are strictly
+     isolated into `unavailable_papers` (`NO_TEXT`).
 """
 
 from __future__ import annotations
@@ -57,6 +60,18 @@ def extract_code_urls(text: str) -> List[str]:
     return list(seen.keys())
 
 
+_DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", re.IGNORECASE)
+_BARE_DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$", re.IGNORECASE)
+
+
+def _extract_clean_doi(value: Optional[str]) -> Optional[str]:
+    raw = (value or "").strip()
+    if not raw:
+        return None
+    cleaned = _DOI_PREFIX_RE.sub("", raw).strip()
+    return cleaned if _BARE_DOI_RE.match(cleaned) else None
+
+
 def build_paper_url(
     paper_id: str,
     aliases: Sequence[str] = (),
@@ -71,9 +86,13 @@ def build_paper_url(
         if pid.startswith("arxiv:"):
             aid = pid.split("arxiv:", 1)[1]
             return f"https://arxiv.org/abs/{aid}"
-    if doi:
-        clean_doi = doi.replace("https://doi.org/", "").strip()
+    clean_doi = _extract_clean_doi(doi)
+    if clean_doi:
         return f"https://doi.org/{clean_doi}"
+    for pid in all_ids:
+        pid_doi = _extract_clean_doi(pid)
+        if pid_doi:
+            return f"https://doi.org/{pid_doi}"
     for pid in all_ids:
         if pid.startswith("oa:"):
             return f"https://openalex.org/{pid.split('oa:', 1)[1]}"
@@ -85,14 +104,6 @@ def build_paper_url(
 class PassageSourceScope(str, Enum):
     FULLTEXT = "fulltext"
     ABSTRACT_FALLBACK = "abstract_fallback"
-
-
-class SectionRole(str, Enum):
-    METHOD = "method"
-    EXPERIMENTS = "experiments"
-    RELATED_WORK = "related_work"
-    ABSTRACT_CONCLUSION = "abstract_conclusion"
-    OTHER = "other"
 
 
 class EvidenceStatus(str, Enum):
@@ -118,6 +129,7 @@ class PaperNode:
     paper_url: str = ""
     code_urls: List[str] = field(default_factory=list)
     raw_score: float = 0.0
+    work_type: str = ""
 
     def __post_init__(self) -> None:
         if not self.paper_url:
@@ -127,6 +139,16 @@ class PaperNode:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def compact_paper_ref(node: PaperNode) -> str:
+    """Compact deep-reading handoff, with the canonical URL as a lossless fallback."""
+    url = node.paper_url or build_paper_url(node.paper_id, node.aliases, node.doi)
+    if url.startswith("https://arxiv.org/abs/"):
+        return "arxiv:" + url.split("/abs/", 1)[1]
+    if url.startswith("https://doi.org/"):
+        return "doi:" + url.split("doi.org/", 1)[1]
+    return url
 
 
 def merge_paper_nodes(node_a: PaperNode, node_b: PaperNode) -> PaperNode:
@@ -180,6 +202,7 @@ def merge_paper_nodes(node_a: PaperNode, node_b: PaperNode) -> PaperNode:
         paper_url=build_paper_url(canonical_id, merged_aliases, doi),
         code_urls=merged_codes,
         raw_score=max(primary.raw_score, secondary.raw_score),
+        work_type=primary.work_type or secondary.work_type,
     )
 
 
@@ -215,10 +238,8 @@ class PagedResult(Generic[T]):
 @dataclass
 class EvidenceSnippet:
     section_title: str
-    section_role: SectionRole
     text: str
     score: float
-    caution_note: str = ""
 
 
 @dataclass
@@ -234,11 +255,8 @@ class ConditionEvidenceResult:
 
 class CorpusBackend(ABC):
     """
-    Unified data access contract shared across FixtureBackend, BenchBackend, and LiveBackend.
+    Unified data access contract shared across LiveBackend, SnapshotBackend, and FixtureBackend.
     """
-
-    # Default shared dense encoder name for BenchBackend corpus & runtime query encoding
-    DEFAULT_QUERY_ENCODER: str = "BAAI/bge-small-en-v1.5"
 
     @abstractmethod
     def search_papers(
@@ -247,7 +265,7 @@ class CorpusBackend(ABC):
         limit: int = 50,
         date_to: Optional[str] = None,
     ) -> PagedResult[PaperNode]:
-        """Search candidate papers (RRF hybrid in BenchBackend; OpenAlex/arXiv in LiveBackend)."""
+        """Search candidate papers (OpenAlex/arXiv in LiveBackend; SQLite FTS5 in SnapshotBackend)."""
 
     @abstractmethod
     def resolve_papers(self, identifiers: Sequence[str]) -> Dict[str, PaperNode]:

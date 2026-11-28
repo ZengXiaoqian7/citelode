@@ -1,37 +1,39 @@
 # 评测设计
 
-状态：实验协议草案，尚未下载数据、调用宿主或运行实验。参数模板为 [`configs/evaluation.toml`](../configs/evaluation.toml)。预期改进均为待检验假设。
+状态：实验协议与指标规范。完整离线快照与宿主端到端评测（空白缓存冷启动实测、E1 参考文献补全消融、E2 v2 扩容版跨模型原话定位盲评、E3 v2 四臂 96 会话对照与池化全文盲审、多源异构去重压力消融）已按本协议落地执行，完整结果与复现命令见 [`experimental_results.md`](experimental_results.md)；组配置模板为 [`configs/evaluation.toml`](../configs/evaluation.toml)。
 
-## 1. 数据与可支持的结论
+## 1. 数据来源与可支持的结论
 
-**LitSearch 是主基准。** 方案中的 597 题、约 6.4 万文献仅作为规模预估；接入后依据官方版本清点。用于全语料检索、扩图和文档重排。`inline` 表示查询来源于引用上下文，不提供目标论文内部条件证据的真值，不能用检索 Recall/MRR 代替证据支持准确率。
-
-**DORIS-MAE 是候选池辅助评测。** 只在每题官方已标注候选池内重排、计算需求方面覆盖。运行器将候选成员范围注入后端，相关性与方面答案留在评测侧。池外样本不记为负例，不报告全库召回结论。记录标签来源，区分人工与 LLM 标签；需求方面不自动解释为技术流派。
-
-**Live 数据用于多源与开放任务。** 先用五个真实查询联调，再准备去重样本与开放任务。保存来源、采集时间、响应快照及截断状态。开放任务的未标注结果不能直接判错，也不能凭不完整参考集合宣称完整召回率。
-
-**人工证据核查独立进行。** 检查原话是否支持条件、是否误把前人工作归为本文贡献；元数据正确与片段可定位不足以替代这些判断。
+- **防泄漏冻结快照（`SnapshotBackend`）是主评测基座**：通过 [`eval/build_refcompletion.py`](../eval/build_refcompletion.py) 从真实 OpenAlex + arXiv `citelode-html-v2` 语料导出只读 SQLite 切片，在物理层隐藏目标论文及其同源预印本别名分身，并按 `cutoff_date` 严格截断未来文献。
+- **Live 数据用于冷启动延迟与开放多源去重审计**：保存来源 URL、采集时间、SHA-256 摘要及截断状态；开放任务的未标注结果不直接判错，也不凭不完整参考集合宣称全库召回率。
+- **原话证据核查独立进行**：区分词面命中与语义支持、区分本文自身贡献与 Related Work / Baselines 转述；元数据正确与片段可定位不能替代归属判断。
+- **公开基准历史支线归档说明**：前期面向 LitSearch（64,183 篇）与 DORIS-MAE 构建的数据清洗子包（`eval/litsearch_prep/`）、`BenchBackend` 与 `eval/run_deterministic.py` 已完整冻结于 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1) 分支。
 
 ## 2. 四个端到端实验组
 
 四组是自行实现的对照配置，复用同一代码底座，不是声称已有四个现成产品。
 
 1. **B0 Raw MCP**：`raw_search`、`raw_citations`、`raw_fulltext`。全文由宿主按需请求，不强迫每题读取全文。
-2. **B1 Chunk-RAG MCP**：相同基础搜索和引文能力，正文工具换为 `plain_bm25_snippets`，关闭章节权重。
-3. **Ours-NoSecWeight**：搜索分簇、文献耦合与输出组织，使用和 B1 完全相同的普通片段定位器，关闭章节权重。
-4. **Ours-Full**：在上一组基础上仅打开章节权重。
+2. **B1 Chunk-RAG MCP**：相同基础搜索和引文能力，正文工具换为 `plain_bm25`（扁平纯 BM25，不附章节路径、不做跨大节取样）。
+3. **Ours-NoSecWeight**：搜索分簇、文献耦合与输出组织，正文工具复用和 B1 完全相同的扁平纯 BM25（兼容旧配置键 `section_weighting=false`）。
+4. **Ours-Full**：在上一组基础上仅开启 `citelode-html-v2` 完整章节路径展示与跨顶层大节多样性取样（兼容旧配置键 `section_weighting=true`，不含语义章节乘数）。
 
 `raw_citations` 应同时支持参考文献和施引者方向，使用相同分页、缓存与数据补全策略。B0/B1 都能解析相同的论文 ID，不能通过少给基线基础取数能力制造收益。
 
 - B0 → B1：检验普通段落检索及输出方式的整体变化。
 - B1 → Ours-NoSecWeight：检验图增强与结果组织这一整组工具变化；不能单独归因于某一图公式。
-- Ours-NoSecWeight → Ours-Full：固定其他设置，检验章节权重。
+- Ours-NoSecWeight → Ours-Full：固定其他设置，单变量检验完整层级章节路径与跨顶层大节取样的净增益。
 
 若增加“直接给 Codex 指令、使用原生联网工具”的实战组，单独标为非同源使用体验对照，不能替代 B0/B1 的受控比较。Inciteful、Scholar MCP 等历史提及系统只作待核实相关工作，未部署前不填性能对比结果。
 
 ## 3. 第一级：确定性模块评测
 
 先开发样本验证数据与指标，再冻结测试配置、跑全量；调参不看最终测试集。
+
+针对防泄漏 OpenAlex + arXiv 快照的参考文献补全消融（E1）、原话定位盲评（E2）与多源异构去重消融分别由 [`eval/run_refcompletion.py`](../eval/run_refcompletion.py)、[`eval/run_evidence_audit.py`](../eval/run_evidence_audit.py) 与 [`eval/run_dedup_eval.py`](../eval/run_dedup_eval.py) 执行（指标计算支撑模块为 [`eval/deterministic_metrics.py`](../eval/deterministic_metrics.py)，实测结果与复现命令见 [`experimental_results.md`](experimental_results.md)）：
+
+- **查询与真值物理分离**：目标论文参考文献真值与盲审解盲密钥（`targets.jsonl`、`key.json`）仅保留在评测侧读取，绝不进入 `SnapshotBackend` 检索索引或盲审工作目录。
+- **统计口径**：报告 `Non-adjacent Recall@20/50`、`Recall@20/50`、`nDCG@20` 及 2,000 次目标级配对 Bootstrap 95% 置信区间；零正例／零理想增益记 `null`，所有扩图变体严格共享同一快照观测切片。
 
 ### 扩图与聚合
 
@@ -53,17 +55,21 @@
 
 不要使用自己 Louvain 分簇产生的标签同时作为独立覆盖真值。导电率另报为结构诊断，体积为零或社区等于全图时记录未定义，不硬填一个高质量分。
 
-### 章节权重
+### 结构感知片段定位
 
-固定 LitSearch inline 粗召回候选、相同规范段落、同一 BM25 和去重逻辑，仅开关章节权重，比较文档重排 MRR。该结果只说明文档检索变化，不能证明候选片段事实归属正确。
+B1 与 Ours 共用分词、完整句窗口、Okapi BM25 和去重；Ours 展示后端完整层级路径，第二条优先选择分数不低于第一条 40% 的不同顶层大节。两组均不自动判定支持、否定或本文归属。E2 应固定相同候选和条件，盲审正文有效证据召回与给定片段时的误归因风险，不能用文档重排 MRR 替代。单人标注须如实标明，不能报告双人一致性。
+
+`enable_section_weights`、`ours_no_sec_weight` 与确定性 `section_off/on` 是保留的兼容名称，当前对应关闭/开启路径和跨节取样，没有语义章节权重。由于 Top-1 BM25 不变，旧确定性章节组的文档分数按设计相同，不能据其宣称结构取样改善了文档排序。
 
 ### 去重
 
 Live 多源样本目标 30～50 题，规模在试采样后确定。记录候选对、合并依据、人工身份判断、误合并和漏合并。重复消除率与 False Merge Rate 的分母在实验清单固定，区分“候选对误合并”和“合并实体簇错误”；不能仅凭数量减少宣称效果好。
 
-## 4. 第二级：Agent 对照
+## 4. 第二级：宿主智能体端到端对照
 
-LitSearch 分层抽 25～30 题、Live 8～10 题作为目标规模；先做小规模成本试跑。四组全做时，LitSearch 为 100～120 次运行，Live 为 32～40 次；尚未计重复与重试，不沿用旧版至少 330 次的规模。
+执行前明确记录宿主模型完整名称／版本、推理设置、独立会话隔离方式、提示词／工具配置与样本范围。
+
+四臂端到端评测（E3 v2：8 道三条件交集任务 × 4 臂 × `repeats=3` = 96 次独立会话）使用 `--neutral-system-prompt --arms b0 b1 ours_no_sec_weight ours_full --max-turns 25 --repeats 3`，各臂系统提示逐字 100% 相同（采用精准率优先契约）且不附加各自技能指引；工具描述是各自接口的一部分。推荐结果经 canonical ID 对齐去重后交由物理隔离的跨模型全文盲态裁判（[`eval/run_e3_pool_audit.py`](../eval/run_e3_pool_audit.py)）统一评定。
 
 每题／组使用独立会话并分配 run ID。冻结宿主模型与版本、推理设置、用户任务、输出要求、工具描述、底层检索、缓存政策、时间／失败终止政策和数据版本。不设置为证明节省而设计的人为 Token 上限；运行超时和失败也纳入统计。
 
@@ -94,6 +100,4 @@ LitSearch 分层抽 25～30 题、Live 8～10 题作为目标规模；先做小�
 - 运行清单：run/session/attempt、题目、组别、随机种子、配置快照、代码版本或源码校验值、宿主与工具描述版本。
 - 数据清单：官方来源、实际版本／子集、许可与获取说明、校验值、编码器 revision、索引和预处理版本、Live 截断及缓存政策。
 - 原始响应／回放索引、trace JSONL、最终回答、逐调用 usage 与统计方法。
-- 逐题指标、聚合脚本版本、缺失／失败清单、人工核查记录。
-
-先跑最小真实闭环，完成数据标签核验后再冻结全量协议；当前模板不意味着所有前置核验已经通过。
+- 逐题指标、聚合脚本版本、缺失／失败清单、盲审与人工复核记录。

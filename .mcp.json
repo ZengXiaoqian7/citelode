@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "citelode": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/ZengXiaoqian7/citelode",
+        "citelode-mcp",
+        "--backend",
+        "live"
+      ]
+    }
+  }
+}

@@ -1,43 +1,31 @@
-# 测试范围与接入验收
+# 自动化测试矩阵与运行指南（`tests/`）
 
-当前测试入口：
+推荐使用 `pytest` 运行完整离线测试套件。所有测试均使用构造语料、临时 SQLite 或模拟传输层，禁止访问外部公开网络、不下载编码器模型、不调用付费 LLM API：
 
-```powershell
-python -m unittest discover -s tests -v
+```bash
+# 运行完整离线测试套件
+.venv/bin/python -m pytest -q
 ```
 
-M0 的 test_contracts_and_fixture.py 使用现有同步 CorpusBackend，覆盖七类构造场景及基础 trace。test_track_a_integration.py 验证 A/B 的边界，test_config.py 验证共享配置；均不下载数据、模型或访问真实服务。
+> **Windows 沙箱与普通终端临时目录提示**：若在同一台 Windows 机器上混用不同权限账户运行 `pytest` 遇到系统 `%TEMP%\pytest-of-<user>` 权限报错（`WinError 5`），请显式传入每次独立的 `--basetemp outputs/local/pytest-tmp/<run_id>`。
 
-## 七类 Fixture 场景
+## 测试模块划分
 
-1. 同文异号合并与别名连续性。
-2. 近似标题的不同工作保留独立节点；该输入测试不替代 B 的 LSH 误合并测试。
-3. 外部悬空参考文献保留计数与引用关系，正文可能不可用。
-4. 联合施引超过上限时显式截断；不等于已有通用游标续取。
-5. 缺正文时取得摘要并标注 abstract_fallback。
-6. 有正文但目标条件词不在构造文本中；不等于条件事实已否定。
-7. 无直接引用但共引基石的拓扑，以及 Related Work 干扰；拓扑样例不等于传播／证据算法完成。
+1. **共享契约、配置与测试桩**
+   - `test_contracts_and_fixture.py`：覆盖同文异号合并、近似标题独立工作保护（`Part I/II`）、悬空外部引用、联合施引截断、摘要回退、词面未命中与非直连共引拓扑等 7 类边界场景及线程安全 `TraceLogger`。
+   - `test_config.py`：验证 `default.toml` 与 `evaluation.toml` 优先级覆盖、四组实验工具注册表一致性、无密钥清单导出与 `SnapshotBackend` 路径校验。
 
-Fixture 含构造或示例内容，用于处理逻辑，不作为真实质量、论文版本或检索性能真值。完全无文本的消费者误标仍按待办修正，不能把现有测试通过解释为该边界已正确处理。
+2. **三个核心工具算法测试**
+   - `test_search_cluster.py`：验证多查询 RRF 融合、MinHash-LSH + 版本号身份复核去重（含多源异构去重压力评估）、固定种子 Louvain 分簇、导电率诊断与紧凑标识输出。
+   - `test_coupling_ppr.py`：验证手算 PPR 稳态解、度惩罚、Hub 剪枝、Salton 余弦归一化、$\ell_{1/2}$ 多源聚合、`coupling_only` 过滤、同源章节折叠、返回值防篡改隔离与进程内 TTL/LRU 分页快照。
+   - `test_section_locator.py`：验证完整句窗口 Okapi BM25、4-shingle 去重、`citelode-html-v2` 完整章节路径保留、跨顶层大节多样性取样及无文本／单篇异常隔离。
 
-## A/B 接入测试
+3. **多源数据底座与 MCP 协议握手**
+   - `test_live_backend.py`：模拟 HTTP 验证 OpenAlex/DOI/arXiv 身份解析、同源多 Work ID 合并、100-ID 分块、429 限速与负缓存、native HTML `v2` 层级解析及 ar5iv 版本安全边界。
+   - `test_snapshot_backend.py` & `test_acquisition.py`：验证只读 SQLite 切片防写保护、目标论文与预印本分身防泄漏屏蔽、`cutoff_date` 严格时间截断与 HTTP 预算器密钥隔离。
+   - `test_mcp_servers.py`、`test_mcp_stdio.py` & `test_cli.py`：验证 `CorpusBackend` 同步边界契约、`ours_mcp` 与 `baseline_mcp` 工具 schema、真实子进程 JSON-RPC stdio 握手，以及 `citelode setup` / `citelode doctor` 与内置技能包一致性。
 
-公共部分在当前分支运行：六方法同步约定、原输入字典键、候选与来源截断／视图分页的区分、结果校验以及公共 trace 快照类型。
-
-当 src/servers/ours_mcp.py 存在时，B 专属测试才启用，调用实际适配器与工厂，使用明确标记的探针模块验证动态发现、参数传递、trace 元信息与 fallback 未被调用。真实 coupling_ppr 模块存在后，额外验证其真实函数被挂载。
-
-B 或真实 A 算法未实现时，会显示有原因的 skip；不能将 skip 或探针通过写成实际 PPR／Live 验收。跨分支可在临时目录叠加 B 快照和本轮接入文件验证，不切换当前分支、不恢复旧仓库整套代码。
-
-## 共享配置测试
-
-test_config.py 验证两份实际 TOML、默认／TOML／环境／CLI 覆盖顺序、配置路径与项目相对路径、类型和未知键、实验组冲突、公平对照／候选池约束、旧环境变量兼容、密钥缺失及安全导出，并将解析参数传入真实 FixtureBackend。
-
-B 可用时额外创建四组真实服务，核验构造参数与实际 registered_tools，包括 B1 的 plain_bm25。该测试在当前未合入 B 的分支跳过；不代表配置层测试失败。现有测试尚不代替未来 B CLI／运行器的完整配置接入测试。
-
-## 后续配套测试
-
-- A：Live／Bench 六方法、别名缓存、错误与截断、真实规范文本、候选池隔离、耦合数值与固定排名分页。
-- B：完全缺文本、混合可用批次、普通与加权定位、MCP／运行器的不可用统计。
-- 共享：A/B 运行器实际采用配置的集成验证、计量方式、真实五题集成。
-
-具体接口与暂缓事项见 [track_a_integration.md](../docs/track_a_integration.md)，当前状态见 [plan.md](../docs/plan.md)。
+4. **离线评测套件与可视化面板**
+   - `test_refcompletion.py`、`test_evidence_audit.py`、`test_e3_pool_audit.py`、`test_cold_start.py`：验证 HTML 离线升级 `v2`、7 组消融与目标级配对 Bootstrap、E2 盲审 SHA-256 指纹防篡改解盲、E3 池化全文盲审聚合与冷启动预算门控。
+   - `test_deterministic_metrics.py`：验证确定性检索、导电率与配对统计指标的手算真值及缺失/失败分母透明报告。
+   - `test_agentic_and_ui.py`：验证双口径 Token 记账、中性系统提示词、`claude`/`codex` 宿主 CLI 隔离驱动、E3 四臂离线快照闭环及 `inspector_ui` REST 接口与内置四臂轨迹回放。

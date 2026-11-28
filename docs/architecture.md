@@ -1,102 +1,78 @@
-# 整体架构（早期演进草案归档）
+# CiteLode 系统架构与模块规范
 
-> **重要对齐声明**：本文为前期架构推演归档，实际冻结执行规范与模块分工见 [`docs/ARCHITECTURE_AND_PLAN.md`](ARCHITECTURE_AND_PLAN.md)，冻结代码基座见 [`src/contracts.py`](../src/contracts.py) 与 [`src/backends/fixture_backend.py`](../src/backends/fixture_backend.py)。
+更新：2026-11-28。开发与集成在 CiteLode 仓库进行，包根为 `src.*`。主线代码完整集成数据底座、确定性图/文本挖掘算法、MCP 服务端、多级评测套件与离线可视化面板。
 
-## 1. 问题与分层
+## 一、权威依据索引
 
-检验同一个科研宿主智能体获得结构化文献工具后，是否能够在保持任务质量与完成率的同时减少交互成本。MCP 是接入方式；研究内容落在多源对齐、局部图挖掘、输出组织与证据定位。
+- **同步运行契约**：[`src/contracts.py`](../src/contracts.py)
+- **轨迹序列化规范**：[`src/trace_logger.py`](../src/trace_logger.py) 与 [`logs/README.md`](../logs/README.md)
+- **架构决策记录（ADR）**：[`docs/decisions.md`](decisions.md)
+- **在线数据源与缓存规范**：[`docs/live_backend.md`](live_backend.md)
+- **评测设计与真实实验结果**：[`docs/evaluation.md`](evaluation.md) 与 [`docs/experimental_results.md`](experimental_results.md)
+
+系统以 [`src/contracts.py`](../src/contracts.py) 的代码签名与本文共同维护单一架构基线：
+
+1. **防泄漏冻结快照实证主线**：基于真实 OpenAlex + arXiv `citelode-html-v2` 语料与只读 `SnapshotBackend`，已完成空白缓存冷启动实测、E1 参考文献补全与选种离线消融、E2 v2 扩容版跨模型原话定位盲评、E3 v2 四臂 96 会话端到端对照与池化全文盲审，以及多源异构去重压力消融，完整协议与结果汇总见 [`experimental_results.md`](experimental_results.md)。
+2. **公开基准历史支线独立归档**：前期围绕固定版本 LitSearch（64,183 篇／597 题）与 S2ORC 构建的跨源元数据清洗及离线向量底座已完整冻结于永久归档分支 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`），使主干仓库聚焦于零冗余依赖的轻量化三底座运行架构。
+
+## 二、分层与职责
 
 ```mermaid
 flowchart TD
-    Host[宿主智能体：理解任务、拆查询、继续探索、组织回答]
-    Native[宿主原生工具：外部线索与 paper_url 单篇深读]
-    Ours[Ours MCP：搜索分簇 / 耦合扩展 / 证据定位]
-    Base[Baseline MCP：B0 原始文本 / B1 普通 BM25 片段]
-    Alg[确定性算法：RRF、去重、Louvain、耦合 PPR、片段定位]
-    Contract[CorpusBackend：统一 ID、段落、分页与错误契约]
-    Fixture[FixtureBackend：七类边界样例]
-    Bench[BenchBackend：LitSearch 全库 / DORIS 官方候选池]
-    Live[LiveBackend：OpenAlex / arXiv / ar5iv]
-    Cache[(SQLite：响应缓存、别名、固定结果快照)]
-    Trace[JSONL 轨迹：节点、边、簇、截断、耗时与净荷]
-    Eval[评测器：模块消融 / Agent 对照 / 人工核查]
-    UI[只读 inspector：重放观察到的局部图]
-    Host --> Ours
-    Host --> Base
-    Host --> Native
-    Ours --> Alg
-    Base --> Alg
-    Base --> Contract
-    Alg --> Contract
-    Contract --> Fixture
-    Contract --> Bench
-    Contract --> Live
-    Live --> Cache
-    Ours --> Trace
+    Host["宿主智能体：任务拆解、工具编排与综合推理"] --> Ours["CiteLode 三个无状态 MCP 工具"]
+    Host --> Base["受控对照基线 B0 / B1 MCP"]
+    Host --> Native["宿主原生深读：按 paper_url 精读关键单篇"]
+    Ours --> Algorithms["确定性图与文本挖掘算法层"]
+    Base --> Algorithms
+    Algorithms --> Backend["同步 CorpusBackend 抽象层"]
+    Base --> Backend
+    Backend --> Live["LiveBackend：OpenAlex / arXiv / HTML v2 与缓存"]
+    Backend --> Snapshot["SnapshotBackend：防泄漏只读冻结 SQLite 切片"]
+    Backend --> Fixture["FixtureBackend：7 类边界离线测试桩"]
+    Ours --> Trace["JSONL 调用轨迹与局部图增量"]
     Base --> Trace
-    Eval --> Trace
-    Trace --> UI
+    Trace --> Inspector["inspector_ui：离线图生长回放与多臂对比"]
+    Eval["离线模块消融 / 盲评 / 宿主三臂评测"] --> Algorithms
+    Eval --> Ours
+    Eval --> Base
 ```
 
-依赖由外向内：服务层调用算法与后端契约；算法依赖契约，不依赖 MCP、宿主 LLM、UI 或某个特定后端实现。后端不导入算法。B1 仅复用普通片段定位路径，不启用图算法。
+后端唯一负责元数据解析、HTML 正文清洗与摘要回退；算法层只依赖共享数据模型与 `CorpusBackend`，不反向耦合 MCP 服务器。三个 MCP 工具保持无状态（无需宿主维护 `graph_id`），由宿主自主控制探索路径，后端负责透明缓存与别名连续性。
 
-## 2. 包布局与职责
+## 三、六方法同步契约（`CorpusBackend`）
 
-Python 包使用 `src/scholar_dm_mcp/`，避免把通用名称 `src` 当作导入包。它只是对执行方案目录的包装调整，六个方法和 A/B 职责保持一致。
+所有后端（`LiveBackend`、`SnapshotBackend`、`FixtureBackend`）统一实现以下六个同步方法：
 
-- `contracts.py`：共同维护唯一的数据类型与后端 Protocol；改动需先更新文档，再同步双方调用点。
-- `backends/fixture_backend.py`：共同完成最早联调底座，构造数据必须明确标记。
-- `backends/bench_backend.py`（A）：基准加载、同空间混合检索、引文倒排、S2ORC 段落规范化；DORIS 查询候选池由运行上下文绑定。
-- `backends/live_backend.py`（A）：在线取数、ID 解析、别名登记、正文清洗／回退、SQLite 缓存、重试、分页与截断记录。
-- `algorithms/coupling_ppr.py`（A）：扩图、度惩罚、单种子传播、多种子聚合、输出筛选。
-- `algorithms/search_cluster.py`（B）：多查询融合、复核去重、建图分簇、标签与两种结果视图。
-- `algorithms/section_locator.py`（B）：接收干净段落，做 BM25、可选章节权重、片段去重和三态封装。
-- `servers/`（B）：工具注册、参数验证、依赖注入、统一错误包装与 trace；正式服务只暴露三个工具。
-- `trace_logger.py`：共同确定格式；B 接服务，A 接模块观测；评测器读取同一格式。
-- `cli.py`：配置加载与组件组装，不承载算法。
-- `eval/`：A 主导确定性消融，B 主导 Agent 对照；人工核查双方共同完成。
-- `inspector_ui/`（B）：只读轨迹，先显示时间线与节点／边增量；不成为算法和真实闭环的前置依赖。
+```python
+search_papers(query, limit=50, date_to=None) -> PagedResult[PaperNode]
+resolve_papers(identifiers) -> Dict[str, PaperNode]
+get_papers_batch(paper_ids) -> Dict[str, PaperNode]
+get_citing_papers(paper_ids, limit=100, date_to=None) -> PagedResult[PaperNode]
+get_paper_passages(paper_id) -> PagedResult[SectionPassage]
+register_alias_merge(canonical_id, merged_node: PaperNode) -> None
+```
 
-## 3. 三条业务数据流
+1. **身份与同源合并**：主图 ID 采用 `oa:`、`s2:`、`arxiv:` 命名空间（保留 `doris:` 仅用于历史归档兼容）；`resolve_papers` 与 `get_papers_batch` 以原始输入为字典键，值为归并后的 canonical `PaperNode`；`Part I/II` 等独立工作严格区分，同源预印本与正刊合并后保留全部别名、引文与链接。
+2. **段落与层级路径**：`get_paper_passages` 返回 `PagedResult[SectionPassage]`，正文规范化版本 `citelode-html-v2` 保留完整 HTML 章节祖先路径（例如 `4 Experiments > 4.1 Baselines`）与精确 Unicode `char_offset`；无全文但有摘要时标记 `abstract_fallback`，完全无文本时单独归入不可用列表而非伪装为检索未命中。
+3. **截断与进程内分页快照**：上游分页截断通过 `PagedResult.truncated` 与 `source_note` 显式披露；`expand_by_coupling` 维护进程内 TTL/LRU 固定排名快照，支持 `offset` 续页而不重复发起网络请求。
 
-### 搜索与分簇
+## 四、三个无状态工具与核心算法
 
-1. 宿主生成 `queries`；每个查询经同一后端检索，保留各通道排名。
-2. 先进行 RRF，再按融合排名与相关性规则过滤，不直接比较不同来源的原始分。
-3. 标题字符 4-shingle、64 维 MinHash、16×4 LSH 仅生成疑似重复对；复核真实 Jaccard（初始 0.80）、可靠标识与身份冲突。
-4. 合并后保留已存在的主图 ID，登记 aliases；同一 arXiv 基础 ID 的修订文档保留各自版本来源，`Part I/II`、方法名数字不能轻率合并。
-5. 以共享参考文献的 IDF 重叠与标题摘要 TF-IDF 相似度构建混合图；固定种子 Louvain，导电率只作诊断。
-6. 输出排名前 6 的直达候选，加每簇 3 个 Lift 短语、2 个锚点和最多 `top_n_per_cluster` 条紧凑目录；保留剩余数量及展开说明，不默默丢弃簇。
+### 1. `search_and_cluster`（[`src/algorithms/search_cluster.py`](../src/algorithms/search_cluster.py)）
+- 多查询 RRF 融合后，经 MinHash-LSH 生成候选对并做精确 Jaccard 与版本号/罗马数字后缀复核，安全消除多源重复。
+- 在引文重叠与文本混合相似度图上运行固定种子 Louvain 社区发现（`min_cluster_size=3`），计算簇导电率 $\phi(C)$ 诊断值（高导电率簇将极弱连接边界节点迁至 `Unclustered but relevant`，不丢弃任何相关论文）与 Lift 区分短语。
+- 每篇论文去重输出一次（附紧凑 `arxiv:`/`doi:` 标识），展示每簇相关性/中心性双锚点及未分簇高相关长尾工作。
 
-### 文献耦合扩展
+### 2. `expand_by_coupling`（[`src/algorithms/coupling_ppr.py`](../src/algorithms/coupling_ppr.py)）
+- 选取种子参考文献中被引数 $\le 10,000$ 的低度基石（默认至多 10 篇，Live 模式下跳过零被引死胡同），逐基石独立查询施引者，防止万引综述挤占采样窗口。
+- 在观测子图上构建对称传播图：每条引用按全局被引数施加度惩罚 $w(r)=1/\ln(e+d(r))$，对超过 `hub_ref_max_candidates=150` 的局部高频共引枢纽剪枝，并对直接引用边与文献耦合边统一施加 **Salton 余弦归一化**（除以 $\sqrt{|R(u)|\cdot|R(v)|}$）。
+- 对每个种子独立求解带重启概率 $1-c=0.25$ 的个性化 PageRank，经 $(\sum_s \sqrt{\pi_s(v)})^2$ 聚合平衡多源共识并对综述标题施加温和降权（`0.5`）。默认按纯分数排序（`min_coupling_share=0.0`），显式标记无直接引用关系的 `coupling_only` 候选及共享基石标题，支持 `relation_filter="coupling_only"`。
 
-1. 解析种子，获取参考文献与施引者；外部参考节点即使缺正文也保留。
-2. 过滤已知全局被引超过 10000 的通用基石，选择至多 15 篇参考文献反查施引并集；Live 不假定并集结果完整。
-3. 引用边 `u → r` 表示 u 引用 r。耦合边连接共享参考文献的两篇论文；语义边是另一个类型，不能当作引文证据。
-4. 共享基石 r 的贡献为 `1 / ln(e + degree(r))`；初版 degree 优先用已知全局被引数，缺失时用已观察局部度并标记。未知全局度不按零处理，也不据此执行高被引过滤。此约定需要在真实接入前用样例复核并固定到运行清单。
-5. 各种子独立 PPR，配置中的 0.75 明确定义为**继续游走概率**，重启概率为 0.25；悬空节点回到对应种子的重启分布。
-6. 聚合 `S(v) = (sum_s sqrt(pi_s(v)))^2`；同时保留普通 PPR 求和配置作消融。该分数表示多种子邻近性，不直接声称科学意义上的桥梁身份。
-7. `seeds` 和 `exclude_ids` 仅从最终推荐输出移除，不能切断传播。稳定排序后做相关性／拐点筛选与分页，记录候选剩余量和排序快照。
+### 3. `locate_evidence`（[`src/algorithms/section_locator.py`](../src/algorithms/section_locator.py)）
+- 对候选段落切分完整句窗口，执行标准 Okapi BM25 打分（含轻量词干归一化与条件缺失词门控 `_ABSENCE_CUE_STEMS`）与 4-shingle 近重复过滤。
+- **零启发式语义硬编码**：不内置章节加权乘数或规则式支持/否定裁决；`Ours` 模式完整输出后端提供的层级章节路径（如 `5 Experiments > 5.1 Baselines`），并在第二条片段得分不低于首条 40% 时优先跨不同顶层大节取样，将语义支持与本文/前人归属判断连同真实语境一并交还宿主智能体。
 
-### 条件证据定位
+## 五、共享配置与双口径记账
 
-1. 后端唯一负责正文获取、HTML/S2ORC 解析、章节清洗与摘要回退，输出规范化 `SectionPassage`。
-2. 定位器对每个论文／条件组合排序；共享实现通过开关启用 Method／Experiments 1.2、Related Work 0.6 的启发式权重。
-3. 4-shingle 去重后保留 1～2 段原话，携带章节、规范化文本偏移、文档版本、来源范围和原文链接。
-4. 返回匹配／全文未检出／仅摘要未检出三态。Related Work 片段提示前人工作归属；取得正文失败且没有摘要时是数据不可用错误，不伪装成“未检出”。
-
-## 4. 状态与可复现性
-
-三个工具均不要求模型传 `graph_id`。每次调用从显式参数和绑定的数据版本构建局部计算；多轮探索上下文由宿主维护。共享缓存与结果快照属于基础设施，不是一张自动复用的会话图。
-
-服务／评测器自动注入 `session_id`、`run_id` 与数据快照。trace 累积的是“观察历史”；UI 合并历史节点显示生长轨迹，不能把这种回放称为服务端有状态自适应探索。
-
-后端 `cursor` 是不透明续取标记，绑定请求与数据快照。工具 `offset` 必须切同一个固定排序结果：以规范化参数、算法配置与绑定数据版本定位缓存快照，快照缺失或失效时显式报告，不能在线重算后声称连续分页。首次 Live 响应缓存和截断边界同样进入清单。
-
-## 5. 数据与交付边界
-
-- 数据原件、索引、缓存、trace 与大文件放本地忽略目录；来源、版本、校验值和复现说明入库。
-- 参考答案、候选相关性、方面标签与人工审计结论只供评测器读取，不进入 Agent 可调用的后端。DORIS 候选成员范围可由运行器注入，标签保持隔离。
-- 固定查询编码器、文档编码器、模型 revision、预处理与索引版本。默认模型名称沿用方案，尚未下载验证；不能混用 DORIS 自带异空间向量和新查询向量。
-- 冷缓存、热缓存、离线回放与真实在线延迟分别记录；离线可复现不等于在线性能已验证。
-- 不预先引入图数据库、复杂前端或工具内部 LLM。Acemap、概念图谱、自动社区合并／剥离和额外任务均在首版验证后再决定。
+- [`configs/default.toml`](../configs/default.toml) 管理运行期参数，[`configs/evaluation.toml`](../configs/evaluation.toml) 管理受控实验组协议，统一由 [`src/config.py`](../src/config.py) 解析校验（优先级：默认值 < TOML < 环境变量 < 显式 CLI；不自动加载 `.env`，密钥绝不写入清单）。
+- 工具返回净荷（`tiktoken:cl100k_base`）与宿主真实 API 对话消耗（`provider_api_usage`）严格分离记账，完整实验结果见 [`docs/experimental_results.md`](experimental_results.md)。

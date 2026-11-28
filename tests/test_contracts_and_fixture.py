@@ -14,6 +14,7 @@ from pathlib import Path
 from src.backends.fixture_backend import FixtureBackend
 from src.contracts import (
     PassageSourceScope,
+    build_paper_url,
     choose_canonical_id,
     merge_paper_nodes,
 )
@@ -142,6 +143,26 @@ class TestContractsAndFixture(unittest.TestCase):
                 events[1]["cumulative_payload_tokens"],
                 totals["exploration"] + totals["verification"],
             )
+
+    def test_build_paper_url_handles_prefixed_and_bare_doi_in_id_or_aliases(self) -> None:
+        from src.algorithms.section_locator import locate_evidence
+
+        self.assertEqual(
+            build_paper_url("doi:10.1145/3589334.3645678"),
+            "https://doi.org/10.1145/3589334.3645678",
+        )
+        self.assertEqual(
+            build_paper_url("10.1109/TC.2019.290001"),
+            "https://doi.org/10.1109/TC.2019.290001",
+        )
+        self.assertEqual(
+            build_paper_url("oa:W_UNKNOWN", aliases=["https://doi.org/10.18653/v1/2024.acl-long.1"]),
+            "https://doi.org/10.18653/v1/2024.acl-long.1",
+        )
+        # Unresolved DOI input in locate_evidence still hands off clean https://doi.org/... URL
+        ev = locate_evidence(self.backend, ["doi:10.9999/unindexed.2025"], ["sketch"])
+        self.assertEqual(len(ev.unavailable_papers), 1)
+        self.assertEqual(ev.unavailable_papers[0].paper_url, "https://doi.org/10.9999/unindexed.2025")
 
 
 if __name__ == "__main__":
