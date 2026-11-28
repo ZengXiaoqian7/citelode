@@ -34,6 +34,14 @@ CREATE TABLE IF NOT EXISTS observed_candidates (id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS protected_targets (id TEXT PRIMARY KEY);"""
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _typed_identities(node: PaperNode) -> list[str]:
     items = [node.paper_id]
     for alias in node.aliases:
@@ -816,10 +824,10 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
         )
     finally:
         writer.close()
-    checksums = {}
-    for name in ("snapshot.sqlite3", "targets.jsonl"):
-        with (Path(directory) / name).open("rb") as stream:
-            checksums[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    checksums = {
+        name: _sha256_file(Path(directory) / name)
+        for name in ("snapshot.sqlite3", "targets.jsonl")
+    }
     manifest = {
         "schema_version": 1,
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -1371,10 +1379,10 @@ def build_e3_snapshot(
     finally:
         writer.close()
 
-    checksums = {}
-    for name in ("snapshot.sqlite3", "tasks.jsonl"):
-        with (Path(directory) / name).open("rb") as stream:
-            checksums[name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    checksums = {
+        name: _sha256_file(Path(directory) / name)
+        for name in ("snapshot.sqlite3", "tasks.jsonl")
+    }
     manifest = {
         "schema_version": 1,
         "mode": "e3_agentic",
