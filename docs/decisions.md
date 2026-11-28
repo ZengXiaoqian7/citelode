@@ -8,8 +8,8 @@
 ## D02：同步六方法契约与正文规范化下沉
 以 `CorpusBackend` 六个同步方法为唯一数据底座契约（`LiveBackend`、`SnapshotBackend`、`FixtureBackend` 共用）。后端统一负责元数据解析、HTML 正文规范化（`citelode-html-v2`）与摘要回退；算法层只消费标准 `PaperNode` 与 `SectionPassage`，不耦合具体数据源或 MCP 传输层。
 
-## D03：结构指标用于诊断而非盲目硬裁剪
-Louvain 社区导电率（Conductance）仅作为簇边界内聚度的结构诊断指标输出（全图或零体积社区显式记 `None`），不自动剔除跨社区桥梁节点；同样，`locate_evidence` 移除硬编码章节乘数与规则式支持/否定裁决，保留完整 HTML 层级路径与跨顶层大节多样性取样，把语义裁决交还宿主智能体。
+## D03：结构指标用于透明分组与防丢弃，语义裁决交还宿主
+Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图返回 `0.0`、空簇或零体积返回 `1.0`）一方面作为簇内聚度诊断指标随轨迹输出，另一方面在 `curr_phi > 0.50` 时仅将极弱连接边界节点（簇内边占比 `< 0.20` 且移除后 $\Delta\phi > 0.05$）剥离至 `Unclustered but relevant`，**绝不静默丢弃任何高相关论文**；同样，`locate_evidence` 移除硬编码章节乘数与规则式支持/否定裁决，保留完整 HTML 层级路径与跨顶层大节多样性取样，把语义裁决交还宿主智能体。
 
 ## D04：工作身份（Work Identity）与文档修订版分离
 去重优先依赖精确外部标识（DOI、arXiv ID、OpenAlex/S2 ID）与版本号/罗马数字后缀核验，MinHash-LSH 同桶候选绝不未经复核直接合并，防止误合 `Part I / Part II` 等独立工作。指定 `arXiv vN` 时仅采纳版本匹配的 native HTML，不用单版本未核验的 `ar5iv` 冒充特定修订。

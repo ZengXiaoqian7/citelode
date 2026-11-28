@@ -805,7 +805,7 @@
 
     .meta-dl {
       display: grid;
-      grid-template-columns: 106px minmax(0, 1fr);
+      grid-template-columns: 88px minmax(0, 1fr);
       gap: 6px 10px;
       margin: 0;
       font-size: 13px;
@@ -820,12 +820,12 @@
       margin: 0;
       color: var(--ink);
       font-weight: 500;
-      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     .mono-val {
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 400;
     }
 
@@ -1034,16 +1034,22 @@
       font-weight: 500;
       text-transform: uppercase;
       color: var(--mute);
-      padding: 7px 14px;
+      padding: 7px 10px;
       border-bottom: 1px solid var(--hairline);
       white-space: nowrap;
     }
 
     .arm-compare-table td {
-      padding: 8px 14px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--hairline-soft);
       color: var(--body);
       white-space: nowrap;
+    }
+
+    .arm-compare-table td.arm-tool-chain {
+      max-width: 380px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .arm-compare-table tr:last-child td {
@@ -2408,13 +2414,13 @@
           }
         });
         const compactChain = runs
-          .slice(0, 4)
+          .slice(0, 3)
           .map((r) => (r.count > 1 ? `${r.name}×${r.count}` : r.name))
-          .join(" → ") + (runs.length > 4 ? ` → +${runs.length - 4} stages` : "");
+          .join(" → ") + (runs.length > 3 ? ` → +${runs.length - 3} stages` : "");
 
         return `<tr class="arm-compare-row ${isCurr ? "active" : ""}" data-arm-file="${escapeHtml(s.filename)}">
           <td style="font-weight:600;color:var(--ink);">${escapeHtml(s.arm_label || s.arm)}</td>
-          <td class="mono-val" title="${escapeHtml(rawTools.join(" → "))}">${escapeHtml(compactChain)}</td>
+          <td class="mono-val arm-tool-chain" title="${escapeHtml(rawTools.join(" → "))}">${escapeHtml(compactChain)}</td>
           <td class="mono-val">${Number(s.total_payload_tokens || 0).toLocaleString()} tok${deltaHtml}</td>
           <td class="mono-val">${s.step_count}</td>
           <td class="mono-val">${s.unique_node_count}n · ${s.coupling_edge_count || 0} cpl${s.coupling_only_count ? ` <span class="tag tag-violet">+${s.coupling_only_count} blind-spot</span>` : ""}</td>
@@ -2606,7 +2612,7 @@
           ? `<span style="width:6px;height:6px;border-radius:99px;background:${ev.error ? 'var(--error)' : 'var(--warning)'};display:inline-block;"></span>`
           : "";
         pill.innerHTML = `
-          <span class="step-num">0${ev.step_index}</span>
+          <span class="step-num">${String(ev.step_index).padStart(2, "0")}</span>
           <span>${escapeHtml(ev.tool_name)}</span>
           ${warnDot}
         `;
@@ -2729,7 +2735,7 @@
         tag.setAttribute("font-family", "var(--font-mono)");
         tag.setAttribute("font-size", "10");
         tag.setAttribute("font-weight", "500");
-        tag.textContent = `CLUSTER 0${cid}`;
+        tag.textContent = `CLUSTER ${String(cid).padStart(2, "0")}`;
         rootG.appendChild(tag);
       });
 
@@ -2793,7 +2799,8 @@
           .map((n) => n.paper_id)
       );
 
-      // 3. Nodes
+      // 3. Nodes + collision-suppressed top label layer
+      const labelCandidates = [];
       nodes.forEach((nd) => {
         const pos = nodePositions[nd.paper_id];
         if (!pos) return;
@@ -2906,26 +2913,34 @@
           g.appendChild(dot);
         }
 
+        const isHovered = nd.paper_id === hoveredNodeId;
         const showLabel =
-          nodes.length <= 36 ||
+          nodes.length <= 24 ||
           isSelected ||
-          nd.paper_id === hoveredNodeId ||
+          isHovered ||
           nd.role === "seed" ||
           nd.role === "cluster_anchor" ||
           nd.role === "bridge" ||
           topCouplingIds.has(nd.paper_id) ||
           isUnavail;
         if (showLabel) {
-          const shortId = nd.paper_id.length > 18 ? nd.paper_id.slice(0, 17) + "…" : nd.paper_id;
-          const label = document.createElementNS(ns, "text");
-          label.setAttribute("y", "22");
-          label.setAttribute("text-anchor", "middle");
-          label.setAttribute("fill", isSelected ? "#0070f3" : (isUnavail ? "#c50000" : "#171717"));
-          label.setAttribute("font-family", "var(--font-mono)");
-          label.setAttribute("font-size", "10.5");
-          label.setAttribute("font-weight", isSelected ? "500" : "400");
-          label.textContent = shortId;
-          g.appendChild(label);
+          let prioRank = 1;
+          if (isHovered || isSelected) prioRank = 100;
+          else if (nd.role === "seed") prioRank = 80;
+          else if (topCouplingIds.has(nd.paper_id)) prioRank = 70;
+          else if (nd.role === "cluster_anchor") prioRank = 50;
+          else if (nd.role === "bridge") prioRank = 40;
+          else if (isUnavail) prioRank = 30;
+          labelCandidates.push({
+            nd,
+            pos,
+            isSelected,
+            isHovered,
+            isDimmed,
+            isUnavail,
+            prioRank,
+            score: Number(nd.score || 0)
+          });
         }
 
         g.addEventListener("mouseenter", (ev) => {
@@ -2949,6 +2964,49 @@
 
         rootG.appendChild(g);
       });
+
+      // 4. Collision-free labels layer (hovered/selected always rendered on top)
+      labelCandidates.sort((a, b) => b.prioRank - a.prioRank || b.score - a.score);
+      const placedBoxes = [];
+      const labelsG = document.createElementNS(ns, "g");
+      labelsG.style.pointerEvents = "none";
+      labelCandidates.forEach((item) => {
+        const { nd, pos, isSelected, isHovered, isDimmed, isUnavail } = item;
+        const shortId = nd.paper_id.length > 16 ? nd.paper_id.slice(0, 15) + "…" : nd.paper_id;
+        const halfW = shortId.length * 3.4 + 6;
+        const box = {
+          x1: pos.x - halfW,
+          x2: pos.x + halfW,
+          y1: pos.y + 11,
+          y2: pos.y + 27
+        };
+        const alwaysKeep = isSelected || isHovered;
+        const collides = !alwaysKeep && placedBoxes.some(
+          (b) => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2)
+        );
+        if (collides) return;
+        placedBoxes.push(box);
+
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("x", pos.x);
+        label.setAttribute("y", pos.y + 22);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute(
+          "fill",
+          isSelected || isHovered ? "#0070f3" : (isUnavail ? "#c50000" : (nd.role === "coupling_only" ? "#7928ca" : "#171717"))
+        );
+        label.setAttribute("font-family", "var(--font-mono)");
+        label.setAttribute("font-size", isSelected || isHovered ? "11" : "10");
+        label.setAttribute("font-weight", isSelected || isHovered ? "600" : "500");
+        label.setAttribute("paint-order", "stroke");
+        label.setAttribute("stroke", "rgba(255, 255, 255, 0.94)");
+        label.setAttribute("stroke-width", "3.2");
+        label.setAttribute("stroke-linejoin", "round");
+        label.style.opacity = isDimmed ? "0.22" : "1";
+        label.textContent = shortId;
+        labelsG.appendChild(label);
+      });
+      rootG.appendChild(labelsG);
     }
 
     /* ==========================================================================
@@ -3632,15 +3690,22 @@
 
     // Initialize saved language state & fetch traces (supporting optional ?trace=...&step=... deep links)
     setLanguage(currentLang);
-    fetchServerTraces(true).then(() => {
+    fetchServerTraces(true).then(async () => {
       try {
         const qp = new URLSearchParams(window.location.search);
         const wantTrace = qp.get("trace");
         const wantStep = qp.get("step");
         const wantRoles = qp.get("roles");
         if (wantTrace) {
-          const hit = Object.keys(localDetailsByFile).find((k) => k.includes(wantTrace));
-          if (hit) activateDetail(localDetailsByFile[hit]);
+          const localHit = Object.keys(localDetailsByFile).find((k) => k.includes(wantTrace));
+          if (localHit) {
+            activateDetail(localDetailsByFile[localHit]);
+          } else {
+            const summaryHit = allTraceSummaries.find(
+              (s) => String(s.filename).includes(wantTrace) || String(s.session_id).includes(wantTrace)
+            );
+            if (summaryHit) await loadAnyTrace(summaryHit.filename);
+          }
         }
         if (wantRoles === "key") {
           roleFilterKeyOnly = true;

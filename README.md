@@ -60,6 +60,8 @@ CiteLode does not use brittle heuristics to judge whether a claim holds. Instead
 
 ## Installation & Setup
 
+> **Prerequisite**: Options 1 and 2 launch the MCP server via `uvx` (part of [uv](https://docs.astral.sh/uv/getting-started/installation/), e.g. `brew install uv`). Prefer no `uv`? Use the local `pip install -e .` flow below.
+
 ### Option 1 — Claude Code Plugin
 
 In Claude Code (`>= 2.1.275`), install both the MCP server and the `/citelode` skill directly from GitHub:

@@ -1,6 +1,6 @@
 # CiteLode 系统架构与模块规范
 
-更新：2026-11-27。开发与集成在 CiteLode 仓库进行，包根为 `src.*`。主线代码完整集成数据底座、确定性图/文本挖掘算法、MCP 服务端、多级评测套件与离线可视化面板。
+更新：2026-11-28。开发与集成在 CiteLode 仓库进行，包根为 `src.*`。主线代码完整集成数据底座、确定性图/文本挖掘算法、MCP 服务端、多级评测套件与离线可视化面板。
 
 ## 一、权威依据索引
 
@@ -52,7 +52,7 @@ get_paper_passages(paper_id) -> PagedResult[SectionPassage]
 register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 ```
 
-1. **身份与同源合并**：主图 ID 采用 `oa:`、`s2:`、`arxiv:`、`doris:` 命名空间；`resolve_papers` 与 `get_papers_batch` 以原始输入为字典键，值为归并后的 canonical `PaperNode`；`Part I/II` 等独立工作严格区分，同源预印本与正刊合并后保留全部别名、引文与链接。
+1. **身份与同源合并**：主图 ID 采用 `oa:`、`s2:`、`arxiv:` 命名空间（保留 `doris:` 仅用于历史归档兼容）；`resolve_papers` 与 `get_papers_batch` 以原始输入为字典键，值为归并后的 canonical `PaperNode`；`Part I/II` 等独立工作严格区分，同源预印本与正刊合并后保留全部别名、引文与链接。
 2. **段落与层级路径**：`get_paper_passages` 返回 `PagedResult[SectionPassage]`，正文规范化版本 `citelode-html-v2` 保留完整 HTML 章节祖先路径（例如 `4 Experiments > 4.1 Baselines`）与精确 Unicode `char_offset`；无全文但有摘要时标记 `abstract_fallback`，完全无文本时单独归入不可用列表而非伪装为检索未命中。
 3. **截断与进程内分页快照**：上游分页截断通过 `PagedResult.truncated` 与 `source_note` 显式披露；`expand_by_coupling` 维护进程内 TTL/LRU 固定排名快照，支持 `offset` 续页而不重复发起网络请求。
 
@@ -60,7 +60,7 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 
 ### 1. `search_and_cluster`（[`src/algorithms/search_cluster.py`](../src/algorithms/search_cluster.py)）
 - 多查询 RRF 融合后，经 MinHash-LSH 生成候选对并做精确 Jaccard 与版本号/罗马数字后缀复核，安全消除多源重复。
-- 在引文重叠与文本混合相似度图上运行固定种子 Louvain 社区发现（`min_cluster_size=3`），计算簇导电率诊断值与 Lift 区分短语。
+- 在引文重叠与文本混合相似度图上运行固定种子 Louvain 社区发现（`min_cluster_size=3`），计算簇导电率 $\phi(C)$ 诊断值（高导电率簇将极弱连接边界节点迁至 `Unclustered but relevant`，不丢弃任何相关论文）与 Lift 区分短语。
 - 每篇论文去重输出一次（附紧凑 `arxiv:`/`doi:` 标识），展示每簇相关性/中心性双锚点及未分簇高相关长尾工作。
 
 ### 2. `expand_by_coupling`（[`src/algorithms/coupling_ppr.py`](../src/algorithms/coupling_ppr.py)）
@@ -69,7 +69,7 @@ register_alias_merge(canonical_id, merged_node: PaperNode) -> None
 - 对每个种子独立求解带重启概率 $1-c=0.25$ 的个性化 PageRank，经 $(\sum_s \sqrt{\pi_s(v)})^2$ 聚合平衡多源共识并对综述标题施加温和降权（`0.5`）。默认按纯分数排序（`min_coupling_share=0.0`），显式标记无直接引用关系的 `coupling_only` 候选及共享基石标题，支持 `relation_filter="coupling_only"`。
 
 ### 3. `locate_evidence`（[`src/algorithms/section_locator.py`](../src/algorithms/section_locator.py)）
-- 对候选段落切分完整句窗口，执行标准 Okapi BM25 打分与 4-shingle 近重复过滤。
+- 对候选段落切分完整句窗口，执行标准 Okapi BM25 打分（含轻量词干归一化与条件缺失词门控 `_ABSENCE_CUE_STEMS`）与 4-shingle 近重复过滤。
 - **零启发式语义硬编码**：不内置章节加权乘数或规则式支持/否定裁决；`Ours` 模式完整输出后端提供的层级章节路径（如 `5 Experiments > 5.1 Baselines`），并在第二条片段得分不低于首条 40% 时优先跨不同顶层大节取样，将语义支持与本文/前人归属判断连同真实语境一并交还宿主智能体。
 
 ## 五、共享配置与双口径记账

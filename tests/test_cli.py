@@ -187,6 +187,42 @@ class TestCiteLodeCLI(unittest.TestCase):
             self.assertEqual(mode, "copy")
             self.assertTrue((dest / "SKILL.md").is_file())
 
+    def test_doctor_live_probe_uses_isolated_temp_cache_not_existing_cache(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            existing_cache = tmp / "existing_live.sqlite3"
+            existing_cache.write_bytes(b"")
+            captured: list[Path] = []
+
+            class _FakeLive:
+                def __init__(self, *, cache_path, **kwargs):
+                    captured.append(Path(cache_path))
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *args):
+                    return None
+
+                def resolve_papers(self, ids):
+                    return {ids[0]: object()}
+
+            out = io.StringIO()
+            with (
+                patch("src.cli.LiveBackend", _FakeLive),
+                contextlib.redirect_stdout(out),
+            ):
+                rc = cli_main(
+                    ["doctor", "--backend", "live", "--live", "--json"],
+                    environ={"HOME": str(tmp), "CITELODE_SQLITE_PATH": str(existing_cache)},
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(captured), 1)
+            self.assertNotEqual(captured[0].resolve(), existing_cache.resolve())
+            report = json.loads(out.getvalue())
+            live_check = next(c for c in report["checks"] if c["name"] == "live_connectivity")
+            self.assertEqual(live_check["status"], "OK")
+
 
 if __name__ == "__main__":
     unittest.main()

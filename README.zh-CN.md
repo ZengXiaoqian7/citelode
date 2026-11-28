@@ -60,6 +60,8 @@ CiteLode 不在工具内部用启发式规则替大模型裁定“是否支持�
 
 ## 安装与接入
 
+> **前置依赖**：方式一与方式二均通过 `uvx` 启动 MCP 服务，需预先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)（如 `brew install uv`）；如不使用 `uv`，可展开下方折叠栏按标准 `venv + pip` 本地安装。
+
 ### 方式一：Claude Code 插件安装
 
 在 Claude Code（`>= 2.1.275`）中直接运行以下命令，即可安装 MCP 服务与 `/citelode` 技能：

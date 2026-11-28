@@ -12,7 +12,11 @@
 ## 启动方式
 
 ```bash
-.venv/bin/python -m inspector_ui.server --log-dir logs --port 8765
+# 安装后直接启动（无本地日志时自动加载内置 8 轨迹四臂对比 Demo）
+citelode inspector --port 8765
+
+# 或显式指定某次评测日志目录（例如 E3 v2）
+citelode inspector --log-dir logs/e3_v2 --port 8765
 ```
 
-浏览器打开 `http://127.0.0.1:8765` 即可使用。
+浏览器打开 `http://127.0.0.1:8765` 即可使用（支持 `?trace=<关键字>&step=<步号>&roles=key` 深链直达特定轨迹步骤）。

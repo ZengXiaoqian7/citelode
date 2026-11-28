@@ -14,15 +14,15 @@
 四组是自行实现的对照配置，复用同一代码底座，不是声称已有四个现成产品。
 
 1. **B0 Raw MCP**：`raw_search`、`raw_citations`、`raw_fulltext`。全文由宿主按需请求，不强迫每题读取全文。
-2. **B1 Chunk-RAG MCP**：相同基础搜索和引文能力，正文工具换为 `plain_bm25`，关闭章节权重。
-3. **Ours-NoSecWeight**：搜索分簇、文献耦合与输出组织，使用和 B1 完全相同的普通片段定位器，关闭章节权重。
-4. **Ours-Full**：在上一组基础上仅打开章节权重。
+2. **B1 Chunk-RAG MCP**：相同基础搜索和引文能力，正文工具换为 `plain_bm25`（扁平纯 BM25，不附章节路径、不做跨大节取样）。
+3. **Ours-NoSecWeight**：搜索分簇、文献耦合与输出组织，正文工具复用和 B1 完全相同的扁平纯 BM25（兼容旧配置键 `section_weighting=false`）。
+4. **Ours-Full**：在上一组基础上仅开启 `citelode-html-v2` 完整章节路径展示与跨顶层大节多样性取样（兼容旧配置键 `section_weighting=true`，不含语义章节乘数）。
 
 `raw_citations` 应同时支持参考文献和施引者方向，使用相同分页、缓存与数据补全策略。B0/B1 都能解析相同的论文 ID，不能通过少给基线基础取数能力制造收益。
 
 - B0 → B1：检验普通段落检索及输出方式的整体变化。
 - B1 → Ours-NoSecWeight：检验图增强与结果组织这一整组工具变化；不能单独归因于某一图公式。
-- Ours-NoSecWeight → Ours-Full：固定其他设置，检验章节权重。
+- Ours-NoSecWeight → Ours-Full：固定其他设置，单变量检验完整层级章节路径与跨顶层大节取样的净增益。
 
 若增加“直接给 Codex 指令、使用原生联网工具”的实战组，单独标为非同源使用体验对照，不能替代 B0/B1 的受控比较。Inciteful、Scholar MCP 等历史提及系统只作待核实相关工作，未部署前不填性能对比结果。
 

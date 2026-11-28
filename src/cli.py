@@ -482,11 +482,7 @@ def run_doctor(
         t0 = time.perf_counter()
         try:
             with tempfile.TemporaryDirectory() as tmpdir:
-                probe_cache = (
-                    settings.backend.cache_path
-                    if settings.backend.cache_path.is_file()
-                    else Path(tmpdir) / "probe.sqlite3"
-                )
+                probe_cache = Path(tmpdir) / "probe.sqlite3"
                 with LiveBackend(
                     cache_path=probe_cache,
                     mailto=settings.backend.mailto,
