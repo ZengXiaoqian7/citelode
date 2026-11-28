@@ -30,6 +30,7 @@ from weakref import ReferenceType, ref
 
 from src.algorithms.coupling_contracts import CouplingCandidate, CouplingExpansionResult
 from src.algorithms.search_cluster import one_sentence_summary
+from src.backends.live_http import LiveRequestError
 from src.contracts import (
     CorpusBackend,
     PagedResult,
@@ -670,17 +671,27 @@ def _collect_corpus(
             accepted.append(node.paper_id)
         return accepted
 
-    seed_citers.update(accept_citing(canonical_seeds, "seed_citations"))
-    # Query foundations separately: a busy reference must not consume another
-    # foundation's entire union page and hide its low-citation peers.
     expanded = 0
     budget_hit = False
-    for reference in foundations:
-        if over_budget():
-            budget_hit = True
-            break
-        accept_citing((reference,), f"bridge_citations[{reference}]")
-        expanded += 1
+    live_interrupted: Optional[LiveRequestError] = None
+    try:
+        seed_citers.update(accept_citing(canonical_seeds, "seed_citations"))
+    except LiveRequestError as exc:
+        live_interrupted = exc
+
+    # Query foundations separately: a busy reference must not consume another
+    # foundation's entire union page and hide its low-citation peers.
+    if live_interrupted is None:
+        for reference in foundations:
+            if over_budget():
+                budget_hit = True
+                break
+            try:
+                accept_citing((reference,), f"bridge_citations[{reference}]")
+                expanded += 1
+            except LiveRequestError as exc:
+                live_interrupted = exc
+                break
 
     # Cost control: a reference's global degree only matters when it becomes a
     # coupling edge, i.e. when >= 2 observed papers cite it (and it is not a
@@ -706,7 +717,9 @@ def _collect_corpus(
     capped_dropped = len(needed) - len(capped_needed)
     skipped_lookup = 0
     if needed:
-        if budget_hit or over_budget():
+        if live_interrupted is not None:
+            skipped_lookup = len(needed)
+        elif budget_hit or over_budget():
             budget_hit = True
             skipped_lookup = len(needed)
         else:
@@ -716,14 +729,28 @@ def _collect_corpus(
                     skipped_lookup = (len(capped_needed) - start_idx) + capped_dropped
                     break
                 chunk = capped_needed[start_idx : start_idx + 100]
-                accept(backend.get_papers_batch(chunk), candidates=False)
+                try:
+                    accept(backend.get_papers_batch(chunk), candidates=False)
+                except LiveRequestError as exc:
+                    live_interrupted = exc
+                    skipped_lookup = (len(capped_needed) - start_idx) + capped_dropped
+                    break
             else:
                 if capped_dropped:
                     info_notes.append(
                         f"max_shared_degree_lookups={cap_lookup}: skipped degree lookup "
                         f"for {capped_dropped} low-multiplicity shared references"
                     )
-    if budget_hit:
+    if live_interrupted is not None:
+        message = (
+            f"live_request_interrupted ({live_interrupted}): expanded "
+            f"{expanded}/{len(foundations)} foundations; partial ranking from observed subgraph "
+            "(tip: set CITELODE_OPENALEX_MAILTO or OPENALEX_API_KEY for higher rate limits)"
+        )
+        if skipped_lookup:
+            message += f"; skipped degree lookup for {skipped_lookup} shared references"
+        notes.append(message)
+    elif budget_hit:
         message = (
             f"time_budget_s={options.time_budget_s:g} exceeded: expanded "
             f"{expanded}/{len(foundations)} foundations; partial ranking"

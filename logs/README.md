@@ -1,6 +1,6 @@
 # 运行轨迹规范（内容默认不入 Git）
 
-当前规范以 [`src/trace_logger.py`](../src/trace_logger.py) 的 `TraceEvent`、`TraceLogger.log_call()` 和 `read_trace_events()` 为准，整体职责见 [`docs/ARCHITECTURE_AND_PLAN.md`](../docs/ARCHITECTURE_AND_PLAN.md)。
+当前规范以 [`src/trace_logger.py`](../src/trace_logger.py) 的 `TraceEvent`、`TraceLogger.log_call()` 和 `read_trace_events()` 为准，整体职责见 [`docs/architecture.md`](../docs/architecture.md)。
 
 ## 文件与写入
 

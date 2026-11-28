@@ -382,10 +382,18 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/demo_suite.js", timeout=5) as r_demo:
                     demo_js = r_demo.read().decode("utf-8").strip()
                     demo_suite = json.loads(demo_js[len("window.BUILTIN_DEMO_SUITE=") : -1])
-                    self.assertEqual(len(demo_suite), 4)
+                    self.assertEqual(len(demo_suite), 8)
+                    self.assertTrue(
+                        any("ours_full_e3_q6" in k for k in demo_suite)
+                        and any("ours_full_e3_q1" in k for k in demo_suite),
+                        "BUILTIN_DEMO_SUITE must bundle matched 4-arm e3_q6 and e3_q1 traces",
+                    )
 
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r_html:
                     html_text = r_html.read().decode("utf-8")
+                    self.assertNotIn("m1_q4_streaming_heavy_hitters", html_text)
+                    self.assertIn("live-follow-btn", html_text)
+                    self.assertIn("is-context-prior", html_text)
                     self.assertIn('<script src="demo_suite.js"></script>', html_text)
                     self.assertIn("summarizeEventsClient(t.filename, t.events || [])", html_text)
                     self.assertIn('fetch("/api/traces/" + encodeURIComponent(filename))', html_text)

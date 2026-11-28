@@ -1,0 +1,21 @@
+{
+  "name": "citelode",
+  "version": "0.1.0",
+  "icon": ".claude-plugin/icon.png",
+  "description": "Low-overhead literature exploration, bibliographic coupling (PPR), and structure-aware evidence localization MCP suite for research & coding agents.",
+  "author": {
+    "name": "CiteLode Contributors"
+  },
+  "homepage": "https://github.com/ZengXiaoqian7/citelode",
+  "repository": "https://github.com/ZengXiaoqian7/citelode",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "literature-review",
+    "citation-graph",
+    "bibliographic-coupling",
+    "pagerank",
+    "bm25",
+    "research-agent"
+  ]
+}

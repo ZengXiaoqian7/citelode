@@ -6,13 +6,14 @@
 
 - **同步运行契约**：[`src/contracts.py`](../src/contracts.py)
 - **轨迹序列化规范**：[`src/trace_logger.py`](../src/trace_logger.py) 与 [`logs/README.md`](../logs/README.md)
-- **设计决策与里程碑**：[`docs/decisions.md`](decisions.md) 与 [`docs/plan.md`](plan.md)
+- **架构决策记录（ADR）**：[`docs/decisions.md`](decisions.md)
+- **在线数据源与缓存规范**：[`docs/live_backend.md`](live_backend.md)
 - **评测设计与真实实验结果**：[`docs/evaluation.md`](evaluation.md) 与 [`docs/experimental_results.md`](experimental_results.md)
 
 系统以 [`src/contracts.py`](../src/contracts.py) 的代码签名与本文共同维护单一架构基线：
 
-1. **v1 正式实证评测主线（防泄漏冻结快照闭环）**：基于真实 OpenAlex + arXiv `citelode-html-v2` 语料与只读 `SnapshotBackend`，已完成空白缓存冷启动实测、E1 参考文献补全与选种离线消融、E2 结构感知原话定位物理隔离盲评、E3 宿主 Claude Code 三臂受控端到端对照及多源异构去重压力消融，完整协议与结果汇总见 [`experimental_results.md`](experimental_results.md)。
-2. **公开基准（LitSearch）大规模清洗与向量底座历史归档**：前期围绕 `BenchBackend`、`eval/run_deterministic.py` 与 `eval/litsearch_prep/` 完成的固定版本 LitSearch（64,183 篇／597 题）清点、全部 6,760 个空标题 100% 精确找回、单份 S2ORC 正文流式规范化导出（64,161 篇 `fulltext`／22 篇 `empty_body`／0 错误，共 2,831,543 段落）及 OpenAlex/ACL/DBLP 全局被引计数核验（有效 53,176 篇，11,007 篇未决项诚实保留 `null`）已完整冻结留档于 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`），使主干仓库聚焦于轻量化三底座运行架构。
+1. **防泄漏冻结快照实证主线**：基于真实 OpenAlex + arXiv `citelode-html-v2` 语料与只读 `SnapshotBackend`，已完成空白缓存冷启动实测、E1 参考文献补全与选种离线消融、E2 v2 扩容版跨模型原话定位盲评、E3 v2 四臂 96 会话端到端对照与池化全文盲审，以及多源异构去重压力消融，完整协议与结果汇总见 [`experimental_results.md`](experimental_results.md)。
+2. **公开基准历史支线独立归档**：前期围绕固定版本 LitSearch（64,183 篇／597 题）与 S2ORC 构建的跨源元数据清洗及离线向量底座已完整冻结于永久归档分支 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`），使主干仓库聚焦于零冗余依赖的轻量化三底座运行架构。
 
 ## 二、分层与职责
 

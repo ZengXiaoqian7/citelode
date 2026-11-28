@@ -899,11 +899,17 @@ class LiveBackend(CorpusBackend):
                     return by_doi
         return self._cached("10.48550/arxiv." + entry["id"].lower())
 
-    def _warm_arxiv_entries_batch(self, entries: Sequence[Mapping[str, Any]]) -> None:
-        """Batch-warm >=2 uncached arXiv search hits via landing URLs and DOIs before _single."""
+    def _warm_arxiv_entries_batch(self, entries: Sequence[Mapping[str, Any]]) -> bool:
+        """Batch-warm >=2 uncached arXiv search hits via landing URLs and DOIs before `_single`.
+
+        Returns `True` when all batch filter queries completed without truncation, allowing
+        callers to skip redundant per-entry `/works/arxiv:...` 404 requests for brand-new
+        unindexed preprints.
+        """
         uncached = [e for e in entries if self._cached_for_arxiv_entry(e) is None]
         if len(uncached) < 2:
-            return
+            return False
+        complete = True
         landing_urls = list(
             dict.fromkeys(
                 url
@@ -916,14 +922,16 @@ class LiveBackend(CorpusBackend):
         )
         for start in range(0, len(landing_urls), 100):
             chunk = landing_urls[start : start + 100]
-            self._list(
+            page = self._list(
                 self._selected({"filter": "locations.landing_page_url:" + "|".join(chunk)}),
                 len(chunk),
             )
+            if page.truncated:
+                complete = False
 
         still_uncached = [e for e in uncached if self._cached_for_arxiv_entry(e) is None]
         if not still_uncached:
-            return
+            return True
         doi_values: list[str] = []
         for e in still_uncached:
             raw_doi = e.get("doi")
@@ -935,7 +943,10 @@ class LiveBackend(CorpusBackend):
         unique_dois = list(dict.fromkeys(doi_values))
         for start in range(0, len(unique_dois), 100):
             chunk = unique_dois[start : start + 100]
-            self._list(self._selected({"filter": "doi:" + "|".join(chunk)}), len(chunk))
+            page = self._list(self._selected({"filter": "doi:" + "|".join(chunk)}), len(chunk))
+            if page.truncated:
+                complete = False
+        return complete
 
     def resolve_papers(self, identifiers: Sequence[str]) -> dict[str, PaperNode]:
         originals = _inputs(identifiers)
@@ -1053,12 +1064,12 @@ class LiveBackend(CorpusBackend):
                         "sortBy": "relevance",
                     }
                 )
-                self._warm_arxiv_entries_batch(entries)
+                batch_complete = self._warm_arxiv_entries_batch(entries)
                 arxiv_nodes = []
                 for entry in entries:
-                    node = self._cached_for_arxiv_entry(entry) or self._single(
-                        "arxiv:" + entry["id"]
-                    )
+                    node = self._cached_for_arxiv_entry(entry)
+                    if node is None and not batch_complete:
+                        node = self._single("arxiv:" + entry["id"])
                     if node is None:
                         notes.append("arxiv_graph_metadata_unavailable:" + entry["id"])
                         continue

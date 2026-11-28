@@ -176,6 +176,39 @@ def _environment(environ: Optional[Mapping[str, str]]) -> dict[str, str]:
     return dict(os.environ if environ is None else environ)
 
 
+def is_source_checkout(root: Path = PROJECT_ROOT) -> bool:
+    """True when `root` carries the repository's `configs/default.toml`."""
+    return (root / "configs" / "default.toml").is_file()
+
+
+def user_cache_dir(environ: Optional[Mapping[str, str]] = None) -> Path:
+    """User-level cache directory used when running from a standalone wheel install."""
+    env = _environment(environ)
+    if os.name == "nt":
+        raw_base = env.get("LOCALAPPDATA", "").strip()
+        base = Path(raw_base).expanduser() if raw_base else (Path.home() / "AppData" / "Local")
+    else:
+        raw_base = env.get("XDG_CACHE_HOME", "").strip()
+        base = Path(raw_base).expanduser() if raw_base else (Path.home() / ".cache")
+    return (base / "citelode").resolve()
+
+
+def default_log_dir(
+    environ: Optional[Mapping[str, str]] = None,
+    *,
+    project_root: Optional[Path] = None,
+) -> Path:
+    """Resolve default trace directory consistently across source checkouts and wheel installs."""
+    env = _environment(environ)
+    root = (project_root or PROJECT_ROOT).resolve()
+    standalone = project_root is None and not is_source_checkout(root)
+    base_root = user_cache_dir(env) if standalone else root
+    raw = env.get("CITELODE_LOG_DIR", "").strip()
+    if raw:
+        return _path(raw, base_root)
+    return (base_root / "logs").resolve()
+
+
 def _path(value: str | Path, root: Path) -> Path:
     candidate = Path(value).expanduser()
     return (candidate if candidate.is_absolute() else root / candidate).resolve()
@@ -231,10 +264,25 @@ def load_settings(
 ) -> RuntimeSettings:
     root = (project_root or PROJECT_ROOT).resolve()
     env = _environment(environ)
-    selected = config_path or env.get("CITELODE_CONFIG") or "configs/default.toml"
-    path = _path(selected, root)
-    supplied = _read_config(path)
+    standalone = project_root is None and not is_source_checkout(root)
+    data_root = user_cache_dir(env) if standalone else root
+    explicit_cfg = (
+        config_path
+        if config_path is not None
+        else (env.get("CITELODE_CONFIG", "").strip() or None)
+    )
+    if explicit_cfg is not None:
+        path = _path(explicit_cfg, data_root)
+        supplied = _read_config(path)
+    elif standalone:
+        path = data_root / "default.toml"
+        supplied = _read_config(path) if path.is_file() else {}
+    else:
+        path = _path("configs/default.toml", root)
+        supplied = _read_config(path)
     values = copy.deepcopy(_RUNTIME_DEFAULTS)
+    if standalone:
+        values["backend"]["cache_path"] = "live.sqlite3"
     _merge_table(values, supplied, _RUNTIME_DEFAULTS, "")
     explicit_weight = "section_weighting" in supplied.get("evidence", {})
     for variable, key in _ENV_FIELDS.items():
@@ -289,14 +337,16 @@ def load_settings(
     return RuntimeSettings(
         backend=BackendSettings(
             mode=backend["mode"],
-            snapshot_dir=_path(backend["snapshot_dir"], root) if backend["snapshot_dir"] else None,
+            snapshot_dir=(
+                _path(backend["snapshot_dir"], data_root) if backend["snapshot_dir"] else None
+            ),
             target_paper_id=backend["target_paper_id"] or None,
             cutoff_date=backend["cutoff_date"] or None,
-            cache_path=_path(backend["cache_path"], root),
+            cache_path=_path(backend["cache_path"], data_root),
             mailto=backend["mailto"].strip() or None,
             default_citing_cap=backend["default_citing_cap"],
         ),
-        log_dir=_path(values["tracing"]["directory"], root),
+        log_dir=_path(values["tracing"]["directory"], data_root),
         section_weighting=weighting,
         config_path=path,
         group=arm,
@@ -341,14 +391,24 @@ def load_evaluation(
 ) -> EvaluationSettings:
     root = (project_root or PROJECT_ROOT).resolve()
     env = _environment(environ)
-    selected = (
+    standalone = project_root is None and not is_source_checkout(root)
+    data_root = user_cache_dir(env) if standalone else root
+    explicit_cfg = (
         config_path
-        or env.get("CITELODE_EVALUATION_CONFIG")
-        or "configs/evaluation.toml"
+        if config_path is not None
+        else (env.get("CITELODE_EVALUATION_CONFIG", "").strip() or None)
     )
-    path = _path(selected, root)
     values = copy.deepcopy(_EVALUATION_DEFAULTS)
-    _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
+    if explicit_cfg is not None:
+        path = _path(explicit_cfg, data_root)
+        _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
+    elif standalone:
+        path = data_root / "evaluation.toml"
+        if path.is_file():
+            _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
+    else:
+        path = _path("configs/evaluation.toml", root)
+        _merge_table(values, _read_config(path), _EVALUATION_DEFAULTS, "")
     _validate_selection(values["groups"], tuple(_GROUPS), "groups")
     if values["controls"] != _EVALUATION_DEFAULTS["controls"]:
         raise ConfigError("controls conflicts with the controlled evaluation protocol")

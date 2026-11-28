@@ -1,7 +1,7 @@
 """
 CiteLode Formal MCP Server (`src/servers/ours_mcp.py`).
 
-Exposes ONLY the 3 stateless MCP tools defined in `docs/ARCHITECTURE_AND_PLAN.md`:
+Exposes ONLY the 3 stateless MCP tools defined in `docs/architecture.md`:
 1. `search_and_cluster(queries: list[str], top_n_per_cluster: int = 5)`
 2. `expand_by_coupling(seeds, exclude_ids=[], limit=12, offset=0, relation_filter="all")`
 3. `locate_evidence(paper_ids: list[str], conditions: list[str])`
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
@@ -255,9 +256,9 @@ class OursMCPService(MCPServiceBase):
         conditions: list[str],
     ) -> str:
         """
-        Horizontally verify conditions across candidate papers, returning 1-2 short snippets
-        per `(paper_id, condition)` with honest three-state status (`MATCH_FOUND`,
-        `NO_MATCH_IN_FULLTEXT`, `ABSTRACT_ONLY_NO_MATCH`) and `paper_url` for host handoff.
+        Horizontally verify conditions across candidate papers, returning 1-2 complete-sentence
+        snippets per `(paper_id, condition)` with full heading paths, compact four-state coverage
+        status (`HIT`, `FT_MISS`, `ABS_MISS`, `NO_TEXT`), and `paper_url` for host handoff.
         """
         safe_pids = list(paper_ids or [])
         safe_conds = list(conditions or [])
@@ -330,7 +331,7 @@ class OursMCPService(MCPServiceBase):
                         "seeds": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "2-3 seed papers: [paper_id]s from earlier results, DOIs, arXiv IDs or exact titles.",
+                            "description": "2-3 seed papers from distinct clusters ([paper_id]s, DOIs, arXiv IDs or exact titles); prefer original method anchors and avoid [survey] papers as seeds.",
                         },
                         "exclude_ids": {
                             "type": "array",
@@ -381,7 +382,7 @@ class OursMCPService(MCPServiceBase):
                         "conditions": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Short keyword phrases, one per condition; write alternatives as \"training-free | no fine-tuning\".",
+                            "description": "Atomic keyword conditions (one concept per string, 2-5 content words; split compound checks into separate strings and join synonyms with '|', e.g. [\"training-free | no fine-tuning\", \"wall-clock latency | throughput\"]).",
                         },
                     },
                     "required": ["paper_ids", "conditions"],
@@ -492,7 +493,17 @@ def build_ours_service_from_argv(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
-    service, _settings, _tool_names = build_ours_service_from_argv(argv)
+    service, settings, _tool_names = build_ours_service_from_argv(argv)
+    if (
+        settings.backend.mode == "live"
+        and not settings.backend.mailto
+        and not settings.openalex_api_key
+    ):
+        sys.stderr.write(
+            "[citelode] LiveBackend running in anonymous OpenAlex pool; set "
+            "CITELODE_OPENALEX_MAILTO or OPENALEX_API_KEY for higher rate limits.\n"
+        )
+        sys.stderr.flush()
     run_mcp_stdio(
         server_name="citelode-ours-mcp",
         description="CiteLode low-overhead literature exploration, coupling, and evidence localization MCP tools.",

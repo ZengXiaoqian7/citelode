@@ -297,6 +297,34 @@ class TestSharedConfiguration(unittest.TestCase):
                 main(args)
         self.assertEqual(raised.exception.code, 2)
 
+    def test_standalone_wheel_fallback_uses_builtin_defaults_and_user_cache_dir(self):
+        with tempfile.TemporaryDirectory() as fake_site_pkgs, tempfile.TemporaryDirectory() as xdg:
+            site_root = Path(fake_site_pkgs).resolve()
+            xdg_root = Path(xdg).resolve()
+            with patch("src.config.PROJECT_ROOT", site_root):
+                evaluation = load_evaluation(environ={"XDG_CACHE_HOME": str(xdg_root)})
+                self.assertEqual(
+                    [g.name for g in evaluation.groups],
+                    ["b0", "b1", "ours_no_sec_weight", "ours_full"],
+                )
+                settings = load_settings(
+                    environ={
+                        "XDG_CACHE_HOME": str(xdg_root),
+                        "CITELODE_BACKEND": "live",
+                    }
+                )
+                self.assertEqual(settings.backend.mode, "live")
+                self.assertEqual(
+                    settings.backend.cache_path, xdg_root / "citelode" / "live.sqlite3"
+                )
+                self.assertEqual(settings.log_dir, xdg_root / "citelode" / "logs")
+                self.assertTrue(settings.section_weighting)
+                with self.assertRaisesRegex(ConfigError, "Cannot read"):
+                    load_settings(
+                        "nonexistent_custom.toml",
+                        environ={"XDG_CACHE_HOME": str(xdg_root)},
+                    )
+
 
 @unittest.skipUnless(HAS_TRACK_B, "Track B services are not merged into this checkout")
 class TestTrackBConfigurationRegistry(unittest.TestCase):

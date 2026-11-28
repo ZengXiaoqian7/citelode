@@ -1,6 +1,6 @@
 # 设计决策记录（ADR）
 
-依据：[`ARCHITECTURE_AND_PLAN.md`](ARCHITECTURE_AND_PLAN.md)、[`src/contracts.py`](../src/contracts.py) 与 [`src/trace_logger.py`](../src/trace_logger.py)。
+依据：[`architecture.md`](architecture.md)、[`src/contracts.py`](../src/contracts.py) 与 [`src/trace_logger.py`](../src/trace_logger.py)。
 
 ## D01：三个无状态工具与宿主协同
 采用 `search_and_cluster`、`expand_by_coupling`、`locate_evidence` 三个无状态 MCP 工具。宿主大模型自主维护探索上下文并决定何时通过 `paper_url` 深读单篇全文；服务端不要求宿主传递会话 `graph_id`，仅在后端透明维护 SQLite 缓存与同源别名连续性。

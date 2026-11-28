@@ -1,7 +1,7 @@
 """
 Symmetric Baseline MCP Server (`src/servers/baseline_mcp.py`).
 
-Implements the two controlled baseline arms specified in `docs/ARCHITECTURE_AND_PLAN.md`:
+Implements the two controlled baseline arms specified in `docs/architecture.md`:
 - `b0` (`B0: Raw MCP`):
     1. `raw_search(query: str, limit: int = 10)`
     2. `raw_citations(paper_id: str, direction: str = "both", limit: int = 20)`

@@ -1207,5 +1207,51 @@ def test_search_papers_batch_warms_multiple_uncached_arxiv_hits_via_landing_url_
         assert [p.paper_id for p in res.items] == ["oa:W10", "oa:W11"]
         assert "arxiv:2306.14048" in res.items[0].aliases
         assert "arxiv:2405.11111" in res.items[1].aliases
-        assert single_calls == ["/works/arxiv:2611.99999"]
+        assert single_calls == []
         assert "arxiv_graph_metadata_unavailable:2611.99999" in res.source_note
+
+
+def test_host_pacing_splits_arxiv_atom_api_html_and_ar5iv_slots():
+    from src.backends.live_http import _host_pacing
+
+    assert _host_pacing("https://export.arxiv.org/api/query?search_query=all:kv") == ("arxiv_api", 3.0)
+    assert _host_pacing("https://arxiv.org/html/2306.14048") == ("arxiv_html", 1.0)
+    assert _host_pacing("https://ar5iv.labs.arxiv.org/html/2306.14048") == ("ar5iv_html", 0.5)
+    assert _host_pacing("https://api.openalex.org/works/W1") == ("api.openalex.org", 0.12)
+
+
+def test_coupling_gracefully_returns_partial_ranking_on_mid_expansion_429(tmp_path):
+    def handler(host, path, query):
+        if path == "/works/W1":
+            return work(1, refs=[2, 3], count=20)
+        if query.get("filter", "").startswith("ids.openalex:"):
+            return page([work(2, count=5), work(3, count=8)])
+        if query.get("filter") == "cites:W1":
+            return page([])
+        if query.get("filter") == "cites:W2":
+            return page([work(1, refs=[2, 3]), work(9, title="Blind Spot Peer", refs=[2, 3], count=4)])
+        if query.get("filter") == "cites:W3":
+            return HTTPResponse(
+                429,
+                b"rate limit",
+                {"Retry-After": "60"},
+                "https://api.openalex.org/works?filter=cites:W3",
+            )
+        return page([])
+
+    with LiveBackend(
+        tmp_path / "live429.db",
+        transport=Router(handler),
+        slot=lambda _: nullcontext(),
+        max_retries=0,
+    ) as backend:
+        res = expand_by_coupling(backend, ["oa:W1"], limit=10)
+        assert res.truncated is True
+        assert res.items[0].node.paper_id == "oa:W9"
+        assert res.items[0].relation == "coupling_only"
+        only_cpl = expand_by_coupling(
+            backend, ["oa:W1"], limit=10, relation_filter="coupling_only"
+        )
+        assert [c.node.paper_id for c in only_cpl.items] == ["oa:W9"]
+        assert any("live_request_interrupted" in n for n in res.truncation_notes)
+        assert any("CITELODE_OPENALEX_MAILTO" in n for n in res.truncation_notes)

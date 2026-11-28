@@ -137,16 +137,27 @@ _HOST_LOCKS: dict[str, threading.Lock] = {}
 _LAST_REQUEST: dict[str, float] = {}
 
 
+def _host_pacing(url: str) -> tuple[str, float]:
+    """Classify URL host into independent rate-limit families and minimum intervals (s).
+
+    - `export.arxiv.org`: 3.0 s (strictly honors official arXiv Atom API Terms of Use).
+    - `arxiv.org` / `www.arxiv.org`: 1.0 s (static HTML articles, separate from Atom API).
+    - `ar5iv.labs.arxiv.org` / `ar5iv.org`: 0.5 s (independent KWARC mirror).
+    - All other hosts (e.g. `api.openalex.org`): 0.12 s.
+    """
+    host = (urlsplit(url).hostname or "").lower()
+    if host == "export.arxiv.org":
+        return "arxiv_api", 3.0
+    if host in ("arxiv.org", "www.arxiv.org"):
+        return "arxiv_html", 1.0
+    if host in ("ar5iv.labs.arxiv.org", "ar5iv.org"):
+        return "ar5iv_html", 0.5
+    return host, 0.12
+
+
 @contextmanager
 def request_slot(url: str):
-    host = (urlsplit(url).hostname or "").lower()
-    family = (
-        "arxiv"
-        if host
-        in ("arxiv.org", "export.arxiv.org", "ar5iv.labs.arxiv.org", "ar5iv.org")
-        else host
-    )
-    interval = 3.0 if family == "arxiv" else 0.12
+    family, interval = _host_pacing(url)
     with _PACER_LOCK:
         lock = _HOST_LOCKS.setdefault(family, threading.Lock())
     # Shared across backend instances in this process; one connection per family.

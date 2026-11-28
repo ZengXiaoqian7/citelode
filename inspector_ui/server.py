@@ -15,12 +15,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from urllib.parse import unquote, urlparse
 
+from src.config import default_log_dir
 from src.trace_logger import read_trace_events
 
 UI_DIR = Path(__file__).resolve().parent
 INDEX_HTML_PATH = UI_DIR / "index.html"
 DEMO_SUITE_JS_PATH = UI_DIR / "demo_suite.js"
-DEFAULT_LOG_DIR = UI_DIR.parent / "logs"
+DEFAULT_LOG_DIR = default_log_dir()
 
 _STATIC_ASSETS: Dict[str, Tuple[Path, str]] = {
     "/": (INDEX_HTML_PATH, "text/html; charset=utf-8"),
@@ -210,11 +211,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
     parser.add_argument(
         "--log-dir",
-        default=str(DEFAULT_LOG_DIR),
+        default=None,
         help="Directory containing trace_*.jsonl session logs",
     )
     args = parser.parse_args(argv)
-    log_dir = Path(args.log_dir).resolve()
+    log_dir = Path(args.log_dir).expanduser().resolve() if args.log_dir else default_log_dir()
     server = create_inspector_http_server(host=args.host, port=args.port, log_dir=log_dir)
     actual_host, actual_port = server.server_address[:2]
     print(

@@ -26,7 +26,7 @@ with LiveBackend(**settings.backend_kwargs()) as backend:
     nodes = backend.resolve_papers(["arxiv:2305.18290"])
 ```
 
-推荐构造参数为 cache_path、mailto、api_key，匹配 B 当前动态工厂。timeout、cache_ttl_seconds、max_retries、max_pages 和 include_arxiv_search 是显式 Python 参数；它们尚未映射到共享 TOML schema。默认缓存 TTL 为 86400 秒，单个列表查询最多 100 页，arXiv 搜索单次最多观察 100 个候选。缓存为 `:memory:` 时不生成数据文件；磁盘缓存位于默认忽略的 data/cache。
+推荐构造参数为 `cache_path`、`mailto`、`api_key`，供运行时后端工厂直接调用。`timeout`、`cache_ttl_seconds`、`max_retries`、`max_pages` 和 `include_arxiv_search` 是显式 Python 参数；它们尚未映射到共享 TOML schema。默认缓存 TTL 为 86400 秒，单个列表查询最多 100 页，arXiv 搜索单次最多观察 15 个候选并批量预热元数据。缓存为 `:memory:` 时不生成数据文件；仓库内运行时默认位于 `data/cache/live.sqlite3`，独立安装运行时默认位于用户缓存目录 `~/.cache/citelode/live.sqlite3`。
 
 服务端运行时已接入共享设置，可调用 `create_backend(settings=settings)`；显式 `create_backend("live", **settings.backend_kwargs())` 也保留兼容。API key 来自进程环境，`.env` 不自动读取。
 
@@ -54,7 +54,7 @@ date_to 分别过滤 OpenAlex 的 publication_date 和 arXiv 的 submittedDate�
 
 ## 正文、摘要与无文本
 
-正文只解析已识别的 LaTeXML article.ltx_document，不将浏览器验证页或普通错误页面当作全文。支持段落、列表项、图／表标题、章节标题和文本数学表达；去除导航、脚本、摘要重复段与参考文献目录。Related Work 正文保留，交由 B 做归属判断。此处没有 PDF／OCR 或任意出版社网页解析。
+正文只解析已识别的 LaTeXML `article.ltx_document`，不将浏览器验证页或普通错误页面当作全文。支持段落、列表项、图／表标题、层级章节标题栈（`citelode-html-v2`）和文本数学表达；去除导航、脚本、摘要重复段与参考文献目录。`Related Work` / `Preliminaries` / `Baselines` 正文完整保留其祖先标题路径，交由宿主智能体结合上下文做归属判断。此处没有 PDF／OCR 或任意出版社网页解析。
 
 各段文本按 Unicode NFC 和空白规范化，按文档顺序以两个换行连接为 normalized_text；章节标题单独保存在 section_title。char_offset 是此 normalized_text 中的 Unicode 字符位置，返回时再次验证切片，不表示原始 HTML 字节偏移。
 
@@ -74,10 +74,7 @@ date_to 分别过滤 OpenAlex 的 publication_date 和 arXiv 的 submittedDate�
 
 正式离线评测与现场无网演示通过 [`SnapshotBackend`](../src/backends/snapshot_backend.py)（由 [`eval/build_refcompletion.py`](../eval/build_refcompletion.py) 从缓存与受控预算导出只读 SQLite 切片）固化来源、时间边界与脱敏运行清单；同时 `CachedHTTPClient.cached_response(..., include_expired=True, expected_sha256=...)` 支持按 SHA-256 只读核验历史缓存字节与重定向后的来源 URL，不触发联网或刷新 TTL。
 
-## 当前验证范围
+## 验证与评测覆盖
 
-离线测试使用合成 HTTP 响应与真实 SQLite／HTML 解析，覆盖身份、分页、来源失败、缓存刷新／重开、版本边界和字符偏移。B 可用时额外调用真实工厂及真实 A 耦合算法跑三工具链路。
-
-独立 A 阶段验证过少量 OpenAlex／arXiv 请求与 HTML；联合阶段已执行真实五题试跑并保存磁盘缓存、逐题来源与完整输出。首轮 4 complete／1 partial，修复版前四题 complete、第五题在扩图时遇 HTTP 429（当次 Retry-After 为 31372 秒）。用户选择先收尾、稍后补验；不能声称同版整批已全通过。具体运行 ID 和校验结果见 [进度](plan.md)。
-
-两轮均未调用宿主 LLM 或下载正式基准，不作为检索质量实验。首题真实快照另通过禁用网络的 MCP stdio 回放；本机无 MCP SDK，SDK 路径仍待独立验证。匿名限流时遵守服务端冷却；API key 可按 [官方认证方式](https://help.openalex.org/api/authentication/)在本地配置，具体 429 原因与处理见 [官方错误说明](https://help.openalex.org/api/errors/)。
+- **离线契约与异常边界单测**（[`tests/test_live_backend.py`](../tests/test_live_backend.py)）：使用确定性模拟 HTTP 传输层与真实 SQLite／HTML 解析，验证 OpenAlex / DOI / arXiv 身份解析、同源多 Work ID 合并、100-ID 批量分块、429 `Retry-After` 限速与负缓存、native HTML `citelode-html-v2` 层级解析、`v1 → v2` 零网络内存升级及 `ar5iv` 版本安全边界。
+- **空白缓存冷启动与在线连通性**（[`eval/run_cold_start.py`](../eval/run_cold_start.py) & `citelode doctor --live`）：支持在全新空白临时 SQLite 上实测真实网络 RTT 下的 HTTP 请求数与墙钟耗时（实测结果见 [`experimental_results.md`](experimental_results.md) 第 1 节）。匿名访问受上游公共池速率约束，日常使用建议配置 `CITELODE_OPENALEX_MAILTO` 或环境变量 `OPENALEX_API_KEY`（参见 [OpenAlex 官方认证说明](https://help.openalex.org/api/authentication/) 与 [错误说明](https://help.openalex.org/api/errors/)）。

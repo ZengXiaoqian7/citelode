@@ -52,13 +52,15 @@ def test_default_host_pacing_without_real_sleep(monkeypatch):
             side_effect=lambda delay: ticks.__setitem__(0, ticks[0] + delay),
         ),
     ):
-        b = HTTPBudget(5, transport=transport)
+        b = HTTPBudget(7, transport=transport)
         for host in [
             "api.openalex.org",
             "api.openalex.org",
+            "export.arxiv.org",
+            "export.arxiv.org",
             "arxiv.org",
             "arxiv.org",
             "ar5iv.labs.arxiv.org",
         ]:
             b("https://" + host + "/works", {}, 1)
-    assert observed == pytest.approx([0.0, 0.12, 0.12, 3.12, 6.12])
+    assert observed == pytest.approx([0.0, 0.12, 0.12, 3.12, 3.12, 4.12, 4.12])

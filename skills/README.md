@@ -1,31 +1,46 @@
 # CiteLode skills and host setup
 
-- [`citelode/SKILL.md`](citelode/SKILL.md): how an agent should use the three CiteLode tools.
-- [`citelode-b0/SKILL.md`](citelode-b0/SKILL.md) and [`citelode-b1/SKILL.md`](citelode-b1/SKILL.md): tool guides for the B0 (raw tools) and B1 (raw tools + plain BM25 snippets) baselines used in experiments.
-- [`citelode/templates/claude_mcp.json`](citelode/templates/claude_mcp.json) and [`citelode/templates/codex_config.toml`](citelode/templates/codex_config.toml): MCP configuration templates (replace `/ABSOLUTE/PATH/TO/citelode`).
+- [`citelode/SKILL.md`](citelode/SKILL.md): single-source skill & interactive `/citelode` (`$citelode`) workflow teaching host agents how to orchestrate `search_and_cluster`, `expand_by_coupling`, and `locate_evidence`.
+- [`citelode/templates/claude_mcp.json`](citelode/templates/claude_mcp.json) and [`citelode/templates/codex_config.toml`](citelode/templates/codex_config.toml): manual MCP configuration templates.
+- *(Experiment-only baseline guides `citelode-b0` and `citelode-b1` live under [`../eval/skills/`](../eval/skills/) so top-level skill discovery exposes only `citelode`.)*
 
-## Claude Code (user scope, no files written into the repo)
+## Option 1: Claude Code Plugin (zero clone)
 
-```bash
-REPO_ROOT="$(pwd)"
-claude mcp add --scope user citelode \
-  -e PYTHONPATH="$REPO_ROOT" \
-  -e CITELODE_OPENALEX_MAILTO="you@example.org" \
-  -- "$REPO_ROOT/.venv/bin/python" -m src.servers.ours_mcp \
-     --config "$REPO_ROOT/configs/default.toml" --backend live
-mkdir -p ~/.claude/skills && ln -sfn "$REPO_ROOT/skills/citelode" ~/.claude/skills/citelode
+Inside Claude Code (`>= 2.1.275`):
+
+```text
+/plugin install citelode --marketplace ZengXiaoqian7/citelode
 ```
 
-`OPENALEX_API_KEY` (optional, raises rate limits) must come from your shell environment; never put it in config files. Use `--backend fixture` for an offline smoke test.
+Or in two steps:
 
-## Codex CLI
-
-Copy `citelode/templates/codex_config.toml` into `~/.codex/config.toml`, replace the path placeholder, and link the skill:
-
-```bash
-mkdir -p ~/.codex/skills && ln -sfn "$(pwd)/skills/citelode" ~/.codex/skills/citelode
+```text
+/plugin marketplace add ZengXiaoqian7/citelode
+/plugin install citelode
 ```
 
-## Controlled experiments
+Then run `/citelode <topic, conditions, or seed papers>` directly in chat.
 
-`eval/run_agentic.py --driver claude` creates an isolated temporary directory and a single-arm MCP config per run, so each arm sees only its own tools.
+## Option 2: Zero-clone `uvx` CLI setup (Claude Code & Codex CLI)
+
+```bash
+# Configure both Claude Code and Codex CLI with durable uvx launcher + SKILL.md
+uvx --from git+https://github.com/ZengXiaoqian7/citelode citelode setup all
+```
+
+Or from a local editable install (`pip install -e .`):
+
+```bash
+citelode setup claude
+citelode setup codex
+citelode doctor
+```
+
+<details>
+<summary>Optional: higher OpenAlex rate limits &amp; air-gapped snapshot mode</summary>
+
+- Pass `--mailto "you@example.edu"` to `citelode setup ...` (or export `CITELODE_OPENALEX_MAILTO`) to join OpenAlex's polite pool.
+- Export `OPENALEX_API_KEY` in your shell environment for higher daily quota and deep cursor pagination (`citelode setup` never writes secrets to disk).
+- Pass `--backend snapshot --snapshot-dir /path/to/snapshot` for 100% offline deterministic replay.
+
+</details>

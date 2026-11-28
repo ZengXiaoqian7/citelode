@@ -2,20 +2,13 @@
   "mcpServers": {
     "citelode": {
       "type": "stdio",
-      "command": "/ABSOLUTE/PATH/TO/citelode/.venv/bin/python",
+      "command": "citelode-mcp",
       "args": [
-        "-m",
-        "src.servers.ours_mcp",
-        "--config",
-        "/ABSOLUTE/PATH/TO/citelode/configs/default.toml",
-        "--group",
-        "ours_full",
         "--backend",
         "live"
       ],
       "env": {
-        "PYTHONPATH": "/ABSOLUTE/PATH/TO/citelode",
-        "CITELODE_OPENALEX_MAILTO": "your_email@sjtu.edu.cn"
+        "CITELODE_OPENALEX_MAILTO": "you@example.edu"
       }
     }
   }

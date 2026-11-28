@@ -833,13 +833,12 @@ def load_arm_skill_instructions(arm: ArmName) -> str:
     `ours_no_sec_weight` and `ours_full` load the EXACT same `skills/citelode/SKILL.md`
     file byte-for-byte; the legacy no-section arm disables paths and section diversity.
     """
-    skills_dir = PROJECT_ROOT / "skills"
     if arm == "b0":
-        skill_path = skills_dir / "citelode-b0" / "SKILL.md"
+        skill_path = PROJECT_ROOT / "eval" / "skills" / "citelode-b0" / "SKILL.md"
     elif arm == "b1":
-        skill_path = skills_dir / "citelode-b1" / "SKILL.md"
+        skill_path = PROJECT_ROOT / "eval" / "skills" / "citelode-b1" / "SKILL.md"
     else:
-        skill_path = skills_dir / "citelode" / "SKILL.md"
+        skill_path = PROJECT_ROOT / "skills" / "citelode" / "SKILL.md"
 
     skill_body = (
         _strip_yaml_frontmatter(skill_path.read_text(encoding="utf-8"))
@@ -2021,7 +2020,7 @@ def main(
         "--queries-jsonl",
         type=Path,
         default=None,
-        help="Task suite file (.json or .jsonl, e.g. data/snapshots/e3_agentic_v1/tasks.jsonl).",
+        help="Task suite file (.json or .jsonl, e.g. data/snapshots/e3_agentic_v2/tasks.jsonl).",
     )
     parser.add_argument(
         "--queries-file",

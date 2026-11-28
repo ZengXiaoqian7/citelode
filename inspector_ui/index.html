@@ -1156,17 +1156,25 @@
     .ev-sec-path {
       display: inline-block;
       font-family: var(--font-mono);
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 500;
+      line-height: 17px;
       color: var(--ink);
       background: var(--hairline-soft);
       border: 1px solid var(--hairline);
       border-radius: 4px;
-      padding: 1px 5px;
+      padding: 1px 7px;
       margin-bottom: 4px;
     }
 
+    .ev-sec-path.is-context-prior {
+      background: var(--warning-soft);
+      border-color: rgba(245, 166, 35, 0.48);
+      color: var(--warning-deep);
+    }
+
     .ev-sec-path.is-flat {
+      background: var(--canvas);
       color: var(--mute);
       border-style: dashed;
     }
@@ -1202,6 +1210,9 @@
 
         <button class="btn-app-ghost" id="demo-btn" type="button">
           Load Demo Suite
+        </button>
+        <button class="btn-app-ghost" id="live-follow-btn" type="button">
+          Live Follow: Off
         </button>
         <button class="btn-app-ghost" id="refresh-btn" type="button">
           Refresh Logs
@@ -1425,7 +1436,7 @@
 
   <footer class="site-footer">
     <div id="footer-desc">
-      <strong style="color:var(--ink);font-weight:600;">CiteLode</strong> · Low-Overhead Literature Exploration &amp; Citation Graph Mining MCP Suite (AI3602)
+      <strong style="color:var(--ink);font-weight:600;">CiteLode</strong> · Low-Overhead Literature Exploration &amp; Citation Graph Mining MCP Suite
     </div>
     <div style="font-family:var(--font-mono);">
       Stateless Tools: search_and_cluster · expand_by_coupling · locate_evidence
@@ -1444,7 +1455,9 @@
         dropEyebrow: "TRACE INGESTION",
         dropTitle: "Drop one or multiple trace_*.jsonl files to inspect & compare",
         demoBtn: "Load Demo Suite",
-        demoBtnTitle: "Load built-in B0 / B1 / Ours-Full matched Trace comparison suite",
+        demoBtnTitle: "Load built-in matched 4-arm Trace comparison suite (e3_q6 & e3_q1)",
+        liveFollowOff: "Live Follow: Off",
+        liveFollowOn: "● Live Follow: On",
         refreshBtn: "Refresh Logs",
         importLabel: "Import .jsonl",
         heroEyebrow: "MCP SESSION OBSERVABILITY · STATELESS GRAPH REPLAY",
@@ -1478,7 +1491,7 @@
         legCite: "Direct Citation",
         legCoupling: "2-Hop Bib Coupling",
         legHybrid: "Hybrid Sim",
-        legHint: "Scroll to zoom · Drag canvas or nodes",
+        legHint: "Scroll to zoom · Drag nodes · ←/→ step · Space replay",
         nodeEyebrow: "NODE INSPECTOR",
         nodeClickHeading: "Click a Paper Node",
         nodeEmptyBody:
@@ -1490,7 +1503,7 @@
         stepEmptyBody: "No step active.",
         specEyebrow: "TRACE SPEC",
         footerDescHtml:
-          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · Low-Overhead Agent Literature Exploration &amp; Citation Graph Mining MCP Suite (AI3602)",
+          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · Low-Overhead Agent Literature Exploration &amp; Citation Graph Mining MCP Suite",
         connStandalone: "standalone mode",
         connZeroLogs: "server connected (0 logs)",
         connServerLogs: (n) => `${n} server logs`,
@@ -1559,7 +1572,9 @@
         dropEyebrow: "TRACE 文件导入",
         dropTitle: "松开鼠标以导入单条或多条 trace_*.jsonl 进行对比",
         demoBtn: "加载对比 Demo",
-        demoBtnTitle: "加载内置同题 B0 / B1 / Ours-Full 多臂对比示例 Trace",
+        demoBtnTitle: "加载内置双代表题四臂对比示例 Trace (e3_q6 盲区发现 & e3_q1 基线防误归因)",
+        liveFollowOff: "实时跟随: 关",
+        liveFollowOn: "● 实时跟随: 开",
         refreshBtn: "刷新日志",
         importLabel: "导入 .jsonl",
         heroEyebrow: "MCP SESSION 观测面板 · 无状态图谱回放",
@@ -1593,7 +1608,7 @@
         legCite: "直接引用 (Cites)",
         legCoupling: "两跳文献耦合 (2-Hop)",
         legHybrid: "混合相似度 (Hybrid)",
-        legHint: "滚轮缩放 · 拖拽画布或节点",
+        legHint: "滚轮缩放 · 拖拽节点 · ←/→ 切步 · Space 回放",
         nodeEyebrow: "NODE 节点详情",
         nodeClickHeading: "点击节点查看详情",
         nodeEmptyBody:
@@ -1605,7 +1620,7 @@
         stepEmptyBody: "暂无激活步骤。",
         specEyebrow: "TRACE 原始载荷",
         footerDescHtml:
-          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · 面向科研 Agent 的低开销文献探索与引文图挖掘 MCP 工具集 (AI3602)",
+          "<strong style=\"color:var(--ink);font-weight:600;\">CiteLode</strong> · 面向科研 Agent 的低开销文献探索与引文图挖掘 MCP 工具集",
         connStandalone: "本地离线模式",
         connZeroLogs: "已连接本地服务 (0 条日志)",
         connServerLogs: (n) => `已加载 ${n} 条日志`,
@@ -1710,6 +1725,8 @@
     let pruneDenseEdges = true;
     let codeTabMode = "inputs";
     let replayTimer = null;
+    let liveFollowTimer = null;
+    const PRIOR_CONTEXT_PATH_RE = /\b(?:related\s+works?|preliminar(?:y|ies)|background|baselines?|prior\s+work|literature\s+review)\b/i;
 
     const viewState = { x: 0, y: 0, scale: 1 };
     let nodePositions = {};
@@ -1938,6 +1955,11 @@
       document.getElementById("drop-title").textContent = dict.dropTitle;
       document.getElementById("demo-btn").textContent = dict.demoBtn;
       document.getElementById("demo-btn").title = dict.demoBtnTitle;
+      const lfBtn = document.getElementById("live-follow-btn");
+      if (lfBtn) {
+        lfBtn.textContent = liveFollowTimer ? dict.liveFollowOn : dict.liveFollowOff;
+        lfBtn.classList.toggle("is-active", Boolean(liveFollowTimer));
+      }
       document.getElementById("refresh-btn").textContent = dict.refreshBtn;
       document.getElementById("import-label").textContent = dict.importLabel;
 
@@ -2187,6 +2209,7 @@
 
     function loadBuiltinDemo() {
       stopReplay();
+      stopLiveFollow();
       localDetailsByFile = {};
       const demoSummaries = [];
       Object.entries(BUILTIN_DEMO_SUITE).forEach(([fname, evs]) => {
@@ -2194,10 +2217,21 @@
         localDetailsByFile[fname] = det;
         demoSummaries.push(det.session_meta);
       });
-      // Put Ours-Full first in sidebar while keeping B0 & B1 immediately switchable
-      demoSummaries.sort((a, b) => (ARM_ORDER[b.arm] || 0) - (ARM_ORDER[a.arm] || 0));
+      // Group by task (e3_q6 first, then e3_q1) and put Ours-Full first within each task
+      demoSummaries.sort((a, b) => {
+        const ta = String(a.task_key || "");
+        const tb = String(b.task_key || "");
+        if (ta !== tb) return tb.localeCompare(ta);
+        return (ARM_ORDER[b.arm] ?? 0) - (ARM_ORDER[a.arm] ?? 0);
+      });
       allTraceSummaries = demoSummaries;
-      activateDetail(localDetailsByFile["trace_claude_ours_full_m1_q4_streaming_heavy_hitters.jsonl"]);
+      const preferred =
+        demoSummaries.find((s) => s.arm === "ours_full" && String(s.task_key || "").includes("e3_q6")) ||
+        demoSummaries.find((s) => s.arm === "ours_full") ||
+        demoSummaries[0];
+      if (preferred && localDetailsByFile[preferred.filename]) {
+        activateDetail(localDetailsByFile[preferred.filename]);
+      }
     }
 
     function activateDetail(detail) {
@@ -2364,9 +2398,23 @@
         if (s.has_error) statusTags.push(`<span class="tag tag-err">partial_err</span>`);
         if (!statusTags.length) statusTags.push(`<span class="tag">clean</span>`);
 
+        const rawTools = s.tools || [];
+        const runs = [];
+        rawTools.forEach((t) => {
+          if (runs.length && runs[runs.length - 1].name === t) {
+            runs[runs.length - 1].count += 1;
+          } else {
+            runs.push({ name: t, count: 1 });
+          }
+        });
+        const compactChain = runs
+          .slice(0, 4)
+          .map((r) => (r.count > 1 ? `${r.name}×${r.count}` : r.name))
+          .join(" → ") + (runs.length > 4 ? ` → +${runs.length - 4} stages` : "");
+
         return `<tr class="arm-compare-row ${isCurr ? "active" : ""}" data-arm-file="${escapeHtml(s.filename)}">
           <td style="font-weight:600;color:var(--ink);">${escapeHtml(s.arm_label || s.arm)}</td>
-          <td class="mono-val">${escapeHtml((s.tools || []).join(" → "))}</td>
+          <td class="mono-val" title="${escapeHtml(rawTools.join(" → "))}">${escapeHtml(compactChain)}</td>
           <td class="mono-val">${Number(s.total_payload_tokens || 0).toLocaleString()} tok${deltaHtml}</td>
           <td class="mono-val">${s.step_count}</td>
           <td class="mono-val">${s.unique_node_count}n · ${s.coupling_edge_count || 0} cpl${s.coupling_only_count ? ` <span class="tag tag-violet">+${s.coupling_only_count} blind-spot</span>` : ""}</td>
@@ -2737,6 +2785,14 @@
         }
       });
 
+      const topCouplingIds = new Set(
+        nodes
+          .filter((n) => n.role === "coupling_only")
+          .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
+          .slice(0, 6)
+          .map((n) => n.paper_id)
+      );
+
       // 3. Nodes
       nodes.forEach((nd) => {
         const pos = nodePositions[nd.paper_id];
@@ -2850,16 +2906,27 @@
           g.appendChild(dot);
         }
 
-        const shortId = nd.paper_id.length > 18 ? nd.paper_id.slice(0, 17) + "…" : nd.paper_id;
-        const label = document.createElementNS(ns, "text");
-        label.setAttribute("y", "22");
-        label.setAttribute("text-anchor", "middle");
-        label.setAttribute("fill", isSelected ? "#0070f3" : (isUnavail ? "#c50000" : "#171717"));
-        label.setAttribute("font-family", "var(--font-mono)");
-        label.setAttribute("font-size", "10.5");
-        label.setAttribute("font-weight", isSelected ? "500" : "400");
-        label.textContent = shortId;
-        g.appendChild(label);
+        const showLabel =
+          nodes.length <= 36 ||
+          isSelected ||
+          nd.paper_id === hoveredNodeId ||
+          nd.role === "seed" ||
+          nd.role === "cluster_anchor" ||
+          nd.role === "bridge" ||
+          topCouplingIds.has(nd.paper_id) ||
+          isUnavail;
+        if (showLabel) {
+          const shortId = nd.paper_id.length > 18 ? nd.paper_id.slice(0, 17) + "…" : nd.paper_id;
+          const label = document.createElementNS(ns, "text");
+          label.setAttribute("y", "22");
+          label.setAttribute("text-anchor", "middle");
+          label.setAttribute("fill", isSelected ? "#0070f3" : (isUnavail ? "#c50000" : "#171717"));
+          label.setAttribute("font-family", "var(--font-mono)");
+          label.setAttribute("font-size", "10.5");
+          label.setAttribute("font-weight", isSelected ? "500" : "400");
+          label.textContent = shortId;
+          g.appendChild(label);
+        }
 
         g.addEventListener("mouseenter", (ev) => {
           hoveredNodeId = nd.paper_id;
@@ -3208,8 +3275,10 @@
                   return `<span class="tag ${cls}">${escapeHtml(c.label)} ${escapeHtml(c.status)}</span>`;
                 }).join("");
                 const quoteBlocks = (p.quotes || []).map((q) => {
+                  const isPrior = q.section_path && PRIOR_CONTEXT_PATH_RE.test(q.section_path);
+                  const pathCls = isPrior ? "ev-sec-path is-context-prior" : "ev-sec-path";
                   const pathHtml = q.section_path
-                    ? `<span class="ev-sec-path">${escapeHtml(q.section_path)}</span>`
+                    ? `<span class="${pathCls}">${escapeHtml(q.section_path)}</span>`
                     : `<span class="ev-sec-path is-flat">${escapeHtml(dict.evNoPathBadge)}</span>`;
                   return `<div class="ev-quote-item">
                     <div><span class="tag tag-ink" style="margin-right:4px;">${escapeHtml((q.tags || []).join(", "))}</span>${pathHtml}</div>
@@ -3363,6 +3432,86 @@
     document.getElementById("refresh-btn").onclick = () => fetchServerTraces(false);
     document.getElementById("demo-btn").onclick = loadBuiltinDemo;
 
+    function stopLiveFollow() {
+      if (liveFollowTimer) {
+        clearInterval(liveFollowTimer);
+        liveFollowTimer = null;
+      }
+      const lfBtn = document.getElementById("live-follow-btn");
+      if (lfBtn) {
+        lfBtn.textContent = L().liveFollowOff;
+        lfBtn.classList.remove("is-active");
+      }
+    }
+
+    async function pollLiveFollow() {
+      try {
+        const res = await fetch("/api/traces");
+        if (!res.ok) return;
+        const data = await res.json();
+        const serverItems = (data.traces || []).map((t) =>
+          summarizeEventsClient(t.filename, t.events || [])
+        );
+        serverOnline = true;
+        document.getElementById("conn-dot").classList.remove("offline");
+        if (!serverItems.length) return;
+        allTraceSummaries = serverItems;
+        const newest = serverItems[0];
+        const isDifferentFile = !currentDetail || currentDetail.filename !== newest.filename;
+        const grewSteps =
+          currentDetail &&
+          currentDetail.filename === newest.filename &&
+          newest.step_count !== (currentDetail.events || []).length;
+        if (isDifferentFile || grewSteps) {
+          delete localDetailsByFile[newest.filename];
+          highlightStepDelta = true;
+          document.getElementById("toggle-delta-btn").textContent = L().deltaOn;
+          await loadAnyTrace(newest.filename);
+        } else {
+          renderTraceList();
+        }
+      } catch (_err) {
+        // Keep timer running across transient reloads
+      }
+    }
+
+    document.getElementById("live-follow-btn").onclick = () => {
+      if (liveFollowTimer) {
+        stopLiveFollow();
+        return;
+      }
+      stopReplay();
+      const lfBtn = document.getElementById("live-follow-btn");
+      lfBtn.textContent = L().liveFollowOn;
+      lfBtn.classList.add("is-active");
+      pollLiveFollow();
+      liveFollowTimer = setInterval(pollLiveFollow, 1500);
+    };
+
+    window.addEventListener("keydown", (ev) => {
+      const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (!currentDetail || !currentDetail.events || !currentDetail.events.length) return;
+      if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        stopReplay();
+        if (activeStepIdx > 0) {
+          activeStepIdx -= 1;
+          renderAll();
+        }
+      } else if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        stopReplay();
+        if (activeStepIdx + 1 < currentDetail.events.length) {
+          activeStepIdx += 1;
+          renderAll();
+        }
+      } else if (ev.code === "Space") {
+        ev.preventDefault();
+        document.getElementById("play-replay-btn").click();
+      }
+    });
+
     function resetViewport() {
       viewState.x = 0;
       viewState.y = 0;
@@ -3481,9 +3630,30 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Initialize saved language state & fetch traces
+    // Initialize saved language state & fetch traces (supporting optional ?trace=...&step=... deep links)
     setLanguage(currentLang);
-    fetchServerTraces(true);
+    fetchServerTraces(true).then(() => {
+      try {
+        const qp = new URLSearchParams(window.location.search);
+        const wantTrace = qp.get("trace");
+        const wantStep = qp.get("step");
+        const wantRoles = qp.get("roles");
+        if (wantTrace) {
+          const hit = Object.keys(localDetailsByFile).find((k) => k.includes(wantTrace));
+          if (hit) activateDetail(localDetailsByFile[hit]);
+        }
+        if (wantRoles === "key") {
+          roleFilterKeyOnly = true;
+          document.getElementById("filter-key-btn").classList.add("is-active");
+          document.getElementById("filter-all-btn").classList.remove("is-active");
+        }
+        if (wantStep != null && currentDetail && currentDetail.events.length) {
+          const idx = Math.max(0, Math.min(currentDetail.events.length - 1, Number(wantStep) - 1));
+          if (!Number.isNaN(idx)) activeStepIdx = idx;
+        }
+        if (wantTrace || wantStep != null || wantRoles) renderAll();
+      } catch (_e) {}
+    });
   </script>
 </body>
 </html>

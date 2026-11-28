@@ -7,7 +7,32 @@ name = "citelode"
 version = "0.1.0"
 description = "Low-overhead literature exploration, citation coupling, and evidence localization MCP tools for coding & research agents."
 readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "CiteLode Contributors" },
+]
 requires-python = ">=3.10"
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "literature-review",
+    "citation-graph",
+    "bibliographic-coupling",
+    "personalized-pagerank",
+    "bm25",
+    "research-agent",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
 dependencies = [
     "tomli>=2.0.1; python_version < '3.11'",
     "mcp>=1.0.0",
@@ -16,19 +41,39 @@ dependencies = [
     "numpy>=1.24.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/ZengXiaoqian7/citelode"
+Repository = "https://github.com/ZengXiaoqian7/citelode"
+Documentation = "https://github.com/ZengXiaoqian7/citelode/tree/main/docs"
+Issues = "https://github.com/ZengXiaoqian7/citelode/issues"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0", "ruff"
 ]
 
 [project.scripts]
+citelode = "src.cli:main"
 citelode-mcp = "src.servers.ours_mcp:main"
 citelode-baseline-mcp = "src.servers.baseline_mcp:main"
 citelode-inspector = "inspector_ui.server:main"
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["src*", "inspector_ui*"]
+[tool.setuptools]
+packages = [
+    "src",
+    "src.algorithms",
+    "src.backends",
+    "src.servers",
+    "src._skill_data",
+    "inspector_ui",
+]
+
+[tool.setuptools.package-dir]
+"src._skill_data" = "skills/citelode"
+
+[tool.setuptools.package-data]
+"src._skill_data" = ["SKILL.md"]
+inspector_ui = ["*.html", "*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

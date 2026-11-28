@@ -23,9 +23,9 @@
 3. **多源数据底座与 MCP 协议握手**
    - `test_live_backend.py`：模拟 HTTP 验证 OpenAlex/DOI/arXiv 身份解析、同源多 Work ID 合并、100-ID 分块、429 限速与负缓存、native HTML `v2` 层级解析及 ar5iv 版本安全边界。
    - `test_snapshot_backend.py` & `test_acquisition.py`：验证只读 SQLite 切片防写保护、目标论文与预印本分身防泄漏屏蔽、`cutoff_date` 严格时间截断与 HTTP 预算器密钥隔离。
-   - `test_mcp_servers.py` & `test_mcp_stdio.py`：验证 `CorpusBackend` 同步边界契约、`ours_mcp` 与 `baseline_mcp` 工具 schema、后端工厂环境变量映射与真实子进程 JSON-RPC stdio 握手。
+   - `test_mcp_servers.py`、`test_mcp_stdio.py` & `test_cli.py`：验证 `CorpusBackend` 同步边界契约、`ours_mcp` 与 `baseline_mcp` 工具 schema、真实子进程 JSON-RPC stdio 握手，以及 `citelode setup` / `citelode doctor` 与内置技能包一致性。
 
 4. **离线评测套件与可视化面板**
-   - `test_refcompletion.py`、`test_evidence_audit.py`、`test_cold_start.py`：验证 HTML 离线升级 `v2`、7 组消融与目标级配对 Bootstrap、E2 盲审 SHA-256 指纹防篡改解盲与冷启动预算门控。
+   - `test_refcompletion.py`、`test_evidence_audit.py`、`test_e3_pool_audit.py`、`test_cold_start.py`：验证 HTML 离线升级 `v2`、7 组消融与目标级配对 Bootstrap、E2 盲审 SHA-256 指纹防篡改解盲、E3 池化全文盲审聚合与冷启动预算门控。
    - `test_deterministic_metrics.py`：验证确定性检索、导电率与配对统计指标的手算真值及缺失/失败分母透明报告。
-   - `test_agentic_and_ui.py`：验证双口径 Token 记账、中性系统提示词、`claude`/`codex` 宿主 CLI 隔离驱动、E3 离线快照闭环及 `inspector_ui` REST 接口与内置三臂轨迹回放。
+   - `test_agentic_and_ui.py`：验证双口径 Token 记账、中性系统提示词、`claude`/`codex` 宿主 CLI 隔离驱动、E3 四臂离线快照闭环及 `inspector_ui` REST 接口与内置四臂轨迹回放。

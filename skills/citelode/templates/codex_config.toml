@@ -1,28 +1,21 @@
 # CiteLode MCP Server Configuration for OpenAI Codex CLI (`~/.codex/config.toml`)
 #
-# 1. Link the CiteLode skill into Codex's skill discovery directory:
+# Tip: `citelode setup codex --mailto "you@example.edu"` updates `~/.codex/config.toml`
+# and installs `~/.codex/skills/citelode/SKILL.md` automatically.
+#
+# For manual setup:
+# 1. Link the skill:
 #      mkdir -p ~/.codex/skills
 #      ln -sfn "/ABSOLUTE/PATH/TO/citelode/skills/citelode" ~/.codex/skills/citelode
-#
-# 2. Append the block below into `~/.codex/config.toml` (replace `/ABSOLUTE/PATH/TO/citelode`
-#    with your local repository root; switch `--backend live` to `--backend fixture` for offline testing):
+# 2. Append the block below into `~/.codex/config.toml` (replace `citelode-mcp` with
+#    `/ABSOLUTE/PATH/TO/citelode/.venv/bin/citelode-mcp` if the virtualenv is not on PATH):
 
 [mcp_servers.citelode]
-command = "/ABSOLUTE/PATH/TO/citelode/.venv/bin/python"
-args = [
-  "-m",
-  "src.servers.ours_mcp",
-  "--config",
-  "/ABSOLUTE/PATH/TO/citelode/configs/default.toml",
-  "--group",
-  "ours_full",
-  "--backend",
-  "live",
-]
+command = "citelode-mcp"
+args = ["--backend", "live"]
 startup_timeout_sec = 20
 tool_timeout_sec = 120
 
 [mcp_servers.citelode.env]
-PYTHONPATH = "/ABSOLUTE/PATH/TO/citelode"
-CITELODE_OPENALEX_MAILTO = "your_email@sjtu.edu.cn"
-# Optional: set OPENALEX_API_KEY in your shell environment when deeper cursor pagination is needed.
+CITELODE_OPENALEX_MAILTO = "you@example.edu"
+# Optional: export OPENALEX_API_KEY in your shell environment when deeper cursor pagination is needed.

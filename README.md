@@ -1,86 +1,186 @@
+<div align="center">
+
 # CiteLode
 
-面向科研与编码智能体（Claude Code / Codex）的**低上下文负担、无状态学术文献探索与图挖掘 MCP 工具集**（上海交通大学 AI3602《数据挖掘》2026 秋季期末项目）。
+**Lightweight literature discovery, bibliographic coupling, and section-aware quote localization for research & coding agents.**
 
-针对智能体直接检索学术文献时的三大痛点——**平铺关键词检索视野单一、一跳直接引用陷入局部同温层、批量塞入全文消耗数十万 Token 且易将 Related Work / Baselines 误归因为本文贡献**——CiteLode 将探索拆解为三个无状态、确定性的 MCP 工具，由宿主智能体自主串联决策，并将值得精读的单篇通过 `paper_url` 交还宿主深读：
+[English](README.md) · [简体中文](README.zh-CN.md)
 
-| 工具 | 核心职责与图/文本挖掘算法 | 输出与上下文控制 |
+[![CI](https://github.com/ZengXiaoqian7/citelode/actions/workflows/ci.yml/badge.svg)](https://github.com/ZengXiaoqian7/citelode/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0070f3.svg)](pyproject.toml)
+[![MCP Stateless Suite](https://img.shields.io/badge/MCP-3_stateless_tools-171717.svg)](src/servers/ours_mcp.py)
+[![Zero API Key Required](https://img.shields.io/badge/OpenAlex_%2B_arXiv-zero_key_required-7928ca.svg)](docs/live_backend.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
+
+</div>
+
+---
+
+## Motivation
+
+When using **Claude Code** or **Codex CLI** to survey a research topic, a standard `keyword search + 1-hop citations + fulltext/chunk retrieval` workflow runs into two practical limitations:
+
+1. **Missing parallel work**: Keyword queries and direct citation links (`cites` / `cited_by`) cluster around well-known papers. Concurrent or cross-subtopic papers that build on the same underlying methods without citing each other directly are rarely surfaced by 1-hop expansion.
+2. **High token cost and section misattribution**: Reading multiple full papers in context quickly consumes hundreds of thousands of tokens, while flat chunk retrieval drops section hierarchy — making it easy for an agent to confuse prior work described in `Preliminaries`, `Related Work`, or `Baselines` with a paper's own method.
+
+```mermaid
+flowchart LR
+    subgraph Standard["Standard Search + Flat RAG"]
+        direction TB
+        W1["Keyword Search + 1-Hop Citations"] --> W2["Concentrates on Direct Neighbors (Misses Non-Adjacent Work)"]
+        W3["Full-Paper Reads or Pathless Chunks"] --> W4["High Token Cost & Baseline / Prior-Work Confusion"]
+    end
+
+    subgraph CiteLode["CiteLode (3 Stateless MCP Tools)"]
+        direction TB
+        C1["1. search_and_cluster"] --> C2["2. expand_by_coupling (Degree-Penalized Salton PPR)"]
+        C2 --> C3["Finds Non-Adjacent Papers Sharing Foundations"]
+        C3 --> C4["3. locate_evidence (Full HTML Section Paths)"]
+        C4 --> C5["Verifies Quotes in Context & Hands Off paper_url"]
+    end
+```
+
+### Example: Why Section Paths Matter
+
+CiteLode does not use brittle heuristics to judge whether a claim holds. Instead, it extracts the full heading ancestor path from `arXiv` / `ar5iv` HTML and returns verbatim sentence windows alongside their exact section location, leaving semantic judgment to the host model:
+
+| Query: `Count-Sketch concentration bound with predictions` (`oa:W7133241065`) | Returned Snippet | Host Interpretation |
 | :--- | :--- | :--- |
-| **`search_and_cluster`** | 多路查询 RRF 融合 → MinHash-LSH 候选筛查 + 精确 Jaccard/版本号身份复核去重 → 引文重叠与文本混合图固定种子 Louvain 分簇、导电率诊断与 Lift 区分短语提取 | 每篇去重展示一次（含紧凑 `arxiv:`/`doi:` 标识），输出跨簇双锚点与长尾未分簇高相关条目 |
-| **`expand_by_coupling`** | 逐基石独立施引采集（防万引枢纽挤占）→ 度惩罚（$1/\ln(e+d)$）+ Hub 剪枝 + Salton 余弦归一化的直接引用与文献耦合对称图 → 逐种子 PPR（$c=0.75$）与 $\ell_{1/2}$ 多源聚合 | 显式标注无直接引用关系的共享基石盲区文献（`coupling_only`）及基石标题；支持 `relation_filter` 与进程内排名快照分页 |
-| **`locate_evidence`** | 基于完整句窗口的 Okapi BM25 + 4-shingle 去重 + `citelode-html-v2` 完整 HTML 层级章节路径（如 `5 Experiments > 5.1 Baselines`）+ 跨顶层大节多样性取样 | 每条件返回至多 2 段非冗余原话与四态覆盖标记（`HIT` / `FT_MISS` / `ABS_MISS` / `NO_TEXT`），不做启发式语义硬编码裁决 |
+| **Flat BM25 (`B1`)** | `"These items predicted to be heavy-hitters are stored in a separate table which maintains their counts exactly..."` *(no section path)* | **Misattributed** — treats Hsu et al.'s prior learned sketch as this paper's own algorithm |
+| **CiteLode (`locate_evidence`)** | **`(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])`** `"These items predicted to be heavy-hitters..."` + second match from **`(3 Main Results)`** | **Resolved** — identifies background exposition of `[36]` from the heading path (`-63.6%` ambiguity traps in blind audit) |
+
+<p align="center">
+  <img src="docs/assets/inspector_overview.png" alt="CiteLode Inspector — Multi-Arm Token Comparison, Bibliographic Coupling Graph, and Section-Aware Quote Matrix" width="100%" />
+</p>
+<p align="center">
+  <sub><b>CiteLode Inspector</b>: 4-arm payload comparison, local citation and bibliographic coupling graph (purple diamonds denote <code>coupling_only</code> candidates with no direct citation link to seeds), and section-diversified quote matrix.</sub>
+</p>
 
 ---
 
-## 目录结构
+## Installation & Setup
 
-- [`src/contracts.py`](src/contracts.py)：权威同步运行契约（ID 命名空间、同源合并规则、`PaperNode`、`SectionPassage`、`PagedResult`、证据状态枚举与 `CorpusBackend` 抽象基类）。
-- [`src/algorithms/`](src/algorithms/)：核心确定性算法实现（`search_cluster.py`、`coupling_ppr.py`、`section_locator.py`）。
-- [`src/backends/`](src/backends/)：三种统一实现 `CorpusBackend` 的同步数据底座：
-  - `live_backend.py` & `live_http.py`：OpenAlex + arXiv API + native arXiv/ar5iv HTML（`citelode-html-v2` 层级段落规范化）、SQLite 持久缓存与限速控制；
-  - `snapshot_backend.py`：防时间穿越与目标泄漏的只读冻结 SQLite 切片底座（离线可复现评测与无网现场演示）；
-  - `fixture_backend.py`：覆盖 7 类边界场景的零网络单测测试桩。
-- [`src/servers/`](src/servers/)：`ours_mcp.py`（CiteLode 服务）与 `baseline_mcp.py`（受控对照基线 `B0` / `B1` MCP 服务）。
-- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_e3_pool_audit.py`、`run_dedup_eval.py` 与 8 题基准 `e3_v2_tasks.jsonl`；前期公开基准 LitSearch 大规模清洗与 `BenchBackend` 离线向量底座已独立归档至 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1) 分支）。
-- [`inspector_ui/`](inspector_ui/)：零外网依赖的局部引文/耦合图生长回放与多臂轨迹对比可视化面板。
-- [`skills/`](skills/)：面向 Claude Code 与 Codex CLI 的技能定义与一键挂载模板（详见 [`skills/README.md`](skills/README.md)）。
-- [`docs/`](docs/)：系统架构（[`ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)）、评测设计（[`evaluation.md`](docs/evaluation.md)）与完整实验结果（[`experimental_results.md`](docs/experimental_results.md)）。
+### Option 1 — Claude Code Plugin
 
----
+In Claude Code (`>= 2.1.275`), install both the MCP server and the `/citelode` skill directly from GitHub:
 
-## 快速安装与离线自检
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
-
-# 运行完整离线测试套件（252 passed，零跳过、零外部网络依赖）与静态检查
-.venv/bin/python -m pytest -q
-.venv/bin/ruff check .
-
-# 校验运行配置与 MCP stdio 协议握手
-.venv/bin/python -m src.config --group ours_full --backend fixture
+```text
+/plugin install citelode --marketplace ZengXiaoqian7/citelode
 ```
 
----
+*(On earlier Claude Code versions, run `/plugin marketplace add ZengXiaoqian7/citelode` and then `/plugin install citelode`.)*
 
-## 挂载至宿主智能体与启动可视化面板
+### Option 2 — `uvx` Setup (Claude Code & Codex CLI)
 
-### 1. Claude Code 一键挂载（Live 模式）
-
-```bash
-REPO_ROOT="$(pwd)"
-claude mcp add --scope user citelode \
-  -e PYTHONPATH="$REPO_ROOT" \
-  -e CITELODE_OPENALEX_MAILTO="your_email@example.edu" \
-  -- "$REPO_ROOT/.venv/bin/python" -m src.servers.ours_mcp \
-     --config "$REPO_ROOT/configs/default.toml" --backend live
-mkdir -p ~/.claude/skills && ln -sfn "$REPO_ROOT/skills/citelode" ~/.claude/skills/citelode
-```
-
-> 可选环境变量 `OPENALEX_API_KEY` 请仅由终端会话环境注入以提升请求配额，切勿写入配置文件。Codex CLI 配置方式见 [`skills/README.md`](skills/README.md)。
-
-### 2. 启动离线轨迹与耦合图生长查看器（`inspector_ui`）
+Without cloning the repository, `citelode setup` writes a persistent `uvx` MCP entry and installs the `/citelode` (`$citelode`) skill:
 
 ```bash
-.venv/bin/python -m inspector_ui.server --log-dir logs --port 8765
-# 浏览器访问 http://127.0.0.1:8765 （内置演示样例，支持断网秒开与 Claude/Codex 多臂同题对比）
+# Configure both Claude Code and OpenAI Codex CLI
+uvx --from git+https://github.com/ZengXiaoqian7/citelode citelode setup all
 ```
+
+Or configure a single host:
+
+```bash
+uvx --from git+https://github.com/ZengXiaoqian7/citelode citelode setup claude
+uvx --from git+https://github.com/ZengXiaoqian7/citelode citelode setup codex
+```
+
+### Usage
+
+Invoke `/citelode` in **Claude Code** or `$citelode` in **Codex CLI** (or ask naturally in chat):
+
+```text
+/citelode lossless draftless speculative decoding on LLaMA with wall-clock speedups
+```
+
+```text
+$citelode arxiv:2306.14048 arxiv:2410.16179 — find parallel training-free KV cache eviction papers
+```
+
+<details>
+<summary><b>Optional: Higher OpenAlex Rate Limits &amp; Local Development Install</b></summary>
+
+- **OpenAlex Polite Pool**:
+  ```bash
+  uvx --from git+https://github.com/ZengXiaoqian7/citelode citelode setup all --mailto "you@university.edu"
+  ```
+- **API Key for Higher Quota & Deep Cursor Paging**: export `OPENALEX_API_KEY` in your shell environment. CiteLode reads it from the process environment at runtime and never writes secrets into config files, SQLite caches, or logs.
+- **Editable Source Install & Diagnostics**:
+  ```bash
+  git clone https://github.com/ZengXiaoqian7/citelode.git && cd citelode
+  python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+  .venv/bin/citelode doctor --live
+  ```
+- **Default Cache Location**: standalone runs (`uvx` / `pipx`) store the SQLite cache and JSONL traces under `~/.cache/citelode/` (`$XDG_CACHE_HOME/citelode`).
+
+</details>
 
 ---
 
-## 核心实验结果速览
+## Tools
 
-完整实验协议、复现命令与局限性分析见 [`docs/experimental_results.md`](docs/experimental_results.md)：
+All three MCP tools are stateless (no session `graph_id` to manage). When a candidate paper warrants full reading, CiteLode returns its `paper_url` (`arxiv:...` / `doi:...`) so the host agent can inspect it directly.
 
-1. **E1 参考文献补全消融（20 篇 2024–2026 目标论文，75,502 节点冻结快照，2,000 次目标级配对 Bootstrap）**：
-   - **非直连盲区召回破零**：`ours_salton` 相比仅直接引用 `one_hop`，将 `Non-adjacent Recall@20` 从 `0.03%` 提升至 **`0.61%`（20×，95% CI `[+0.10%, +1.15%]`）**，`Non-adjacent Recall@50` 从 `0.03%` 提升至 **`1.67%`（55×，95% CI `[+0.64%, +2.85%]`）**，总 `nDCG@20` 达 **`0.1544`**（优于 `one_hop` `0.1318` 与 `raw_coupling` `0.1123`）。
-   - **Salton 余弦归一化 + Hub 剪枝的关键贡献**：相比未归一化度惩罚 PPR（`deg_ppr_sqrt`），`Recall@20` **+98%**（`2.30% → 4.56%`）、`nDCG@20` **+81%**（`0.0855 → 0.1544`）。
-   - **跨簇选种（E1-B）**：在 OpenAlex 原生关键词/主题零泄题候选池上，`search_and_cluster` 跨簇锚点选种相比扁平 Top-3 将 `Non-adjacent Recall@20` 提升近 **3 倍**（`0.19% → 0.53%`）。
-2. **E2 v2 扩容版跨节原话定位物理隔离盲评（38 篇 `citelode-html-v2` 全文 = 6 篇综述 + 32 篇方法论文，76 个查询单元 / 152 行乱序盲排，独立跨模型 Codex `gpt-6.1-terra` 无工具隔离盲评）**：
-   - 方法论文词面命中子集自身章节命中率由 `56.82%` 提升至 **`61.36%`**（总体 `32.89% → 35.53%`），同时将 **`Context Ambiguity Trap Rate`**（语境缺失导致的基线/前人工作/综述误归因陷阱率）从扁平 BM25（`b1`）的 **`14.47%`（11/76；命中子集 `20.37%`）显著降至 `5.26%`（4/76；命中子集 `7.41%`）**（相对降低 **63.6%**，论文簇配对 Bootstrap 95% CI **`[-17.11%, -1.32%]`**，综述命中陷阱率 `30.0% → 0.0%`）。
-3. **E3 v2 精准率主轴·四臂 96 会话端到端对照与池化全文盲审（8 道三条件交集任务 × 4 臂 × 3 重复 = 96 次 Claude Code `swe-2-max` 独立会话，235 篇对称预取全文快照，上限 25 轮，104 个池化候选由独立跨模型 Codex `gpt-6.1-terra` 全文盲审）**：
-   - **单变量阶梯跃升（`b0` → `b1` → `ours_no_sec_weight` → `ours_full`）**：25 轮完结率 `45.8%` → `54.2%` → **`95.8%` (23/24)** → **`95.8%` (23/24)**；宏平均 **`Strict Precision`** `14.8%` → `27.3%` → **`55.3%`** → **`54.6%`**（微平均纯度 `37.8%` → `50.3%` → **`60.2%`** → **`60.1%`**，`b0 → ours_full` 差值 **`+39.9%`**，CI `[+24.2%, +53.2%]`）；**`Pooled Recall`** `14.5%` → `39.9%` → **`74.0%`** → **`72.1%`**（**`Strict F1`** `0.139` → `0.301` → **`0.597 ± 0.095`** → **`0.587 ± 0.010`**，开启层级路径使跨重复 F1 标准差缩小 **9.4×**、全文误判总数减少 **16%**）；
-   - **盲区发现与 Token 成本**：非直连盲区召回率由 `b0`/`b1` 的 `16.7%`/`29.6%` 提升至 **`59.3%`/`51.9%`**（每轮均发现 `4.67` 篇零直接引用盲区有效论文），**每找到 1 篇严格有效论文消耗的 API Token 由 `b0` 的 `237.2 万`、`b1` 的 `87.0 万` 降至 `10.8 万`～`13.7 万`（降低 6.4×～21.9×）**。
-4. **多源异构去重受控压力消融（30 组检索池、150 条记录、5 类版本/卷次/代际对抗陷阱）**：
-   - `citelode_full_verified` 相比朴素 LSH 并集（误合并率 `66.7%`）与纯 4-shingle 阈值（误合并率 `55.6%`），通过显式 ID/DOI 身份优先 + 版本/分卷/作者年份冲突硬拦截实现 **`100.0%` 合并精确率（零误合并、0 污染簇）** 与 **`86.7%` 成对召回率（F1 `0.9286`）**。
+| Tool | Method | Output & Context Control |
+| :--- | :--- | :--- |
+| **`search_and_cluster`** | Multi-query RRF fusion → 64-dim MinHash-LSH + version/part/author-verified deduplication → hybrid citation-lexical Louvain clustering & Lift phrase extraction | Lists each canonical work once, highlights **Centrality + Query-Top anchors** per cluster, and keeps unclustered relevant preprints |
+| **`expand_by_coupling`** | Per-foundation citing lookup → degree-penalized ($1/\ln(e+d)$), hub-pruned, Salton-normalized citation + bibliographic coupling graph → seed-wise PPR with $\ell_{1/2}$ aggregation | Separates **`no direct citation link` (`coupling_only`)** candidates from direct neighbors, lists shared foundation titles, and supports in-memory `offset` paging |
+| **`locate_evidence`** | Complete-sentence Okapi BM25 + 4-shingle deduplication + `citelode-html-v2` HTML heading stack + cross-top-section diversity sampling | Returns $\le 2$ non-redundant sentence windows per `(paper, condition)` with 4-state coverage (`HIT` / `FT_MISS` / `ABS_MISS` / `NO_TEXT`) |
+
+---
+
+## Evaluation
+
+Evaluations run over leak-free frozen SQLite snapshots (`SnapshotBackend`) and isolated cross-model blind audits. Full protocols, confidence intervals, and reproduction commands are documented in [`docs/experimental_results.md`](docs/experimental_results.md).
+
+### 1. End-to-End Agentic Benchmark (`E3 v2`: 96 Isolated Claude Code Sessions)
+
+8 three-condition tasks $\times$ 4 tool configurations $\times$ 3 repeats = **96 isolated Claude Code (`swe-2-max`) sessions** (25-turn limit, identical neutral system prompt across all arms), with all 104 pooled candidate pairs audited blind over full HTML text by an isolated **OpenAI Codex (`gpt-6.1-terra`)** judge:
+
+| Arm | 25-Turn Completion | Macro Strict Precision | Non-Adjacent Blind-Spot Recall | API Tokens / Valid Paper |
+| :--- | :--- | :--- | :--- | :--- |
+| `B0` · Raw Search + Citations + Fulltext | `█████░░░░░` 45.8% | `███░░░░░░░` 14.8% | `███░░░░░░░` 16.7% | 2,371,825 (`1.0×`) |
+| `B1` · Raw Search + Citations + Flat BM25 | `█████░░░░░` 54.2% | `█████░░░░░` 27.3% | `██████░░░░` 29.6% | 870,485 (`2.7× lower`) |
+| `CiteLode` *(No Section Path)* | `██████████` **95.8%** | `██████████` **55.3%** | `██████████` **59.3%** | **108,072 (`21.9× lower`)** |
+| **`CiteLode (Full)`** | `██████████` **95.8%** | `██████████` **54.6%** *(9.4× lower F1 σ)* | `█████████░` **51.9%** | **136,729 (`17.3× lower`)** |
+
+> Enabling `citelode-html-v2` hierarchical section paths (`CiteLode Full` vs. `NoSecWeight`) reduces full-text misjudgments (`MISATTRIBUTION_TRAP + PARTIAL_ONLY`) by **16%** (`50 → 42`) and reduces cross-repeat `Strict F1` standard deviation by **9.4×** (`0.095 → 0.010`).
+
+### 2. Component Ablations (`E1`, `E2 v2`, and Multi-Source Deduplication)
+
+| Benchmark | Setup | Summary |
+| :--- | :--- | :--- |
+| **E1 · Reference Completion** | 20 target papers (2024–2026), **75,502-node** temporal snapshot, 2,000-sample paired bootstrap | **`20×`–`55×` non-adjacent recall** over 1-hop citations (`0.03% → 0.61%@20 / 1.67%@50`); Salton normalization + hub pruning improves `nDCG@20` by **`+81%`** |
+| **E2 v2 · Quote Attribution** | **38 full-HTML papers** (6 surveys + 32 method papers), 152 shuffled rows, blind Codex judge | **`-63.6%` Context Ambiguity Trap Rate** (`14.47% → 5.26%`, 95% CI `[-17.1%, -1.3%]`); survey trap rate drops from **`30.0%` to `0.0%`** |
+| **Multi-Source Deduplication** | 30 pools / 150 records with `v1/v2`, `Part I/II`, `Llama 2/3`, and cross-year title traps | **`100.0%` merge precision (`0` false merges)** at `86.7%` pair recall (`F1 = 0.9286`), compared with `55.6%–66.7%` false merges without version/identity guards |
+
+---
+
+## Trace & Subgraph Inspector (`citelode inspector`)
+
+A local, zero-CDN web viewer for inspecting MCP tool traces, replaying citation/coupling graph growth step by step, or following live sessions:
+
+```bash
+citelode inspector --port 8765
+# Open http://127.0.0.1:8765
+```
+
+- **Built-in Demo Traces**: includes matched 4-arm traces for `e3_q6` and `e3_q1` when opened without local logs.
+- **Live Follow & Keyboard Navigation**: toggle `Live Follow` in the top bar to track active Claude Code / Codex calls, or step through calls with `←` / `→` and `Space`.
+
+---
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) — Architecture, 6-method `CorpusBackend` contract, and tool algorithms
+- [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (`D01`–`D10`)
+- [`docs/live_backend.md`](docs/live_backend.md) — OpenAlex / arXiv / `citelode-html-v2` parsing, rate pacing, and caching rules
+- [`docs/evaluation.md`](docs/evaluation.md) & [`docs/experimental_results.md`](docs/experimental_results.md) — Evaluation protocols and full experimental tables
+- [`skills/citelode/SKILL.md`](skills/citelode/SKILL.md) & [`skills/README.md`](skills/README.md) — Skill definition and manual host configuration templates
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).

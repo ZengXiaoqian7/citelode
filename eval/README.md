@@ -8,9 +8,10 @@
 | :--- | :--- | :--- |
 | **`eval.build_refcompletion`** | 从只读缓存与受控预算采集防泄漏离线 SQLite 快照（`--mode refcompletion` 用于 E1/E2，`--mode e3` 用于 E3 任务全文补齐） | `.venv/bin/python -m eval.build_refcompletion --mode refcompletion --target-count 20 --dry-run` |
 | **`eval.run_refcompletion`** | 在 `SnapshotBackend` 上离线运行 E1-A（7 组扩图/归一化/聚合消融）与 E1-B（扁平 Top-3 vs 跨簇锚点选种），输出 2,000 次目标级配对 Bootstrap 95% CI | `.venv/bin/python -m eval.run_refcompletion --snapshot-dir data/snapshots/refcompletion_v1 --output-dir outputs/e1` |
-| **`eval.run_evidence_audit`** | 导出 `b1` vs `ours_full` 乱序盲审表 `blind.csv` 与 `key.json`，并在盲评后执行 SHA-256 指纹防篡改解盲算分 | `.venv/bin/python -m eval.run_evidence_audit --score outputs/e2/blind_llm_judged.csv --key outputs/e2/key.json --output-dir outputs/e2` |
+| **`eval.run_evidence_audit`** | 导出 `b1` vs `ours_full` 乱序盲审表 `blind.csv` 与 `key.json`，并在盲评后执行 SHA-256 指纹防篡改解盲与论文簇配对 Bootstrap / McNemar 统计检验 | `.venv/bin/python -m eval.run_evidence_audit --score outputs/e2_v2/blind_llm_judged.csv --key outputs/e2_v2/key.json --paired-stats --output-dir outputs/e2_v2` |
 | **`eval.run_cold_start`** | 在全新空白临时 SQLite 上实测 `expand_by_coupling` 冷启动 HTTP 请求数与墙钟延迟 | `.venv/bin/python -m eval.run_cold_start --tasks q4 q5 --http-limit 70 --execute` |
-| **`eval.run_agentic`** | 运行受控多臂端到端评测（支持 `claude`、`codex` 与 `scripted` 驱动，支持 `--neutral-system-prompt` 与双口径 Token 记账） | `.venv/bin/python -m eval.run_agentic --driver claude --backend snapshot --snapshot-dir data/snapshots/e3_agentic_v1 --arms b0 b1 ours_full --neutral-system-prompt` |
+| **`eval.run_agentic`** | 运行受控四臂端到端评测（支持 `claude`、`codex` 与 `scripted` 驱动，支持 `--neutral-system-prompt`、`--repeats` 与双口径 Token 记账） | `.venv/bin/python -m eval.run_agentic --driver claude --backend snapshot --snapshot-dir data/snapshots/e3_agentic_v2 --arms b0 b1 ours_no_sec_weight ours_full --neutral-system-prompt --max-turns 25 --repeats 3` |
+| **`eval.run_e3_pool_audit`** | 对 E3 v2 多臂推荐并集执行物理隔离的跨模型全文盲态 Cranfield 真值审计与配对 Bootstrap 统计汇总 | `.venv/bin/python -m eval.run_e3_pool_audit --agentic-summary outputs/e3_v2/agentic_summary.json --tasks-file data/snapshots/e3_agentic_v2/tasks.jsonl --snapshot-dir data/snapshots/e3_agentic_v2 --output-dir outputs/e3_v2` |
 | **`eval.run_dedup_eval`** | 多源异构文献去重 3 变体压力消融（`--mode stress`）与 30 题真实多源候选对审计导出（`--mode live`） | `.venv/bin/python -m eval.run_dedup_eval --mode stress --output-dir outputs/dedup_eval` |
 
 ## 2. 公开基准历史支线归档说明

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "citelode",
+  "description": "Official CiteLode plugin catalog for scholarly literature graph discovery and verbatim evidence localization.",
+  "owner": {
+    "name": "CiteLode Contributors"
+  },
+  "plugins": [
+    {
+      "name": "citelode",
+      "version": "0.1.0",
+      "description": "Break out of citation echo chambers and prevent Related Work / Baselines misattribution with 3 stateless MCP tools and the /citelode workflow.",
+      "author": {
+        "name": "CiteLode Contributors"
+      },
+      "homepage": "https://github.com/ZengXiaoqian7/citelode",
+      "repository": "https://github.com/ZengXiaoqian7/citelode",
+      "license": "MIT",
+      "source": "./"
+    }
+  ]
+}
