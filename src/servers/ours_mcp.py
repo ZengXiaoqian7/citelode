@@ -414,7 +414,7 @@ def build_ours_service_from_argv(
     parser.add_argument(
         "--backend",
         default=None,
-        help="Backend mode override: fixture | live | bench | litsearch | doris.",
+        help="Backend mode override: fixture | snapshot | live.",
     )
     parser.add_argument(
         "--section-weighting",
@@ -437,11 +437,6 @@ def build_ours_service_from_argv(
         "--log-dir",
         default=None,
         help="Optional directory override for trace JSONL logs.",
-    )
-    parser.add_argument(
-        "--query-id",
-        default=None,
-        help="Optional DORIS-MAE query_id bound to official candidate pool.",
     )
     args = parser.parse_args(argv)
 
@@ -475,8 +470,7 @@ def build_ours_service_from_argv(
         parser.error(str(exc))
 
     session_id = resolve_session_id(args.session_id, env_map)
-    extra_b_kw = {"query_id": args.query_id} if args.query_id else {}
-    backend, b_name = create_backend(settings=settings, **extra_b_kw)
+    backend, b_name = create_backend(settings=settings)
     svc_kwargs = (
         settings.group.service_kwargs()
         if settings.group is not None

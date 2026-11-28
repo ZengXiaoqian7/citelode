@@ -3,7 +3,6 @@ schema_version = "0.2"
 
 [backend]
 mode = "fixture"
-data_dir = "data"
 cache_path = "data/cache/live.sqlite3"
 mailto = ""
 default_citing_cap = 6

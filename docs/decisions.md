@@ -6,7 +6,7 @@
 采用 `search_and_cluster`、`expand_by_coupling`、`locate_evidence` 三个无状态 MCP 工具。宿主大模型自主维护探索上下文并决定何时通过 `paper_url` 深读单篇全文；服务端不要求宿主传递会话 `graph_id`，仅在后端透明维护 SQLite 缓存与同源别名连续性。
 
 ## D02：同步六方法契约与正文规范化下沉
-以 `CorpusBackend` 六个同步方法为唯一数据底座契约（`LiveBackend`、`SnapshotBackend`、`BenchBackend`、`FixtureBackend` 共用）。后端统一负责元数据解析、HTML/S2ORC 正文规范化（`citelode-html-v2`）与摘要回退；算法层只消费标准 `PaperNode` 与 `SectionPassage`，不耦合具体数据源或 MCP 传输层。
+以 `CorpusBackend` 六个同步方法为唯一数据底座契约（`LiveBackend`、`SnapshotBackend`、`FixtureBackend` 共用）。后端统一负责元数据解析、HTML 正文规范化（`citelode-html-v2`）与摘要回退；算法层只消费标准 `PaperNode` 与 `SectionPassage`，不耦合具体数据源或 MCP 传输层。
 
 ## D03：结构指标用于诊断而非盲目硬裁剪
 Louvain 社区导电率（Conductance）仅作为簇边界内聚度的结构诊断指标输出（全图或零体积社区显式记 `None`），不自动剔除跨社区桥梁节点；同样，`locate_evidence` 移除硬编码章节乘数与规则式支持/否定裁决，保留完整 HTML 层级路径与跨顶层大节多样性取样，把语义裁决交还宿主智能体。
@@ -29,5 +29,5 @@ Louvain 社区导电率（Conductance）仅作为簇边界内聚度的结构诊�
 ## D09：共享配置优先级与密钥零落盘
 [`configs/default.toml`](../configs/default.toml) 与 [`configs/evaluation.toml`](../configs/evaluation.toml) 由 [`src/config.py`](../src/config.py) 统一校验（默认值 < TOML < 环境变量 < 显式 CLI）。不自动加载 `.env`，`OPENALEX_API_KEY` 仅从进程环境读取，绝不写入缓存库、日志或实验 `manifest.json`。
 
-## D10：公开基准（LitSearch / DORIS-MAE）严格输入边界
-[`BenchBackend`](bench_backend.md) 强制校验文件 SHA-256、文档输入指纹与固定编码器 revision，DORIS 逐题绑定 `query_id` 硬隔离候选池。离线准备管线（[`docs/litsearch_data_audit.md`](litsearch_data_audit.md)）对未决全局被引数保留 `null`（`papers.incomplete.jsonl`），绝不用局部语料入度或 `0` 伪造全局计数。
+## D10：公开基准清洗与离线向量底座独立分支归档
+前期面向 LitSearch（64,183 篇）与 DORIS-MAE 构建的跨源元数据审计管线（`eval/litsearch_prep/`）及 `BenchBackend` 严格坚守「未决全局被引数保留 `null`（11,007 篇 `papers.incomplete.jsonl`）、绝不补零伪造」原则。为保持主干仓库零冗余依赖与高信噪比，该支线完整冻结于永久归档分支 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`），主线聚焦 `LiveBackend` + `SnapshotBackend` + `FixtureBackend` 三底座闭环。

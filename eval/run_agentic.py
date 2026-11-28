@@ -31,12 +31,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple
 
 import src.trace_logger as _trace_logger_mod
-from eval.deterministic_metrics import (
-    alpha_ndcg_at_k as _det_alpha_ndcg_at_k,
-)
-from eval.deterministic_metrics import (
-    aspect_coverage_at_k as _det_aspect_coverage_at_k,
-)
 from src.config import (
     PROJECT_ROOT,
     ConfigError,
@@ -100,11 +94,6 @@ class AgenticTaskSpec:
     gold_ids: List[str] = field(default_factory=list)
     trap_ids: List[str] = field(default_factory=list)
     dataset: str = "custom"
-    query_id: Optional[str] = None
-    candidate_pool_ids: List[str] = field(default_factory=list)
-    doc_to_aspects: Dict[str, List[str]] = field(default_factory=dict)
-    required_aspects: List[str] = field(default_factory=list)
-    inline_citation_context: bool = False
     target_paper_id: Optional[str] = None
     cutoff_date: Optional[str] = None
 
@@ -268,67 +257,6 @@ FIXTURE_CLOSED_LOOP_QUERIES: List[AgenticTaskSpec] = [
 ]
 
 
-# --- Multi-Aspect Diversity Metrics (DORIS-MAE Official Pool Compatible) ---
-
-
-def compute_aspect_coverage_at_k(
-    ranked_ids: Sequence[str],
-    doc_to_aspects: Mapping[str, Set[str]],
-    all_required_aspects: Set[str],
-    k: int = 10,
-    *,
-    official_pool_ids: Optional[Set[str]] = None,
-) -> float:
-    """
-    Compute `Aspect Coverage@K` strictly within an official annotated candidate pool.
-    Out-of-pool unannotated IDs are filtered BEFORE top-K evaluation so unjudged papers
-    are NEVER treated as negatives (Red Line 6).
-    """
-    if not all_required_aspects:
-        return 1.0
-    pool = official_pool_ids if official_pool_ids is not None else set(doc_to_aspects.keys())
-    in_pool_ranked = [pid for pid in ranked_ids if pid in pool] if pool else list(ranked_ids)
-    norm_aspects = {pid: (set(doc_to_aspects.get(pid, set())) & all_required_aspects) for pid in pool}
-    cov = _det_aspect_coverage_at_k(
-        in_pool_ranked,
-        norm_aspects,
-        all_required_aspects,
-        max(1, int(k)),
-        official_pool=pool,
-    )
-    return round(cov or 0.0, 4)
-
-
-def compute_alpha_ndcg_at_k(
-    ranked_ids: Sequence[str],
-    doc_to_aspects: Mapping[str, Set[str]],
-    all_required_aspects: Set[str],
-    k: int = 10,
-    alpha: float = 0.5,
-    *,
-    official_pool_ids: Optional[Set[str]] = None,
-) -> float:
-    """
-    Compute Clarke et al. (2008) `alpha-nDCG@K` strictly within the official annotated pool,
-    penalizing redundant aspect repetition by `(1 - alpha)^c`.
-    """
-    if not all_required_aspects or k <= 0:
-        return 0.0
-    pool = official_pool_ids if official_pool_ids is not None else set(doc_to_aspects.keys())
-    in_pool_ranked = [pid for pid in ranked_ids if pid in pool] if pool else list(ranked_ids)
-    norm_aspects = {pid: (set(doc_to_aspects.get(pid, set())) & all_required_aspects) for pid in pool}
-    res = _det_alpha_ndcg_at_k(
-        in_pool_ranked,
-        norm_aspects,
-        all_required_aspects,
-        k,
-        official_pool=pool,
-        alpha=alpha,
-    )
-    val = res.get("value")
-    return round(float(val), 4) if val is not None else 0.0
-
-
 # --- Single-Task Execution Data Structures ---
 
 
@@ -370,10 +298,6 @@ class TaskRunRecord:
     api_reasoning_tokens: Optional[int] = None
     api_usage_turns_covered: int = 0
     local_estimated_conversation_tokens: Optional[int] = None
-    # DORIS-MAE pool-isolated metrics (None when task has no aspect annotations)
-    doris_aspect_coverage: Optional[float] = None
-    doris_alpha_ndcg: Optional[float] = None
-    doris_out_of_pool_ignored: int = 0
 
 
 def extract_paper_ids_from_text(text: str) -> List[str]:
@@ -475,14 +399,8 @@ def _instantiate_task_backend(
     settings: RuntimeSettings,
     task: AgenticTaskSpec,
 ) -> Tuple[CorpusBackend, str]:
-    """Instantiate backend for `task`, forwarding `query_id` when running DORIS-MAE pool tasks."""
+    """Instantiate backend for `task`, applying per-task target/cutoff guards in snapshot mode."""
     extra_kwargs: Dict[str, Any] = {}
-    is_doris = settings.backend.mode in ("doris", "doris-mae") or task.dataset in (
-        "doris",
-        "doris-mae",
-    )
-    if is_doris and (task.query_id or task.task_id):
-        extra_kwargs["query_id"] = task.query_id or task.task_id
     if settings.backend.mode == "snapshot":
         if task.target_paper_id:
             extra_kwargs["target_paper_id"] = task.target_paper_id
@@ -515,12 +433,8 @@ def _evaluate_task_quality_metrics(
     backend: CorpusBackend,
     task: AgenticTaskSpec,
     recommended: Sequence[str],
-    k: int = 10,
-) -> Tuple[Optional[float], List[str], Optional[float], Optional[float], int]:
-    """
-    Compute `(gold_recall, hit_traps, doris_aspect_coverage, doris_alpha_ndcg, out_of_pool_ignored)`.
-    Enforces Red Line 6: DORIS metrics ignore out-of-pool IDs instead of penalizing them as negatives.
-    """
+) -> Tuple[Optional[float], List[str]]:
+    """Compute `(gold_recall, hit_traps)` with backend-resolved alias equivalence."""
     rec_equivalents = _expand_id_equivalents(backend, recommended)
 
     gold_recall: Optional[float] = None
@@ -538,54 +452,7 @@ def _evaluate_task_quality_metrics(
             hit_traps.append(tid)
     hit_traps.sort()
 
-    doris_cov: Optional[float] = None
-    doris_ndcg: Optional[float] = None
-    out_of_pool_ignored = 0
-
-    if task.doc_to_aspects:
-        doc_asp_sets: Dict[str, Set[str]] = {
-            pid: set(asps) for pid, asps in task.doc_to_aspects.items()
-        }
-        official_pool: Set[str] = (
-            set(task.candidate_pool_ids) | set(doc_asp_sets.keys())
-        )
-        req_aspects: Set[str] = (
-            set(task.required_aspects)
-            if task.required_aspects
-            else set().union(*doc_asp_sets.values()) if doc_asp_sets else set()
-        )
-        # Map recommended IDs to canonical pool IDs if aliased, then isolate official pool
-        norm_ranked: List[str] = []
-        for pid in recommended:
-            if pid in official_pool:
-                if pid not in norm_ranked:
-                    norm_ranked.append(pid)
-                continue
-            eq = _expand_id_equivalents(backend, [pid])
-            pool_hits = sorted(eq & official_pool)
-            if pool_hits:
-                for ph in pool_hits:
-                    if ph not in norm_ranked:
-                        norm_ranked.append(ph)
-            else:
-                out_of_pool_ignored += 1
-
-        doris_cov = compute_aspect_coverage_at_k(
-            norm_ranked,
-            doc_asp_sets,
-            req_aspects,
-            k=k,
-            official_pool_ids=official_pool,
-        )
-        doris_ndcg = compute_alpha_ndcg_at_k(
-            norm_ranked,
-            doc_asp_sets,
-            req_aspects,
-            k=k,
-            official_pool_ids=official_pool,
-        )
-
-    return gold_recall, hit_traps, doris_cov, doris_ndcg, out_of_pool_ignored
+    return gold_recall, hit_traps
 
 
 def _build_arm_service(
@@ -772,13 +639,7 @@ def run_scripted_arm_task(
     if p_errors and err_reason is None and not verified_ids:
         err_reason = "; ".join(p_errors)
 
-    (
-        gold_recall,
-        hit_traps,
-        doris_cov,
-        doris_ndcg,
-        out_of_pool_ignored,
-    ) = _evaluate_task_quality_metrics(backend, task, recommended)
+    gold_recall, hit_traps = _evaluate_task_quality_metrics(backend, task, recommended)
 
     if gold_recall == 0.0 and err_reason is None:
         err_reason = (
@@ -817,9 +678,6 @@ def run_scripted_arm_task(
             api_reasoning_tokens=None,
             api_usage_turns_covered=0,
             local_estimated_conversation_tokens=cum_conv_tokens,
-            doris_aspect_coverage=doris_cov,
-            doris_alpha_ndcg=doris_ndcg,
-            doris_out_of_pool_ignored=out_of_pool_ignored,
         ),
         tool_names,
     )
@@ -1007,16 +865,8 @@ def _build_isolated_mcp_server_spec(
         if cutoff:
             args.extend(["--cutoff-date", cutoff])
 
-    is_doris = settings.backend.mode in ("doris", "doris-mae") or task.dataset in (
-        "doris",
-        "doris-mae",
-    )
-    if is_doris and (task.query_id or task.task_id):
-        args.extend(["--query-id", str(task.query_id or task.task_id)])
-
     srv_env: Dict[str, str] = {"PYTHONPATH": str(PROJECT_ROOT)}
     for key in (
-        "CITELODE_DATA_DIR",
         "CITELODE_SQLITE_PATH",
         "CITELODE_OPENALEX_MAILTO",
         "CITELODE_FIXTURE_CITING_CAP",
@@ -1394,13 +1244,7 @@ def run_host_cli_arm_task(
         verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
             eval_backend, verified_papers_seen
         )
-        (
-            gold_recall,
-            hit_traps,
-            doris_cov,
-            doris_ndcg,
-            out_of_pool_ignored,
-        ) = _evaluate_task_quality_metrics(eval_backend, task, recommended)
+        gold_recall, hit_traps = _evaluate_task_quality_metrics(eval_backend, task, recommended)
     finally:
         if callable(getattr(eval_backend, "close", None)):
             eval_backend.close()  # type: ignore[attr-defined]
@@ -1465,9 +1309,6 @@ def run_host_cli_arm_task(
             api_reasoning_tokens=api_reasoning,
             api_usage_turns_covered=api_turns_cov,
             local_estimated_conversation_tokens=local_est_conv,
-            doris_aspect_coverage=doris_cov,
-            doris_alpha_ndcg=doris_ndcg,
-            doris_out_of_pool_ignored=out_of_pool_ignored,
         ),
         tool_names,
     )
@@ -1483,8 +1324,6 @@ COMPARISON_CSV_FIELDS: Tuple[str, ...] = (
     "tasks",
     "completion_rate",
     "avg_gold_recall",
-    "avg_doris_aspect_coverage",
-    "avg_doris_alpha_ndcg",
     "trap_avoidance_rate",
     "trap_hit_count",
     "truncation_rate",
@@ -1538,8 +1377,8 @@ def export_comparison_tables(
     md_lines: List[str] = [
         f"# CiteLode Controlled Arm Comparison (`backend={backend_mode}`, `driver={driver}`)",
         "",
-        "| Arm | Returned model | Completion | Gold Recall | Aspect Cov@K | α-nDCG@K | Trap Avoidance | Truncation | Payload Tok (Exp+Ver) | Conv Tok | Latency (ms) |",
-        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Arm | Returned model | Completion | Gold Recall | Trap Avoidance | Truncation | Payload Tok (Exp+Ver) | Conv Tok | Latency (ms) |",
+        "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     payload_methods: Set[str] = set()
     conv_methods: Set[str] = set()
@@ -1560,8 +1399,6 @@ def export_comparison_tables(
         md_lines.append(
             f"| `{arm_name}` | {s.get('model_id') or '+'.join(s.get('model_ids') or []) or 'unknown'} | {_fmt_pct(s.get('completion_rate'))} | "
             f"{_fmt_pct(s.get('avg_gold_recall'))} | "
-            f"{_fmt_pct(s.get('avg_doris_aspect_coverage'))} | "
-            f"{_fmt_num(s.get('avg_doris_alpha_ndcg'), 3)} | "
             f"{_fmt_pct(s.get('trap_avoidance_rate'))} (hits={s.get('trap_hit_count', 0)}) | "
             f"{_fmt_pct(s.get('truncation_rate'))} | "
             f"{p_tot} ({p_exp}+{p_ver}) | {conv_str} | {_fmt_num(s.get('avg_elapsed_ms'), 1)} |"
@@ -1576,9 +1413,6 @@ def export_comparison_tables(
             f"- **Conversation Token Method**: `{', '.join(sorted(conv_methods)) or 'unknown'}` "
             "(only `provider_api_usage` represents genuine LLM API `prompt_tokens + completion_tokens`; "
             "local scripted estimates never masquerade as provider invoices).",
-            "- **DORIS-MAE Candidate Pool Isolation**: `Aspect Cov@K` and `α-nDCG@K` are evaluated "
-            "strictly within each query's official annotated candidate pool; unjudged out-of-pool "
-            "papers are never penalized as negatives.",
         ]
     )
 
@@ -1705,10 +1539,6 @@ def evaluate_four_arms(
         if not arm_recs:
             continue
         recalls = [r.gold_recall for r in arm_recs if r.gold_recall is not None]
-        doris_covs = [
-            r.doris_aspect_coverage for r in arm_recs if r.doris_aspect_coverage is not None
-        ]
-        doris_ndcgs = [r.doris_alpha_ndcg for r in arm_recs if r.doris_alpha_ndcg is not None]
         trap_bearing_recs = [r for r in arm_recs if task_map[r.task_id].trap_ids]
         trap_avoidance = (
             round(
@@ -1736,12 +1566,6 @@ def evaluate_four_arms(
                 sum(1 for r in arm_recs if r.completed) / len(arm_recs), 4
             ),
             "avg_gold_recall": round(sum(recalls) / len(recalls), 4) if recalls else None,
-            "avg_doris_aspect_coverage": (
-                round(sum(doris_covs) / len(doris_covs), 4) if doris_covs else None
-            ),
-            "avg_doris_alpha_ndcg": (
-                round(sum(doris_ndcgs) / len(doris_ndcgs), 4) if doris_ndcgs else None
-            ),
             "trap_hit_count": sum(len(r.hit_trap_ids) for r in arm_recs),
             "trap_avoidance_rate": trap_avoidance,
             "truncation_rate": round(
@@ -1833,15 +1657,12 @@ def evaluate_four_arms(
     return report
 
 
-# --- External Benchmark Loader (LitSearch / DORIS-MAE / Custom JSON & JSONL) ---
+# --- External Task Suite Loader (JSON & JSONL) ---
 
 
 def _normalize_benchmark_record(obj: Mapping[str, Any], index: int) -> AgenticTaskSpec:
-    """
-    Normalize a raw JSON/JSONL benchmark item from LitSearch, DORIS-MAE, or custom suites
-    into `AgenticTaskSpec`, preserving official DORIS candidate-pool isolation metadata.
-    """
-    raw_tid = obj.get("task_id") or obj.get("query_id") or obj.get("id") or f"q_{index:03d}"
+    """Normalize a raw JSON/JSONL task item into `AgenticTaskSpec`."""
+    raw_tid = obj.get("task_id") or obj.get("id") or f"q_{index:03d}"
     task_id = str(raw_tid).strip()
 
     prompt_val = (
@@ -1853,59 +1674,11 @@ def _normalize_benchmark_record(obj: Mapping[str, Any], index: int) -> AgenticTa
     )
     prompt = str(prompt_val).strip()
     if not prompt:
-        raise ValueError(f"Benchmark item {task_id!r} has no non-empty prompt/query field.")
+        raise ValueError(f"Task item {task_id!r} has no non-empty prompt/query field.")
 
-    raw_aspects = obj.get("doc_to_aspects") or obj.get("aspect_annotations") or {}
-    doc_to_aspects: Dict[str, List[str]] = {}
-    if isinstance(raw_aspects, Mapping):
-        for doc_id, asps in raw_aspects.items():
-            if isinstance(asps, (list, tuple, set)):
-                doc_to_aspects[str(doc_id).strip()] = [
-                    str(a).strip() for a in asps if str(a).strip()
-                ]
-
-    cand_pool = [
-        str(x).strip()
-        for x in (obj.get("candidate_pool_ids") or obj.get("candidate_pool") or [])
-        if str(x).strip()
-    ]
-    if doc_to_aspects and not cand_pool:
-        cand_pool = list(doc_to_aspects.keys())
-
-    req_aspects = [
-        str(x).strip()
-        for x in (obj.get("required_aspects") or obj.get("aspects") or [])
-        if str(x).strip()
-    ]
-    if doc_to_aspects and not req_aspects:
-        req_aspects = sorted({a for asps in doc_to_aspects.values() for a in asps})
-
-    dataset = str(obj.get("dataset") or "").strip().lower()
-    if not dataset:
-        if doc_to_aspects or cand_pool:
-            dataset = "doris-mae"
-        elif "corpusids" in obj or "specificity" in obj or "quality" in obj:
-            dataset = "litsearch"
-        else:
-            dataset = "custom"
-
-    raw_golds = (
-        obj.get("gold_ids")
-        or obj.get("target_ids")
-        or obj.get("relevant_ids")
-        or obj.get("corpusids")
-        or []
-    )
-    gold_ids: List[str] = []
-    for g in raw_golds:
-        gs = str(g).strip()
-        if not gs:
-            continue
-        if dataset == "litsearch" and gs.isdigit():
-            gold_ids.append(f"s2:{gs}")
-        else:
-            gold_ids.append(gs)
-
+    dataset = str(obj.get("dataset") or "custom").strip().lower()
+    raw_golds = obj.get("gold_ids") or obj.get("target_ids") or obj.get("relevant_ids") or []
+    gold_ids = [str(g).strip() for g in raw_golds if str(g).strip()]
     trap_ids = [str(x).strip() for x in (obj.get("trap_ids") or []) if str(x).strip()]
     search_queries = [
         str(q).strip()
@@ -1914,16 +1687,10 @@ def _normalize_benchmark_record(obj: Mapping[str, Any], index: int) -> AgenticTa
     ] or [prompt]
     conditions = [
         str(c).strip()
-        for c in (
-            obj.get("conditions")
-            or obj.get("requirements")
-            or obj.get("aspect_descriptions")
-            or []
-        )
+        for c in (obj.get("conditions") or obj.get("requirements") or [])
         if str(c).strip()
     ]
     if not conditions:
-        # Derive concise verification condition phrases when raw LitSearch only supplies `query`
         clauses = [
             seg.strip()
             for seg in re.split(r"[.;]|(?:\band\b)|(?:\bthat\b)|(?:\bwith\b)", prompt)
@@ -1931,19 +1698,9 @@ def _normalize_benchmark_record(obj: Mapping[str, Any], index: int) -> AgenticTa
         ]
         conditions = clauses[:2] if clauses else [prompt[:120]]
 
-    explicit_qid = obj.get("query_id")
-    query_id = (
-        str(explicit_qid).strip()
-        if explicit_qid is not None and str(explicit_qid).strip()
-        else (task_id if dataset in ("doris", "doris-mae") else None)
-    )
-    inline_flag = bool(
-        obj.get("inline_citation_context")
-        or str(obj.get("query_type") or "").lower() == "inline"
-    )
-
     return AgenticTaskSpec(
-        target_paper_id=obj.get("target_paper_id"), cutoff_date=obj.get("cutoff_date"),
+        target_paper_id=obj.get("target_paper_id"),
+        cutoff_date=obj.get("cutoff_date"),
         task_id=task_id,
         prompt=prompt,
         search_queries=search_queries,
@@ -1951,11 +1708,6 @@ def _normalize_benchmark_record(obj: Mapping[str, Any], index: int) -> AgenticTa
         gold_ids=gold_ids,
         trap_ids=trap_ids,
         dataset=dataset,
-        query_id=query_id,
-        candidate_pool_ids=cand_pool,
-        doc_to_aspects=doc_to_aspects,
-        required_aspects=req_aspects,
-        inline_citation_context=inline_flag,
     )
 
 
@@ -1966,9 +1718,8 @@ def load_tasks_from_file(
     seed: int = 42,
 ) -> List[AgenticTaskSpec]:
     """
-    Load benchmark tasks from `.jsonl` or `.json` (list or `{"tasks"|"queries"|"data": [...]}`).
-    Optionally sample `max_tasks` deterministically with `seed` when a large suite (e.g. 597-item
-    LitSearch) is supplied for controlled 25-30 question agentic runs.
+    Load agentic tasks from `.jsonl` or `.json` (list or `{"tasks"|"queries"|"data": [...]}`).
+    Optionally sample `max_tasks` deterministically with `seed`.
     """
     raw_text = path.read_text(encoding="utf-8").strip()
     if not raw_text:
@@ -2033,7 +1784,7 @@ def main(
     parser.add_argument(
         "--backend",
         default=None,
-        help="Optional backend mode override: fixture | snapshot | live | bench | litsearch | doris",
+        help="Optional backend mode override: fixture | snapshot | live.",
     )
     parser.add_argument(
         "--arms",
@@ -2045,7 +1796,7 @@ def main(
         "--queries-jsonl",
         type=Path,
         default=None,
-        help="External JSON/JSONL benchmark file (LitSearch, DORIS-MAE, or custom).",
+        help="Task suite file (.json or .jsonl, e.g. data/snapshots/e3_agentic_v1/tasks.jsonl).",
     )
     parser.add_argument(
         "--queries-file",

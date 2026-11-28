@@ -16,13 +16,12 @@
 
 - [`src/contracts.py`](src/contracts.py)：权威同步运行契约（ID 命名空间、同源合并规则、`PaperNode`、`SectionPassage`、`PagedResult`、证据状态枚举与 `CorpusBackend` 抽象基类）。
 - [`src/algorithms/`](src/algorithms/)：核心确定性算法实现（`search_cluster.py`、`coupling_ppr.py`、`section_locator.py`）。
-- [`src/backends/`](src/backends/)：四种统一实现 `CorpusBackend` 的同步数据底座：
+- [`src/backends/`](src/backends/)：三种统一实现 `CorpusBackend` 的同步数据底座：
   - `live_backend.py` & `live_http.py`：OpenAlex + arXiv API + native arXiv/ar5iv HTML（`citelode-html-v2` 层级段落规范化）、SQLite 持久缓存与限速控制；
   - `snapshot_backend.py`：防时间穿越与目标泄漏的只读冻结 SQLite 切片底座（离线可复现评测与无网现场演示）；
-  - `bench_backend.py`：LitSearch 混合索引与 DORIS-MAE 逐题候选池隔离底座；
   - `fixture_backend.py`：覆盖 7 类边界场景的零网络单测测试桩。
 - [`src/servers/`](src/servers/)：`ours_mcp.py`（CiteLode 服务）与 `baseline_mcp.py`（受控对照基线 `B0` / `B1` MCP 服务）。
-- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_dedup_eval.py`、`run_deterministic.py`，以及公开基准数据准备子包 [`eval/litsearch_prep/`](eval/litsearch_prep/)）。
+- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_dedup_eval.py`；前期公开基准 LitSearch 大规模清洗与 `BenchBackend` 离线向量底座已独立归档至 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1) 分支）。
 - [`inspector_ui/`](inspector_ui/)：零外网依赖的局部引文/耦合图生长回放与多臂轨迹对比可视化面板。
 - [`skills/`](skills/)：面向 Claude Code 与 Codex CLI 的技能定义与一键挂载模板（详见 [`skills/README.md`](skills/README.md)）。
 - [`docs/`](docs/)：系统架构（[`ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)）、评测设计（[`evaluation.md`](docs/evaluation.md)）与完整实验结果（[`experimental_results.md`](docs/experimental_results.md)）。
@@ -35,7 +34,7 @@
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 
-# 运行完整离线测试套件（基础环境 421 passed, 53 skipped；安装可选 pyarrow 后 474 passed）与静态检查
+# 运行完整离线测试套件（244 passed，零跳过、零外部网络依赖）与静态检查
 .venv/bin/python -m pytest -q
 .venv/bin/ruff check .
 

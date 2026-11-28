@@ -17,10 +17,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-bench = [
-    "datasets>=2.19.0",
-    "sentence-transformers>=3.0.0",
-]
 dev = [
     "pytest>=8.0.0", "ruff"
 ]

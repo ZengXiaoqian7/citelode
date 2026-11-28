@@ -601,14 +601,11 @@ def test_unresolved_refs_cannot_starve_known_snapshot_foundations(tmp_path):
         PaperNode("oa:C", "Available non-adjacent peer", pub_date="2024-01-01", references=["oa:F"])
     )
     writer.close()
-    from eval.deterministic_support import FrozenObservations
-
-    for wrap in (lambda b: b, FrozenObservations):
-        with SnapshotBackend(tmp_path, cutoff_date="2025-01-01") as backend:
-            assert len(backend.resolve_papers(["oa:S0"])["oa:S0"].references) == 12
-            result, corpus = rankings(wrap(backend), ["oa:S0", "oa:S1", "oa:S2"])
-            assert corpus.foundations == ("oa:F",)
-            assert "oa:C" in result["ours_salton"]
+    with SnapshotBackend(tmp_path, cutoff_date="2025-01-01") as backend:
+        assert len(backend.resolve_papers(["oa:S0"])["oa:S0"].references) == 12
+        result, corpus = rankings(backend, ["oa:S0", "oa:S1", "oa:S2"])
+        assert corpus.foundations == ("oa:F",)
+        assert "oa:C" in result["ours_salton"]
 
 
 def test_legacy_v1_html_upgrades_offline_to_hierarchical_v2_passages(tmp_path):

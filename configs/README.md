@@ -2,8 +2,8 @@
 
 更新：2026-11-23。加载与校验实现为 [`src/config.py`](../src/config.py)。两份 TOML 保留不同职责：
 
-- [`default.toml`](default.toml)：后端选择、路径、联系邮箱、Fixture 上限和日志路径。
-- [`evaluation.toml`](evaluation.toml)：启用的实验组、题集范围、公平对照约束、消融与试跑规模。它是实验协议，加载成功不表示实验已执行。
+- [`default.toml`](default.toml)：后端选择（`fixture` / `snapshot` / `live`）、SQLite 缓存路径、联系邮箱、Fixture 上限和日志路径。
+- [`evaluation.toml`](evaluation.toml)：启用的实验组（`groups`）与受控公平对照约束（`controls`）。它是实验协议，加载成功不表示实验已执行。
 - [`.env.example`](../.env.example)：环境变量说明。加载器**不自动读取 `.env`**；由 shell 或启动器设置进程环境。
 
 当前 schema_version 为 `0.2`；旧 `0.1` 文件需按本规范更新，未知字段会报错。MCP 服务端、后端工厂、确定性入口与端到端评测运行器均已统一接入该配置加载器。
@@ -36,14 +36,14 @@ manifest = settings.to_manifest()
 ## 统一环境变量与后端参数
 
 - `CITELODE_CONFIG`、`CITELODE_EVALUATION_CONFIG`：上述两份文件的路径。
-- `CITELODE_BACKEND`：fixture / live / bench / litsearch / doris / doris-mae。
-- `CITELODE_SQLITE_PATH`：解析后映射为 Live 构造参数 `cache_path`。
-- `CITELODE_OPENALEX_MAILTO`：映射为 Live 构造参数 `mailto`。
-- `CITELODE_DATA_DIR`：映射为 Bench 构造参数 `data_dir`；bench 默认 LitSearch，doris / doris-mae 选择 DORIS。评测的 `query_id` 仍由逐题上下文显式传入，不作为全局默认题号。
-- `CITELODE_FIXTURE_CITING_CAP`：正整数，映射为 Fixture 的 `default_citing_cap`，默认 6。
-- `CITELODE_LOG_DIR`：日志目录，默认 logs。
-- `CITELODE_SECTION_WEIGHTING`：可选的 true / false，只接受明确布尔文本。探索模式默认启用；受控实验通常不设置，由组别决定。
-- `OPENALEX_API_KEY`：仅从进程环境读取，不允许写入 TOML。Live 参数可取得 `api_key`；Fixture／Bench 不收到该密钥。加载配置本身不要求凭据；调用需要认证的真实端点时由消费者调用 `require_openalex_api_key()` 检查。端点的具体认证要求须在实现 Live 时核验。
+- `CITELODE_BACKEND`：`fixture` / `snapshot` / `live`。
+- `CITELODE_SNAPSHOT_DIR`、`CITELODE_TARGET_PAPER_ID`、`CITELODE_CUTOFF_DATE`：映射为 `SnapshotBackend` 构造参数。
+- `CITELODE_SQLITE_PATH`：解析后映射为 `LiveBackend` 构造参数 `cache_path`。
+- `CITELODE_OPENALEX_MAILTO`：映射为 `LiveBackend` 构造参数 `mailto`。
+- `CITELODE_FIXTURE_CITING_CAP`：正整数，映射为 `FixtureBackend` 的 `default_citing_cap`，默认 6。
+- `CITELODE_LOG_DIR`：日志目录，默认 `logs`。
+- `CITELODE_SECTION_WEIGHTING`：可选的 `true` / `false`，只接受明确布尔文本。探索模式默认启用；受控实验通常不设置，由组别决定。
+- `OPENALEX_API_KEY`：仅从进程环境读取，不允许写入 TOML。`LiveBackend` 参数可取得 `api_key`；`FixtureBackend`／`SnapshotBackend` 不收到该密钥。加载配置本身不要求凭据；调用需要认证的真实端点时由消费者调用 `require_openalex_api_key()` 检查。
 
 其他不属于配置层的环境变量（如 MCP 会话标识或宿主 CLI 路径）由其所属模块处理。
 
@@ -82,5 +82,5 @@ manifest = settings.to_manifest()
 
 公共加载器、参数转换、组约束与测试已全面集成，运行口径见 [评测说明](../docs/evaluation.md)：
 
-1. `_runtime.create_backend` 统一接收 `settings`（支持 `fixture`、`live`、`snapshot`、`litsearch`、`doris`），提供时不二次读取环境；两套 MCP CLI 与 `eval.run_agentic` 共用同一入口和组约束。
-2. `LiveBackend`／`SnapshotBackend`／`BenchBackend` 可由 `settings.backend_kwargs()` 直接构造；DORIS 显式逐题传 `query_id`，耦合消融通过 `CouplingOptions` 显式传入而不隐式读环境变量。
+1. `_runtime.create_backend` 统一接收 `settings`（支持 `fixture`、`snapshot`、`live`），提供时不二次读取环境；两套 MCP CLI 与 `eval.run_agentic` 共用同一入口和组约束。
+2. `LiveBackend`／`SnapshotBackend`／`FixtureBackend` 可由 `settings.backend_kwargs()` 直接构造；耦合消融通过 `CouplingOptions` 显式传入而不隐式读环境变量。

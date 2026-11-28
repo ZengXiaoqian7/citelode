@@ -2,7 +2,7 @@
 Shared MCP Server Runtime Helpers (`src/servers/_runtime.py`).
 
 Provides:
-1. Unified backend instantiation (`fixture`, `snapshot`, `live`, `bench`, `litsearch`, `doris`).
+1. Unified backend instantiation (`fixture`, `snapshot`, `live`).
 2. Shared traced tool execution wrapper and OpenAI/SDK schema builders for `OursMCPService`
    and `BaselineMCPService`.
 3. Compatibility across `mcp >= 2.0` (`MCPServer`), `mcp 1.x` (`FastMCP`), and a
@@ -19,7 +19,6 @@ import time
 from dataclasses import dataclass
 from typing import Annotated, Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 
-from src.backends.bench_backend import BenchBackend
 from src.backends.fixture_backend import FixtureBackend
 from src.backends.live_backend import LiveBackend
 from src.backends.snapshot_backend import SnapshotBackend
@@ -83,13 +82,10 @@ def _settings_kwargs_for_mode(settings: RuntimeSettings, mode: str) -> Dict[str,
             "cutoff_date": settings.backend.cutoff_date,
         }
     else:
-        dataset = "doris" if mode in ("doris", "doris-mae") else "litsearch"
-        base = {"dataset": dataset, "data_dir": str(settings.backend.data_dir)}
+        base = {}
 
     if mode == "live" and "cache_path" in base and "db_path" not in base:
         base["db_path"] = base["cache_path"]
-    if mode in ("bench", "litsearch", "doris", "doris-mae") and "dataset" in base and "mode" not in base:
-        base["mode"] = base["dataset"]
     return base
 
 
@@ -100,7 +96,7 @@ def create_backend(
     **kwargs: Any,
 ) -> Tuple[CorpusBackend, str]:
     """
-    Instantiate a `CorpusBackend` (`fixture` | `snapshot` | `live` | `bench` | `litsearch` | `doris`).
+    Instantiate a `CorpusBackend` (`fixture` | `snapshot` | `live`).
     When `settings` (`RuntimeSettings` from `src.config.load_settings`) is supplied,
     never re-reads `os.environ` so CLI > env > TOML > default precedence stays authoritative.
     """
@@ -140,19 +136,8 @@ def create_backend(
             }
         return _instantiate_with_supported_kwargs(LiveBackend, merged_kwargs), "live"
 
-    if spec in ("bench", "litsearch", "doris", "doris-mae"):
-        if settings is None:
-            dataset_hint = "doris" if "doris" in spec else "litsearch"
-            merged_kwargs = {
-                "dataset": merged_kwargs.get("dataset") or (dataset_hint if spec != "bench" else None),
-                "mode": merged_kwargs.get("mode") or (dataset_hint if spec != "bench" else None),
-                "data_dir": os.environ.get("CITELODE_DATA_DIR"),
-                **merged_kwargs,
-            }
-        return _instantiate_with_supported_kwargs(BenchBackend, merged_kwargs), spec
-
     raise ValueError(
-        f"Unsupported backend specification: {spec!r}. Expected fixture | snapshot | live | bench."
+        f"Unsupported backend specification: {spec!r}. Expected fixture | snapshot | live."
     )
 
 

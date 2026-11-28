@@ -236,7 +236,7 @@ class ConditionEvidenceResult:
 
 class CorpusBackend(ABC):
     """
-    Unified data access contract shared across FixtureBackend, BenchBackend, and LiveBackend.
+    Unified data access contract shared across LiveBackend, SnapshotBackend, and FixtureBackend.
     """
 
     @abstractmethod
@@ -246,7 +246,7 @@ class CorpusBackend(ABC):
         limit: int = 50,
         date_to: Optional[str] = None,
     ) -> PagedResult[PaperNode]:
-        """Search candidate papers (RRF hybrid in BenchBackend; OpenAlex/arXiv in LiveBackend)."""
+        """Search candidate papers (OpenAlex/arXiv in LiveBackend; SQLite FTS5 in SnapshotBackend)."""
 
     @abstractmethod
     def resolve_papers(self, identifiers: Sequence[str]) -> Dict[str, PaperNode]:

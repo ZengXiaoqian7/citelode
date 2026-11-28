@@ -436,11 +436,10 @@ def build_baseline_service_from_argv(
     parser.add_argument(
         "--backend",
         default=None,
-        help="Backend mode override: fixture | live | bench | litsearch | doris.",
+        help="Backend mode override: fixture | snapshot | live.",
     )
     parser.add_argument("--session-id", default=None)
     parser.add_argument("--log-dir", default=None)
-    parser.add_argument("--query-id", default=None)
     args = parser.parse_args(argv)
 
     env_map = os.environ if environ is None else environ
@@ -466,8 +465,7 @@ def build_baseline_service_from_argv(
 
     assert settings.group is not None
     session_id = resolve_session_id(args.session_id, env_map)
-    extra_b_kw = {"query_id": args.query_id} if args.query_id else {}
-    backend, b_name = create_backend(settings=settings, **extra_b_kw)
+    backend, b_name = create_backend(settings=settings)
     service = BaselineMCPService(
         backend=backend,
         backend_name=b_name,

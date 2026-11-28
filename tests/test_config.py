@@ -59,8 +59,12 @@ class TestSharedConfiguration(unittest.TestCase):
     def test_python_toml_environment_cli_precedence_and_omitted_cli_values(self):
         self.write(self.runtime, '[backend]\nmode="live"\ndefault_citing_cap=8\n')
         self.assertEqual(self.load().backend.mode, "live")
-        env = {"CITELODE_BACKEND": "doris", "CITELODE_FIXTURE_CITING_CAP": "9"}
-        self.assertEqual(self.load(environ=env).backend.mode, "doris")
+        env = {
+            "CITELODE_BACKEND": "snapshot",
+            "CITELODE_SNAPSHOT_DIR": "snaps/v1",
+            "CITELODE_FIXTURE_CITING_CAP": "9",
+        }
+        self.assertEqual(self.load(environ=env).backend.mode, "snapshot")
         resolved = self.load(
             environ=env,
             overrides={"backend.mode": "fixture", "backend.default_citing_cap": None},
@@ -92,10 +96,9 @@ class TestSharedConfiguration(unittest.TestCase):
     def test_relative_paths_are_project_relative_and_reach_real_fixture(self):
         self.write(
             self.runtime,
-            '[backend]\ndata_dir="corpus"\ncache_path="cache/a.db"\ndefault_citing_cap=2\n',
+            '[backend]\ncache_path="cache/a.db"\ndefault_citing_cap=2\n',
         )
         settings = self.load()
-        self.assertEqual(settings.backend.data_dir, self.root / "corpus")
         self.assertEqual(settings.backend.cache_path, self.root / "cache/a.db")
         self.assertEqual(settings.log_dir, self.root / "logs")
         backend = FixtureBackend(**settings.backend_kwargs())
@@ -203,26 +206,26 @@ class TestSharedConfiguration(unittest.TestCase):
         self.assertNotIn("synthetic-secret", repr(settings))
         self.assertNotIn("synthetic-secret", json.dumps(settings.to_manifest()))
 
-    def test_bench_kwargs_select_dataset_without_leaking_live_credentials(self):
-        for mode, dataset in (
-            ("bench", "litsearch"),
-            ("litsearch", "litsearch"),
-            ("doris", "doris"),
-            ("doris-mae", "doris"),
-        ):
-            with self.subTest(mode=mode):
-                settings = self.load(
-                    environ={
-                        "CITELODE_BACKEND": mode,
-                        "OPENALEX_API_KEY": "synthetic-secret",
-                    }
-                )
-                self.assertEqual(
-                    settings.backend_kwargs(),
-                    {"dataset": dataset, "data_dir": str(self.root / "data")},
-                )
+    def test_snapshot_kwargs_resolve_paths_without_leaking_live_credentials(self):
+        settings = self.load(
+            environ={
+                "CITELODE_BACKEND": "snapshot",
+                "CITELODE_SNAPSHOT_DIR": "snaps/refcompletion_v1",
+                "CITELODE_TARGET_PAPER_ID": "oa:W1",
+                "CITELODE_CUTOFF_DATE": "2025-01-01",
+                "OPENALEX_API_KEY": "synthetic-secret",
+            }
+        )
+        self.assertEqual(
+            settings.backend_kwargs(),
+            {
+                "snapshot_dir": self.root / "snaps/refcompletion_v1",
+                "target_paper_id": "oa:W1",
+                "cutoff_date": "2025-01-01",
+            },
+        )
 
-    def test_evaluation_rejects_invalid_groups_controls_scopes_and_scales(self):
+    def test_evaluation_rejects_invalid_groups_controls_and_unknown_sections(self):
         for body in (
             "groups=[]",
             'groups=["unknown"]',
@@ -231,13 +234,7 @@ class TestSharedConfiguration(unittest.TestCase):
             '[groups.b1]\ntools=["plain_bm25_snippets"]',
             "[controls]\nshared_backend=false",
             "[controls]\nartificial_token_cap=true",
-            "[datasets.doris_mae]\ntreat_unjudged_as_negative=true",
-            '[datasets.litsearch]\nscope="inline"',
-            "[agentic]\nlive_initial_questions=11\nlive_target_max=10",
-            "[agentic]\nearly_live_integration_questions=0",
-            "[agentic]\nlitsearch_target_max=true",
-            '[deterministic]\nexpansion_variants=["unsupported"]',
-            '[deterministic]\nsection_weight_variants=["off","off"]',
+            '[datasets.litsearch]\nscope="full_corpus"',
         ):
             with self.subTest(body=body):
                 self.write(self.evaluation, body)

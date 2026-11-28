@@ -2,15 +2,12 @@
 
 状态：实验协议与指标规范。完整离线快照评测（E1 参考文献补全消融、E2 原话定位盲评、冷启动实测与 E3 宿主三臂对照）已按本协议原则落地执行，实测结果与复现入口见 [`experimental_results.md`](experimental_results.md)；组配置模板为 [`configs/evaluation.toml`](../configs/evaluation.toml)。
 
-## 1. 数据与可支持的结论
+## 1. 数据来源与可支持的结论
 
-**LitSearch 是主基准。** 方案中的 597 题、约 6.4 万文献仅作为规模预估；接入后依据官方版本清点。用于全语料检索、扩图和文档重排。`inline` 表示查询来源于引用上下文，不提供目标论文内部条件证据的真值，不能用检索 Recall/MRR 代替证据支持准确率。
-
-**DORIS-MAE 是候选池辅助评测。** 只在每题官方已标注候选池内重排、计算需求方面覆盖。运行器将候选成员范围注入后端，相关性与方面答案留在评测侧。池外样本不记为负例，不报告全库召回结论。记录标签来源，区分人工与 LLM 标签；需求方面不自动解释为技术流派。
-
-**Live 数据用于多源与开放任务。** 先用五个真实查询联调，再准备去重样本与开放任务。保存来源、采集时间、响应快照及截断状态。开放任务的未标注结果不能直接判错，也不能凭不完整参考集合宣称完整召回率。
-
-**人工证据核查独立进行。** 检查原话是否支持条件、是否误把前人工作归为本文贡献；元数据正确与片段可定位不足以替代这些判断。
+- **防泄漏冻结快照（`SnapshotBackend`）是主评测基座**：通过 [`eval/build_refcompletion.py`](../eval/build_refcompletion.py) 从真实 OpenAlex + arXiv `citelode-html-v2` 语料导出只读 SQLite 切片，在物理层隐藏目标论文及其同源预印本别名分身，并按 `cutoff_date` 严格截断未来文献。
+- **Live 数据用于冷启动延迟与开放多源去重审计**：保存来源 URL、采集时间、SHA-256 摘要及截断状态；开放任务的未标注结果不直接判错，也不凭不完整参考集合宣称全库召回率。
+- **原话证据核查独立进行**：区分词面命中与语义支持、区分本文自身贡献与 Related Work / Baselines 转述；元数据正确与片段可定位不能替代归属判断。
+- **公开基准历史支线归档说明**：前期面向 LitSearch（64,183 篇）与 DORIS-MAE 构建的数据清洗子包（`eval/litsearch_prep/`）、`BenchBackend` 与 `eval/run_deterministic.py` 已完整冻结于 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1) 分支。
 
 ## 2. 四个端到端实验组
 
@@ -33,18 +30,10 @@
 
 先开发样本验证数据与指标，再冻结测试配置、跑全量；调参不看最终测试集。
 
-针对防泄漏 OpenAlex + arXiv 快照的参考文献补全消融（E1）与原话定位盲评（E2）分别由 [`eval/run_refcompletion.py`](../eval/run_refcompletion.py) 与 [`eval/run_evidence_audit.py`](../eval/run_evidence_audit.py) 执行（详见 [`experimental_results.md`](experimental_results.md)）。针对 [`BenchBackend`](bench_backend.md) 固定数据包（LitSearch / DORIS-MAE）的确定性入口为 [`eval/run_deterministic.py`](../eval/run_deterministic.py)（支撑模块为 [`deterministic_support.py`](../eval/deterministic_support.py) 与 [`deterministic_metrics.py`](../eval/deterministic_metrics.py)）：
+针对防泄漏 OpenAlex + arXiv 快照的参考文献补全消融（E1）、原话定位盲评（E2）与多源异构去重消融分别由 [`eval/run_refcompletion.py`](../eval/run_refcompletion.py)、[`eval/run_evidence_audit.py`](../eval/run_evidence_audit.py) 与 [`eval/run_dedup_eval.py`](../eval/run_dedup_eval.py) 执行（指标计算支撑模块为 [`eval/deterministic_metrics.py`](../eval/deterministic_metrics.py)，实测结果与复现命令见 [`experimental_results.md`](experimental_results.md)）：
 
-```bash
-.venv/bin/python -m eval.run_deterministic \
-  --dataset litsearch --data-dir data \
-  --queries data/evaluation/dev_queries.jsonl \
-  --judgments data/evaluation/dev_judgments.jsonl \
-  --suites expansion --split dev
-```
-
-- **查询与标签物理分离**：`queries.jsonl` 仅含 `query_id`、`query` 及可选 `search_queries`/`conditions`/`query_type`（拒绝夹带 `relevant_ids`）；`judgments.jsonl` 仅在预测落盘后由评测侧读取，显式声明 `label_source`（`kind`、`reference`、`revision`、`binarization`）。DORIS 额外校验 `judged_ids`、`doc_aspects` 与 `required_aspects`，池外预测或跨实体合并标签均直接报错。
-- **统计口径**：默认报告 `Recall@10/20` 与输出深度受限的 `MRR@candidate_limit`（默认 `MRR@200`）；`alpha_ndcg_greedy@K` 采用贪心理想序列分母且不硬截断到 `1`；零正例／零理想增益记 `null`，单变量对照同时输出同题完整配对差值与排除原因，所有耦合变体通过 `FrozenObservations` 共享完全相同的取数返回与拓扑指纹。
+- **查询与真值物理分离**：目标论文参考文献真值与盲审解盲密钥（`targets.jsonl`、`key.json`）仅保留在评测侧读取，绝不进入 `SnapshotBackend` 检索索引或盲审工作目录。
+- **统计口径**：报告 `Non-adjacent Recall@20/50`、`Recall@20/50`、`nDCG@20` 及 2,000 次目标级配对 Bootstrap 95% 置信区间；零正例／零理想增益记 `null`，所有扩图变体严格共享同一快照观测切片。
 
 ### 扩图与聚合
 

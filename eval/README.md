@@ -11,12 +11,11 @@
 | **`eval.run_evidence_audit`** | 导出 `b1` vs `ours_full` 乱序盲审表 `blind.csv` 与 `key.json`，并在盲评后执行 SHA-256 指纹防篡改解盲算分 | `.venv/bin/python -m eval.run_evidence_audit --score outputs/e2/blind_llm_judged.csv --key outputs/e2/key.json --output-dir outputs/e2` |
 | **`eval.run_cold_start`** | 在全新空白临时 SQLite 上实测 `expand_by_coupling` 冷启动 HTTP 请求数与墙钟延迟 | `.venv/bin/python -m eval.run_cold_start --tasks q4 q5 --http-limit 70 --execute` |
 | **`eval.run_agentic`** | 运行受控多臂端到端评测（支持 `claude`、`codex` 与 `scripted` 驱动，支持 `--neutral-system-prompt` 与双口径 Token 记账） | `.venv/bin/python -m eval.run_agentic --driver claude --backend snapshot --snapshot-dir data/snapshots/e3_agentic_v1 --arms b0 b1 ours_full --neutral-system-prompt` |
-| **`eval.run_deterministic`** | 面向 [`BenchBackend`](../docs/bench_backend.md) 固定数据包（LitSearch / DORIS-MAE）的确定性消融评测入口 | `.venv/bin/python -m eval.run_deterministic --help` |
 | **`eval.run_dedup_eval`** | 多源异构文献去重 3 变体压力消融（`--mode stress`）与 30 题真实多源候选对审计导出（`--mode live`） | `.venv/bin/python -m eval.run_dedup_eval --mode stress --output-dir outputs/dedup_eval` |
 
-## 2. 公开基准离线数据准备子包（`eval/litsearch_prep/`）
+## 2. 公开基准历史支线归档说明
 
-面向官方 LitSearch 64,183 篇语料的 Parquet 清点、ACL/S2ORC/DBLP 精确身份标题恢复、S2ORC 全文规范化导出与 OpenAlex 全局被引计数审计脚本统一位于 [`eval/litsearch_prep/`](litsearch_prep/)，各步骤命令与跨源核验漏斗详见 [`docs/litsearch_data_audit.md`](../docs/litsearch_data_audit.md)。
+前期面向官方 LitSearch（64,183 篇语料清点、6,760 个空标题 100% 精确恢复、283 万段落零错误流式规范化与 OpenAlex 全局被引计数核验）及 `BenchBackend` 离线向量底座的子包与审计文档已完整冻结于永久归档分支 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`）。
 
 ## 3. 公平对照与审计纪律
 

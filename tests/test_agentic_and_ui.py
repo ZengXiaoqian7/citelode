@@ -13,11 +13,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from eval.run_agentic import (
-    compute_alpha_ndcg_at_k,
-    compute_aspect_coverage_at_k,
-    evaluate_four_arms,
-)
+from eval.run_agentic import evaluate_four_arms
 from inspector_ui.server import (
     create_inspector_http_server,
     list_trace_files,
@@ -209,51 +205,14 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             self.assertEqual(z_res["runs"][0]["verified_paper_count"], 0)
             self.assertGreater(len(z_res["runs"][0]["unavailable_paper_ids"]), 0)
 
-    def test_doris_aspect_coverage_and_alpha_ndcg(self) -> None:
-        """Verify Aspect Coverage@K and alpha-nDCG@K reward aspect diversity over single-cluster redundancy."""
-        doc_aspects = {
-            "doris:1": {"asp_eviction"},
-            "doris:2": {"asp_eviction"},
-            "doris:3": {"asp_eviction"},
-            "doris:4": {"asp_lsh"},
-            "doris:5": {"asp_quant"},
-        }
-        req = {"asp_eviction", "asp_lsh", "asp_quant"}
-
-        redundant_rank = ["doris:1", "doris:2", "doris:3"]
-        diverse_rank = ["doris:1", "doris:4", "doris:5"]
-
-        self.assertAlmostEqual(compute_aspect_coverage_at_k(redundant_rank, doc_aspects, req, k=3), 0.3333, places=3)
-        self.assertEqual(compute_aspect_coverage_at_k(diverse_rank, doc_aspects, req, k=3), 1.0)
-        self.assertGreater(
-            compute_alpha_ndcg_at_k(diverse_rank, doc_aspects, req, k=3),
-            compute_alpha_ndcg_at_k(redundant_rank, doc_aspects, req, k=3),
-        )
-
-        # Red Line 6: Out-of-pool unannotated IDs at rank 1-2 must be ignored, not penalized as negatives
-        mixed_with_out_of_pool = ["oa:OUT_OF_POOL_1", "oa:OUT_OF_POOL_2", "doris:1", "doris:4", "doris:5"]
-        self.assertEqual(
-            compute_aspect_coverage_at_k(
-                mixed_with_out_of_pool,
-                doc_aspects,
-                req,
-                k=3,
-                official_pool_ids=set(doc_aspects.keys()),
-            ),
-            1.0,
-        )
-
-    def test_stage2_token_accounting_and_external_benchmarks(self) -> None:
+    def test_stage2_token_accounting_and_external_task_suites(self) -> None:
         """
         Verify Stage 2 upgrades:
         1. `token_count_method` separates local payload estimates from genuine LLM API `usage`.
-        2. External `.json` loader parses LitSearch & DORIS-MAE pool tasks and forwards `query_id`.
+        2. External `.json` loader parses task suites and supports deterministic `max_tasks` subsampling.
         3. Presentation `comparison_summary.md`/`.csv` sheets export cleanly.
         """
-        from unittest.mock import patch
-
         from eval.run_agentic import load_tasks_from_file
-        from src.backends.fixture_backend import FixtureBackend
 
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
@@ -263,13 +222,12 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                     {
                         "queries": [
                             {
-                                "id": "lit_inline_1",
+                                "id": "ext_q1",
                                 "query": "Find H2O heavy-hitter KV cache eviction methods that are training-free.",
-                                "corpusids": [25817921],
-                                "query_type": "inline",
+                                "gold_ids": ["oa:W_H2O_CONF"],
                             },
                             {
-                                "query_id": "doris_q_kv",
+                                "task_id": "ext_q2_kv",
                                 "prompt": "Compare KV cache eviction, LSH sparse attention, and 2-bit quantization.",
                                 "search_queries": [
                                     "H2O heavy-hitter KV cache eviction",
@@ -277,18 +235,7 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                                     "2-bit KV cache quantization",
                                 ],
                                 "conditions": ["training-free", "2-bit precision"],
-                                "candidate_pool_ids": [
-                                    "oa:W_H2O_CONF",
-                                    "oa:W_MAGICPIG",
-                                    "oa:W_KIVI_QUANT",
-                                    "oa:W_HUB_ATTENTION",
-                                ],
-                                "doc_to_aspects": {
-                                    "oa:W_H2O_CONF": ["eviction"],
-                                    "oa:W_MAGICPIG": ["lsh"],
-                                    "oa:W_KIVI_QUANT": ["quantization"],
-                                },
-                                "required_aspects": ["eviction", "lsh", "quantization"],
+                                "gold_ids": ["oa:W_H2O_CONF", "oa:W_KIVI_QUANT"],
                                 "trap_ids": ["oa:W_FINETUNE_TRAP"],
                             },
                         ]
@@ -299,37 +246,23 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
 
             loaded = load_tasks_from_file(suite_json)
             self.assertEqual(len(loaded), 2)
-            self.assertEqual(loaded[0].dataset, "litsearch")
-            self.assertEqual(loaded[0].gold_ids, ["s2:25817921"])
-            self.assertTrue(loaded[0].inline_citation_context)
-            self.assertEqual(loaded[1].dataset, "doris-mae")
-            self.assertEqual(loaded[1].query_id, "doris_q_kv")
+            self.assertEqual(loaded[0].gold_ids, ["oa:W_H2O_CONF"])
+            self.assertEqual(len(load_tasks_from_file(suite_json, max_tasks=1, seed=42)), 1)
 
-            # Verify DORIS `query_id` forwarding & scripted non-billing accounting + MD/CSV exports
-            seen_kwargs = []
-            orig_fb = FixtureBackend
+            scripted_rep = evaluate_four_arms(
+                arms=["b1", "ours_full"],
+                backend_spec="fixture",
+                driver="scripted",
+                tasks=[loaded[1]],
+                log_dir=tmp / "s_logs",
+                output_dir=tmp / "s_out",
+                environ={},
+            )
 
-            def _spy_backend(*args, **kwargs):
-                seen_kwargs.append(dict(kwargs))
-                return orig_fb(), "doris"
-
-            with patch("eval.run_agentic.create_backend", side_effect=_spy_backend):
-                scripted_rep = evaluate_four_arms(
-                    arms=["b1", "ours_full"],
-                    backend_spec="doris",
-                    driver="scripted",
-                    tasks=[loaded[1]],
-                    log_dir=tmp / "s_logs",
-                    output_dir=tmp / "s_out",
-                    environ={},
-                )
-
-            self.assertTrue(any(kw.get("query_id") == "doris_q_kv" for kw in seen_kwargs))
             self.assertFalse(scripted_rep["token_accounting"]["is_exact_provider_billing"])
             ours_s = scripted_rep["arms"]["ours_full"]
             self.assertIsNone(ours_s["avg_api_prompt_tokens"])
             self.assertIn("local_scripted_estimate:", ours_s["conversation_token_count_method"])
-            self.assertIsNotNone(ours_s["avg_doris_aspect_coverage"])
             self.assertEqual(ours_s["trap_avoidance_rate"], 1.0)
             self.assertTrue(Path(scripted_rep["comparison_markdown_path"]).exists())
             self.assertTrue(Path(scripted_rep["comparison_csv_path"]).exists())

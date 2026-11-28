@@ -1,1 +1,1 @@
-"""CorpusBackend implementations (`FixtureBackend`, `BenchBackend`, `LiveBackend`)."""
+"""CorpusBackend implementations (`LiveBackend`, `SnapshotBackend`, `FixtureBackend`)."""

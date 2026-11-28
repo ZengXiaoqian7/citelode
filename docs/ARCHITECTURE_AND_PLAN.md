@@ -11,8 +11,8 @@
 
 系统以 [`src/contracts.py`](../src/contracts.py) 的代码签名与本文共同维护单一架构基线：
 
-1. **v1 正式实证评测主线（防泄漏冻结快照闭环）**：基于真实 OpenAlex + arXiv `citelode-html-v2` 语料与只读 `SnapshotBackend`，已完成空白缓存冷启动实测、E1 参考文献补全与选种离线消融、E2 结构感知原话定位物理隔离盲评，以及 E3 宿主 Claude Code 三臂受控端到端对照，完整协议与结果汇总见 [`experimental_results.md`](experimental_results.md)。
-2. **公开基准（LitSearch）离线数据准备与跨源审计子包**：围绕 [`BenchBackend`](bench_backend.md) 与确定性评测入口 [`eval/run_deterministic.py`](../eval/run_deterministic.py)，在 [`eval/litsearch_prep/`](../eval/litsearch_prep/) 中完成了固定版本 LitSearch（64,183 篇／597 题）的清点、全部 6,760 个空标题精确恢复、单份 S2ORC 正文规范化导出（64,161 篇 `fulltext`／22 篇 `empty_body`／0 错误）及 OpenAlex/ACL/DBLP 跨源全局被引计数核验（有效 53,176，11,007 个未决项诚实保留 `null`），详见 [`litsearch_data_audit.md`](litsearch_data_audit.md)。
+1. **v1 正式实证评测主线（防泄漏冻结快照闭环）**：基于真实 OpenAlex + arXiv `citelode-html-v2` 语料与只读 `SnapshotBackend`，已完成空白缓存冷启动实测、E1 参考文献补全与选种离线消融、E2 结构感知原话定位物理隔离盲评、E3 宿主 Claude Code 三臂受控端到端对照及多源异构去重压力消融，完整协议与结果汇总见 [`experimental_results.md`](experimental_results.md)。
+2. **公开基准（LitSearch）大规模清洗与向量底座历史归档**：前期围绕 `BenchBackend`、`eval/run_deterministic.py` 与 `eval/litsearch_prep/` 完成的固定版本 LitSearch（64,183 篇／597 题）清点、全部 6,760 个空标题 100% 精确找回、单份 S2ORC 正文流式规范化导出（64,161 篇 `fulltext`／22 篇 `empty_body`／0 错误，共 2,831,543 段落）及 OpenAlex/ACL/DBLP 全局被引计数核验（有效 53,176 篇，11,007 篇未决项诚实保留 `null`）已完整冻结留档于 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`），使主干仓库聚焦于轻量化三底座运行架构。
 
 ## 二、分层与职责
 
@@ -27,7 +27,6 @@ flowchart TD
     Base --> Backend
     Backend --> Live["LiveBackend：OpenAlex / arXiv / HTML v2 与缓存"]
     Backend --> Snapshot["SnapshotBackend：防泄漏只读冻结 SQLite 切片"]
-    Backend --> Bench["BenchBackend：固定语料与 DORIS 候选池隔离"]
     Backend --> Fixture["FixtureBackend：7 类边界离线测试桩"]
     Ours --> Trace["JSONL 调用轨迹与局部图增量"]
     Base --> Trace
@@ -37,11 +36,11 @@ flowchart TD
     Eval --> Base
 ```
 
-后端唯一负责元数据解析、HTML/S2ORC 正文清洗与摘要回退；算法层只依赖共享数据模型与 `CorpusBackend`，不反向耦合 MCP 服务器。三个 MCP 工具保持无状态（无需宿主维护 `graph_id`），由宿主自主控制探索路径，后端负责透明缓存与别名连续性。
+后端唯一负责元数据解析、HTML 正文清洗与摘要回退；算法层只依赖共享数据模型与 `CorpusBackend`，不反向耦合 MCP 服务器。三个 MCP 工具保持无状态（无需宿主维护 `graph_id`），由宿主自主控制探索路径，后端负责透明缓存与别名连续性。
 
 ## 三、六方法同步契约（`CorpusBackend`）
 
-所有后端（`LiveBackend`、`SnapshotBackend`、`BenchBackend`、`FixtureBackend`）统一实现以下六个同步方法：
+所有后端（`LiveBackend`、`SnapshotBackend`、`FixtureBackend`）统一实现以下六个同步方法：
 
 ```python
 search_papers(query, limit=50, date_to=None) -> PagedResult[PaperNode]

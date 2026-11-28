@@ -498,28 +498,33 @@ class TestBackendAndCouplingContracts(unittest.TestCase):
                 super().__init__()
                 self.received = (cache_path, mailto)
 
-        class BenchProbe(FixtureBackend):
-            def __init__(self, dataset="litsearch", data_dir="data", query_id=None):
+        class SnapshotProbe(FixtureBackend):
+            def __init__(self, snapshot_dir=None, target_paper_id=None, cutoff_date=None):
                 super().__init__()
-                self.received = (dataset, data_dir, query_id)
+                self.received = (snapshot_dir, target_paper_id, cutoff_date)
 
         environment = {
             "CITELODE_SQLITE_PATH": "synthetic-cache.sqlite3",
             "CITELODE_OPENALEX_MAILTO": "test@example.org",
-            "CITELODE_DATA_DIR": "synthetic-data",
+            "CITELODE_SNAPSHOT_DIR": "synthetic-snapshot",
+            "CITELODE_CUTOFF_DATE": "2025-01-01",
         }
         with (
             patch.object(_runtime, "LiveBackend", LiveProbe),
-            patch.object(_runtime, "BenchBackend", BenchProbe),
+            patch.object(_runtime, "SnapshotBackend", SnapshotProbe),
             patch.dict("os.environ", environment),
         ):
             live_instance, live_name = _runtime.create_backend("live")
-            bench_instance, bench_name = _runtime.create_backend("doris", query_id="q-synthetic")
+            snap_instance, snap_name = _runtime.create_backend(
+                "snapshot", target_paper_id="oa:W_TARGET"
+            )
         self.assertIsInstance(live_instance, CorpusBackend)
         self.assertEqual(live_name, "live")
         self.assertEqual(live_instance.received, ("synthetic-cache.sqlite3", "test@example.org"))
-        self.assertEqual(bench_name, "doris")
-        self.assertEqual(bench_instance.received, ("doris", "synthetic-data", "q-synthetic"))
+        self.assertEqual(snap_name, "snapshot")
+        self.assertEqual(
+            snap_instance.received, ("synthetic-snapshot", "oa:W_TARGET", "2025-01-01")
+        )
 
         with tempfile.TemporaryDirectory() as temporary:
             service = ours_mcp.OursMCPService(FixtureBackend(), log_dir=Path(temporary))
