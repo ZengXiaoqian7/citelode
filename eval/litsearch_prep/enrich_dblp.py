@@ -7,9 +7,7 @@ import hashlib
 import json
 import re
 import sqlite3
-import subprocess
 import sys
-import tempfile
 import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -26,7 +24,7 @@ from eval.litsearch_prep.openalex_metadata import (
     fetch_lookups,
     get_response,
 )
-from eval.litsearch_prep.s2ag_metadata import MetadataError, MetadataResponse, json_text
+from eval.litsearch_prep.s2ag_metadata import MetadataError, json_text
 
 ENDPOINT = "https://sparql.dblp.org/sparql"
 PREFIX = "https://dblp.org/rdf/schema#"
@@ -161,46 +159,14 @@ def get_dblp_records(kind, values, headers, timeout):
         + " } ?pub ?property ?value . }"
     )
     url = ENDPOINT + "?" + urlencode({"query": query, "format": "json"})
-    if sys.platform != "win32":
-        return get_response(
-            url,
-            {
-                "User-Agent": "CiteLode-course-project/0.1",
-                "Accept": "application/sparql-results+json",
-            },
-            timeout,
-        )
-    with tempfile.TemporaryDirectory(prefix="citelode_dblp_") as folder:
-        path = Path(folder) / "response.json"
-        try:
-            reply = subprocess.run(
-                [
-                    "pwsh",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-File",
-                    str(Path(__file__).with_name("fetch_dblp_windows.ps1")),
-                    "-Uri",
-                    url,
-                    "-OutputPath",
-                    str(path),
-                    "-TimeoutSec",
-                    str(max(1, int(timeout))),
-                ],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=timeout + 15,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-            meta = json.loads(reply.stdout)
-            if "transport_error" in meta:
-                raise DBLPTransportError("DBLP Windows transport failed")
-            if reply.returncode:
-                raise OSError("DBLP Windows helper failed")
-            return MetadataResponse(meta["status"], path.read_bytes(), meta.get("retry_after"))
-        except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            raise MetadataError("DBLP transport failure") from exc
+    return get_response(
+        url,
+        {
+            "User-Agent": "CiteLode-course-project/0.1",
+            "Accept": "application/sparql-results+json",
+        },
+        timeout,
+    )
 
 
 def prepare_dblp(

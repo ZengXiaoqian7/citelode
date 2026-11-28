@@ -21,7 +21,6 @@ from src.contracts import (
     PaperNode,
     PassageSourceScope,
     SectionPassage,
-    SectionRole,
     build_paper_url,
 )
 from src.trace_logger import TraceNodeSnapshot
@@ -347,7 +346,6 @@ def locate_evidence_in_passages(
         snippets = [
             EvidenceSnippet(
                 w.section_title if structure_aware else "",
-                SectionRole.OTHER,
                 w.text,
                 round(score, 4),
             )

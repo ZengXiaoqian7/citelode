@@ -17,7 +17,6 @@ from eval.run_agentic import (
     compute_alpha_ndcg_at_k,
     compute_aspect_coverage_at_k,
     evaluate_four_arms,
-    run_milestone1_closed_loop,
 )
 from inspector_ui.server import (
     create_inspector_http_server,
@@ -27,16 +26,24 @@ from inspector_ui.server import (
 
 
 class TestAgenticEvalAndInspectorUI(unittest.TestCase):
-    def test_milestone1_five_query_closed_loop_and_ui_replay(self) -> None:
-        """Milestone 1 runner executes 5 queries end-to-end and Inspector UI serves static + trace routes."""
+    def test_five_query_closed_loop_and_ui_replay(self) -> None:
+        """Scripted 5-query closed loop emits traces and Inspector UI serves static + trace routes."""
         with tempfile.TemporaryDirectory() as tmpdir:
             log_dir = Path(tmpdir) / "logs"
-            summary = run_milestone1_closed_loop(backend_spec="fixture", log_dir=log_dir)
+            out_dir = Path(tmpdir) / "out"
+            report = evaluate_four_arms(
+                arms=["ours_full"],
+                backend_spec="fixture",
+                driver="scripted",
+                log_dir=log_dir,
+                output_dir=out_dir,
+                environ={},
+            )
+            arm_summary = report["arms"]["ours_full"]
 
-            self.assertEqual(summary["num_queries"], 5)
-            self.assertEqual(summary["completed_count"], 5)
-            self.assertEqual(summary["completion_rate"], 1.0)
-            self.assertGreater(summary["avg_payload_tokens"], 0)
+            self.assertEqual(arm_summary["tasks"], 5)
+            self.assertEqual(arm_summary["completion_rate"], 1.0)
+            self.assertGreater(arm_summary["avg_payload_tokens_total"], 0)
 
             traces = list_trace_files(log_dir)
             self.assertEqual(len(traces), 5)
@@ -103,11 +110,8 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                 arms["b0"]["avg_cumulative_conversation_tokens"],
             )
 
-            # Audit files exported for two-person human verification
-            self.assertTrue(Path(report["audit_jsonl_path"]).exists())
-            self.assertTrue(Path(report["audit_csv_path"]).exists())
-            audit_lines = Path(report["audit_jsonl_path"]).read_text(encoding="utf-8").strip().splitlines()
-            self.assertGreater(len(audit_lines), 0)
+            self.assertTrue(Path(report["comparison_markdown_path"]).exists())
+            self.assertTrue(Path(report["comparison_csv_path"]).exists())
             self.assertEqual(
                 arms["b1"]["tools"],
                 ["raw_search", "raw_citations", "plain_bm25"],
@@ -150,6 +154,7 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                 + "\n",
                 encoding="utf-8",
             )
+            cli_out = tmp / "cli_out"
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 rc = agentic_main(
@@ -157,14 +162,20 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                         "--config",
                         str(cfg_path),
                         "--driver",
-                        "milestone1",
+                        "scripted",
+                        "--arms",
+                        "ours_full",
                         "--queries-jsonl",
                         str(q_path),
+                        "--output-dir",
+                        str(cli_out),
                     ],
                     environ={},
                 )
             self.assertEqual(rc, 0)
-            parsed = json.loads(buf.getvalue())
+            stdout_arms = json.loads(buf.getvalue())
+            self.assertIn("ours_full", stdout_arms)
+            parsed = json.loads((cli_out / "agentic_summary.json").read_text(encoding="utf-8"))
             self.assertEqual(parsed["runtime"]["backend"]["default_citing_cap"], 3)
             self.assertEqual(Path(parsed["runtime"]["tracing"]["directory"]), log_dir.resolve())
             self.assertGreater(parsed["runs"][0]["verified_paper_count"], 0)
@@ -177,8 +188,11 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             from unittest.mock import patch
 
             with patch("eval.run_agentic.create_backend", return_value=(ZeroTextBackend(), "fixture")):
-                z_res = run_milestone1_closed_loop(
-                    queries=[
+                z_res = evaluate_four_arms(
+                    arms=["ours_full"],
+                    backend_spec="fixture",
+                    driver="scripted",
+                    tasks=[
                         AgenticTaskSpec(
                             task_id="zero_txt",
                             prompt="Test zero text",
@@ -187,9 +201,10 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                         )
                     ],
                     log_dir=tmp / "z_logs",
+                    output_dir=tmp / "z_out",
                     environ={},
                 )
-            self.assertEqual(z_res["completed_count"], 0)
+            self.assertEqual(z_res["arms"]["ours_full"]["completion_rate"], 0.0)
             self.assertFalse(z_res["runs"][0]["completed"])
             self.assertEqual(z_res["runs"][0]["verified_paper_count"], 0)
             self.assertGreater(len(z_res["runs"][0]["unavailable_paper_ids"]), 0)
@@ -228,21 +243,16 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             1.0,
         )
 
-    def test_stage2_token_accounting_external_benchmarks_and_blind_review_pack(self) -> None:
+    def test_stage2_token_accounting_and_external_benchmarks(self) -> None:
         """
         Verify Stage 2 upgrades:
         1. `token_count_method` separates local payload estimates from genuine LLM API `usage`.
         2. External `.json` loader parses LitSearch & DORIS-MAE pool tasks and forwards `query_id`.
-        3. Presentation `comparison_summary.md`/`.csv` and 30-item blind review sheets export cleanly.
+        3. Presentation `comparison_summary.md`/`.csv` sheets export cleanly.
         """
-        import csv
         from unittest.mock import patch
 
-        from eval.run_agentic import (
-            compute_human_audit_metrics,
-            export_blind_review_pack,
-            load_tasks_from_file,
-        )
+        from eval.run_agentic import load_tasks_from_file
         from src.backends.fixture_backend import FixtureBackend
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -325,128 +335,6 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
             self.assertTrue(Path(scripted_rep["comparison_csv_path"]).exists())
             md_text = Path(scripted_rep["comparison_markdown_path"]).read_text(encoding="utf-8")
             self.assertIn("Token Accounting & Evaluation Scope Notes", md_text)
-
-            # Verify genuine `llm` driver records exact provider API usage (prompt/completion/cached/reasoning)
-            llm_turns = [
-                {
-                    "choices": [
-                        {
-                            "message": {
-                                "role": "assistant",
-                                "content": "",
-                                "tool_calls": [
-                                    {
-                                        "id": "call_1",
-                                        "type": "function",
-                                        "function": {
-                                            "name": "locate_evidence",
-                                            "arguments": json.dumps(
-                                                {
-                                                    "paper_ids": [
-                                                        "oa:W_H2O_CONF",
-                                                        "oa:W_HUB_ATTENTION",
-                                                    ],
-                                                    "conditions": ["training-free"],
-                                                }
-                                            ),
-                                        },
-                                    }
-                                ],
-                            }
-                        }
-                    ],
-                    "usage": {
-                        "prompt_tokens": 410,
-                        "completion_tokens": 45,
-                        "total_tokens": 455,
-                        "prompt_tokens_details": {"cached_tokens": 128},
-                        "completion_tokens_details": {"reasoning_tokens": 16},
-                    },
-                },
-                {
-                    "choices": [
-                        {
-                            "message": {
-                                "role": "assistant",
-                                "content": '{"recommended_ids": ["oa:W_H2O_CONF"], "notes": "verified"}',
-                            }
-                        }
-                    ],
-                    "usage": {
-                        "prompt_tokens": 690,
-                        "completion_tokens": 30,
-                        "total_tokens": 720,
-                        "prompt_tokens_details": {"cached_tokens": 384},
-                        "completion_tokens_details": {"reasoning_tokens": 0},
-                    },
-                },
-            ]
-
-            with patch("eval.run_agentic._openai_chat_completion", side_effect=llm_turns):
-                llm_rep = evaluate_four_arms(
-                    arms=["ours_full"],
-                    backend_spec="fixture",
-                    driver="llm",
-                    tasks=[loaded[1]],
-                    log_dir=tmp / "l_logs",
-                    output_dir=tmp / "l_out",
-                    environ={"OPENAI_API_KEY": "sk-test-dummy"},
-                )
-
-            self.assertTrue(llm_rep["token_accounting"]["is_exact_provider_billing"])
-            llm_arm = llm_rep["arms"]["ours_full"]
-            self.assertEqual(llm_arm["token_count_method"], "provider_api_usage")
-            self.assertEqual(llm_arm["conversation_token_count_method"], "provider_api_usage")
-            self.assertEqual(llm_arm["avg_api_prompt_tokens"], 1100.0)
-            self.assertEqual(llm_arm["avg_api_completion_tokens"], 75.0)
-            self.assertEqual(llm_arm["avg_api_total_tokens"], 1175.0)
-            self.assertEqual(llm_arm["avg_api_cached_tokens"], 512.0)
-            self.assertEqual(llm_rep["runs"][0]["api_reasoning_tokens"], 16)
-
-            # Verify unavailable paper `oa:W_HUB_ATTENTION` is pre-marked undetermined in blind review sheet
-            with open(llm_rep["blind_review_csv_path"], "r", encoding="utf-8") as fh:
-                blind_rows = list(csv.DictReader(fh))
-            self.assertGreaterEqual(len(blind_rows), 2)
-            self.assertNotIn("arm", blind_rows[0])
-            unavail_entries = [b for b in blind_rows if b["paper_id"] == "oa:W_HUB_ATTENTION"]
-            self.assertEqual(len(unavail_entries), 1)
-            self.assertEqual(unavail_entries[0]["undetermined"], "true")
-            self.assertEqual(unavail_entries[0]["unavailable_reason"], "no_text_available")
-
-            # Verify 30-item cap on stratified blind review sampling over >30 population
-            synthetic_pop = [
-                {
-                    "run_id": f"r_{i}",
-                    "task_id": f"q_{i % 5}",
-                    "arm": "ours_full" if i % 2 == 0 else "b1",
-                    "paper_id": f"oa:W_{i}",
-                    "paper_title": f"Paper {i}",
-                    "paper_url": "",
-                    "condition": "cond",
-                    "source_scope": "fulltext",
-                    "snippet_rank": 1,
-                    "section_title": "Related Work" if i % 7 == 0 else "Method",
-                    "section_role": "related_work" if i % 7 == 0 else "method",
-                    "score": 4.2,
-                    "caution_note": "CAUTION" if i % 7 == 0 else "",
-                    "snippet_text": f"Snippet {i}",
-                    "unavailable_reason": "",
-                    "claim_supported": "yes" if i % 3 != 0 else "no",
-                    "self_vs_prior_work_attribution": (
-                        "prior_related_work" if i % 7 == 0 else "self_contribution"
-                    ),
-                    "undetermined": "false",
-                }
-                for i in range(48)
-            ]
-            pack_30 = export_blind_review_pack(
-                synthetic_pop, tmp / "pack30", sample_size=30, seed=42
-            )
-            self.assertEqual(pack_30["sampled_count"], 30)
-            self.assertEqual(pack_30["sampling_method"], "stratified_seeded_blind_sample")
-            metrics = compute_human_audit_metrics(synthetic_pop[:10])
-            self.assertIsNotNone(metrics["condition_support_accuracy_decidable"])
-            self.assertIsNotNone(metrics["prior_work_misattribution_rate"])
 
     def test_stage3_inspector_unavailable_coupling_and_arm_comparison(self) -> None:
         """
@@ -760,7 +648,7 @@ def test_neutral_prompt_is_identical_for_all_host_arms(tmp_path):
         for driver, arm in [(d, a) for d in ('claude', 'codex') for a in ('b0', 'b1', 'ours_full')]:
             run_host_cli_arm_task(driver, arm, FIXTURE_CLOSED_LOOP_QUERIES[0],
                                  load_settings(group=arm, environ={}), tmp_path,
-                                 model=None, max_turns=1, audit_rows=[], environ={},
+                                 model=None, max_turns=1, environ={},
                                  neutral_system_prompt=True)
     assert prompts == [NEUTRAL_SYSTEM_PROMPT] * 6
 
@@ -787,7 +675,6 @@ def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
         "modelUsage": {"claude-real-version": {"outputTokens": 10}},
     }
     assert _parse_claude_cli_output(json.dumps(payload))["model_id"] == "claude-real-version"
-    rows = []
 
     def invoke(argv, **kwargs):
         with open(argv[argv.index("--mcp-config") + 1], encoding="utf-8") as stream:
@@ -801,9 +688,6 @@ def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
     with (
         patch("eval.run_agentic.resolve_host_cli_binary", return_value="/offline/claude"),
         patch("eval.run_agentic._invoke_host_subprocess", side_effect=invoke),
-        patch(
-            "eval.run_agentic._collect_audit_rows", side_effect=AssertionError("posthoc forbidden")
-        ),
     ):
         record, _ = run_host_cli_arm_task(
             "claude",
@@ -813,7 +697,6 @@ def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
             tmp_path,
             model="requested-alias",
             max_turns=1,
-            audit_rows=rows,
             environ={},
         )
     assert record.error_or_failure_reason is None, record.error_or_failure_reason
@@ -821,7 +704,6 @@ def test_returned_model_and_full_answer_and_real_tool_text_persisted(tmp_path):
     with open(record.run_artifact_path, encoding="utf-8") as stream:
         saved = json.load(stream)
     assert saved["final_text"] == answer and saved["tool_events"][0]["output_text"]
-    assert rows == []
 
 
 def test_repeats_counted_and_legacy_four_arms_retained(tmp_path):

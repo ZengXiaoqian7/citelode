@@ -1,28 +1,16 @@
 """
-Second-Level End-to-End Agentic Evaluation, Milestone-1 Live Closed-Loop Runner,
-Transparent Dual-Metric Token Accounting, Benchmark Loader, and Blind-Audit Exporter
-(`eval/run_agentic.py`).
+End-to-End Multi-Arm Agentic Evaluation Runner (`eval/run_agentic.py`).
 
 Supports:
-1. `--driver milestone1`:
-   Runs 5 realistic multi-condition research queries end-to-end through
-   `search_and_cluster -> expand_by_coupling -> locate_evidence -> logs/trace_<session>.jsonl`
-   to verify cross-tool ID continuity, pagination truncation logging, three-state evidence,
-   and per-query latency/token cost on `fixture` or `live` backends.
-2. `--driver scripted` / `--driver llm`:
-   Supports the legacy four-arm names and the B0/B1/Ours-Full comparison:
-   `b0` (Raw MCP) -> `b1` (Strong Chunk-RAG) -> `ours_no_sec_weight` -> `ours_full`,
-   recording:
-   - Explicit `token_count_method` (`tiktoken:cl100k_base` | `char_heuristic_div4` |
-     `provider_api_usage`), strictly separating local payload/scripted estimates from genuine
-     LLM provider usage (`prompt_tokens`, `completion_tokens`, `cached_tokens`, `reasoning_tokens`).
-   - External JSON/JSONL benchmark loading for LitSearch multi-condition tasks and DORIS-MAE
-     official candidate-pool tasks (enforcing candidate-pool isolation & `query_id` binding).
-   - Presentation-ready comparison tables (`comparison_summary.md` & `comparison_summary.csv`).
-   - Full snippet audit export (`audit_snippets.jsonl` / `.csv`) PLUS deterministic 30-item
-     stratified human blind-review sample (`blind_review_30.jsonl` / `.csv`, `audit_protocol.json`,
-     `blind_review_key.json`) with `claim_supported`, `self_vs_prior_work_attribution`,
-     `undetermined`, and `unavailable_reason`.
+1. `--driver claude` / `--driver codex`:
+   Isolated real host CLI execution in fresh empty temporary directories with built-in
+   local/web tools disabled and only the target arm's MCP server mounted.
+2. `--driver scripted`:
+   Zero-API-cost deterministic multi-turn smoke trajectory across arms (`b0`, `b1`,
+   `ours_no_sec_weight`, `ours_full`).
+3. Transparent dual-caliber token accounting (`tiktoken:cl100k_base` payload tokens vs
+   genuine `provider_api_usage`), external benchmark loading, and presentation-ready
+   comparison tables (`comparison_summary.md` & `comparison_summary.csv`).
 """
 
 from __future__ import annotations
@@ -38,9 +26,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.error
-import urllib.request
-from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple
@@ -52,8 +37,6 @@ from eval.deterministic_metrics import (
 from eval.deterministic_metrics import (
     aspect_coverage_at_k as _det_aspect_coverage_at_k,
 )
-from eval.milestone_artifacts import MilestoneArtifacts, ObservedBackend, utc_now
-from src.algorithms.section_locator import locate_evidence
 from src.config import (
     PROJECT_ROOT,
     ConfigError,
@@ -62,8 +45,8 @@ from src.config import (
     load_evaluation,
     load_settings,
 )
-from src.contracts import CorpusBackend, EvidenceStatus, PassageSourceScope
-from src.servers._runtime import RegisteredTool, create_backend
+from src.contracts import CorpusBackend, PassageSourceScope
+from src.servers._runtime import create_backend
 from src.servers.baseline_mcp import BaselineMCPService
 from src.servers.ours_mcp import OursMCPService
 from src.trace_logger import count_tokens, read_trace_events
@@ -630,328 +613,7 @@ def _simulate_turn_conversation_tokens(messages: Sequence[Dict[str, str]]) -> in
     return sum(count_tokens(m.get("content", "")) + 4 for m in messages)
 
 
-def _extract_provider_usage(usage: Mapping[str, Any]) -> Dict[str, Optional[int]]:
-    """
-    Extract provider-reported token usage fields without fabricating missing values or
-    double-counting `total_tokens` with its `prompt_tokens` / `completion_tokens` sub-items.
-    """
-    def _opt_nonneg_int(val: Any) -> Optional[int]:
-        if isinstance(val, bool) or val is None:
-            return None
-        if isinstance(val, int) and val >= 0:
-            return val
-        return None
-
-    prompt_tok = _opt_nonneg_int(usage.get("prompt_tokens"))
-    if prompt_tok is None:
-        prompt_tok = _opt_nonneg_int(usage.get("input_tokens"))
-
-    comp_tok = _opt_nonneg_int(usage.get("completion_tokens"))
-    if comp_tok is None:
-        comp_tok = _opt_nonneg_int(usage.get("output_tokens"))
-
-    total_tok = _opt_nonneg_int(usage.get("total_tokens"))
-    if total_tok is None and prompt_tok is not None and comp_tok is not None:
-        total_tok = prompt_tok + comp_tok
-
-    p_details = usage.get("prompt_tokens_details")
-    cached_tok = (
-        _opt_nonneg_int(p_details.get("cached_tokens"))
-        if isinstance(p_details, Mapping)
-        else None
-    )
-    if cached_tok is None:
-        cached_tok = _opt_nonneg_int(usage.get("cached_tokens"))
-    if cached_tok is None:
-        cached_tok = _opt_nonneg_int(usage.get("prompt_cache_hit_tokens"))
-
-    c_details = usage.get("completion_tokens_details")
-    reasoning_tok = (
-        _opt_nonneg_int(c_details.get("reasoning_tokens"))
-        if isinstance(c_details, Mapping)
-        else None
-    )
-    if reasoning_tok is None:
-        reasoning_tok = _opt_nonneg_int(usage.get("reasoning_tokens"))
-
-    return {
-        "prompt_tokens": prompt_tok,
-        "completion_tokens": comp_tok,
-        "total_tokens": total_tok,
-        "cached_tokens": cached_tok,
-        "reasoning_tokens": reasoning_tok,
-    }
-
-
-# --- Milestone 1 & Scripted Closed-Loop Drivers ---
-
-
-def run_milestone1_closed_loop(
-    backend_spec: Optional[str] = None,
-    queries: Optional[Sequence[AgenticTaskSpec]] = None,
-    log_dir: Optional[Path] = None,
-    *,
-    config_path: Optional[str | Path] = None,
-    environ: Optional[Mapping[str, str]] = None,
-    output_dir: Optional[Path] = None,
-    question_limit: Optional[int] = None,
-    backup_cache: bool = False,
-) -> Dict[str, Any]:
-    """Run fixed-order integration attempts and preserve failures, outputs and source snapshots."""
-    if question_limit is not None and (
-        type(question_limit) is not int or question_limit < 1
-    ):
-        raise ValueError("question_limit must be a positive integer")
-    settings = load_settings(
-        config_path,
-        group="ours_full",
-        environ=environ,
-        overrides={
-            "backend.mode": backend_spec,
-            "tracing.directory": str(log_dir) if log_dir is not None else None,
-        },
-    )
-    assert settings.group is not None
-    out_log_dir = settings.log_dir
-    out_log_dir.mkdir(parents=True, exist_ok=True)
-    effective_mode = settings.backend.mode
-    payload_method = detect_payload_token_count_method()
-
-    task_list = list(
-        queries
-        if queries is not None
-        else (
-            FIXTURE_CLOSED_LOOP_QUERIES
-            if effective_mode == "fixture"
-            else MILESTONE_1_LIVE_QUERIES
-        )
-    )
-    if question_limit is not None:
-        task_list = task_list[:question_limit]
-    artifacts = MilestoneArtifacts(
-        output_dir if output_dir is not None else out_log_dir / "milestone_runs",
-        settings.to_manifest(),
-        [asdict(task) for task in task_list],
-        backup_cache=backup_cache,
-    )
-    records, failures = [], []
-    expected_tools = ["search_and_cluster", "expand_by_coupling", "locate_evidence"]
-
-    for index, task in enumerate(task_list, start=1):
-        task_path = artifacts.task_path(index, task.task_id)
-        session_id = artifacts.run_id + f"_{index:02d}"
-        trace_path = out_log_dir / f"trace_{session_id}.jsonl"
-        artifacts.manifest["sessions"].append(
-            {
-                "task_id": task.task_id,
-                "session_id": session_id,
-                "trace_path": str(trace_path),
-                "artifact_path": task_path.as_posix(),
-            }
-        )
-        artifacts.write_json("manifest.json", artifacts.manifest)
-        artifacts.write_json(task_path / "task.json", asdict(task))
-        backend, observed, service = None, None, None
-        backend_name = effective_mode
-        step1_ids, step2_ids, verify_pool, seeds = [], [], [], []
-        verified, unavailable, paper_errors = [], [], []
-        scope_counts = {"fulltext": 0, "abstract_fallback": 0, "unavailable": 0}
-        exception_error, artifact_errors = None, []
-        registered_tools, steps = [], []
-        coupling_implementation = None
-        unwatch_http = None
-        started_at, t0 = utc_now(), time.perf_counter()
-
-        def call_tool(name: str, **inputs):
-            started = utc_now()
-            output, call_error = None, None
-            step_path = task_path / "steps" / f"{len(steps) + 1:02d}_{name}.json"
-            artifacts.write_json(
-                step_path,
-                {
-                    "tool_name": name,
-                    "inputs": inputs,
-                    "started_at": started,
-                    "state": "running",
-                },
-            )
-            try:
-                output = getattr(service, name)(**inputs)
-                return output
-            except Exception as exc:
-                call_error = str(exc)
-                raise
-            finally:
-                row = {
-                    "tool_name": name,
-                    "inputs": inputs,
-                    "output_text": output,
-                    "error": call_error,
-                    "started_at": started,
-                    "finished_at": utc_now(),
-                    "state": "failed" if call_error else "returned",
-                }
-                steps.append(row)
-                artifacts.write_json(step_path, row)
-
-        step_errors: List[str] = []
-        eff_conditions = list(task.conditions) or [task.prompt[:120]]
-        try:
-            backend, backend_name = _instantiate_task_backend(settings, task)
-            unwatch_http = artifacts.watch_backend(backend, task_path)
-            observed = ObservedBackend(backend)
-            service = OursMCPService(
-                backend=observed,
-                backend_name=backend_name,
-                log_dir=out_log_dir,
-                session_id=session_id,
-                **settings.group.service_kwargs(),
-            )
-            mounted = service._coupling_fn
-            coupling_implementation = f"{mounted.__module__}.{mounted.__name__}"
-            registered_tools = list(settings.group.tool_names(service))
-            s1_out = call_tool(
-                "search_and_cluster", queries=task.search_queries, top_n_per_cluster=4
-            )
-            step1_ids = extract_paper_ids_from_text(s1_out)
-            seeds = extract_cluster_anchor_ids_from_text(s1_out, max_seeds=3)
-            if not seeds:
-                raise RuntimeError("Search returned no usable seed IDs")
-            try:
-                s2_out = call_tool(
-                    "expand_by_coupling",
-                    seeds=seeds,
-                    exclude_ids=[pid for pid in step1_ids if pid not in seeds][:3],
-                    limit=8,
-                    offset=0,
-                )
-                step2_ids = extract_paper_ids_from_text(s2_out)
-            except Exception as s2_exc:
-                # Keep probing step 3 so one live expansion failure still yields evidence data.
-                step_errors.append(f"expand_by_coupling: {s2_exc}")
-            verify_pool = list(
-                dict.fromkeys([*step1_ids[:4], *seeds[:2], *step2_ids[:6]])
-            )[:10]
-            call_tool(
-                "locate_evidence", paper_ids=verify_pool, conditions=eff_conditions
-            )
-        except Exception as exc:
-            exception_error = str(exc)
-        finally:
-            if observed is not None:
-                verified, unavailable, scope_counts, paper_errors = (
-                    observed.text_scopes()
-                )
-                try:
-                    artifact_errors.extend(artifacts.snapshot(observed, task_path))
-                except Exception as exc:
-                    artifact_errors.append(f"snapshot: {exc}")
-            if unwatch_http is not None:
-                unwatch_http()
-            close = getattr(backend, "close", None)
-            if callable(close):
-                try:
-                    close()
-                except Exception as exc:
-                    artifact_errors.append(f"backend_close: {exc}")
-
-        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-        events = read_trace_events(trace_path)
-        artifacts.write_json(task_path / "trace.json", events)
-        phase_totals = service.logger.phase_token_totals if service else {}
-        trace_errors = [str(e["error"]) for e in events if e.get("error")]
-        ev_summary = next(
-            (
-                e.get("status_summary", {})
-                for e in reversed(events)
-                if e["tool_name"] == "locate_evidence"
-            ),
-            {},
-        )
-        errors = list(
-            dict.fromkeys(
-                ([exception_error] if exception_error else [])
-                + step_errors
-                + trace_errors
-                + paper_errors
-                + artifact_errors
-            )
-        )
-        chain_ok = [e["tool_name"] for e in events] == expected_tools
-        if not chain_ok and not errors:
-            errors.append("Expected all three tool calls in order")
-        if not verified and not errors:
-            errors.append("Zero candidate papers had searchable fulltext or abstract")
-        completed = chain_ok and bool(verified) and not errors
-        status = "complete" if completed else ("partial" if verified else "failed")
-        record = {
-            "task_id": task.task_id,
-            "session_id": session_id,
-            "backend": backend_name,
-            "tools": registered_tools,
-            "coupling_implementation": coupling_implementation,
-            "completed": completed,
-            "status": status,
-            "steps_logged": len(events),
-            "started_at": started_at,
-            "finished_at": utc_now(),
-            "elapsed_ms": elapsed_ms,
-            "step1_search_ids_count": len(step1_ids),
-            "step1_search_ids": step1_ids,
-            "seed_ids": seeds,
-            "step2_coupled_ids_count": len(step2_ids),
-            "step2_coupled_ids": step2_ids,
-            "requested_verify_ids": verify_pool,
-            "step3_verified_ids": verified,
-            "verified_paper_count": len(verified),
-            "unavailable_paper_ids": unavailable,
-            "text_scope_counts": scope_counts,
-            "paper_errors": paper_errors,
-            "evidence_status_summary": ev_summary,
-            "token_count_method": payload_method,
-            "payload_token_count_method": payload_method,
-            "payload_tokens_exploration": phase_totals.get("exploration", 0),
-            "payload_tokens_verification": phase_totals.get("verification", 0),
-            "payload_tokens_total": sum(phase_totals.values()),
-            "truncated_any": any(bool(e.get("truncated")) for e in events),
-            "trace_path": str(trace_path),
-            "artifact_path": str(artifacts.directory / task_path),
-            "error": "; ".join(errors) or None,
-            "errors": errors,
-        }
-        records.append(record)
-        if not completed:
-            failures.append(record)
-        artifacts.write_json(task_path / "result.json", record)
-        artifacts.write_json("attempts.json", records)
-
-    summary = {
-        "mode": "milestone1_closed_loop",
-        "run_id": artifacts.run_id,
-        "backend": effective_mode,
-        "runtime": settings.to_manifest(),
-        "token_count_method": payload_method,
-        "payload_token_count_method": payload_method,
-        "artifact_directory": str(artifacts.directory),
-        "num_queries": len(records),
-        "completed_count": sum(r["completed"] for r in records),
-        "partial_count": sum(r["status"] == "partial" for r in records),
-        "failed_count": sum(r["status"] == "failed" for r in records),
-        "completion_rate": round(
-            sum(r["completed"] for r in records) / max(1, len(records)), 4
-        ),
-        "avg_elapsed_ms": round(
-            sum(r["elapsed_ms"] for r in records) / max(1, len(records)), 2
-        ),
-        "avg_payload_tokens": round(
-            sum(r["payload_tokens_total"] for r in records) / max(1, len(records)), 1
-        ),
-        "runs": records,
-        "failure_cases": failures,
-    }
-    artifacts.finish(summary)
-    return summary
-
+# --- Scripted Smoke-Test Driver ---
 
 _MATRIX_ROW_RE = re.compile(
     r"^\[((?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+)\][^|]*\|(?P<cells>[^|]*)\|"
@@ -961,7 +623,6 @@ _MATRIX_ROW_RE = re.compile(
 def _select_verified_recommendations(
     verify_text: str,
     candidate_ids: Sequence[str],
-    respect_cautions: bool = True,
 ) -> List[str]:
     """Scripted smoke-test selection by lexical hits, without semantic verification."""
     selected: List[str] = []
@@ -977,7 +638,6 @@ def run_scripted_arm_task(
     task: AgenticTaskSpec,
     settings: RuntimeSettings,
     log_dir: Path,
-    audit_rows: List[Dict[str, Any]],
     neutral_system_prompt: bool = False,
     repeat_index: int = 0,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
@@ -1056,19 +716,7 @@ def run_scripted_arm_task(
                 cum_conv_tokens += _simulate_turn_conversation_tokens(messages)
                 bm25_obs = svc.plain_bm25(verify_targets, eff_conditions)
                 messages.append({"role": "tool", "content": bm25_obs})
-                recommended = _select_verified_recommendations(
-                    bm25_obs, verify_targets, respect_cautions=False
-                )
-                _collect_audit_rows(
-                    audit_rows,
-                    task,
-                    arm,
-                    sess_id,
-                    backend,
-                    verify_targets,
-                    enable_section_weights=False,
-                    conditions_override=eff_conditions,
-                )
+                recommended = _select_verified_recommendations(bm25_obs, verify_targets)
         else:
             turns += 1
             messages.append(
@@ -1104,22 +752,7 @@ def run_scripted_arm_task(
                 cum_conv_tokens += _simulate_turn_conversation_tokens(messages)
                 ev_obs = svc.locate_evidence(verify_targets, eff_conditions)
                 messages.append({"role": "tool", "content": ev_obs})
-                recommended = _select_verified_recommendations(
-                    ev_obs,
-                    verify_targets,
-                    respect_cautions=True,
-                )
-                _collect_audit_rows(
-                    audit_rows,
-                    task,
-                    arm,
-                    sess_id,
-                    backend,
-                    verify_targets,
-                    enable_section_weights=svc.enable_section_weights,
-                    structure_aware=svc.enable_section_weights,
-                    conditions_override=eff_conditions,
-                )
+                recommended = _select_verified_recommendations(ev_obs, verify_targets)
 
         turns += 1
         final_ans = json.dumps({"recommended_ids": recommended})
@@ -1192,249 +825,6 @@ def run_scripted_arm_task(
     )
 
 
-# --- Live OpenAI-Compatible Tool-Calling LLM Driver ---
-
-
-def _openai_chat_completion(
-    messages: List[Dict[str, Any]],
-    tools: List[Dict[str, Any]],
-    model: str,
-    api_key: str,
-    base_url: str,
-    timeout_sec: float = 90.0,
-) -> Dict[str, Any]:
-    url = base_url.rstrip("/") + "/chat/completions"
-    payload = {
-        "model": model,
-        "messages": messages,
-        "tools": tools,
-        "temperature": 0.0,
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
-
-def run_llm_arm_task(
-    arm: ArmName,
-    task: AgenticTaskSpec,
-    settings: RuntimeSettings,
-    log_dir: Path,
-    model: str,
-    api_key: str,
-    base_url: str,
-    max_turns: int,
-    audit_rows: List[Dict[str, Any]],
-    neutral_system_prompt: bool = False,
-    repeat_index: int = 0,
-    skip_posthoc_audit: bool = False,
-) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
-    """
-    Run genuine tool-calling LLM loop for `arm`, strictly separating provider-returned
-    API usage (`prompt_tokens`, `completion_tokens`, `cached_tokens`, `reasoning_tokens`)
-    from local `TraceLogger` payload token estimates.
-    """
-    backend, b_name = _instantiate_task_backend(settings, task)
-    sess_id = f"llm_{arm}_{task.task_id}" + (f"_r{repeat_index}" if repeat_index else "")
-    trace_file = log_dir / f"trace_{sess_id}.jsonl"
-    if trace_file.exists():
-        trace_file.unlink()
-
-    payload_method = detect_payload_token_count_method()
-    svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
-    tools_map: Dict[str, RegisteredTool] = {t.name: t for t in svc.registered_tools()}
-    tool_schemas = svc.openai_tool_schemas()
-
-    messages: List[Dict[str, Any]] = [
-        {"role": "system", "content": (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else AGENT_SYSTEM_PROMPT)},
-        {"role": "user", "content": task.prompt},
-    ]
-
-    cum_conv_tokens = 0
-    api_prompt_sum = 0
-    api_comp_sum = 0
-    api_total_sum = 0
-    api_cached_sum = 0
-    api_reasoning_sum = 0
-    saw_cached_field = False
-    saw_reasoning_field = False
-    api_turns_covered = 0
-    fallback_local_est_sum = 0
-
-    final_text = ""
-    returned_model = None
-    turns = 0
-    completed = False
-    recommended: List[str] = []
-    verified_papers_seen: List[str] = []
-    err_reason: Optional[str] = None
-    t0 = time.perf_counter()
-
-    try:
-        for _turn_idx in range(max_turns):
-            turns += 1
-            resp = _openai_chat_completion(
-                messages=messages,
-                tools=tool_schemas,
-                model=model,
-                api_key=api_key,
-                base_url=base_url,
-            )
-            returned_model = resp.get("model") or returned_model
-            parsed_usage = _extract_provider_usage(resp.get("usage") or {})
-            if parsed_usage["total_tokens"] is not None and parsed_usage["total_tokens"] > 0:
-                api_turns_covered += 1
-                turn_tokens = parsed_usage["total_tokens"]
-                api_total_sum += turn_tokens
-                if parsed_usage["prompt_tokens"] is not None:
-                    api_prompt_sum += parsed_usage["prompt_tokens"]
-                if parsed_usage["completion_tokens"] is not None:
-                    api_comp_sum += parsed_usage["completion_tokens"]
-                if parsed_usage["cached_tokens"] is not None:
-                    saw_cached_field = True
-                    api_cached_sum += parsed_usage["cached_tokens"]
-                if parsed_usage["reasoning_tokens"] is not None:
-                    saw_reasoning_field = True
-                    api_reasoning_sum += parsed_usage["reasoning_tokens"]
-            else:
-                turn_tokens = sum(
-                    count_tokens(json.dumps(m, ensure_ascii=False)) for m in messages
-                )
-                fallback_local_est_sum += turn_tokens
-            cum_conv_tokens += turn_tokens
-
-            msg = resp["choices"][0]["message"]
-            messages.append(msg)
-            tool_calls = msg.get("tool_calls") or []
-            if not tool_calls:
-                content = msg.get("content") or ""
-                final_text = content
-                recommended = _parse_recommended_ids(content)
-                completed = len(recommended) > 0
-                if not completed:
-                    err_reason = (
-                        "LLM finished without calling tools or outputting recommended paper IDs."
-                    )
-                break
-
-            for tc in tool_calls:
-                fn_name = tc["function"]["name"]
-                raw_args = tc["function"].get("arguments") or "{}"
-                parsed_args = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
-                reg_tool = tools_map.get(fn_name)
-                if reg_tool is None:
-                    tool_out = f"Unknown tool: {fn_name}"
-                else:
-                    tool_out = reg_tool.handler(**parsed_args)
-                    if fn_name in ("locate_evidence", "plain_bm25"):
-                        verified_papers_seen.extend(parsed_args.get("paper_ids") or [])
-                    elif fn_name == "raw_fulltext" and parsed_args.get("paper_id"):
-                        verified_papers_seen.append(str(parsed_args["paper_id"]))
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tc["id"],
-                        "content": str(tool_out),
-                    }
-                )
-        else:
-            err_reason = f"Reached max_turns={max_turns} without final synthesis."
-    except Exception as exc:
-        err_reason = str(exc)
-
-    eff_conditions = task.conditions or [task.prompt[:120]]
-    if verified_papers_seen and not skip_posthoc_audit:
-        enable_w = isinstance(svc, OursMCPService) and svc.enable_section_weights
-        _collect_audit_rows(
-            audit_rows,
-            task,
-            arm,
-            sess_id,
-            backend,
-            list(dict.fromkeys(verified_papers_seen)),
-            enable_section_weights=enable_w,
-            structure_aware=enable_w,
-            conditions_override=eff_conditions,
-        )
-
-    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-    events = read_trace_events(svc.logger.trace_path)
-    p_totals = svc.logger.phase_token_totals
-    truncated_any = any(bool(e.get("truncated")) for e in events)
-    verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
-        backend, verified_papers_seen
-    )
-
-    (
-        gold_recall,
-        hit_traps,
-        doris_cov,
-        doris_ndcg,
-        out_of_pool_ignored,
-    ) = _evaluate_task_quality_metrics(backend, task, recommended)
-
-    if turns > 0 and api_turns_covered == turns:
-        conv_method = "provider_api_usage"
-        primary_method = "provider_api_usage"
-    elif api_turns_covered > 0:
-        conv_method = f"mixed_provider_api_and_{payload_method}"
-        primary_method = conv_method
-    else:
-        conv_method = f"local_fallback_estimate:{payload_method}"
-        primary_method = payload_method
-
-    return (
-        TaskRunRecord(
-            final_text=final_text, model_id=returned_model,
-            model_ids=[returned_model] if returned_model else [],
-            task_id=task.task_id,
-            arm=arm,
-            driver="llm",
-            backend_name=b_name,
-            completed=completed and err_reason is None,
-            turns=turns,
-            elapsed_ms=elapsed_ms,
-            payload_tokens_total=p_totals.get("exploration", 0) + p_totals.get("verification", 0),
-            payload_tokens_exploration=p_totals.get("exploration", 0),
-            payload_tokens_verification=p_totals.get("verification", 0),
-            cumulative_conversation_tokens=cum_conv_tokens,
-            recommended_ids=recommended,
-            gold_recall=gold_recall,
-            hit_trap_ids=hit_traps,
-            truncated_any=truncated_any,
-            trace_path=str(svc.logger.trace_path),
-            error_or_failure_reason=err_reason,
-            verified_paper_count=len(verified_ids),
-            unavailable_paper_ids=unavail_ids,
-            text_scope_counts=scope_counts,
-            token_count_method=primary_method,
-            payload_token_count_method=payload_method,
-            conversation_token_count_method=conv_method,
-            api_prompt_tokens=api_prompt_sum if api_turns_covered == turns and turns > 0 else None,
-            api_completion_tokens=api_comp_sum if api_turns_covered == turns and turns > 0 else None,
-            api_total_tokens=api_total_sum if api_turns_covered == turns and turns > 0 else None,
-            api_cached_tokens=api_cached_sum if saw_cached_field else None,
-            api_reasoning_tokens=api_reasoning_sum if saw_reasoning_field else None,
-            api_usage_turns_covered=api_turns_covered,
-            local_estimated_conversation_tokens=(
-                fallback_local_est_sum if fallback_local_est_sum > 0 else None
-            ),
-            doris_aspect_coverage=doris_cov,
-            doris_alpha_ndcg=doris_ndcg,
-            doris_out_of_pool_ignored=out_of_pool_ignored,
-        ),
-        tool_names,
-    )
-
-
 def _parse_recommended_ids(text: str) -> List[str]:
     if not text:
         return []
@@ -1461,7 +851,7 @@ def _parse_recommended_ids(text: str) -> List[str]:
 # --- Isolated Real Host CLI Drivers (`--driver codex` & `--driver claude`) ---
 
 HostCLIDriver = Literal["codex", "claude"]
-EvalDriver = Literal["scripted", "llm", "codex", "claude"]
+EvalDriver = Literal["scripted", "codex", "claude"]
 
 
 def _strip_yaml_frontmatter(markdown_text: str) -> str:
@@ -1849,11 +1239,9 @@ def run_host_cli_arm_task(
     *,
     model: Optional[str],
     max_turns: int,
-    audit_rows: List[Dict[str, Any]],
     environ: Optional[Mapping[str, str]] = None,
     timeout_sec: float = 300.0,
     neutral_system_prompt: bool = False,
-    skip_posthoc_audit: bool = True,
     repeat_index: int = 0,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
@@ -1998,25 +1386,11 @@ def run_host_cli_arm_task(
     run_artifact.write_text(json.dumps({
         "model_id": parsed_cli.get("model_id"), "model_ids": parsed_cli.get("model_ids", []),
         "requested_model": model, "final_text": final_text, "tool_events": events,
-        "skip_posthoc_audit": skip_posthoc_audit, "repeat_index": repeat_index,
+        "repeat_index": repeat_index,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     eval_backend, b_name = _instantiate_task_backend(settings, task)
     try:
-        eff_conditions = task.conditions or [task.prompt[:120]]
-        if verified_papers_seen and not skip_posthoc_audit:
-            enable_w = arm == "ours_full"
-            _collect_audit_rows(
-                audit_rows,
-                task,
-                arm,
-                sess_id,
-                eval_backend,
-                list(dict.fromkeys(verified_papers_seen)),
-                enable_section_weights=enable_w,
-                structure_aware=enable_w,
-                conditions_override=eff_conditions,
-            )
         verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
             eval_backend, verified_papers_seen
         )
@@ -2097,430 +1471,6 @@ def run_host_cli_arm_task(
         ),
         tool_names,
     )
-
-
-# --- Human Attribution Audit & 30-Item Blind-Review Sampling Pipeline ---
-
-
-AUDIT_FIELDNAMES: Tuple[str, ...] = (
-    "run_id",
-    "task_id",
-    "arm",
-    "paper_id",
-    "paper_title",
-    "paper_url",
-    "condition",
-    "source_scope",
-    "snippet_rank",
-    "section_title",
-    "section_role",
-    "score",
-    "caution_note",
-    "snippet_text",
-    "unavailable_reason",
-    "claim_supported",
-    "self_vs_prior_work_attribution",
-    "undetermined",
-    "human_condition_supported",
-    "human_related_work_misattribution",
-    "reviewer_1",
-    "reviewer_2",
-    "disagreement_resolution",
-)
-
-BLIND_REVIEW_FIELDNAMES: Tuple[str, ...] = (
-    "review_id",
-    "task_id",
-    "paper_id",
-    "paper_title",
-    "paper_url",
-    "condition",
-    "source_scope",
-    "section_title",
-    "section_role",
-    "caution_note",
-    "snippet_text",
-    "unavailable_reason",
-    "claim_supported",
-    "self_vs_prior_work_attribution",
-    "undetermined",
-    "reviewer_1",
-    "reviewer_2",
-    "disagreement_resolution",
-)
-
-
-def _collect_audit_rows(
-    audit_rows: List[Dict[str, Any]],
-    task: AgenticTaskSpec,
-    arm: str,
-    run_id: str,
-    backend: CorpusBackend,
-    paper_ids: Sequence[str],
-    enable_section_weights: bool,
-    *,
-    structure_aware: bool = False,
-    conditions_override: Optional[Sequence[str]] = None,
-) -> None:
-    """
-    Export all `MATCH_FOUND` snippets AND any `unavailable_papers` records for two-person
-    human attribution audit, preserving `claim_supported`, `self_vs_prior_work_attribution`,
-    `undetermined`, and `unavailable_reason`.
-    """
-    eff_conds = list(conditions_override if conditions_override is not None else task.conditions)
-    if not paper_ids or not eff_conds:
-        return
-    try:
-        ev = locate_evidence(
-            backend,
-            paper_ids=paper_ids,
-            conditions=eff_conds,
-            enable_section_weights=enable_section_weights,
-            structure_aware=structure_aware,
-        )
-    except Exception as exc:
-        for pid in paper_ids:
-            audit_rows.append(
-                {
-                    "run_id": run_id,
-                    "task_id": task.task_id,
-                    "arm": arm,
-                    "paper_id": pid,
-                    "paper_title": pid,
-                    "paper_url": "",
-                    "condition": "; ".join(eff_conds),
-                    "source_scope": "unavailable",
-                    "snippet_rank": 0,
-                    "section_title": "",
-                    "section_role": "unavailable",
-                    "score": 0.0,
-                    "caution_note": "",
-                    "snippet_text": "",
-                    "unavailable_reason": f"backend_error: {exc}",
-                    "claim_supported": "undetermined",
-                    "self_vs_prior_work_attribution": "undetermined",
-                    "undetermined": "true",
-                    "human_condition_supported": "",
-                    "human_related_work_misattribution": "",
-                    "reviewer_1": "",
-                    "reviewer_2": "",
-                    "disagreement_resolution": "",
-                }
-            )
-        return
-
-    for res in ev.results:
-        if res.status != EvidenceStatus.MATCH_FOUND:
-            continue
-        for snip_idx, snip in enumerate(res.snippets, start=1):
-            audit_rows.append(
-                {
-                    "run_id": run_id,
-                    "task_id": task.task_id,
-                    "arm": arm,
-                    "paper_id": res.paper_id,
-                    "paper_title": res.paper_title,
-                    "paper_url": res.paper_url,
-                    "condition": res.condition,
-                    "source_scope": res.source_scope.value,
-                    "snippet_rank": snip_idx,
-                    "section_title": snip.section_title,
-                    "section_role": snip.section_role.value,
-                    "score": snip.score,
-                    "caution_note": snip.caution_note,
-                    "snippet_text": snip.text,
-                    "unavailable_reason": "",
-                    "claim_supported": "",
-                    "self_vs_prior_work_attribution": "",
-                    "undetermined": "",
-                    "human_condition_supported": "",
-                    "human_related_work_misattribution": "",
-                    "reviewer_1": "",
-                    "reviewer_2": "",
-                    "disagreement_resolution": "",
-                }
-            )
-
-    for unavail in ev.unavailable_papers:
-        audit_rows.append(
-            {
-                "run_id": run_id,
-                "task_id": task.task_id,
-                "arm": arm,
-                "paper_id": unavail.paper_id,
-                "paper_title": unavail.paper_title,
-                "paper_url": unavail.paper_url,
-                "condition": "; ".join(eff_conds),
-                "source_scope": "unavailable",
-                "snippet_rank": 0,
-                "section_title": "",
-                "section_role": "unavailable",
-                "score": 0.0,
-                "caution_note": "",
-                "snippet_text": "",
-                "unavailable_reason": unavail.reason,
-                "claim_supported": "undetermined",
-                "self_vs_prior_work_attribution": "undetermined",
-                "undetermined": "true",
-                "human_condition_supported": "",
-                "human_related_work_misattribution": "",
-                "reviewer_1": "",
-                "reviewer_2": "",
-                "disagreement_resolution": "",
-            }
-        )
-
-
-def export_audit_files(
-    audit_rows: Sequence[Dict[str, Any]], output_dir: Path
-) -> Tuple[Path, Path]:
-    output_dir.mkdir(parents=True, exist_ok=True)
-    jsonl_path = output_dir / "audit_snippets.jsonl"
-    csv_path = output_dir / "audit_snippets.csv"
-
-    with open(jsonl_path, "w", encoding="utf-8") as fh:
-        for row in audit_rows:
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-
-    with open(csv_path, "w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(AUDIT_FIELDNAMES), extrasaction="ignore")
-        writer.writeheader()
-        for row in audit_rows:
-            writer.writerow(row)
-
-    return jsonl_path, csv_path
-
-
-def export_blind_review_pack(
-    audit_rows: Sequence[Dict[str, Any]],
-    output_dir: Path,
-    *,
-    sample_size: int = 30,
-    seed: int = 42,
-) -> Dict[str, Any]:
-    """
-    Generate deterministic stratified 30-item blind-review sheets (`blind_review_30.jsonl` & `.csv`),
-    separate arm unblinding key (`blind_review_key.json`), and pre-declared sampling denominator
-    protocol (`audit_protocol.json`).
-    """
-    output_dir.mkdir(parents=True, exist_ok=True)
-    target_k = max(1, int(sample_size))
-    rng = random.Random(seed)
-
-    indexed_rows = list(enumerate(audit_rows))
-    total_pop = len(indexed_rows)
-    unavailable_pop = sum(1 for _, r in indexed_rows if r.get("unavailable_reason"))
-    searchable_pop = total_pop - unavailable_pop
-
-    if total_pop <= target_k:
-        selected = list(indexed_rows)
-        sampling_method = "full_census"
-    else:
-        sampling_method = "stratified_seeded_blind_sample"
-        buckets: Dict[Tuple[str, str], List[Tuple[int, Dict[str, Any]]]] = defaultdict(list)
-        for idx, row in indexed_rows:
-            buckets[(str(row.get("arm", "")), str(row.get("task_id", "")))].append((idx, row))
-
-        # Prioritize edge cases (Related Work cautions, unavailable stubs, abstract_fallback) inside each stratum
-        for key in sorted(buckets.keys()):
-            group_items = list(buckets[key])
-            rng.shuffle(group_items)
-            group_items.sort(
-                key=lambda pair: (
-                    0
-                    if (
-                        pair[1].get("caution_note")
-                        or pair[1].get("unavailable_reason")
-                        or pair[1].get("source_scope") == "abstract_fallback"
-                    )
-                    else 1
-                )
-            )
-            buckets[key] = group_items
-
-        selected = []
-        ordered_keys = sorted(buckets.keys())
-        rng.shuffle(ordered_keys)
-        round_idx = 0
-        while len(selected) < target_k:
-            added_in_round = False
-            for key in ordered_keys:
-                if round_idx < len(buckets[key]):
-                    selected.append(buckets[key][round_idx])
-                    added_in_round = True
-                    if len(selected) >= target_k:
-                        break
-            if not added_in_round:
-                break
-            round_idx += 1
-
-    # Shuffle selected items deterministically so arm order is completely masked for blind reviewers
-    rng.shuffle(selected)
-
-    blind_rows: List[Dict[str, Any]] = []
-    unblind_key: List[Dict[str, Any]] = []
-    arm_population_counts: Dict[str, int] = defaultdict(int)
-    arm_sampled_counts: Dict[str, int] = defaultdict(int)
-
-    for _, r in indexed_rows:
-        arm_population_counts[str(r.get("arm", "unknown"))] += 1
-
-    for rank_idx, (orig_idx, row) in enumerate(selected, start=1):
-        rev_id = f"br_{rank_idx:03d}"
-        arm_name = str(row.get("arm", "unknown"))
-        arm_sampled_counts[arm_name] += 1
-        blind_entry = {
-            "review_id": rev_id,
-            "task_id": row.get("task_id", ""),
-            "paper_id": row.get("paper_id", ""),
-            "paper_title": row.get("paper_title", ""),
-            "paper_url": row.get("paper_url", ""),
-            "condition": row.get("condition", ""),
-            "source_scope": row.get("source_scope", ""),
-            "section_title": row.get("section_title", ""),
-            "section_role": row.get("section_role", ""),
-            "caution_note": row.get("caution_note", ""),
-            "snippet_text": row.get("snippet_text", ""),
-            "unavailable_reason": row.get("unavailable_reason", ""),
-            "claim_supported": row.get("claim_supported", ""),
-            "self_vs_prior_work_attribution": row.get("self_vs_prior_work_attribution", ""),
-            "undetermined": row.get("undetermined", ""),
-            "reviewer_1": row.get("reviewer_1", ""),
-            "reviewer_2": row.get("reviewer_2", ""),
-            "disagreement_resolution": row.get("disagreement_resolution", ""),
-        }
-        blind_rows.append(blind_entry)
-        unblind_key.append(
-            {
-                "review_id": rev_id,
-                "original_audit_index": orig_idx,
-                "arm": arm_name,
-                "run_id": row.get("run_id", ""),
-                "task_id": row.get("task_id", ""),
-                "paper_id": row.get("paper_id", ""),
-                "condition": row.get("condition", ""),
-                "snippet_rank": row.get("snippet_rank", 0),
-                "score": row.get("score", 0.0),
-            }
-        )
-
-    blind_jsonl = output_dir / "blind_review_30.jsonl"
-    blind_csv = output_dir / "blind_review_30.csv"
-    key_json = output_dir / "blind_review_key.json"
-    protocol_json = output_dir / "audit_protocol.json"
-
-    with open(blind_jsonl, "w", encoding="utf-8") as fh:
-        for brow in blind_rows:
-            fh.write(json.dumps(brow, ensure_ascii=False) + "\n")
-
-    with open(blind_csv, "w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(BLIND_REVIEW_FIELDNAMES))
-        writer.writeheader()
-        for brow in blind_rows:
-            writer.writerow(brow)
-
-    with open(key_json, "w", encoding="utf-8") as fh:
-        json.dump(unblind_key, fh, ensure_ascii=False, indent=2)
-
-    protocol = {
-        "sampling_method": sampling_method,
-        "is_full_census": total_pop <= target_k,
-        "target_sample_size": target_k,
-        "sampled_count": len(blind_rows),
-        "random_seed": seed,
-        "population_denominator": {
-            "total_audit_records": total_pop,
-            "searchable_snippet_records": searchable_pop,
-            "unavailable_paper_records": unavailable_pop,
-            "by_arm": dict(sorted(arm_population_counts.items())),
-        },
-        "sampled_breakdown": {
-            "by_arm": dict(sorted(arm_sampled_counts.items())),
-            "unavailable_records_in_sample": sum(
-                1 for b in blind_rows if b.get("unavailable_reason")
-            ),
-            "related_work_caution_records_in_sample": sum(
-                1 for b in blind_rows if b.get("section_role") == "related_work"
-            ),
-        },
-        "label_guide": {
-            "claim_supported": ["yes", "no", "undetermined"],
-            "self_vs_prior_work_attribution": [
-                "self_contribution",
-                "prior_related_work",
-                "both",
-                "undetermined",
-            ],
-            "undetermined": ["true", "false"],
-        },
-        "files": {
-            "blind_review_jsonl": str(blind_jsonl),
-            "blind_review_csv": str(blind_csv),
-            "blind_review_key_json": str(key_json),
-        },
-    }
-    with open(protocol_json, "w", encoding="utf-8") as fh:
-        json.dump(protocol, fh, ensure_ascii=False, indent=2)
-
-    return {
-        "blind_review_jsonl_path": str(blind_jsonl),
-        "blind_review_csv_path": str(blind_csv),
-        "blind_review_key_path": str(key_json),
-        "audit_protocol_path": str(protocol_json),
-        "sampled_count": len(blind_rows),
-        "sampling_method": sampling_method,
-    }
-
-
-def compute_human_audit_metrics(reviewed_rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
-    """
-    Compute Condition Support Accuracy (both decidable-only and conservative all-reviewed
-    denominators) and Prior-Work Misattribution Rate per `docs/evaluation.md` §6.
-    """
-    total = len(reviewed_rows)
-    supported = 0
-    unsupported = 0
-    undetermined_cnt = 0
-    attributed_instances = 0
-    prior_work_misattributed = 0
-
-    for r in reviewed_rows:
-        sup = str(r.get("claim_supported") or r.get("human_condition_supported") or "").strip().lower()
-        attr = str(r.get("self_vs_prior_work_attribution") or "").strip().lower()
-        mis = str(r.get("human_related_work_misattribution") or "").strip().lower()
-        undet_flag = str(r.get("undetermined") or "").strip().lower() == "true"
-
-        if undet_flag or sup in ("undetermined", "unknown", ""):
-            undetermined_cnt += 1
-        elif sup in ("yes", "true", "1", "supported"):
-            supported += 1
-        else:
-            unsupported += 1
-
-        if attr in ("self_contribution", "prior_related_work", "both") or mis in ("yes", "no", "true", "false"):
-            attributed_instances += 1
-            if attr == "prior_related_work" or mis in ("yes", "true", "1"):
-                prior_work_misattributed += 1
-
-    decidable = supported + unsupported
-    return {
-        "total_reviewed": total,
-        "decidable_count": decidable,
-        "undetermined_count": undetermined_cnt,
-        "condition_support_accuracy_decidable": (
-            round(supported / decidable, 4) if decidable > 0 else None
-        ),
-        "condition_support_accuracy_conservative": (
-            round(supported / total, 4) if total > 0 else None
-        ),
-        "attributed_instance_denominator": attributed_instances,
-        "prior_work_misattribution_count": prior_work_misattributed,
-        "prior_work_misattribution_rate": (
-            round(prior_work_misattributed / attributed_instances, 4)
-            if attributed_instances > 0
-            else None
-        ),
-    }
 
 
 # --- Presentation Comparison Table Exporter (Markdown & CSV) ---
@@ -2652,19 +1602,18 @@ def evaluate_four_arms(
     config_path: Optional[str | Path] = None,
     evaluation_config_path: Optional[str | Path] = None,
     environ: Optional[Mapping[str, str]] = None,
-    blind_review_size: int = 30,
-    seed: int = 42,
     neutral_system_prompt: bool = False,
     snapshot_dir: Optional[str | Path] = None,
     repeats: int = 1,
-    skip_posthoc_audit: bool = True,
 ) -> Dict[str, Any]:
     """
-    Run controlled multi-arm agentic evaluation using `src.config` and persist summary JSON,
-    Markdown/CSV presentation tables, full audit sheets, and 30-item blind-review pack.
+    Run controlled multi-arm agentic evaluation using `src.config` and persist summary JSON
+    and Markdown/CSV presentation tables.
     """
     if repeats < 1:
         raise ValueError("repeats must be positive")
+    if driver not in ("scripted", "codex", "claude"):
+        raise ValueError(f"Unsupported driver: {driver!r}; expected scripted | codex | claude.")
     env_map = dict(os.environ if environ is None else environ)
     if snapshot_dir is not None:
         env_map["CITELODE_SNAPSHOT_DIR"] = str(snapshot_dir)
@@ -2705,20 +1654,10 @@ def evaluate_four_arms(
     )
     task_map = {t.task_id: t for t in task_list}
 
-    api_key = env_map.get("OPENAI_API_KEY", "")
-    base_url = env_map.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    if driver == "llm" and not api_key:
-        raise RuntimeError(
-            "Driver 'llm' requires `OPENAI_API_KEY` environment variable "
-            "(and optional `OPENAI_BASE_URL`)."
-        )
     if driver in ("codex", "claude"):
         resolve_host_cli_binary(driver, env_map)
 
-    eff_llm_model = model or "gpt-4o-mini"
-
     all_runs: List[TaskRunRecord] = []
-    audit_rows: List[Dict[str, Any]] = []
     arm_tools: Dict[str, List[str]] = {}
 
     for arm in selected_arms:
@@ -2735,11 +1674,14 @@ def evaluate_four_arms(
             for task in task_list:
                 if driver == "scripted":
                     rec, t_names = run_scripted_arm_task(
-                        arm, task, arm_settings, eff_log_dir, audit_rows,
+                        arm,
+                        task,
+                        arm_settings,
+                        eff_log_dir,
                         neutral_system_prompt=neutral_system_prompt,
                         repeat_index=repeat_index,
                     )
-                elif driver in ("codex", "claude"):
+                else:
                     rec, t_names = run_host_cli_arm_task(
                         driver=driver,
                         arm=arm,
@@ -2748,23 +1690,7 @@ def evaluate_four_arms(
                         log_dir=eff_log_dir,
                         model=model,
                         max_turns=max_turns,
-                        audit_rows=audit_rows,
                         environ=env_map,
-                        neutral_system_prompt=neutral_system_prompt,
-                        skip_posthoc_audit=skip_posthoc_audit,
-                        repeat_index=repeat_index,
-                    )
-                else:
-                    rec, t_names = run_llm_arm_task(
-                        arm=arm,
-                        task=task,
-                        settings=arm_settings,
-                        log_dir=eff_log_dir,
-                        model=eff_llm_model,
-                        api_key=api_key,
-                        base_url=base_url,
-                        max_turns=max_turns,
-                        audit_rows=audit_rows,
                         neutral_system_prompt=neutral_system_prompt,
                         repeat_index=repeat_index,
                     )
@@ -2868,13 +1794,6 @@ def evaluate_four_arms(
         if not r.completed or r.hit_trap_ids or (r.gold_recall is not None and r.gold_recall < 1.0):
             failure_cases.append(asdict(r))
 
-    audit_jsonl, audit_csv = export_audit_files(audit_rows, eff_out_dir)
-    blind_pack = export_blind_review_pack(
-        audit_rows,
-        eff_out_dir,
-        sample_size=blind_review_size,
-        seed=seed,
-    )
     comp_md, comp_csv = export_comparison_tables(
         arm_summaries,
         eff_out_dir,
@@ -2883,14 +1802,13 @@ def evaluate_four_arms(
     )
 
     all_exact_api = bool(
-        driver in ("llm", "codex", "claude")
+        driver in ("codex", "claude")
         and all_runs
         and all(r.conversation_token_count_method == "provider_api_usage" for r in all_runs)
     )
     report = {
         "neutral_system_prompt": neutral_system_prompt,
         "repeats": repeats,
-        "host_skip_posthoc_audit": skip_posthoc_audit,
         "backend": effective_mode,
         "driver": driver,
         "runtime": base_settings.to_manifest(),
@@ -2905,12 +1823,6 @@ def evaluate_four_arms(
         "arms": arm_summaries,
         "runs": [asdict(r) for r in all_runs],
         "failure_cases": failure_cases,
-        "audit_jsonl_path": str(audit_jsonl),
-        "audit_csv_path": str(audit_csv),
-        "blind_review_jsonl_path": blind_pack["blind_review_jsonl_path"],
-        "blind_review_csv_path": blind_pack["blind_review_csv_path"],
-        "blind_review_key_path": blind_pack["blind_review_key_path"],
-        "audit_protocol_path": blind_pack["audit_protocol_path"],
         "comparison_markdown_path": str(comp_md),
         "comparison_csv_path": str(comp_csv),
     }
@@ -3104,7 +2016,7 @@ def main(
     environ: Optional[Mapping[str, str]] = None,
 ) -> int:
     parser = argparse.ArgumentParser(
-        description="CiteLode Milestone-1 Closed-Loop & 4-Arm Agentic Evaluation Runner."
+        description="CiteLode Multi-Arm Agentic Evaluation Runner (`claude`, `codex`, `scripted`)."
     )
     parser.add_argument("--config", default=None, help="Path to runtime TOML config.")
     parser.add_argument(
@@ -3114,14 +2026,14 @@ def main(
     )
     parser.add_argument(
         "--driver",
-        choices=("milestone1", "scripted", "codex", "claude", "llm"),
-        default="milestone1",
-        help="Execution mode: milestone1 | scripted | codex (Codex CLI) | claude (Claude Code CLI) | llm",
+        choices=("scripted", "codex", "claude"),
+        default="scripted",
+        help="Execution mode: scripted | codex (Codex CLI) | claude (Claude Code CLI)",
     )
     parser.add_argument(
         "--backend",
         default=None,
-        help="Optional backend mode override: fixture | live | bench | litsearch | doris",
+        help="Optional backend mode override: fixture | snapshot | live | bench | litsearch | doris",
     )
     parser.add_argument(
         "--arms",
@@ -3147,48 +2059,21 @@ def main(
         default=None,
         help="Optional deterministic subsample size when loading large external suites.",
     )
-    parser.add_argument(
-        "--blind-review-size",
-        type=int,
-        default=30,
-        help="Target sample size for stratified blind human review sheet (default: 30).",
-    )
     parser.add_argument("--seed", type=int, default=42, help="Deterministic sampling seed.")
     parser.add_argument("--log-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
-    parser.add_argument(
-        "--question-limit",
-        type=int,
-        default=None,
-        help="For milestone1, run only the first N tasks (e.g. 1 for a live preflight).",
-    )
     parser.add_argument("--model", default=None)
     parser.add_argument(
-        "--backup-cache",
+        "--neutral-system-prompt",
         action="store_true",
-        help="milestone1 only: save one final run-level SQLite backup compressed with gzip",
+        help="Use byte-identical neutral instructions in every arm; omit arm skill text.",
     )
-    parser.add_argument("--neutral-system-prompt", action="store_true",
-                        help="Use byte-identical neutral instructions in every arm; omit arm skill text.")
     parser.add_argument("--snapshot-dir", default=None)
     parser.add_argument("--repeats", type=int, default=1)
-    parser.add_argument("--posthoc-audit", action="store_true", help="Legacy reconstruction; off for genuine E3 runs.")
     parser.add_argument("--max-turns", type=int, default=12)
     args = parser.parse_args(argv)
-    if args.backup_cache and args.driver != "milestone1":
-        parser.error("--backup-cache is only supported with --driver milestone1")
-    if args.question_limit is not None and (
-        args.question_limit < 1 or args.driver != "milestone1"
-    ):
-        parser.error("--question-limit requires milestone1 and a positive integer")
 
     env_map = os.environ if environ is None else environ
-    raw_env_model = env_map.get("CITELODE_LLM_MODEL", "").strip() or None
-    resolved_model = (
-        args.model
-        or raw_env_model
-        or ("gpt-4o-mini" if args.driver == "llm" else None)
-    )
     q_file = args.queries_file or args.queries_jsonl
     custom_tasks = (
         load_tasks_from_file(q_file, max_tasks=args.max_tasks, seed=args.seed)
@@ -3197,19 +2082,6 @@ def main(
     )
 
     try:
-        if args.driver == "milestone1":
-            res = run_milestone1_closed_loop(
-                backend_spec=args.backend,
-                queries=custom_tasks,
-                log_dir=args.log_dir,
-                config_path=args.config,
-                environ=env_map,
-                output_dir=args.output_dir,
-                question_limit=args.question_limit,
-                backup_cache=args.backup_cache,
-            )
-            print(json.dumps(res, ensure_ascii=False, indent=2))
-            return 0 if res["all_complete"] else 1
         res = evaluate_four_arms(
             arms=[a for a in args.arms] if args.arms is not None else None,  # type: ignore[misc]
             backend_spec=args.backend,
@@ -3217,17 +2089,14 @@ def main(
             tasks=custom_tasks,
             log_dir=args.log_dir,
             output_dir=args.output_dir,
-            model=resolved_model,
+            model=args.model,
             max_turns=args.max_turns,
             config_path=args.config,
             evaluation_config_path=args.evaluation_config,
             environ=env_map,
-            blind_review_size=args.blind_review_size,
-            seed=args.seed,
             neutral_system_prompt=args.neutral_system_prompt,
             snapshot_dir=args.snapshot_dir,
             repeats=args.repeats,
-            skip_posthoc_audit=not args.posthoc_audit,
         )
         print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
     except ConfigError as exc:

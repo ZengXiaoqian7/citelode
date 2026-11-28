@@ -22,7 +22,7 @@
   - `bench_backend.py`：LitSearch 混合索引与 DORIS-MAE 逐题候选池隔离底座；
   - `fixture_backend.py`：覆盖 7 类边界场景的零网络单测测试桩。
 - [`src/servers/`](src/servers/)：`ours_mcp.py`（CiteLode 服务）与 `baseline_mcp.py`（受控对照基线 `B0` / `B1` MCP 服务）。
-- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_deterministic.py`，以及公开基准数据准备子包 [`eval/litsearch_prep/`](eval/litsearch_prep/)）。
+- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_dedup_eval.py`、`run_deterministic.py`，以及公开基准数据准备子包 [`eval/litsearch_prep/`](eval/litsearch_prep/)）。
 - [`inspector_ui/`](inspector_ui/)：零外网依赖的局部引文/耦合图生长回放与多臂轨迹对比可视化面板。
 - [`skills/`](skills/)：面向 Claude Code 与 Codex CLI 的技能定义与一键挂载模板（详见 [`skills/README.md`](skills/README.md)）。
 - [`docs/`](docs/)：系统架构（[`ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)）、评测设计（[`evaluation.md`](docs/evaluation.md)）与完整实验结果（[`experimental_results.md`](docs/experimental_results.md)）。
@@ -35,7 +35,7 @@
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 
-# 运行完整离线测试套件（基础环境 446 passed, 53 skipped；安装可选 pyarrow 后 499 passed）与静态检查
+# 运行完整离线测试套件（基础环境 421 passed, 53 skipped；安装可选 pyarrow 后 474 passed）与静态检查
 .venv/bin/python -m pytest -q
 .venv/bin/ruff check .
 
@@ -83,3 +83,5 @@ mkdir -p ~/.claude/skills && ln -sfn "$REPO_ROOT/skills/citelode" ~/.claude/skil
 3. **E3 真实 Claude Code 三臂离线端到端对照（5 个多条件课题 × 3 臂 = 15 次独立会话，统一中性提示词，上限 12 轮）**：
    - **完成率**：`B0`（原始全文）**20%** → `B1`（扁平 BM25）**60%** → **`Ours`（CiteLode）100%（5/5）**；
    - **效率与覆盖**：`Ours` 平均仅用 **9.0 次**工具调用即横向核验 **20.2 篇/题**（`B0` 3.2 篇、`B1` 10.2 篇），探索净荷降低 **80%+**（`8,368` vs `41,832` / `49,933` Token），真实累计 API 对话开销降至 **`112,818` Token/题**（较 `B0` `294,647` **节省 61.7%**，较 `B1` 完结会话均值 `277,523` **节省 59.3%**），并成功挖出 5 篇经核验推荐的 `coupling_only` 非直连盲区文献。
+4. **多源异构去重受控压力消融（30 组检索池、150 条记录、5 类版本/卷次/代际对抗陷阱）**：
+   - `citelode_full_verified` 相比朴素 LSH 并集（误合并率 `66.7%`）与纯 4-shingle 阈值（误合并率 `55.6%`），通过显式 ID/DOI 身份优先 + 版本/分卷/作者年份冲突硬拦截实现 **`100.0%` 合并精确率（零误合并、0 污染簇）** 与 **`86.7%` 成对召回率（F1 `0.9286`）**。

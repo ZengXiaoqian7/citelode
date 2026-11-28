@@ -398,7 +398,6 @@ class CachedHTTPClient:
         ] = urllib_transport,
         slot: Callable[[str], ContextManager] = request_slot,
         sleeper: Callable[[float], None] = time.sleep,
-        response_observer: Optional[Callable[[HTTPResponse, dict], None]] = None,
     ):
         if (
             type(timeout) not in (int, float)
@@ -422,7 +421,6 @@ class CachedHTTPClient:
         self.transport = transport
         self.slot = slot
         self.sleeper = sleeper
-        self.response_observer = response_observer
 
     def cached_response(
         self,
@@ -476,27 +474,6 @@ class CachedHTTPClient:
                     return candidate
         return None
 
-    def _observe(
-        self,
-        response: HTTPResponse,
-        *,
-        request_url: str,
-        fetched_at: float,
-        cache_hit: bool,
-        attempt: Optional[int],
-    ) -> None:
-        if self.response_observer is not None:
-            self.response_observer(
-                response,
-                {
-                    "request_url": request_url,
-                    "response_url": response.url,
-                    "fetched_at": fetched_at,
-                    "cache_hit": cache_hit,
-                    "attempt": attempt,
-                },
-            )
-
     @staticmethod
     def url(base: str, params: Optional[Mapping[str, object]] = None) -> str:
         values = sorted(
@@ -542,17 +519,9 @@ class CachedHTTPClient:
         raw_body = self.store.get("http_body", key)
         if metadata is not None and raw_body is not None:
             body = decode_http_body(raw_body)
-            response = HTTPResponse(
+            return HTTPResponse(
                 metadata["status"], body, metadata["headers"], metadata["url"]
             )
-            self._observe(
-                response,
-                request_url=url,
-                fetched_at=metadata["fetched_at"],
-                cache_hit=True,
-                attempt=None,
-            )
-            return response
         headers = {
             "User-Agent": "CiteLode/0.1"
             + (f" (mailto:{self.mailto})" if self.mailto else "")
@@ -578,15 +547,6 @@ class CachedHTTPClient:
                 response.status, response.body, safe_headers, response.url
             )
             fetched_at = self.store.clock()
-            # Capture each actual response before a retry, cache eviction or overwrite.
-            # Observer errors must propagate rather than trigger another HTTP request.
-            self._observe(
-                response,
-                request_url=url,
-                fetched_at=fetched_at,
-                cache_hit=False,
-                attempt=attempt,
-            )
             if response.status in (200, 404, 410):
                 ttl = self.ttl if response.status == 200 else min(self.ttl, 600)
                 self.store.put("http_body", key, encode_http_body(response.body), ttl)

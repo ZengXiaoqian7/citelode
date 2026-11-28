@@ -9,7 +9,6 @@ import json
 import os
 import tempfile
 import unittest
-import warnings
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -172,32 +171,19 @@ class TestSharedConfiguration(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, "Unknown experiment group"):
             self.load(group="other")
 
-    def test_legacy_environment_names_are_supported_in_one_place(self):
-        env = {
-            "SCHOLAR_CONFIG": str(self.runtime),
-            "OPENALEX_CONTACT_EMAIL": "test@example.org",
-        }
-        with warnings.catch_warnings(record=True) as seen:
-            warnings.simplefilter("always")
-            settings = self.load(environ=env)
-        self.assertEqual(settings.backend.mailto, "test@example.org")
-        self.assertEqual(len(seen), 2)
-        for old, new in (
-            ("SCHOLAR_CONFIG", "CITELODE_CONFIG"),
-            ("OPENALEX_CONTACT_EMAIL", "CITELODE_OPENALEX_MAILTO"),
-        ):
-            with (
-                self.subTest(old=old),
-                self.assertRaisesRegex(ConfigError, "Conflicting environment"),
-            ):
-                self.load(environ={old: "old", new: "new"})
-
     def test_dotenv_is_not_implicitly_read_and_unrelated_environment_is_ignored(self):
         (self.root / ".env").write_text(
             "CITELODE_BACKEND=live\nOPENALEX_API_KEY=do-not-read", encoding="utf-8"
         )
-        settings = self.load(environ={"CITELODE_SESSION_ID": "test-session"})
+        settings = self.load(
+            environ={
+                "CITELODE_SESSION_ID": "test-session",
+                "SCHOLAR_CONFIG": "ignored.toml",
+                "OPENALEX_CONTACT_EMAIL": "ignored@example.org",
+            }
+        )
         self.assertEqual(settings.backend.mode, "fixture")
+        self.assertIsNone(settings.backend.mailto)
         self.assertIsNone(settings.openalex_api_key)
 
     def test_live_credentials_are_explicit_redacted_and_only_required_on_demand(self):

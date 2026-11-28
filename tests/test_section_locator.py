@@ -61,7 +61,12 @@ class TestSectionLocator(unittest.TestCase):
         out = locate_evidence(self.backend, ["oa:W_FINETUNE_TRAP"], ["training-free"])
         self.assertEqual(out.results[0].status, EvidenceStatus.MATCH_FOUND)
         self.assertFalse(hasattr(out.results[0], "verdict"))
-        self.assertTrue(all(s.caution_note == "" for s in out.results[0].snippets))
+        self.assertTrue(
+            all(
+                not hasattr(s, "caution_note") and not hasattr(s, "section_role")
+                for s in out.results[0].snippets
+            )
+        )
         for symbol in ("✓", "⚠", "✗", "?"):
             self.assertNotIn(symbol, out.formatted_text)
 
@@ -236,7 +241,8 @@ def test_negative_baseline_and_survey_remain_unjudged_verbatim():
         assert result.snippets[0].section_title == title
         assert not hasattr(result, "verdict")
         assert not hasattr(result.snippets[0], "attribution")
-        assert result.snippets[0].caution_note == ""
+        assert not hasattr(result.snippets[0], "caution_note")
+        assert not hasattr(result.snippets[0], "section_role")
 
 
 def test_top_two_prefer_different_top_level_sections_without_keyword_roles():

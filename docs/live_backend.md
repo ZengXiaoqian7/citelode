@@ -72,7 +72,7 @@ date_to 分别过滤 OpenAlex 的 publication_date 和 arXiv 的 submittedDate�
 
 缓存不是永久历史归档。正式评测仍需固定并另存运行所依赖的来源／规范文档与参数快照；这些辅助记录不代表当前共享结果已经具备完整 SourceRecord 模型或跨进程排名快照。
 
-联合 milestone1 现通过 CachedHTTPClient.response_observer 在实际响应／缓存命中时按未压缩原始字节 SHA-256 将响应流式保存至同次运行共享的 `objects/http/<sha2>/<sha256>.bin.gz`（含错误响应，仅保留白名单响应头，绝不写入认证头或 API Key）。`cached_response(..., include_expired=True, expected_sha256=...)` 只读匹配历史字节及重定向后的来源 URL，不联网或刷新 TTL。默认逐题不再复制整份 SQLite，整轮末尾的单一在线压缩备份 `cache_snapshot.sqlite3.gz` 仅在显式传入 `--backup-cache` 时生成（验证见 [`tests/test_source_archive.py`](../tests/test_source_archive.py)）。
+正式离线评测与现场无网演示通过 [`SnapshotBackend`](../src/backends/snapshot_backend.py)（由 [`eval/build_refcompletion.py`](../eval/build_refcompletion.py) 从缓存与受控预算导出只读 SQLite 切片）固化来源、时间边界与脱敏运行清单；同时 `CachedHTTPClient.cached_response(..., include_expired=True, expected_sha256=...)` 支持按 SHA-256 只读核验历史缓存字节与重定向后的来源 URL，不触发联网或刷新 TTL。
 
 ## 当前验证范围
 

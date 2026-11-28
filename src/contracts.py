@@ -87,14 +87,6 @@ class PassageSourceScope(str, Enum):
     ABSTRACT_FALLBACK = "abstract_fallback"
 
 
-class SectionRole(str, Enum):
-    METHOD = "method"
-    EXPERIMENTS = "experiments"
-    RELATED_WORK = "related_work"
-    ABSTRACT_CONCLUSION = "abstract_conclusion"
-    OTHER = "other"
-
-
 class EvidenceStatus(str, Enum):
     MATCH_FOUND = "match_found"
     NO_MATCH_IN_FULLTEXT = "no_match_in_fulltext"
@@ -227,10 +219,8 @@ class PagedResult(Generic[T]):
 @dataclass
 class EvidenceSnippet:
     section_title: str
-    section_role: SectionRole
     text: str
     score: float
-    caution_note: str = ""
 
 
 @dataclass

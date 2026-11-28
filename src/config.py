@@ -11,7 +11,6 @@ import argparse
 import copy
 import json
 import os
-import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
@@ -178,22 +177,10 @@ _ENV_FIELDS = {
     "CITELODE_LOG_DIR": "tracing.directory",
     "CITELODE_SECTION_WEIGHTING": "evidence.section_weighting",
 }
-_LEGACY_ENV = {
-    "SCHOLAR_CONFIG": "CITELODE_CONFIG",
-    "OPENALEX_CONTACT_EMAIL": "CITELODE_OPENALEX_MAILTO",
-}
 
 
 def _environment(environ: Optional[Mapping[str, str]]) -> dict[str, str]:
-    values = dict(os.environ if environ is None else environ)
-    for old, new in _LEGACY_ENV.items():
-        if not values.get(old, "").strip():
-            continue
-        if values.get(new, "").strip() and values[new].strip() != values[old].strip():
-            raise ConfigError(f"Conflicting environment variables: {old} and {new}")
-        values[new] = values[old].strip()
-        warnings.warn(f"{old} is deprecated; use {new}", FutureWarning, stacklevel=3)
-    return values
+    return dict(os.environ if environ is None else environ)
 
 
 def _path(value: str | Path, root: Path) -> Path:

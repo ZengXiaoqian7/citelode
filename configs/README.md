@@ -45,7 +45,7 @@ manifest = settings.to_manifest()
 - `CITELODE_SECTION_WEIGHTING`：可选的 true / false，只接受明确布尔文本。探索模式默认启用；受控实验通常不设置，由组别决定。
 - `OPENALEX_API_KEY`：仅从进程环境读取，不允许写入 TOML。Live 参数可取得 `api_key`；Fixture／Bench 不收到该密钥。加载配置本身不要求凭据；调用需要认证的真实端点时由消费者调用 `require_openalex_api_key()` 检查。端点的具体认证要求须在实现 Live 时核验。
 
-只有共享加载器兼容 `SCHOLAR_CONFIG` → `CITELODE_CONFIG`、`OPENALEX_CONTACT_EMAIL` → `CITELODE_OPENALEX_MAILTO`，使用时提示弃用；新旧变量同时设置且值不同时报错。其他不属于配置层的环境变量（如 B 的 session 或 LLM 凭据）由其所属模块处理。
+其他不属于配置层的环境变量（如 MCP 会话标识或宿主 CLI 路径）由其所属模块处理。
 
 `RuntimeSettings` 的 repr 和 `to_manifest()` 不输出 API key；后者仅记录是否已配置。`backend_kwargs()` 含实际认证参数时只用于构造后端，不用于日志或实验导出。
 

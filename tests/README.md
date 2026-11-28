@@ -31,7 +31,7 @@
 
 4. **离线评测套件与可视化面板**
    - `test_refcompletion.py`、`test_evidence_audit.py`、`test_cold_start.py`：验证 HTML 离线升级 `v2`、7 组消融与目标级配对 Bootstrap、E2 盲审 SHA-256 指纹防篡改解盲与冷启动预算门控。
-   - `test_deterministic_metrics.py`、`test_deterministic_eval.py`、`test_milestone_artifacts.py`、`test_source_archive.py`：验证确定性指标手算真值、同图拓扑重放与内容寻址 HTTP 归档。
+   - `test_deterministic_metrics.py`、`test_deterministic_eval.py`：验证确定性指标手算真值与同图拓扑重放。
    - `test_agentic_and_ui.py`：验证双口径 Token 记账、中性系统提示词、`claude`/`codex` 宿主 CLI 隔离驱动、E3 离线快照闭环及 `inspector_ui` REST 接口与内置三臂轨迹回放。
 
 5. **公开基准离线数据准备子包（`tests/litsearch_prep/`）**

@@ -602,9 +602,8 @@ def test_unresolved_refs_cannot_starve_known_snapshot_foundations(tmp_path):
     )
     writer.close()
     from eval.deterministic_support import FrozenObservations
-    from eval.milestone_artifacts import ObservedBackend
 
-    for wrap in (lambda b: b, FrozenObservations, ObservedBackend):
+    for wrap in (lambda b: b, FrozenObservations):
         with SnapshotBackend(tmp_path, cutoff_date="2025-01-01") as backend:
             assert len(backend.resolve_papers(["oa:S0"])["oa:S0"].references) == 12
             result, corpus = rankings(wrap(backend), ["oa:S0", "oa:S1", "oa:S2"])
