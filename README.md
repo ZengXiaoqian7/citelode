@@ -23,22 +23,11 @@ When using **Claude Code** or **Codex CLI** to survey a research topic, a standa
 1. **Missing parallel work**: Keyword queries and direct citation links (`cites` / `cited_by`) cluster around well-known papers. Concurrent or cross-subtopic papers that build on the same underlying methods without citing each other directly are rarely surfaced by 1-hop expansion.
 2. **High token cost and section misattribution**: Reading multiple full papers in context quickly consumes hundreds of thousands of tokens, while flat chunk retrieval drops section hierarchy — making it easy for an agent to confuse prior work described in `Preliminaries`, `Related Work`, or `Baselines` with a paper's own method.
 
-```mermaid
-flowchart LR
-    subgraph Standard["Standard Search + Flat RAG"]
-        direction TB
-        W1["Keyword Search + 1-Hop Citations"] --> W2["Concentrates on Direct Neighbors (Misses Non-Adjacent Work)"]
-        W3["Full-Paper Reads or Pathless Chunks"] --> W4["High Token Cost & Baseline / Prior-Work Confusion"]
-    end
-
-    subgraph CiteLode["CiteLode (3 Stateless MCP Tools)"]
-        direction TB
-        C1["1. search_and_cluster"] --> C2["2. expand_by_coupling (Degree-Penalized Salton PPR)"]
-        C2 --> C3["Finds Non-Adjacent Papers Sharing Foundations"]
-        C3 --> C4["3. locate_evidence (Full HTML Section Paths)"]
-        C4 --> C5["Verifies Quotes in Context & Hands Off paper_url"]
-    end
-```
+| Dimension | Standard Search + Flat RAG | CiteLode (3 Stateless MCP Tools) |
+| :--- | :--- | :--- |
+| **Discovery** | Keyword search + 1-hop direct citations (clusters around high-cite neighbors, misses non-adjacent work) | `search_and_cluster` + `expand_by_coupling` (**Salton PPR**, surfaces `coupling_only` papers sharing foundations) |
+| **Verification** | Full-paper reads (1M+ tokens) or pathless chunks (confuses `Baselines` / `Related Work` with own method) | `locate_evidence` (**full HTML section paths**, `-63.6%` ambiguity traps, `17.3×–21.9×` lower API cost per valid paper) |
+| **Control** | Stateful pipelines or brittle heuristic verdicts inside the tool | **Stateless** (no `graph_id`); leaves semantic judgment and `paper_url` deep reading to the host LLM |
 
 ### Example: Why Section Paths Matter
 

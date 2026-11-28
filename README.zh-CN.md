@@ -23,22 +23,11 @@
 1. **容易遗漏平行工作**：关键词检索和一跳直接引用（`cites` / `cited_by`）往往集中在高被引论文周围。如果两篇同期或跨子方向的论文复用了相同的底层方法或理论基础，但彼此没有直接互引，仅靠一跳引用很难找到。
 2. **全文上下文开销大，扁平切片易混淆归属**：一次读入多篇全文会迅速占用几十万到上百万 Token；而普通段落检索丢失了章节层级，Agent 容易把 `Preliminaries`、`Related Work` 或 `Baselines` 中介绍前人方案的句子误当成该论文自身的方法。
 
-```mermaid
-flowchart LR
-    subgraph Standard["常规检索 + 扁平切片"]
-        direction TB
-        W1["关键词检索 + 一跳直接引用"] --> W2["集中在直接邻域，易漏无直接互引的平行工作"]
-        W3["读入整篇全文或无路径切片"] --> W4["Token 开销大，易混淆 Baselines 与本文方法"]
-    end
-
-    subgraph CiteLode["CiteLode (三个无状态 MCP 工具)"]
-        direction TB
-        C1["1. search_and_cluster"] --> C2["2. expand_by_coupling (度惩罚 Salton 耦合 PPR)"]
-        C2 --> C3["补齐共享参考文献的非直连相关论文"]
-        C3 --> C4["3. locate_evidence (保留 HTML 完整章节路径)"]
-        C4 --> C5["结合章节位置核对原话，按需通过 paper_url 精读"]
-    end
-```
+| 维度 | 常规检索 + 扁平切片 | CiteLode（三个无状态 MCP 工具） |
+| :--- | :--- | :--- |
+| **文献发现** | 关键词检索 + 一跳直接引用（集中在高引邻域，易漏无直接互引的平行工作） | `search_and_cluster` + `expand_by_coupling`（**度惩罚 Salton PPR**，主动标出共享基石的 `coupling_only` 候选） |
+| **证据核验** | 读入多篇全文（百万级 Token）或无路径切片（易混淆 `Baselines` / `Related Work` 与本文方法） | `locate_evidence`（**完整 HTML 章节路径**，语境歧义陷阱率 `-63.6%`，单篇有效论文 API Token 降低 `17.3×–21.9×`） |
+| **控制边界** | 有状态会话管线或在工具内用脆弱启发式裁定“是否支持” | **完全无状态**（无 `graph_id`），语义归属裁决与 `paper_url` 单篇精读交还宿主大模型 |
 
 ### 示例：保留章节路径如何减少误归因
 
