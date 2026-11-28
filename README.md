@@ -21,7 +21,7 @@
   - `snapshot_backend.py`：防时间穿越与目标泄漏的只读冻结 SQLite 切片底座（离线可复现评测与无网现场演示）；
   - `fixture_backend.py`：覆盖 7 类边界场景的零网络单测测试桩。
 - [`src/servers/`](src/servers/)：`ours_mcp.py`（CiteLode 服务）与 `baseline_mcp.py`（受控对照基线 `B0` / `B1` MCP 服务）。
-- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_dedup_eval.py`；前期公开基准 LitSearch 大规模清洗与 `BenchBackend` 离线向量底座已独立归档至 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1) 分支）。
+- [`eval/`](eval/)：冻结快照采集与完整离线评测套件（`build_refcompletion.py`、`run_refcompletion.py`、`run_evidence_audit.py`、`run_cold_start.py`、`run_agentic.py`、`run_e3_pool_audit.py`、`run_dedup_eval.py` 与 8 题基准 `e3_v2_tasks.jsonl`；前期公开基准 LitSearch 大规模清洗与 `BenchBackend` 离线向量底座已独立归档至 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1) 分支）。
 - [`inspector_ui/`](inspector_ui/)：零外网依赖的局部引文/耦合图生长回放与多臂轨迹对比可视化面板。
 - [`skills/`](skills/)：面向 Claude Code 与 Codex CLI 的技能定义与一键挂载模板（详见 [`skills/README.md`](skills/README.md)）。
 - [`docs/`](docs/)：系统架构（[`ARCHITECTURE_AND_PLAN.md`](docs/ARCHITECTURE_AND_PLAN.md)）、评测设计（[`evaluation.md`](docs/evaluation.md)）与完整实验结果（[`experimental_results.md`](docs/experimental_results.md)）。
@@ -34,7 +34,7 @@
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 
-# 运行完整离线测试套件（249 passed，零跳过、零外部网络依赖）与静态检查
+# 运行完整离线测试套件（252 passed，零跳过、零外部网络依赖）与静态检查
 .venv/bin/python -m pytest -q
 .venv/bin/ruff check .
 
@@ -77,10 +77,10 @@ mkdir -p ~/.claude/skills && ln -sfn "$REPO_ROOT/skills/citelode" ~/.claude/skil
    - **非直连盲区召回破零**：`ours_salton` 相比仅直接引用 `one_hop`，将 `Non-adjacent Recall@20` 从 `0.03%` 提升至 **`0.61%`（20×，95% CI `[+0.10%, +1.15%]`）**，`Non-adjacent Recall@50` 从 `0.03%` 提升至 **`1.67%`（55×，95% CI `[+0.64%, +2.85%]`）**，总 `nDCG@20` 达 **`0.1544`**（优于 `one_hop` `0.1318` 与 `raw_coupling` `0.1123`）。
    - **Salton 余弦归一化 + Hub 剪枝的关键贡献**：相比未归一化度惩罚 PPR（`deg_ppr_sqrt`），`Recall@20` **+98%**（`2.30% → 4.56%`）、`nDCG@20` **+81%**（`0.0855 → 0.1544`）。
    - **跨簇选种（E1-B）**：在 OpenAlex 原生关键词/主题零泄题候选池上，`search_and_cluster` 跨簇锚点选种相比扁平 Top-3 将 `Non-adjacent Recall@20` 提升近 **3 倍**（`0.19% → 0.53%`）。
-2. **E2 跨节原话定位物理隔离盲评（12 篇 `citelode-html-v2` 全文，48 条乱序盲排，无工具隔离盲态裁判）**：
-   - 在方法论文子集上保持 **88.89%**（16/18）自身章节命中率的同时，将 `Context Ambiguity Trap Rate`（语境缺失导致的基线/前人工作误归因陷阱率）从扁平 BM25（`b1`）的 **`9.52%`（2/21）降至 `0.00%`（0/21）**。
-3. **E3 真实 Claude Code 三臂离线端到端对照（5 个多条件课题 × 3 臂 = 15 次独立会话，统一中性提示词，上限 12 轮）**：
-   - **完成率**：`B0`（原始全文）**20%** → `B1`（扁平 BM25）**60%** → **`Ours`（CiteLode）100%（5/5）**；
-   - **效率与覆盖**：`Ours` 平均仅用 **9.0 次**工具调用即横向核验 **20.2 篇/题**（`B0` 3.2 篇、`B1` 10.2 篇），探索净荷降低 **80%+**（`8,368` vs `41,832` / `49,933` Token），真实累计 API 对话开销降至 **`112,818` Token/题**（较 `B0` `294,647` **节省 61.7%**，较 `B1` 完结会话均值 `277,523` **节省 59.3%**），并成功挖出 5 篇经核验推荐的 `coupling_only` 非直连盲区文献。
+2. **E2 v2 扩容版跨节原话定位物理隔离盲评（38 篇 `citelode-html-v2` 全文 = 6 篇综述 + 32 篇方法论文，76 个查询单元 / 152 行乱序盲排，独立跨模型 Codex `gpt-6.1-terra` 无工具隔离盲评）**：
+   - 方法论文词面命中子集自身章节命中率由 `56.82%` 提升至 **`61.36%`**（总体 `32.89% → 35.53%`），同时将 **`Context Ambiguity Trap Rate`**（语境缺失导致的基线/前人工作/综述误归因陷阱率）从扁平 BM25（`b1`）的 **`14.47%`（11/76；命中子集 `20.37%`）显著降至 `5.26%`（4/76；命中子集 `7.41%`）**（相对降低 **63.6%**，论文簇配对 Bootstrap 95% CI **`[-17.11%, -1.32%]`**，综述命中陷阱率 `30.0% → 0.0%`）。
+3. **E3 v2 精准率主轴·四臂 96 会话端到端对照与池化全文盲审（8 道三条件交集任务 × 4 臂 × 3 重复 = 96 次 Claude Code `swe-2-max` 独立会话，235 篇对称预取全文快照，上限 25 轮，104 个池化候选由独立跨模型 Codex `gpt-6.1-terra` 全文盲审）**：
+   - **单变量阶梯跃升（`b0` → `b1` → `ours_no_sec_weight` → `ours_full`）**：25 轮完结率 `45.8%` → `54.2%` → **`95.8%` (23/24)** → **`95.8%` (23/24)**；宏平均 **`Strict Precision`** `14.8%` → `27.3%` → **`55.3%`** → **`54.6%`**（微平均纯度 `37.8%` → `50.3%` → **`60.2%`** → **`60.1%`**，`b0 → ours_full` 差值 **`+39.9%`**，CI `[+24.2%, +53.2%]`）；**`Pooled Recall`** `14.5%` → `39.9%` → **`74.0%`** → **`72.1%`**（**`Strict F1`** `0.139` → `0.301` → **`0.597 ± 0.095`** → **`0.587 ± 0.010`**，开启层级路径使跨重复 F1 标准差缩小 **9.4×**、全文误判总数减少 **16%**）；
+   - **盲区发现与 Token 成本**：非直连盲区召回率由 `b0`/`b1` 的 `16.7%`/`29.6%` 提升至 **`59.3%`/`51.9%`**（每轮均发现 `4.67` 篇零直接引用盲区有效论文），**每找到 1 篇严格有效论文消耗的 API Token 由 `b0` 的 `237.2 万`、`b1` 的 `87.0 万` 降至 `10.8 万`～`13.7 万`（降低 6.4×～21.9×）**。
 4. **多源异构去重受控压力消融（30 组检索池、150 条记录、5 类版本/卷次/代际对抗陷阱）**：
    - `citelode_full_verified` 相比朴素 LSH 并集（误合并率 `66.7%`）与纯 4-shingle 阈值（误合并率 `55.6%`），通过显式 ID/DOI 身份优先 + 版本/分卷/作者年份冲突硬拦截实现 **`100.0%` 合并精确率（零误合并、0 污染簇）** 与 **`86.7%` 成对召回率（F1 `0.9286`）**。

@@ -382,7 +382,7 @@ class TestAgenticEvalAndInspectorUI(unittest.TestCase):
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/demo_suite.js", timeout=5) as r_demo:
                     demo_js = r_demo.read().decode("utf-8").strip()
                     demo_suite = json.loads(demo_js[len("window.BUILTIN_DEMO_SUITE=") : -1])
-                    self.assertEqual(len(demo_suite), 3)
+                    self.assertEqual(len(demo_suite), 4)
 
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r_html:
                     html_text = r_html.read().decode("utf-8")
@@ -754,3 +754,65 @@ def test_snapshot_task_guard_crosses_real_mcp_argv_boundary(tmp_path):
     assert argv[argv.index("--target-paper-id") + 1] == "oa:W1"
     assert argv[argv.index("--cutoff-date") + 1] == "2025-01-01"
     assert "OPENALEX_API_KEY" not in env
+
+
+def test_nested_precision_first_json_canonicalization_and_concurrent_workers(tmp_path):
+    from eval.run_agentic import (
+        FIXTURE_CLOSED_LOOP_QUERIES,
+        _parse_recommended_ids,
+        canonicalize_paper_ids,
+        evaluate_four_arms,
+    )
+    from src.backends.fixture_backend import FixtureBackend
+
+    nested_text = (
+        "Checked 4 candidates; 2 excluded as baseline mentions.\n```json\n"
+        + json.dumps(
+            {
+                "recommended_ids": ["arxiv:2611.09981v2", "oa:W_H2O_CONF"],
+                "excluded_or_uncertain": [
+                    {"paper_id": "oa:W_FINETUNE_TRAP", "reason": "requires LoRA fine-tuning"}
+                ],
+                "evidence_by_paper": {
+                    "arxiv:2611.09981v2": {"C1": "training-free", "C2": "GPU throughput"}
+                },
+                "notes": "strictly verified",
+            },
+            indent=2,
+        )
+        + "\n```"
+    )
+    parsed_ids = _parse_recommended_ids(nested_text)
+    assert parsed_ids == ["arxiv:2611.09981v2", "oa:W_H2O_CONF"]
+    assert "oa:W_FINETUNE_TRAP" not in parsed_ids
+
+    # Explicit empty recommended_ids must NOT scrape prose IDs
+    empty_rec_text = (
+        "Excluded [oa:W_FINETUNE_TRAP].\n"
+        '{"recommended_ids": [], "excluded_or_uncertain": ["oa:W_FINETUNE_TRAP"], "notes": "none"}'
+    )
+    assert _parse_recommended_ids(empty_rec_text) == []
+
+    fb = FixtureBackend()
+    canon = canonicalize_paper_ids(fb, ["https://arxiv.org/abs/2611.09981v3", "oa:W_H2O_CONF"])
+    assert canon == ["arxiv:2611.09981", "oa:W_H2O_CONF"]
+
+    # Concurrent `--workers 3` scripted execution preserves deterministic run ordering & checkpoints
+    rep = evaluate_four_arms(
+        arms=["b1", "ours_full"],
+        backend_spec="fixture",
+        driver="scripted",
+        tasks=FIXTURE_CLOSED_LOOP_QUERIES[:2],
+        log_dir=tmp_path / "conc_logs",
+        output_dir=tmp_path / "conc_out",
+        repeats=2,
+        workers=3,
+        environ={},
+    )
+    assert len(rep["runs"]) == 8
+    assert [(r["arm"], r["repeat_index"], r["task_id"]) for r in rep["runs"]] == [
+        (arm, r_idx, t.task_id)
+        for arm in ("b1", "ours_full")
+        for r_idx in (0, 1)
+        for t in FIXTURE_CLOSED_LOOP_QUERIES[:2]
+    ]

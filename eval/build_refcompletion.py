@@ -838,7 +838,7 @@ def build_snapshot(cache, directory, targets, *, budget, api_key=None, citing_li
     return manifest
 
 
-def plan_e3_snapshot(cache, tasks=None, *, citing_limit=40, html_per_task=5):
+def plan_e3_snapshot(cache, tasks=None, *, citing_limit=40, html_per_task=28):
     from eval.run_agentic import MILESTONE_1_LIVE_QUERIES
 
     task_list = list(tasks or MILESTONE_1_LIVE_QUERIES)
@@ -868,14 +868,47 @@ def plan_e3_snapshot(cache, tasks=None, *, citing_limit=40, html_per_task=5):
         "task_count": len(task_list),
         "cached_html_documents_reusable": cached_html,
         "minimum_planned_search_http_attempts": sum(not j["cached"] for j in jobs.values()),
-        "estimated_expansion_citing_upper_bound": len(task_list) * 11,
+        "estimated_expansion_citing_upper_bound": len(task_list) * 22,
         "html_per_task_cap": html_per_task,
         "jobs": list(jobs.values()),
         "conditional_requests": (
-            "Anchor-seed citing pages (<=11/task), shared non-hub reference metadata batches, "
-            f"and up to {html_per_task} uncached arXiv/ar5iv HTML fetches per task."
+            "Symmetric B0/B1 raw_search + 1-hop raw_citations and Ours cluster-anchor citing pages, "
+            "shared non-hub reference metadata batches, and symmetric interleaved arXiv/ar5iv HTML "
+            f"fetches (up to {html_per_task} fulltext papers per task across B0/B1, Ours, surveys, and near-misses)."
         ),
     }
+
+
+def _interleave_round_robin(weighted_queues: list[tuple[list[str], int]]) -> list[str]:
+    """Deterministically interleave candidate ID queues according to per-cycle integer weights."""
+    cursors = [0] * len(weighted_queues)
+    out: list[str] = []
+    seen: set[str] = set()
+    while True:
+        progressed = False
+        for q_idx, (queue, weight) in enumerate(weighted_queues):
+            taken = 0
+            while cursors[q_idx] < len(queue) and taken < weight:
+                cand = queue[cursors[q_idx]]
+                cursors[q_idx] += 1
+                progressed = True
+                if cand and cand not in seen:
+                    seen.add(cand)
+                    out.append(cand)
+                    taken += 1
+        if not progressed:
+            break
+    return out
+
+
+def _prefer_ar5iv_first(aid: str) -> bool:
+    """Native arxiv.org/html launched Dec 2023 (`2312.*`); older papers live on ar5iv."""
+    import re
+
+    m = re.match(r"^(\d{4})\.", aid or "")
+    if not m:
+        return True
+    return int(m.group(1)) < 2312
 
 
 def build_e3_snapshot(
@@ -886,12 +919,14 @@ def build_e3_snapshot(
     budget,
     api_key=None,
     citing_limit=40,
-    html_per_task=5,
+    html_per_task=28,
+    reuse_snapshot_dirs=None,
 ):
+    import sqlite3
     from dataclasses import asdict
 
     from eval.run_agentic import MILESTONE_1_LIVE_QUERIES, extract_cluster_anchor_ids_from_text
-    from src.algorithms.coupling_ppr import expand_by_coupling
+    from src.algorithms.coupling_ppr import expand_by_coupling, is_survey_title
     from src.algorithms.search_cluster import search_and_cluster
     from src.backends.live_backend import arxiv_identifier
     from src.backends.snapshot_backend import SnapshotBackend
@@ -903,6 +938,7 @@ def build_e3_snapshot(
     previous_attempts = old.get("http_attempts_total", 0)
     budget.limit = max(0, budget.limit - previous_attempts)
     failures = []
+    html_unavailable = []
     sources = []
     unresolved = set()
     attempted = set()
@@ -941,7 +977,10 @@ def build_e3_snapshot(
         enqueue(kind, oa_url(params), **extra)
 
     def graph(seeds):
-        nodes = [public(s, searchable=True) for s in seeds]
+        clean_seeds = [s for s in seeds if s and str(s).startswith("oa:")]
+        if not clean_seeds:
+            return
+        nodes = [public(s, searchable=True) for s in clean_seeds]
         refs = sorted({r for p in nodes if p for r in p["references"]})
         for r in refs:
             public(r, searchable=False)
@@ -953,7 +992,7 @@ def build_e3_snapshot(
             ),
             key=lambda r: (raw(r)["cited_by_count"], r),
         )[:10]
-        for ids in [sorted(seeds), *[[r] for r in foundations]]:
+        for ids in [sorted(clean_seeds), *[[r] for r in foundations]]:
             enqueue_oa(
                 "citing",
                 {
@@ -1004,7 +1043,11 @@ def build_e3_snapshot(
                     "sha256": hashlib.sha256(response.body).hexdigest(),
                 }
                 if job["kind"] == "html":
+                    if "/abs/" in (response.url or ""):
+                        raise ValueError("redirected_to_abs_no_html")
                     passages, _ = normalize_arxiv_html(response.body, job["paper_id"])
+                    if not passages:
+                        raise ValueError("empty_normalized_passages")
                     writer.passages(job["paper_id"], passages)
                 else:
                     data = json.loads(response.body)
@@ -1031,15 +1074,18 @@ def build_e3_snapshot(
                     )
                 sources.append(saved)
             except Exception as exc:
-                failures.append(
-                    {
-                        "key": job["key"],
-                        "kind": job["kind"],
-                        "paper_id": job.get("paper_id"),
-                        "error": type(exc).__name__,
-                    }
-                )
+                entry = {
+                    "key": job["key"],
+                    "kind": job["kind"],
+                    "paper_id": job.get("paper_id"),
+                    "error": type(exc).__name__,
+                }
+                if job["kind"] == "html":
+                    html_unavailable.append({**entry, "url": job["url"]})
+                else:
+                    failures.append(entry)
 
+    html_symmetry_stats = {}
     try:
         # 1. Seed all cached HTML papers (upgraded offline to citelode-html-v2) with 0 HTTP.
         for (doc_key,) in cache.connection.execute(
@@ -1054,37 +1100,97 @@ def build_e3_snapshot(
                 sources.append(cache.provenance("papers", pid))
                 sources.append(cache.provenance("documents", doc_key))
 
+        # 1b. Optionally reuse fulltext passages already stored in prior local snapshots (0 HTTP).
+        for snap_dir in reuse_snapshot_dirs or []:
+            snap_db = Path(snap_dir) / "snapshot.sqlite3"
+            if not snap_db.is_file() or snap_db.resolve() == (Path(directory) / "snapshot.sqlite3").resolve():
+                continue
+            src_conn = sqlite3.connect(snap_db.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                ft_pids = [
+                    r[0]
+                    for r in src_conn.execute(
+                        "SELECT DISTINCT paper_id FROM passages ORDER BY paper_id"
+                    ).fetchall()
+                ]
+                for pid in ft_pids:
+                    p_row = src_conn.execute(
+                        "SELECT payload FROM papers WHERE id=?", (pid,)
+                    ).fetchone()
+                    pass_rows = src_conn.execute(
+                        "SELECT payload FROM passages WHERE paper_id=? ORDER BY idx", (pid,)
+                    ).fetchall()
+                    if not p_row or not pass_rows:
+                        continue
+                    parsed_passages = [json.loads(r[0]) for r in pass_rows]
+                    if not any(p.get("source_scope") == "fulltext" for p in parsed_passages):
+                        continue
+                    node_obj = PaperNode(**json.loads(p_row[0]))
+                    writer.paper(node_obj, searchable=True, candidate=True)
+                    canon_row = writer.connection.execute(
+                        "SELECT id FROM papers WHERE id=? OR id=(SELECT paper_id FROM aliases WHERE alias=?)",
+                        (node_obj.paper_id, node_obj.paper_id),
+                    ).fetchone()
+                    canon_pid = canon_row[0] if canon_row else node_obj.paper_id
+                    if not writer.connection.execute(
+                        "SELECT 1 FROM passages WHERE paper_id=? LIMIT 1", (canon_pid,)
+                    ).fetchone():
+                        for p in parsed_passages:
+                            p["paper_id"] = canon_pid
+                        writer.passages(canon_pid, parsed_passages)
+                        sources.append(
+                            {"kind": "snapshot_fulltext_reuse", "source_snapshot": str(snap_dir), "paper_id": canon_pid, "cache_reuse": True}
+                        )
+            finally:
+                src_conn.close()
+
         # 2. Run topic search queries (reuses cached OpenAlex responses).
         for task in task_list:
             for query in task.search_queries:
                 enqueue_oa("search", {"search": query, "per_page": 50, "cursor": "*"})
         run_job_queue()
 
-        # 3. Expand anchor seeds per task via search_and_cluster + citing neighborhoods.
-        task_seeds = {}
+        # 3. Expand BOTH B0/B1 (`raw_search` top seeds) and Ours (`search_and_cluster` anchors).
+        task_ours_seeds: dict[str, list[str]] = {}
+        task_b_seeds: dict[str, list[str]] = {}
+        seed_outgoing_refs: set[str] = set()
         for task in task_list:
             with SnapshotBackend(directory) as backend:
-                s1 = search_and_cluster(backend, task.search_queries, top_n_per_cluster=4)
-                seeds = extract_cluster_anchor_ids_from_text(s1.formatted_text, max_seeds=3)
-            task_seeds[task.task_id] = seeds
-            if seeds:
-                graph(seeds)
+                s1 = search_and_cluster(backend, task.search_queries, top_n_per_cluster=5)
+                ours_seeds = extract_cluster_anchor_ids_from_text(s1.formatted_text, max_seeds=3)
+                raw_per_q = [
+                    [p.paper_id for p in backend.search_papers(q, limit=10).items]
+                    for q in task.search_queries
+                ]
+                b_interleaved = _interleave_round_robin([(lst, 1) for lst in raw_per_q])
+                b_seeds = b_interleaved[:3]
+            task_ours_seeds[task.task_id] = ours_seeds
+            task_b_seeds[task.task_id] = b_seeds
+            for seed_group in (ours_seeds, b_seeds):
+                if seed_group:
+                    graph(seed_group)
+                    for sid in seed_group:
+                        s_node = raw(sid)
+                        if s_node:
+                            seed_outgoing_refs.update(s_node.get("references") or [])
         run_job_queue()
 
-        # 4. Resolve shared non-hub reference degrees per task subgraph.
+        # 4. Resolve shared non-hub reference degrees + B0/B1 seed outgoing references metadata.
         from eval.run_refcompletion import OPTIONS
         from src.algorithms.coupling_ppr import _collect_corpus, _CountingBackend
 
-        needed = set()
+        needed = set(seed_outgoing_refs)
         with SnapshotBackend(directory) as backend:
-            for seeds in task_seeds.values():
-                if seeds and len(backend.resolve_papers(seeds)) == len(seeds):
-                    corpus = _collect_corpus(_CountingBackend(backend), tuple(sorted(seeds)), OPTIONS)
+            for seed_group in [*task_ours_seeds.values(), *task_b_seeds.values()]:
+                if seed_group and len(backend.resolve_papers(seed_group)) == len(seed_group):
+                    corpus = _collect_corpus(
+                        _CountingBackend(backend), tuple(sorted(seed_group)), OPTIONS
+                    )
                     needed.update(shared_metadata_ids(corpus.papers.values()))
         for ref in needed:
-            if not public(ref, searchable=False, candidate=False):
+            if ref.startswith("oa:") and not public(ref, searchable=False, candidate=False):
                 unresolved.add(ref)
-        pending = sorted(p for p in unresolved if p not in attempted)
+        pending = sorted(p for p in unresolved if p not in attempted and p.startswith("oa:"))
         for start in range(0, len(pending), 100):
             ids = pending[start : start + 100]
             attempted.update(ids)
@@ -1111,23 +1217,91 @@ def build_e3_snapshot(
                 has_ft.add(pid)
                 sources.append(cache.provenance("documents", pid + "|"))
 
-        # 6. Fetch bounded arXiv/ar5iv HTML for top task candidates still lacking fulltext.
+        # 6. Symmetric unbiased arXiv/ar5iv HTML prefetch covering B0/B1, Ours, surveys, and near-misses.
+        attempted_html_pids: set[str] = set()
         if html_per_task > 0:
             for task in task_list:
                 with SnapshotBackend(directory) as backend:
-                    s1 = search_and_cluster(backend, task.search_queries, top_n_per_cluster=4)
-                    cands = [rp.node.paper_id for rp in s1.direct_hits[:4]]
-                    seeds = task_seeds.get(task.task_id) or []
-                    if seeds:
-                        c_all = expand_by_coupling(backend, seeds, limit=8)
+                    # Path A: B0/B1 (`raw_search` top hits + 1-hop `raw_citations` in/out neighbors)
+                    raw_lists = [
+                        backend.search_papers(q, limit=30).items for q in task.search_queries
+                    ]
+                    b_search_top = _interleave_round_robin(
+                        [([p.paper_id for p in lst[:15]], 1) for lst in raw_lists]
+                    )
+                    b_one_hop: list[str] = []
+                    for sid in (task_b_seeds.get(task.task_id) or b_search_top[:3]):
+                        citing = backend.get_citing_papers([sid], limit=20).items
+                        b_one_hop.extend(c.paper_id for c in citing)
+                        s_meta = backend.get_papers_batch([sid]).get(sid)
+                        if s_meta and s_meta.references:
+                            ref_map = backend.get_papers_batch(s_meta.references)
+                            ref_sorted = sorted(
+                                ref_map.values(), key=lambda x: (-x.cited_by_count, x.paper_id)
+                            )
+                            b_one_hop.extend(r.paper_id for r in ref_sorted[:20])
+                    b_path_queue = _interleave_round_robin([(b_search_top, 2), (b_one_hop, 1)])
+
+                    # Path B: Ours (`search_and_cluster` anchors/clusters + `expand_by_coupling` all & coupling_only)
+                    s1 = search_and_cluster(backend, task.search_queries, top_n_per_cluster=5)
+                    ours_s1_ids: list[str] = []
+                    for cl in s1.clusters:
+                        if cl.anchor_relevant:
+                            ours_s1_ids.append(cl.anchor_relevant.node.paper_id)
+                        if cl.anchor_central:
+                            ours_s1_ids.append(cl.anchor_central.node.paper_id)
+                    ours_s1_ids.extend(rp.node.paper_id for rp in s1.direct_hits[:10])
+                    for cl in s1.clusters:
+                        ours_s1_ids.extend(rp.node.paper_id for rp in cl.displayed_members[:4])
+                    ours_cpl_ids: list[str] = []
+                    o_seeds = task_ours_seeds.get(task.task_id) or []
+                    if o_seeds:
+                        c_all = expand_by_coupling(backend, o_seeds, limit=18)
                         c_only = expand_by_coupling(
-                            backend, seeds, limit=6, relation_filter="coupling_only"
+                            backend, o_seeds, limit=14, relation_filter="coupling_only"
                         )
-                        cands.extend(i.node.paper_id for i in c_only.items[:4])
-                        cands.extend(i.node.paper_id for i in c_all.items[:6])
-                picked = 0
-                for pid in dict.fromkeys(cands):
-                    if picked >= html_per_task or pid in has_ft:
+                        ours_cpl_ids = _interleave_round_robin(
+                            [
+                                ([i.node.paper_id for i in c_only.items], 1),
+                                ([i.node.paper_id for i in c_all.items], 1),
+                            ]
+                        )
+                    ours_path_queue = _interleave_round_robin(
+                        [(ours_s1_ids, 1), (ours_cpl_ids, 2)]
+                    )
+
+                    # Path C: Surveys + Related-Work / Baselines contrast & near-miss works
+                    survey_ids: list[str] = []
+                    near_miss_ids: list[str] = []
+                    seen_pool_nodes = {}
+                    for lst in raw_lists:
+                        for idx_in_q, p in enumerate(lst):
+                            seen_pool_nodes[p.paper_id] = p
+                            if idx_in_q >= 6:
+                                near_miss_ids.append(p.paper_id)
+                    for extra_pid in [*b_one_hop, *ours_cpl_ids]:
+                        if extra_pid not in seen_pool_nodes:
+                            got = backend.get_papers_batch([extra_pid]).get(extra_pid)
+                            if got:
+                                seen_pool_nodes[extra_pid] = got
+                    for pid_cand, p_node in seen_pool_nodes.items():
+                        if p_node.work_type == "review" or is_survey_title(p_node.title):
+                            survey_ids.append(pid_cand)
+                    contrast_queue = _interleave_round_robin(
+                        [(survey_ids, 2), (near_miss_ids, 3)]
+                    )
+
+                interleaved = _interleave_round_robin(
+                    [(b_path_queue, 2), (ours_path_queue, 2), (contrast_queue, 1)]
+                )
+                task_existing_ft = [pid for pid in interleaved if pid in has_ft]
+                newly_acquired = 0
+                # Ensure each task acquires up to `html_per_task` fulltexts across the symmetric pool.
+                target_new = max(0, html_per_task - min(len(task_existing_ft), html_per_task // 3))
+                for pid in interleaved:
+                    if newly_acquired >= target_new or (len(task_existing_ft) + newly_acquired) >= int(html_per_task * 1.25) + 4:
+                        break
+                    if pid in has_ft or pid in attempted_html_pids or budget.attempts >= budget.limit:
                         continue
                     node = raw(pid) or {}
                     aid = next(
@@ -1140,23 +1314,52 @@ def build_e3_snapshot(
                     )
                     if not aid:
                         continue
-                    picked += 1
-                    before_failures = len(failures)
-                    enqueue("html", "https://arxiv.org/html/" + aid, paper_id=pid)
-                    run_job_queue()
-                    has_now = writer.connection.execute(
-                        "SELECT 1 FROM passages WHERE paper_id=? LIMIT 1", (pid,)
-                    ).fetchone()
-                    if has_now:
-                        has_ft.add(pid)
-                    elif len(failures) > before_failures and budget.attempts < budget.limit:
-                        # Fallback once to ar5iv when native arXiv HTML is unavailable.
-                        enqueue("html", "https://ar5iv.labs.arxiv.org/html/" + aid, paper_id=pid)
+                    attempted_html_pids.add(pid)
+                    urls = (
+                        [
+                            "https://ar5iv.labs.arxiv.org/html/" + aid,
+                            "https://arxiv.org/html/" + aid,
+                        ]
+                        if _prefer_ar5iv_first(aid)
+                        else [
+                            "https://arxiv.org/html/" + aid,
+                            "https://ar5iv.labs.arxiv.org/html/" + aid,
+                        ]
+                    )
+                    for html_url in urls:
+                        if budget.attempts >= budget.limit and not cache.response(html_url):
+                            continue
+                        enqueue("html", html_url, paper_id=pid)
                         run_job_queue()
                         if writer.connection.execute(
                             "SELECT 1 FROM passages WHERE paper_id=? LIMIT 1", (pid,)
                         ).fetchone():
                             has_ft.add(pid)
+                            newly_acquired += 1
+                            break
+
+                b_set = set(b_path_queue)
+                o_set = set(ours_path_queue)
+                c_set = set(contrast_queue)
+                s_set = set(survey_ids)
+                html_symmetry_stats[task.task_id] = {
+                    "b_path_fulltext_count": len(b_set & has_ft),
+                    "ours_path_fulltext_count": len(o_set & has_ft),
+                    "contrast_and_near_miss_fulltext_count": len(c_set & has_ft),
+                    "survey_fulltext_count": len(s_set & has_ft),
+                    "newly_fetched_html_count": newly_acquired,
+                    "task_pool_total_fulltext": len((b_set | o_set | c_set) & has_ft),
+                }
+                if html_per_task >= 10:
+                    import sys
+
+                    print(
+                        f"[e3_build] {task.task_id}: +{newly_acquired} new HTML "
+                        f"(task_pool_ft={html_symmetry_stats[task.task_id]['task_pool_total_fulltext']}, "
+                        f"global_ft={len(has_ft)}, http={budget.attempts}/{budget.limit})",
+                        file=sys.stderr,
+                        flush=True,
+                    )
 
         (Path(directory) / "tasks.jsonl").write_text(
             "".join(json.dumps(asdict(t), ensure_ascii=False) + "\n" for t in task_list)
@@ -1182,6 +1385,8 @@ def build_e3_snapshot(
         "http_log": old.get("http_log", []) + budget.records,
         "sources": sources,
         "failures": failures,
+        "html_unavailable_attempts": len(html_unavailable),
+        "html_prefetch_symmetry": html_symmetry_stats,
         "missing_reference_metadata": sorted(p for p in unresolved if not cache.paper(p)),
         "sha256": checksums,
         "task_count": len(task_list),
@@ -1198,8 +1403,17 @@ def main(argv=None):
     parser.add_argument("--cache", default="data/cache/live.sqlite3")
     parser.add_argument("--snapshot-dir", default="data/snapshots/refcompletion")
     parser.add_argument("--targets-file", type=Path)
+    parser.add_argument("--tasks-file", type=Path, help="JSON/JSONL task suite for `--mode e3`.")
+    parser.add_argument(
+        "--reuse-snapshot-dirs",
+        nargs="*",
+        type=Path,
+        default=None,
+        help="Optional local snapshot directories whose existing citelode-html-v2 fulltexts can be reused (0 HTTP).",
+    )
+    parser.add_argument("--citing-limit", type=int, default=40)
     parser.add_argument("--target-count", type=int, default=30)
-    parser.add_argument("--html-per-task", type=int, default=5)
+    parser.add_argument("--html-per-task", type=int, default=28)
     parser.add_argument("--http-limit", type=int, default=0)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--output", type=Path)
@@ -1207,8 +1421,16 @@ def main(argv=None):
     cache = ReadOnlyCache(args.cache)
     try:
         if args.mode == "e3":
+            from eval.run_agentic import load_tasks_from_file
+
+            e3_tasks = load_tasks_from_file(args.tasks_file) if args.tasks_file else None
             if args.dry_run:
-                result = plan_e3_snapshot(cache, html_per_task=args.html_per_task)
+                result = plan_e3_snapshot(
+                    cache,
+                    tasks=e3_tasks,
+                    citing_limit=args.citing_limit,
+                    html_per_task=args.html_per_task,
+                )
                 result["actual_http_attempts"] = 0
             else:
                 import os
@@ -1216,9 +1438,12 @@ def main(argv=None):
                 result = build_e3_snapshot(
                     cache,
                     args.snapshot_dir,
+                    tasks=e3_tasks,
                     budget=HTTPBudget(args.http_limit),
                     api_key=os.environ.get("OPENALEX_API_KEY"),
+                    citing_limit=args.citing_limit,
                     html_per_task=args.html_per_task,
+                    reuse_snapshot_dirs=args.reuse_snapshot_dirs,
                 )
         else:
             targets = (

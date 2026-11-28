@@ -71,7 +71,7 @@ Live 多源样本目标 30～50 题，规模在试采样后确定。记录候选
 
 LitSearch 分层抽 25～30 题、Live 8～10 题作为目标规模；先做小规模成本试跑。四组全做时，LitSearch 为 100～120 次运行，Live 为 32～40 次；尚未计重复与重试，不沿用旧版至少 330 次的规模。
 
-三臂 E3 使用 `--neutral-system-prompt --arms b0 b1 ours_full`，各臂系统提示逐字相同且不附加各自技能指引；工具描述是各自接口的一部分。该开关只完成离线代码验证，真实宿主运行仍需另行批准。
+四臂 E3 v2 使用 `--neutral-system-prompt --arms b0 b1 ours_no_sec_weight ours_full --max-turns 25 --repeats 3`，各臂系统提示逐字 100% 相同（采用精准率优先契约）且不附加各自技能指引；工具描述是各自接口的一部分。推荐结果经 canonical ID 对齐去重后交由物理隔离的跨模型全文盲态裁判（[`eval/run_e3_pool_audit.py`](../eval/run_e3_pool_audit.py)）统一评定。
 
 每题／组使用独立会话并分配 run ID。冻结宿主模型与版本、推理设置、用户任务、输出要求、工具描述、底层检索、缓存政策、时间／失败终止政策和数据版本。不设置为证明节省而设计的人为 Token 上限；运行超时和失败也纳入统计。
 

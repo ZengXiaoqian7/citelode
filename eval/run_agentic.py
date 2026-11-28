@@ -25,7 +25,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple
@@ -68,13 +70,32 @@ AGENT_SYSTEM_PROMPT = (
 
 NEUTRAL_SYSTEM_PROMPT = (
     "You are a computer-science literature research assistant. "
-    "Use the available tools to answer the user's research task. "
-    "Operate only through the mounted MCP tools. Do not read local files, execute shell "
-    "commands, or use external web search. "
-    "Base your answer on the material returned, state uncertainty and text coverage, "
-    "and distinguish quoted descriptions of other work from a paper's own claims. "
-    "Conclude with a JSON block "
-    '`{"recommended_ids": ["..."], "notes": "..."}`.'
+    "Operate strictly through the mounted MCP tools; do NOT read local files, execute shell "
+    "commands, or use external web search.\n"
+    "Follow a strict PRECISION-FIRST (quality over quantity) verification standard:\n"
+    "1. Include a paper in `recommended_ids` ONLY when text returned by the tools verifies "
+    "that ALL required conditions of the user's task are simultaneously satisfied by THAT "
+    "PAPER'S OWN proposed method, theoretical analysis, and experiments.\n"
+    "2. NEVER recommend: (a) surveys, tutorials, or overview papers; (b) papers that mention "
+    "a required mechanism or metric only in Related Work, Background, or Baselines when "
+    "describing other authors' prior work; (c) papers that satisfy only a subset of the "
+    "conditions or violate an exclusion constraint; or (d) papers where only an abstract "
+    "was available and at least one required experimental or methodological condition remains "
+    "unverified.\n"
+    "3. Order `recommended_ids` from highest confidence to lowest confidence. Place candidate "
+    "papers that fail a condition, are surveys/baseline-mentions, or remain unverifiable from "
+    "abstract-only text into `excluded_or_uncertain`.\n"
+    "4. Conclude your final response with a valid JSON object of the exact form:\n"
+    "```json\n"
+    "{\n"
+    '  "recommended_ids": ["oa:...", "..."],\n'
+    '  "excluded_or_uncertain": [{"paper_id": "oa:...", "reason": "..."}],\n'
+    '  "evidence_by_paper": {\n'
+    '    "oa:...": {"C1": "brief verified basis", "C2": "...", "C3": "..."}\n'
+    "  },\n"
+    '  "notes": "concise summary of coverage and exclusions"\n'
+    "}\n"
+    "```"
 )
 
 
@@ -298,6 +319,9 @@ class TaskRunRecord:
     api_reasoning_tokens: Optional[int] = None
     api_usage_turns_covered: int = 0
     local_estimated_conversation_tokens: Optional[int] = None
+    raw_recommended_ids: List[str] = field(default_factory=list)
+    excluded_or_uncertain_ids: List[str] = field(default_factory=list)
+    evidence_by_paper: Dict[str, Any] = field(default_factory=dict)
 
 
 def extract_paper_ids_from_text(text: str) -> List[str]:
@@ -407,6 +431,58 @@ def _instantiate_task_backend(
         if task.cutoff_date:
             extra_kwargs["cutoff_date"] = task.cutoff_date
     return create_backend(settings=settings, **extra_kwargs)
+
+
+def _clean_raw_paper_identifier(raw: str) -> str:
+    val = (raw or "").strip()
+    if val.startswith("[") and val.endswith("]"):
+        val = val[1:-1].strip()
+    m_ax = re.match(
+        r"^(?:https?://(?:www\.|export\.|ar5iv\.labs\.)?arxiv\.org/(?:abs|pdf|html)/|"
+        r"https?://ar5iv\.org/html/|arxiv:|10\.48550/arxiv\.)"
+        r"(\d{4}\.\d{4,5}|[a-z][a-z.\-]*/\d{7})(?:v\d+)?(?:\.pdf)?$",
+        val,
+        flags=re.IGNORECASE,
+    )
+    if m_ax:
+        return f"arxiv:{m_ax.group(1).lower()}"
+    m_oa = re.match(r"^(?:https?://(?:api\.)?openalex\.org/)?(W\d+)$", val, flags=re.IGNORECASE)
+    if m_oa:
+        return f"oa:{m_oa.group(1).upper()}"
+    m_doi = re.match(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)(10\.\d{4,9}/\S+)$", val, flags=re.IGNORECASE)
+    if m_doi:
+        return f"doi:{m_doi.group(1).lower()}"
+    if re.match(r"^10\.\d{4,9}/\S+$", val, flags=re.IGNORECASE):
+        return f"doi:{val.lower()}"
+    return val
+
+
+def canonicalize_paper_ids(backend: CorpusBackend, ids: Sequence[str]) -> List[str]:
+    """Align raw IDs and `arxiv:`/`doi:` aliases to snapshot canonical IDs, preserving rank order."""
+    cleaned = [_clean_raw_paper_identifier(str(x)) for x in (ids or []) if x and str(x).strip()]
+    cleaned = [c for c in cleaned if c]
+    if not cleaned:
+        return []
+    resolved_map: Dict[str, str] = {}
+    try:
+        batch = backend.get_papers_batch(cleaned)
+        for k, node in batch.items():
+            resolved_map[k] = node.paper_id
+        missing = [c for c in cleaned if c not in resolved_map]
+        if missing:
+            extra = backend.resolve_papers(missing)
+            for k, node in extra.items():
+                resolved_map[k] = node.paper_id
+    except Exception:
+        pass
+    out: List[str] = []
+    seen: Set[str] = set()
+    for raw_item, norm_item in zip([str(x).strip() for x in ids if x and str(x).strip()], cleaned):
+        canon = resolved_map.get(norm_item) or resolved_map.get(raw_item) or norm_item
+        if canon and canon not in seen:
+            seen.add(canon)
+            out.append(canon)
+    return out
 
 
 def _expand_id_equivalents(backend: CorpusBackend, ids: Sequence[str]) -> Set[str]:
@@ -683,21 +759,51 @@ def run_scripted_arm_task(
     )
 
 
+def _extract_final_json_payload(text: str) -> Optional[Dict[str, Any]]:
+    """Extract the final JSON object containing `recommended_ids` (supports nested dicts/arrays)."""
+    if not text or '"recommended_ids"' not in text:
+        return None
+    decoder = json.JSONDecoder()
+    starts = [m.start() for m in re.finditer(r"\{", text)]
+    for pos in reversed(starts):
+        snippet = text[pos:]
+        if '"recommended_ids"' not in snippet:
+            continue
+        try:
+            obj, _ = decoder.raw_decode(snippet)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and "recommended_ids" in obj:
+            return obj
+    return None
+
+
+def _coerce_id_entries(entries: Any) -> List[str]:
+    if not isinstance(entries, list):
+        return []
+    out: List[str] = []
+    for item in entries:
+        if isinstance(item, str) and item.strip():
+            out.append(item.strip())
+        elif isinstance(item, Mapping):
+            pid = item.get("paper_id") or item.get("id")
+            if isinstance(pid, str) and pid.strip():
+                out.append(pid.strip())
+    return list(dict.fromkeys(out))
+
+
 def _parse_recommended_ids(text: str) -> List[str]:
     if not text:
         return []
-    matches = re.findall(r"\{[^{}]*\"recommended_ids\"[^{}]*\}", text, re.DOTALL)
-    for candidate in reversed(matches):
-        try:
-            data = json.loads(candidate)
-            ids = data.get("recommended_ids")
-            if isinstance(ids, list):
-                return list(dict.fromkeys(str(x).strip() for x in ids if str(x).strip()))
-        except Exception:
-            continue
+    parsed_obj = _extract_final_json_payload(text)
+    if parsed_obj is not None and isinstance(parsed_obj.get("recommended_ids"), list):
+        return _coerce_id_entries(parsed_obj["recommended_ids"])
     arr_matches = re.findall(r"\"recommended_ids\"\s*:\s*\[([^\]]*)\]", text, re.DOTALL)
     if arr_matches:
-        found = re.findall(r"(?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+", arr_matches[-1])
+        found = re.findall(
+            r"(?:oa|s2|doris|arxiv|doi):[A-Za-z0-9_.\-/]+|10\.\d{4,9}/[^\s\"',\]]+",
+            arr_matches[-1],
+        )
         return list(dict.fromkeys(found))
     bracketed = extract_paper_ids_from_text(text)
     if bracketed:
@@ -774,6 +880,7 @@ def resolve_host_cli_binary(
         str(home / ".cargo" / "bin"),
         "/opt/homebrew/bin",
         "/usr/local/bin",
+        "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin",
         "/Applications/Codex.app/Contents/Resources",
     ]
     search_path = os.pathsep.join([env_map.get("PATH", os.environ.get("PATH", "")), *extra_dirs])
@@ -1090,7 +1197,7 @@ def run_host_cli_arm_task(
     model: Optional[str],
     max_turns: int,
     environ: Optional[Mapping[str, str]] = None,
-    timeout_sec: float = 300.0,
+    timeout_sec: float = 600.0,
     neutral_system_prompt: bool = False,
     repeat_index: int = 0,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
@@ -1118,8 +1225,8 @@ def run_host_cli_arm_task(
     parsed_cli: Dict[str, Any] = {}
 
     with (
-        tempfile.TemporaryDirectory(prefix=f"citelode_{driver}_empty_") as empty_cwd_str,
-        tempfile.TemporaryDirectory(prefix=f"citelode_{driver}_cfg_") as cfg_dir_str,
+        tempfile.TemporaryDirectory(prefix=f"citelode_{driver}_{sess_id}_empty_") as empty_cwd_str,
+        tempfile.TemporaryDirectory(prefix=f"citelode_{driver}_{sess_id}_cfg_") as cfg_dir_str,
     ):
         empty_cwd = Path(empty_cwd_str)
         cfg_dir = Path(cfg_dir_str)
@@ -1229,25 +1336,51 @@ def run_host_cli_arm_task(
             verified_papers_seen.append(str(inp["paper_id"]))
 
     final_text = str(parsed_cli.get("final_text") or "")
-    recommended = _parse_recommended_ids(final_text)
-    run_dir = log_dir / "host_runs"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    run_artifact = run_dir / f"{sess_id}.json"
-    run_artifact.write_text(json.dumps({
-        "model_id": parsed_cli.get("model_id"), "model_ids": parsed_cli.get("model_ids", []),
-        "requested_model": model, "final_text": final_text, "tool_events": events,
-        "repeat_index": repeat_index,
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    parsed_json = _extract_final_json_payload(final_text)
+    raw_recommended = _parse_recommended_ids(final_text)
+    raw_excluded = (
+        _coerce_id_entries(parsed_json.get("excluded_or_uncertain"))
+        if parsed_json is not None
+        else []
+    )
+    ev_by_paper = (
+        dict(parsed_json["evidence_by_paper"])
+        if parsed_json is not None and isinstance(parsed_json.get("evidence_by_paper"), Mapping)
+        else {}
+    )
 
     eval_backend, b_name = _instantiate_task_backend(settings, task)
     try:
+        recommended = canonicalize_paper_ids(eval_backend, raw_recommended)
+        excluded_canon = canonicalize_paper_ids(eval_backend, raw_excluded)
+        canon_verified_seen = canonicalize_paper_ids(eval_backend, verified_papers_seen)
         verified_ids, unavail_ids, scope_counts, _p_errors = _inspect_candidate_text_scopes(
-            eval_backend, verified_papers_seen
+            eval_backend, canon_verified_seen
         )
         gold_recall, hit_traps = _evaluate_task_quality_metrics(eval_backend, task, recommended)
     finally:
         if callable(getattr(eval_backend, "close", None)):
             eval_backend.close()  # type: ignore[attr-defined]
+
+    run_dir = log_dir / "host_runs"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    run_artifact = run_dir / f"{sess_id}.json"
+    run_artifact.write_text(json.dumps({
+        "session_id": sess_id,
+        "arm": arm,
+        "task_id": task.task_id,
+        "repeat_index": repeat_index,
+        "model_id": parsed_cli.get("model_id"),
+        "model_ids": parsed_cli.get("model_ids", []),
+        "requested_model": model,
+        "final_text": final_text,
+        "parsed_final_json": parsed_json,
+        "raw_recommended_ids": raw_recommended,
+        "canonical_recommended_ids": recommended,
+        "canonical_excluded_or_uncertain_ids": excluded_canon,
+        "evidence_by_paper": ev_by_paper,
+        "tool_events": events,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     api_prompt = parsed_cli.get("prompt_tokens")
     api_comp = parsed_cli.get("completion_tokens")
@@ -1269,21 +1402,26 @@ def run_host_cli_arm_task(
         local_est_conv = cum_conv_tokens
         api_turns_cov = 0
 
+    has_structured_conclusion = parsed_json is not None and isinstance(
+        parsed_json.get("recommended_ids"), list
+    )
     if not events and err_reason is None:
         err_reason = f"{driver} completed without invoking any mounted MCP tool."
-    elif not recommended and err_reason is None:
+    elif not recommended and not has_structured_conclusion and err_reason is None:
         err_reason = f"{driver} output contained no recommended paper IDs."
 
     return (
         TaskRunRecord(
             model_id=parsed_cli.get("model_id"),
             model_ids=parsed_cli.get("model_ids", []),
-            final_text=final_text, run_artifact_path=str(run_artifact), repeat_index=repeat_index,
+            final_text=final_text,
+            run_artifact_path=str(run_artifact),
+            repeat_index=repeat_index,
             task_id=task.task_id,
             arm=arm,
             driver=driver,
             backend_name=b_name,
-            completed=err_reason is None and len(events) > 0 and len(recommended) > 0,
+            completed=err_reason is None and len(events) > 0 and (len(recommended) > 0 or has_structured_conclusion),
             turns=turns,
             elapsed_ms=elapsed_ms,
             payload_tokens_total=exp_tok + ver_tok,
@@ -1291,6 +1429,9 @@ def run_host_cli_arm_task(
             payload_tokens_verification=ver_tok,
             cumulative_conversation_tokens=cum_conv_tokens,
             recommended_ids=recommended,
+            raw_recommended_ids=raw_recommended,
+            excluded_or_uncertain_ids=excluded_canon,
+            evidence_by_paper=ev_by_paper,
             gold_recall=gold_recall,
             hit_trap_ids=hit_traps,
             truncated_any=truncated_any,
@@ -1439,6 +1580,9 @@ def evaluate_four_arms(
     neutral_system_prompt: bool = False,
     snapshot_dir: Optional[str | Path] = None,
     repeats: int = 1,
+    workers: int = 1,
+    timeout_sec: float = 600.0,
+    resume: bool = False,
 ) -> Dict[str, Any]:
     """
     Run controlled multi-arm agentic evaluation using `src.config` and persist summary JSON
@@ -1446,6 +1590,10 @@ def evaluate_four_arms(
     """
     if repeats < 1:
         raise ValueError("repeats must be positive")
+    if workers < 1:
+        raise ValueError("workers must be positive")
+    if timeout_sec <= 0:
+        raise ValueError("timeout_sec must be positive")
     if driver not in ("scripted", "codex", "claude"):
         raise ValueError(f"Unsupported driver: {driver!r}; expected scripted | codex | claude.")
     env_map = dict(os.environ if environ is None else environ)
@@ -1474,6 +1622,8 @@ def evaluate_four_arms(
     eff_out_dir = output_dir or (eff_log_dir / "agentic_eval")
     eff_log_dir.mkdir(parents=True, exist_ok=True)
     eff_out_dir.mkdir(parents=True, exist_ok=True)
+    runs_ckpt_dir = eff_out_dir / "runs"
+    runs_ckpt_dir.mkdir(parents=True, exist_ok=True)
     effective_mode = base_settings.backend.mode
     payload_method = detect_payload_token_count_method()
 
@@ -1491,11 +1641,9 @@ def evaluate_four_arms(
     if driver in ("codex", "claude"):
         resolve_host_cli_binary(driver, env_map)
 
-    all_runs: List[TaskRunRecord] = []
-    arm_tools: Dict[str, List[str]] = {}
-
+    arm_settings_map: Dict[ArmName, RuntimeSettings] = {}
     for arm in selected_arms:
-        arm_settings = load_settings(
+        arm_settings_map[arm] = load_settings(
             config_path,
             group=arm,
             environ=env_map,
@@ -1504,33 +1652,110 @@ def evaluate_four_arms(
                 "tracing.directory": str(log_dir) if log_dir is not None else None,
             },
         )
+
+    work_items: List[Tuple[int, ArmName, int, AgenticTaskSpec]] = []
+    idx_counter = 0
+    for arm in selected_arms:
         for repeat_index in range(repeats):
             for task in task_list:
-                if driver == "scripted":
-                    rec, t_names = run_scripted_arm_task(
-                        arm,
-                        task,
-                        arm_settings,
-                        eff_log_dir,
-                        neutral_system_prompt=neutral_system_prompt,
-                        repeat_index=repeat_index,
+                work_items.append((idx_counter, arm, repeat_index, task))
+                idx_counter += 1
+
+    total_jobs = len(work_items)
+    progress_lock = threading.Lock()
+    done_counter = [0]
+
+    def _execute_one(
+        item: Tuple[int, ArmName, int, AgenticTaskSpec]
+    ) -> Tuple[int, ArmName, TaskRunRecord, Tuple[str, ...]]:
+        order_idx, arm, repeat_index, task = item
+        sess_id = f"{driver}_{arm}_{task.task_id}" + (f"_r{repeat_index}" if repeat_index else "")
+        ckpt_path = runs_ckpt_dir / f"{sess_id}.json"
+        arm_settings = arm_settings_map[arm]
+
+        if resume and ckpt_path.is_file():
+            try:
+                saved = json.loads(ckpt_path.read_text(encoding="utf-8"))
+                saved_rec = saved.get("record")
+                saved_tools = tuple(saved.get("tools") or ())
+                if (
+                    isinstance(saved_rec, dict)
+                    and saved_tools
+                    and not str(saved_rec.get("error_or_failure_reason") or "").startswith(
+                        f"{driver} host invocation failed:"
                     )
-                else:
-                    rec, t_names = run_host_cli_arm_task(
-                        driver=driver,
-                        arm=arm,
-                        task=task,
-                        settings=arm_settings,
-                        log_dir=eff_log_dir,
-                        model=model,
-                        max_turns=max_turns,
-                        environ=env_map,
-                        neutral_system_prompt=neutral_system_prompt,
-                        repeat_index=repeat_index,
-                    )
-                arm_tools[arm] = list(t_names)
-                rec.repeat_index = repeat_index
-                all_runs.append(rec)
+                ):
+                    rec = TaskRunRecord(**saved_rec)
+                    with progress_lock:
+                        done_counter[0] += 1
+                        if driver in ("claude", "codex") and total_jobs > 1:
+                            print(
+                                f"[{done_counter[0]}/{total_jobs}] RESUMED {sess_id} "
+                                f"completed={rec.completed} rec={len(rec.recommended_ids)}",
+                                file=sys.stderr,
+                                flush=True,
+                            )
+                    return order_idx, arm, rec, saved_tools
+            except Exception:
+                pass
+
+        if driver == "scripted":
+            rec, t_names = run_scripted_arm_task(
+                arm,
+                task,
+                arm_settings,
+                eff_log_dir,
+                neutral_system_prompt=neutral_system_prompt,
+                repeat_index=repeat_index,
+            )
+        else:
+            rec, t_names = run_host_cli_arm_task(
+                driver=driver,
+                arm=arm,
+                task=task,
+                settings=arm_settings,
+                log_dir=eff_log_dir,
+                model=model,
+                max_turns=max_turns,
+                environ=env_map,
+                timeout_sec=timeout_sec,
+                neutral_system_prompt=neutral_system_prompt,
+                repeat_index=repeat_index,
+            )
+        rec.repeat_index = repeat_index
+        ckpt_path.write_text(
+            json.dumps({"record": asdict(rec), "tools": list(t_names)}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        with progress_lock:
+            done_counter[0] += 1
+            if driver in ("claude", "codex") and total_jobs > 1:
+                print(
+                    f"[{done_counter[0]}/{total_jobs}] DONE {sess_id} "
+                    f"completed={rec.completed} turns={rec.turns} "
+                    f"rec={len(rec.recommended_ids)} elapsed={rec.elapsed_ms / 1000:.1f}s"
+                    + (f" err={rec.error_or_failure_reason}" if rec.error_or_failure_reason else ""),
+                    file=sys.stderr,
+                    flush=True,
+                )
+        return order_idx, arm, rec, t_names
+
+    indexed_results: List[Tuple[int, ArmName, TaskRunRecord, Tuple[str, ...]]] = []
+    if workers == 1 or total_jobs <= 1:
+        for item in work_items:
+            indexed_results.append(_execute_one(item))
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_execute_one, item) for item in work_items]
+            for fut in as_completed(futures):
+                indexed_results.append(fut.result())
+
+    indexed_results.sort(key=lambda x: x[0])
+    all_runs: List[TaskRunRecord] = []
+    arm_tools: Dict[str, List[str]] = {}
+    for _idx, arm, rec, t_names in indexed_results:
+        arm_tools[arm] = list(t_names)
+        all_runs.append(rec)
     arm_summaries: Dict[str, Any] = {}
     failure_cases: List[Dict[str, Any]] = []
 
@@ -1822,6 +2047,23 @@ def main(
     parser.add_argument("--snapshot-dir", default=None)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--max-turns", type=int, default=12)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Concurrent session worker threads across isolated temp dirs (default: 1).",
+    )
+    parser.add_argument(
+        "--timeout-sec",
+        type=float,
+        default=600.0,
+        help="Per-session host CLI subprocess timeout in seconds (default: 600).",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Reuse completed per-session checkpoints from `<output-dir>/runs/`.",
+    )
     args = parser.parse_args(argv)
 
     env_map = os.environ if environ is None else environ
@@ -1848,6 +2090,9 @@ def main(
             neutral_system_prompt=args.neutral_system_prompt,
             snapshot_dir=args.snapshot_dir,
             repeats=args.repeats,
+            workers=args.workers,
+            timeout_sec=args.timeout_sec,
+            resume=args.resume,
         )
         print(json.dumps(res["arms"], ensure_ascii=False, indent=2))
     except ConfigError as exc:
