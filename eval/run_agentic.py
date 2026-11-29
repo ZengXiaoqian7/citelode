@@ -306,6 +306,7 @@ class TaskRunRecord:
     run_artifact_path: str = ""
     repeat_index: int = 0
     error_or_failure_reason: Optional[str] = None
+    postprocess_warning: Optional[str] = None
     verified_paper_count: int = 0
     unavailable_paper_ids: List[str] = field(default_factory=list)
     text_scope_counts: Dict[str, int] = field(default_factory=dict)
@@ -1573,6 +1574,48 @@ def run_host_cli_arm_task(
         else {}
     )
 
+    run_dir = log_dir / "host_runs"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    run_artifact = run_dir / f"{sess_id}.json"
+
+    def _write_run_artifact(
+        canonical_recommended: Sequence[str],
+        canonical_excluded: Sequence[str],
+        warning: Optional[str],
+    ) -> None:
+        run_artifact.write_text(json.dumps({
+            "session_id": sess_id,
+            "arm": arm,
+            "task_id": task.task_id,
+            "repeat_index": repeat_index,
+            "model_id": parsed_cli.get("model_id"),
+            "model_ids": parsed_cli.get("model_ids", []),
+            "requested_model": model,
+            "system_prompt_sha256": hashlib.sha256(arm_instructions.encode("utf-8")).hexdigest(),
+            "available_tools": parsed_cli.get("available_tools", []),
+            "mcp_servers": parsed_cli.get("mcp_servers", []),
+            "skills": parsed_cli.get("skills", []),
+            "slash_commands": parsed_cli.get("slash_commands", []),
+            "final_text": final_text,
+            "parsed_final_json": parsed_json,
+            "raw_recommended_ids": raw_recommended,
+            "canonical_recommended_ids": list(canonical_recommended),
+            "canonical_excluded_or_uncertain_ids": list(canonical_excluded),
+            "postprocess_warning": warning,
+            "evidence_by_paper": ev_by_paper,
+            "tool_events": events,
+            "native_tool_events": native_events,
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    fallback_recommended = list(dict.fromkeys(
+        x for x in (_clean_raw_paper_identifier(str(v)) for v in raw_recommended) if x
+    ))
+    fallback_excluded = list(dict.fromkeys(
+        x for x in (_clean_raw_paper_identifier(str(v)) for v in raw_excluded) if x
+    ))
+    _write_run_artifact(fallback_recommended, fallback_excluded, "postprocess_pending")
+
+    postprocess_warning: Optional[str] = None
     eval_backend, b_name = _instantiate_task_backend(settings, task)
     try:
         recommended = canonicalize_paper_ids(eval_backend, raw_recommended)
@@ -1582,35 +1625,20 @@ def run_host_cli_arm_task(
             eval_backend, canon_verified_seen
         )
         gold_recall, hit_traps = _evaluate_task_quality_metrics(eval_backend, task, recommended)
+    except Exception as exc:
+        postprocess_warning = f"{type(exc).__name__}: {exc}"
+        recommended = fallback_recommended
+        excluded_canon = fallback_excluded
+        canon_verified_seen = list(dict.fromkeys(
+            x for x in (_clean_raw_paper_identifier(str(v)) for v in verified_papers_seen) if x
+        ))
+        verified_ids, unavail_ids, scope_counts = [], [], {}
+        gold_recall, hit_traps = None, []
     finally:
         if callable(getattr(eval_backend, "close", None)):
             eval_backend.close()  # type: ignore[attr-defined]
 
-    run_dir = log_dir / "host_runs"
-    run_dir.mkdir(parents=True, exist_ok=True)
-    run_artifact = run_dir / f"{sess_id}.json"
-    run_artifact.write_text(json.dumps({
-        "session_id": sess_id,
-        "arm": arm,
-        "task_id": task.task_id,
-        "repeat_index": repeat_index,
-        "model_id": parsed_cli.get("model_id"),
-        "model_ids": parsed_cli.get("model_ids", []),
-        "requested_model": model,
-        "system_prompt_sha256": hashlib.sha256(arm_instructions.encode("utf-8")).hexdigest(),
-        "available_tools": parsed_cli.get("available_tools", []),
-        "mcp_servers": parsed_cli.get("mcp_servers", []),
-        "skills": parsed_cli.get("skills", []),
-        "slash_commands": parsed_cli.get("slash_commands", []),
-        "final_text": final_text,
-        "parsed_final_json": parsed_json,
-        "raw_recommended_ids": raw_recommended,
-        "canonical_recommended_ids": recommended,
-        "canonical_excluded_or_uncertain_ids": excluded_canon,
-        "evidence_by_paper": ev_by_paper,
-        "tool_events": events,
-        "native_tool_events": native_events,
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_run_artifact(recommended, excluded_canon, postprocess_warning)
 
     api_prompt = parsed_cli.get("prompt_tokens")
     api_comp = parsed_cli.get("completion_tokens")
@@ -1670,6 +1698,7 @@ def run_host_cli_arm_task(
             truncated_any=truncated_any,
             trace_path=str(trace_file),
             error_or_failure_reason=err_reason,
+            postprocess_warning=postprocess_warning,
             verified_paper_count=len(verified_ids),
             unavailable_paper_ids=unavail_ids,
             text_scope_counts=scope_counts,
