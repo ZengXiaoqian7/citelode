@@ -23,6 +23,8 @@ configs/local*.toml
 Thumbs.db
 
 # Runtime data; each directory keeps its tracked documentation
+# E4 live acquisition caches (including raw fetched fulltext) stay local-only.
+/data/cache/e4*
 /data/*
 !/data/README.md
 !/data/.gitkeep
@@ -43,3 +45,5 @@ Thumbs.db
 !/outputs/e2_v3/
 !/outputs/e3_v2/
 !/outputs/e3_v2_jbf/
+!/outputs/e4_pilot/
+!/outputs/e4_full/

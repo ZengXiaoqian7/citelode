@@ -47,3 +47,7 @@ Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图�
 ### D13 — E4 采用单一 unbounded-budget regime，而非固定预算/自由预算双轨（2026-11-29）
 
 在 E4 任何宿主会话开始前，预算协议修正为：不设置宿主 turn cap、token cap 或 harness wall-clock timeout（`--max-turns 0 --timeout-sec 0`），只运行自由预算环境。时间与 token 消耗作为结果变量测量，而不是实验约束。这样可以把 E3 中“25 轮内能否完成”与推荐纯度的混杂从主终点中移除；自然终止后仍无合法结构化输出才计为端到端失败。为控制风险，协议同时禁止根据耗时/成本中途选择性地中止某臂；基础设施事故导致的 censoring 必须显式记录。`eval.run_agentic` 已支持 `max_turns=0` 省略宿主 turn cap、`timeout_sec=0` 禁用 wall-clock timeout，并在 summary 中记录 `budget_policy`。
+
+### D14 — E4 改为 bare_agent vs ours_full 两臂产品级对照（2026-11-29）
+
+E4 最终拍板不再运行 `b0`、`b1`、`ours_no_sec_weight` 内部阶梯；这些单变量/机制消融只作为 E2/E3 的历史 pilot 证据。E4 只比较：`bare_agent`（无 CiteLode MCP/Skill，保留宿主原生 WebSearch/WebFetch）与 `ours_full`（完整三工具插件 + 随产品分发的 CiteLode Skill + 同样的原生联网能力），回答“安装插件 vs 不安装插件”的产品级收益。两臂共享同一 unbounded 预算、system prompt、空临时目录与输出契约；`ours_full` 使用 per-session live cache，原生全文缓存不入库。该决策不代表工具效果的单变量因果归因，原生 Web 使用也不得上报为插件机制收益。

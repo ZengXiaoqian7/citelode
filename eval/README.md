@@ -15,7 +15,7 @@
 | **`eval.run_dedup_eval`** | 多源异构文献去重 3 变体压力消融（`--mode stress`）与 30 题真实多源候选对审计导出（`--mode live`） | `.venv/bin/python -m eval.run_dedup_eval --mode stress --output-dir outputs/dedup_eval` |
 | **`eval.freeze_e4_tasks`** | 校验并冻结 E4 naturalistic task suite 的 provenance、E3 overlap、schema 与 deterministic manifest | `.venv/bin/python -m eval.freeze_e4_tasks --check` |
 
-E4 正式 unbounded-budget 运行（在预注册闸门完成后）应使用 `--system-prompt-file eval/e4_system_prompt.txt --max-turns 0 --timeout-sec 0`；`0` 表示省略宿主 turn cap 并禁用 harness wall-clock timeout，时间/turns/tokens 作为结果变量记录。
+E4 已改为两臂产品级对照（`bare_agent` vs `ours_full`），专用入口为 `eval.run_e4_product`。Pilot：`.venv/bin/python -m eval.run_e4_product --pilot --repeats 1 --workers 1`；全量：`.venv/bin/python -m eval.run_e4_product --repeats 2 --workers 1 --resume`。运行使用 unbounded budget（无宿主 turn cap / token cap / harness wall-clock timeout），并记录时间、tokens、MCP/native 工具调用。
 
 ## 2. 公开基准历史支线归档说明
 

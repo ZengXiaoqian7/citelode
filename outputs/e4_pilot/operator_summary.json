@@ -1,0 +1,87 @@
+{
+  "budget_policy": "unbounded_agentic_budget",
+  "max_turns": null,
+  "timeout_sec": null,
+  "allow_native_web": true,
+  "system_prompt_sha256": "8d7497a6b17c4b9ec1095a4350028330bc8f3fcf1590893c9fae0094493462d0",
+  "summary_path": "outputs/e4_pilot/agentic_summary.json",
+  "arms": {
+    "bare_agent": {
+      "completion_rate": 1.0,
+      "avg_elapsed_ms": 236163.8,
+      "avg_api_total_tokens": 283452.0,
+      "avg_api_cost_usd": 1.140113,
+      "avg_tool_calls": 17.0,
+      "avg_mcp_tool_calls": 0.0,
+      "avg_native_tool_calls": 17.0,
+      "native_tool_counts": {
+        "WebFetch": 4,
+        "WebSearch": 13
+      },
+      "runs": [
+        {
+          "task_id": "e4_n01_singable_lyrics_melody",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 236163.8,
+          "api_total_tokens": 283452,
+          "api_prompt_tokens": 263867,
+          "api_completion_tokens": 19585,
+          "api_cost_usd": 1.1401127999999998,
+          "cli_num_turns": 18,
+          "tool_call_count": 17,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 17,
+          "native_tool_counts": {
+            "WebSearch": 13,
+            "WebFetch": 4
+          },
+          "recommended_ids": [
+            "oa:W4385570989",
+            "oa:W4401023493"
+          ],
+          "error_or_failure_reason": null
+        }
+      ]
+    },
+    "ours_full": {
+      "completion_rate": 1.0,
+      "avg_elapsed_ms": 165481.2,
+      "avg_api_total_tokens": 107651.0,
+      "avg_api_cost_usd": 0.465772,
+      "avg_tool_calls": 7.0,
+      "avg_mcp_tool_calls": 2.0,
+      "avg_native_tool_calls": 5.0,
+      "native_tool_counts": {
+        "WebFetch": 4,
+        "WebSearch": 1
+      },
+      "runs": [
+        {
+          "task_id": "e4_n01_singable_lyrics_melody",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 165481.2,
+          "api_total_tokens": 107651,
+          "api_prompt_tokens": 99299,
+          "api_completion_tokens": 8352,
+          "api_cost_usd": 0.465772,
+          "cli_num_turns": 8,
+          "tool_call_count": 7,
+          "mcp_tool_call_count": 2,
+          "native_tool_call_count": 5,
+          "native_tool_counts": {
+            "WebFetch": 4,
+            "WebSearch": 1
+          },
+          "recommended_ids": [
+            "oa:W4378945694",
+            "oa:W4383472944",
+            "oa:W2804809828"
+          ],
+          "error_or_failure_reason": null
+        }
+      ]
+    }
+  }
+}

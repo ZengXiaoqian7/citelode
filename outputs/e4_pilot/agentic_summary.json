@@ -1,0 +1,665 @@
+{
+  "neutral_system_prompt": false,
+  "max_turns": null,
+  "timeout_sec": null,
+  "allow_native_web": true,
+  "budget_policy": "unbounded_agentic_budget",
+  "system_prompt_sha256": "8d7497a6b17c4b9ec1095a4350028330bc8f3fcf1590893c9fae0094493462d0",
+  "effective_system_prompt_sha256_by_arm": {
+    "bare_agent": "8d7497a6b17c4b9ec1095a4350028330bc8f3fcf1590893c9fae0094493462d0",
+    "ours_full": "cfcfc733d528f07d4ad91104d7872311c30930b32db1ff2e0ba6f7cf0d95c864"
+  },
+  "citelode_skill_sha256": "672dca5c5c67196b2b69c05ebab0b26e638ecb253cc859ed3f66aeb44e048e07",
+  "repeats": 1,
+  "backend": "live",
+  "driver": "claude",
+  "runtime": {
+    "schema_version": "0.2",
+    "config_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/configs/default.toml",
+    "backend": {
+      "mode": "live",
+      "cache_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/data/cache/e4_live.sqlite3",
+      "mailto": null,
+      "default_citing_cap": 6,
+      "snapshot_dir": null,
+      "target_paper_id": null,
+      "cutoff_date": null
+    },
+    "tracing": {
+      "directory": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot"
+    },
+    "evidence": {
+      "section_weighting": true
+    },
+    "group": null,
+    "openalex_api_key_configured": false
+  },
+  "evaluation_config_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/configs/evaluation.toml",
+  "token_accounting": {
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_methods": [
+      "provider_api_usage"
+    ],
+    "is_exact_provider_billing": true
+  },
+  "arms": {
+    "bare_agent": {
+      "model_id": "swe-2-max",
+      "model_ids": [
+        "swe-2-max"
+      ],
+      "tools": [],
+      "tasks": 1,
+      "completion_rate": 1.0,
+      "avg_gold_recall": null,
+      "trap_hit_count": 0,
+      "trap_avoidance_rate": null,
+      "truncation_rate": 1.0,
+      "avg_verified_paper_count": 0.0,
+      "avg_unavailable_paper_count": 0.0,
+      "avg_turns": 18.0,
+      "avg_tool_calls": 17.0,
+      "avg_mcp_tool_calls": 0.0,
+      "avg_native_tool_calls": 17.0,
+      "native_tool_counts": {
+        "WebFetch": 4,
+        "WebSearch": 13
+      },
+      "avg_elapsed_ms": 236163.8,
+      "token_count_method": "provider_api_usage",
+      "payload_token_count_method": "tiktoken:cl100k_base",
+      "conversation_token_count_method": "provider_api_usage",
+      "avg_payload_tokens_total": 32275.0,
+      "avg_payload_tokens_exploration": 30808.0,
+      "avg_payload_tokens_verification": 1467.0,
+      "avg_cumulative_conversation_tokens": 283452.0,
+      "avg_api_prompt_tokens": 263867.0,
+      "avg_api_completion_tokens": 19585.0,
+      "avg_api_total_tokens": 283452.0,
+      "avg_api_cached_tokens": 227264.0,
+      "avg_api_cost_usd": 1.140113
+    },
+    "ours_full": {
+      "model_id": "swe-2-max",
+      "model_ids": [
+        "swe-2-max"
+      ],
+      "tools": [
+        "search_and_cluster",
+        "expand_by_coupling",
+        "locate_evidence"
+      ],
+      "tasks": 1,
+      "completion_rate": 1.0,
+      "avg_gold_recall": null,
+      "trap_hit_count": 0,
+      "trap_avoidance_rate": null,
+      "truncation_rate": 1.0,
+      "avg_verified_paper_count": 10.0,
+      "avg_unavailable_paper_count": 0.0,
+      "avg_turns": 8.0,
+      "avg_tool_calls": 7.0,
+      "avg_mcp_tool_calls": 2.0,
+      "avg_native_tool_calls": 5.0,
+      "native_tool_counts": {
+        "WebFetch": 4,
+        "WebSearch": 1
+      },
+      "avg_elapsed_ms": 165481.2,
+      "token_count_method": "provider_api_usage",
+      "payload_token_count_method": "tiktoken:cl100k_base",
+      "conversation_token_count_method": "provider_api_usage",
+      "avg_payload_tokens_total": 10386.0,
+      "avg_payload_tokens_exploration": 5250.0,
+      "avg_payload_tokens_verification": 5136.0,
+      "avg_cumulative_conversation_tokens": 107651.0,
+      "avg_api_prompt_tokens": 99299.0,
+      "avg_api_completion_tokens": 8352.0,
+      "avg_api_total_tokens": 107651.0,
+      "avg_api_cached_tokens": 64512.0,
+      "avg_api_cost_usd": 0.465772
+    }
+  },
+  "runs": [
+    {
+      "task_id": "e4_n01_singable_lyrics_melody",
+      "arm": "bare_agent",
+      "driver": "claude",
+      "backend_name": "live",
+      "completed": true,
+      "turns": 18,
+      "elapsed_ms": 236163.8,
+      "payload_tokens_total": 32275,
+      "payload_tokens_exploration": 30808,
+      "payload_tokens_verification": 1467,
+      "cumulative_conversation_tokens": 283452,
+      "recommended_ids": [
+        "oa:W4385570989",
+        "oa:W4401023493"
+      ],
+      "gold_recall": null,
+      "hit_trap_ids": [],
+      "truncated_any": true,
+      "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/trace_claude_bare_agent_e4_n01_singable_lyrics_melody.jsonl",
+      "model_id": "swe-2-max",
+      "model_ids": [
+        "swe-2-max"
+      ],
+      "final_text": "## Answer\n\nThe best match is **\"Unsupervised Melody-to-Lyrics Generation\"** (a.k.a. **Lyra**) by Yufei Tian, Anjali Narayan-Chen, Nanyun Peng, and colleagues — **ACL 2023** ([ACL Anthology](https://aclanthology.org/2023.acl-long.513/), [arXiv:2305.19228](https://arxiv.org/html/2305.19228)).\n\nWhy it fits nearly verbatim:\n\n- **\"Predefined melody\"** — the paper's task formulation states literally: *\"we assume that the input melody M is predefined\"*, and the task is defined as *\"song lyrics are generated to go with a given melody.\"*\n- **\"Utilizes language models\"** — Lyra criticizes prior work as *\"neural models trained from scratch without leveraging large pre-trained language models (PTLMs)\"* and instead **fine-tunes GPT-2 large** (text-only) as its plan-to-lyrics generator, with BART for the input-to-plan stage.\n- **\"Singable lyrics\"** — it compiles the given melody into segmentation and rhythm decoding constraints, and reports lyrics that are *\"more on-topic, singable, intelligible, and coherent than strong baselines.\"*\n\nA close second is **XAI-Lyricist** (Liang et al., IJCAI 2024, [DOI](https://doi.org/10.24963/ijcai.2024/872)), whose abstract says it *\"leverag[es] musical prosody to guide LMs in generating singable lyrics\"* — at inference it converts a given melody's rhythm into a prosody template so output lyrics align with that melody.\n\nRelated but weaker fits: [REFFLY](https://arxiv.org/abs/2409.00292) uses a \"predefined melody\" verbatim and an LLM (LLaMA2-13b), but is a *revision* framework needing a draft; [Watanabe et al. 2018](https://aclanthology.org/N18-1015/) proposed a melody-conditioned lyrics *language model* for a given melody (singability only implied); [SongMASS](https://arxiv.org/abs/2012.05168) uses MASS pre-training for melody-to-lyric.\n\nSources: [ACL 2023 paper](https://aclanthology.org/2023.acl-long.513/), [arXiv HTML](https://arxiv.org/html/2305.19228v2), [IJCAI 2024](https://www.ijcai.org/proceedings/2024/872), [REFFLY](https://arxiv.org/abs/2409.00292), [Watanabe et al.](https://aclanthology.org/N18-1015/), [SongMASS](https://arxiv.org/abs/2012.05168).\n\n```json\n{\n  \"recommended_ids\": [\"doi:10.18653/v1/2023.acl-long.513\", \"doi:10.24963/ijcai.2024/872\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"doi:10.18653/v1/2025.naacl-long.564\", \"reason\": \"REFFLY uses the exact phrase 'predefined melody' and a fine-tuned LLaMA2-13b to produce singable lyrics, but its core contribution is revising a plain-text draft, not generating lyrics directly from melody alone.\"},\n    {\"paper_id\": \"doi:10.18653/v1/N18-1015\", \"reason\": \"Watanabe et al. 2018 is a 'language model that produces entire lyrics for a given input melody' (fits LM + melody), but does not claim 'singable' lyrics — only boundary compatibility.\"},\n    {\"paper_id\": \"arxiv:2012.05168\", \"reason\": \"SongMASS uses MASS pre-training for melody-to-lyric generation but frames contributions around alignment and data scarcity rather than singable lyrics for a predefined melody.\"},\n    {\"paper_id\": \"arxiv:2310.00863\", \"reason\": \"Zhang et al. (EACL 2024 Findings) exploit a character-level LM to improve coherence of melody-conditioned syllable-level generation; 'singable' for a predefined melody is not its stated claim.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"doi:10.18653/v1/2023.acl-long.513\": {\"fit\": \"Tian et al. (Lyra), ACL 2023. Abstract: 'song lyrics are generated to go with a given melody'; task formulation: 'the input melody M is predefined'; contrasts with prior work 'trained from scratch without leveraging large pre-trained language models (PTLMs)' and fine-tunes GPT-2 large; reported output is 'more... singable' lyrics.\"},\n    \"doi:10.24963/ijcai.2024/872\": {\"fit\": \"XAI-Lyricist, IJCAI 2024. Abstract verbatim: 'leveraging musical prosody to guide LMs in generating singable lyrics'; at inference 'the model can take the rhythm of a melody to create the input prosody template' so lyrics align with the given melody's rhythm.\"}\n  },\n  \"notes\": \"The query most closely paraphrases Lyra (ACL 2023): it is the only candidate where 'predefined' melody, leveraging pre-trained language models (GPT-2), and 'singable' lyrics all appear as its own contributions. XAI-Lyricist is a strong secondary match ('guide LMs in generating singable lyrics'). REFFLY shares the 'predefined melody' wording but is a lyrics-revision framework; Watanabe 2018 and SongMASS are melody-to-lyric LM papers without explicit singability claims.\"\n}\n```",
+      "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/host_runs/claude_bare_agent_e4_n01_singable_lyrics_melody.json",
+      "repeat_index": 0,
+      "error_or_failure_reason": null,
+      "verified_paper_count": 0,
+      "unavailable_paper_ids": [],
+      "text_scope_counts": {
+        "fulltext": 0,
+        "abstract_fallback": 0,
+        "unavailable": 0
+      },
+      "token_count_method": "provider_api_usage",
+      "payload_token_count_method": "tiktoken:cl100k_base",
+      "conversation_token_count_method": "provider_api_usage",
+      "api_prompt_tokens": 263867,
+      "api_completion_tokens": 19585,
+      "api_total_tokens": 283452,
+      "api_cached_tokens": 227264,
+      "api_reasoning_tokens": 0,
+      "api_cost_usd": 1.1401127999999998,
+      "api_usage_turns_covered": 18,
+      "local_estimated_conversation_tokens": null,
+      "raw_recommended_ids": [
+        "doi:10.18653/v1/2023.acl-long.513",
+        "doi:10.24963/ijcai.2024/872"
+      ],
+      "excluded_or_uncertain_ids": [
+        "oa:W4411119295",
+        "oa:W2804809828",
+        "oa:W3112317145",
+        "oa:W7126440219"
+      ],
+      "evidence_by_paper": {
+        "doi:10.18653/v1/2023.acl-long.513": {
+          "fit": "Tian et al. (Lyra), ACL 2023. Abstract: 'song lyrics are generated to go with a given melody'; task formulation: 'the input melody M is predefined'; contrasts with prior work 'trained from scratch without leveraging large pre-trained language models (PTLMs)' and fine-tunes GPT-2 large; reported output is 'more... singable' lyrics."
+        },
+        "doi:10.24963/ijcai.2024/872": {
+          "fit": "XAI-Lyricist, IJCAI 2024. Abstract verbatim: 'leveraging musical prosody to guide LMs in generating singable lyrics'; at inference 'the model can take the rhythm of a melody to create the input prosody template' so lyrics align with the given melody's rhythm."
+        }
+      },
+      "tool_call_count": 17,
+      "mcp_tool_call_count": 0,
+      "native_tool_call_count": 17,
+      "native_tool_counts": {
+        "WebSearch": 13,
+        "WebFetch": 4
+      },
+      "native_tool_events": [
+        {
+          "session_id": "native_web_stream",
+          "step_index": 1,
+          "timestamp_utc": "2026-11-29T14:34:41.581Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "language model generate singable lyrics predefined melody paper"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 10635,
+          "payload_tokens": 2227,
+          "cumulative_payload_tokens": 2227,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 2,
+          "timestamp_utc": "2026-11-29T14:34:41.592Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "melody-conditioned lyrics generation language model arXiv"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 12611,
+          "payload_tokens": 2610,
+          "cumulative_payload_tokens": 4837,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 3,
+          "timestamp_utc": "2026-11-29T14:34:50.218Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"singable lyrics\" \"predefined melody\" language model"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 8821,
+          "payload_tokens": 2063,
+          "cumulative_payload_tokens": 6900,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 4,
+          "timestamp_utc": "2026-11-29T14:34:50.222Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "SongMASS pre-trained language model melody-to-lyric generation singable"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 7109,
+          "payload_tokens": 1574,
+          "cumulative_payload_tokens": 8474,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 5,
+          "timestamp_utc": "2026-11-29T14:34:59.612Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"singable\" lyrics \"language models\" \"melody\" generate \"go well\" OR \"fit\" paper abstract"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 13641,
+          "payload_tokens": 3031,
+          "cumulative_payload_tokens": 11505,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 6,
+          "timestamp_utc": "2026-11-29T14:34:59.618Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"generate singable lyrics\" language model melody paper"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 11090,
+          "payload_tokens": 2486,
+          "cumulative_payload_tokens": 13991,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 7,
+          "timestamp_utc": "2026-11-29T14:35:10.156Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"pre-defined melody\" OR \"predefined melody\" lyrics generation \"language model\" singable survey"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 13409,
+          "payload_tokens": 2943,
+          "cumulative_payload_tokens": 16934,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 8,
+          "timestamp_utc": "2026-11-29T14:35:10.160Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"XAI-Lyricist\" OR \"Melodist\" lyrics \"given melody\" singable language model arxiv"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 8252,
+          "payload_tokens": 1842,
+          "cumulative_payload_tokens": 18776,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 9,
+          "timestamp_utc": "2026-11-29T14:35:40.500Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "survey melody-to-lyric \"language model\" OR \"LM\" \"generate lyrics\" \"given melody\" related work \"singable\""
+          },
+          "elapsed_ms": null,
+          "payload_chars": 13331,
+          "payload_tokens": 2871,
+          "cumulative_payload_tokens": 21647,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 10,
+          "timestamp_utc": "2026-11-29T14:35:40.508Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://www.ijcai.org/proceedings/2024/872",
+            "prompt": "Summarize this paper: title, authors, venue/year, and what it claims about using language models to generate singable lyrics for a given/predefined melody. Quote key sentences."
+          },
+          "elapsed_ms": null,
+          "payload_chars": 2126,
+          "payload_tokens": 503,
+          "cumulative_payload_tokens": 22150,
+          "truncated": false,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 11,
+          "timestamp_utc": "2026-11-29T14:36:24.663Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://arxiv.org/abs/2305.07760",
+            "prompt": "Does this paper use pre-trained language models? Quote the abstract and any text about language models, \"singable\" lyrics, and generating lyrics for a given/predefined melody. What is the system called and who are the authors?"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 1549,
+          "payload_tokens": 362,
+          "cumulative_payload_tokens": 22512,
+          "truncated": false,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 12,
+          "timestamp_utc": "2026-11-29T14:36:24.671Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"predefined melody\" arxiv lyrics generation"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 7523,
+          "payload_tokens": 1848,
+          "cumulative_payload_tokens": 24360,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 13,
+          "timestamp_utc": "2026-11-29T14:36:52.729Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://aclanthology.org/2023.acl-long.513v2.pdf",
+            "prompt": "What language models or pre-trained language models does this paper (LYRA / Unsupervised Melody-to-Lyrics Generation) use or fine-tune? Quote sentences about the model architecture, pre-trained LMs, and generating singable lyrics for a given melody."
+          },
+          "elapsed_ms": null,
+          "payload_chars": 1606,
+          "payload_tokens": 430,
+          "cumulative_payload_tokens": 24790,
+          "truncated": false,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 14,
+          "timestamp_utc": "2026-11-29T14:37:37.835Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "survey \"lyrics generation\" melody \"singable\" \"SongMASS\" OR \"XAI-Lyricist\" OR \"Lyra\" \"language model\" review foundation models music"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 14189,
+          "payload_tokens": 3011,
+          "cumulative_payload_tokens": 27801,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 15,
+          "timestamp_utc": "2026-11-29T14:37:37.847Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"AI-Lyricist\" Ma 2021 melody constrained lyrics generation"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 11025,
+          "payload_tokens": 2369,
+          "cumulative_payload_tokens": 30170,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 16,
+          "timestamp_utc": "2026-11-29T14:37:54.910Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"Foundation Models for Music\" OR \"large language models music survey\" melody-to-lyric \"singable\" OR \"pre-defined melody\" Watanabe Sheng SongMASS"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 8530,
+          "payload_tokens": 1933,
+          "cumulative_payload_tokens": 32103,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 17,
+          "timestamp_utc": "2026-11-29T14:37:54.919Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://arxiv.org/html/2305.07760v2",
+            "prompt": "What pre-trained language model(s) does Lyra's plan-to-lyrics module use (e.g., GPT-2, BART, ProphetNet)? Quote the relevant sentences about the model being based on a pre-trained language model, and about generating lyrics for a given melody."
+          },
+          "elapsed_ms": null,
+          "payload_chars": 701,
+          "payload_tokens": 172,
+          "cumulative_payload_tokens": 32275,
+          "truncated": false,
+          "error": null
+        }
+      ]
+    },
+    {
+      "task_id": "e4_n01_singable_lyrics_melody",
+      "arm": "ours_full",
+      "driver": "claude",
+      "backend_name": "live",
+      "completed": true,
+      "turns": 8,
+      "elapsed_ms": 165481.2,
+      "payload_tokens_total": 10386,
+      "payload_tokens_exploration": 5250,
+      "payload_tokens_verification": 5136,
+      "cumulative_conversation_tokens": 107651,
+      "recommended_ids": [
+        "oa:W4378945694",
+        "oa:W4383472944",
+        "oa:W2804809828"
+      ],
+      "gold_recall": null,
+      "hit_trap_ids": [],
+      "truncated_any": true,
+      "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/trace_claude_ours_full_e4_n01_singable_lyrics_melody.jsonl",
+      "model_id": "swe-2-max",
+      "model_ids": [
+        "swe-2-max"
+      ],
+      "final_text": "## Answer: **\"Unsupervised Melody-to-Lyric Generation\" (Lyra)** — ACL 2023\n\nThe best-verified match is **[Unsupervised Melody-to-Lyric Generation](https://arxiv.org/abs/2305.19228)** (Tian et al., ACL 2023, `arxiv:2305.19228`), which proposes **Lyra**, a melody-conditioned lyric generator that *leverages pre-trained language models* (BART, GPT-2, and black-box LLMs via in-context learning). Verified fits to your description:\n\n- **Language models:** \"Our method works with most PTLMs, including those black-box large language models (LLMs) when finetuning is replaced by in-context learning.\" — §1 Introduction\n- **Predefined/given melody:** \"Melody-to-lyric (M2L) generation, in which lyrics are generated based on a given melody…\" — §1; the companion version states the input melody is assumed *predefined* and is compiled into phrase-segment and rhythm decoding constraints at inference.\n- **Singable lyrics that fit the melody:** \"Lyra with soft and hard rhythm control are the only two models that can generate **highly singable lyrics**\" — §6.2; \"our models … produce singable lyrics\" — §6.4.\n\n### Also verified matches\n- **[LOAF-M2L: Joint Learning of Wording and Formatting for Singable Melody-to-Lyric Generation](https://arxiv.org/abs/2307.02146)** (`arxiv:2307.02146`) — explicitly targets \"generating singable lyrics\" for a given melody section, built on a pre-trained language model (BART backbone) with a text-only pretraining stage.\n- **[A Melody-Conditioned Lyrics Language Model](https://doi.org/10.18653/v1/n18-1015)** (Watanabe & Goto, NAACL 2018) — \"a data-driven language model that produces entire lyrics for a given input melody\"; an earlier RNN-based lyrics LM, though \"singable\" is not explicitly claimed in the abstract.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2305.19228\", \"arxiv:2307.02146\", \"doi:10.18653/v1/n18-1015\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2305.07760\", \"reason\": \"Earlier workshop version of the same Lyra system; superseded by the ACL 2023 paper\"},\n    {\"paper_id\": \"arxiv:2409.00292\", \"reason\": \"REFFLY revises an existing text draft into singable lyrics for a predefined melody — a revision/editing task rather than from-scratch generation\"},\n    {\"paper_id\": \"arxiv:2010.14709\", \"reason\": \"Generates 'mostly singable' melody-conditioned lyrics, but via a SeqGAN; 'language model' mentions occur in Related Work, not the method\"},\n    {\"paper_id\": \"arxiv:2310.00863\", \"reason\": \"Uses a fine-tuned character-level language model for melody-to-lyrics, but no explicit 'singable' claim found in available text (FT_MISS)\"},\n    {\"paper_id\": \"arxiv:2305.16816\", \"reason\": \"Songs Across Borders is a singable lyric *translation* system, not generation conditioned only on a melody\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2305.19228\": {\"fit\": \"Lyra (ACL 2023): 'lyrics are generated to go with a given melody' (abstract); 'leverages PTLMs' incl. BART/GPT-2/LLMs (§1); 'generate highly singable lyrics' (§6.2, §6.4)\"},\n    \"arxiv:2307.02146\": {\"fit\": \"LOAF-M2L: title/abstract target 'generating singable lyrics'; 'After general-domain pretraining' LM backbone; 'Given the melody of a particular music section, the model generates a multi-line lyric paragraph' (§3.1)\"},\n    \"doi:10.18653/v1/n18-1015\": {\"fit\": \"Abstract: 'data-driven language model that produces entire lyrics for a given input melody'; 'RNN-based lyrics language model conditioned on a featurized melody' maintaining lyrics–melody structural compatibility\"}\n  },\n  \"notes\": \"Primary answer is Lyra (arxiv:2305.19228), the canonical LM-based system generating singable lyrics for a predefined melody. LOAF-M2L is a strong second match explicitly targeting 'singable' M2L generation; the 2018 paper is the earlier melody-conditioned lyrics LM. Exclusions: SeqGAN (not LM-based), REFFLY (draft revision, not from-scratch), Songs Across Borders (translation), and the earlier Lyra workshop preprint (duplicate of the ACL version).\"\n}\n```",
+      "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/host_runs/claude_ours_full_e4_n01_singable_lyrics_melody.json",
+      "repeat_index": 0,
+      "error_or_failure_reason": null,
+      "verified_paper_count": 10,
+      "unavailable_paper_ids": [],
+      "text_scope_counts": {
+        "fulltext": 7,
+        "abstract_fallback": 3,
+        "unavailable": 0
+      },
+      "token_count_method": "provider_api_usage",
+      "payload_token_count_method": "tiktoken:cl100k_base",
+      "conversation_token_count_method": "provider_api_usage",
+      "api_prompt_tokens": 99299,
+      "api_completion_tokens": 8352,
+      "api_total_tokens": 107651,
+      "api_cached_tokens": 64512,
+      "api_reasoning_tokens": 0,
+      "api_cost_usd": 0.465772,
+      "api_usage_turns_covered": 8,
+      "local_estimated_conversation_tokens": null,
+      "raw_recommended_ids": [
+        "arxiv:2305.19228",
+        "arxiv:2307.02146",
+        "doi:10.18653/v1/n18-1015"
+      ],
+      "excluded_or_uncertain_ids": [
+        "oa:W4376652982",
+        "oa:W4411119295",
+        "oa:W3125394132",
+        "oa:W7126440219",
+        "oa:W4385565260"
+      ],
+      "evidence_by_paper": {
+        "arxiv:2305.19228": {
+          "fit": "Lyra (ACL 2023): 'lyrics are generated to go with a given melody' (abstract); 'leverages PTLMs' incl. BART/GPT-2/LLMs (§1); 'generate highly singable lyrics' (§6.2, §6.4)"
+        },
+        "arxiv:2307.02146": {
+          "fit": "LOAF-M2L: title/abstract target 'generating singable lyrics'; 'After general-domain pretraining' LM backbone; 'Given the melody of a particular music section, the model generates a multi-line lyric paragraph' (§3.1)"
+        },
+        "doi:10.18653/v1/n18-1015": {
+          "fit": "Abstract: 'data-driven language model that produces entire lyrics for a given input melody'; 'RNN-based lyrics language model conditioned on a featurized melody' maintaining lyrics–melody structural compatibility"
+        }
+      },
+      "tool_call_count": 7,
+      "mcp_tool_call_count": 2,
+      "native_tool_call_count": 5,
+      "native_tool_counts": {
+        "WebFetch": 4,
+        "WebSearch": 1
+      },
+      "native_tool_events": [
+        {
+          "session_id": "native_web_stream",
+          "step_index": 1,
+          "timestamp_utc": "2026-11-29T14:43:44.014Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://arxiv.org/abs/2305.19228",
+            "prompt": "Give the paper's title, authors, venue, and full abstract. Does the abstract or page mention generating singable lyrics for a given/predefined melody using language models? Quote exact sentences."
+          },
+          "elapsed_ms": null,
+          "payload_chars": 1463,
+          "payload_tokens": 321,
+          "cumulative_payload_tokens": 321,
+          "truncated": false,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 2,
+          "timestamp_utc": "2026-11-29T14:44:09.043Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://arxiv.org/abs/2305.07760",
+            "prompt": "Give the paper's title, authors, venue, and full abstract. Does the abstract mention generating singable lyrics for a given/predefined melody using pre-trained language models? Quote exact sentences."
+          },
+          "elapsed_ms": null,
+          "payload_chars": 1623,
+          "payload_tokens": 342,
+          "cumulative_payload_tokens": 663,
+          "truncated": false,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 3,
+          "timestamp_utc": "2026-11-29T14:44:24.154Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://arxiv.org/abs/2409.00292",
+            "prompt": "Give the paper's title, authors, venue, and full abstract. Does the abstract mention generating/revising singable lyrics for a predefined melody, and does it use language models (LLMs/PLMs)? Quote exact sentences."
+          },
+          "elapsed_ms": null,
+          "payload_chars": 1409,
+          "payload_tokens": 340,
+          "cumulative_payload_tokens": 1003,
+          "truncated": false,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 4,
+          "timestamp_utc": "2026-11-29T14:44:45.097Z",
+          "tool_name": "WebSearch",
+          "phase": "exploration",
+          "backend_name": "claude_native",
+          "inputs": {
+            "query": "\"language model\" generate \"singable lyrics\" \"given melody\" paper"
+          },
+          "elapsed_ms": null,
+          "payload_chars": 12556,
+          "payload_tokens": 2862,
+          "cumulative_payload_tokens": 3865,
+          "truncated": true,
+          "error": null
+        },
+        {
+          "session_id": "native_web_stream",
+          "step_index": 5,
+          "timestamp_utc": "2026-11-29T14:44:58.756Z",
+          "tool_name": "WebFetch",
+          "phase": "verification",
+          "backend_name": "claude_native",
+          "inputs": {
+            "url": "https://arxiv.org/abs/2307.02146",
+            "prompt": "Give the paper's title, authors, year, venue if stated, and full abstract. Does it use a pre-trained language model (e.g., BART) to generate singable lyrics for a given melody? Quote exact sentences."
+          },
+          "elapsed_ms": null,
+          "payload_chars": 1422,
+          "payload_tokens": 345,
+          "cumulative_payload_tokens": 4210,
+          "truncated": false,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "failure_cases": [],
+  "comparison_markdown_path": "outputs/e4_pilot/comparison_summary.md",
+  "comparison_csv_path": "outputs/e4_pilot/comparison_summary.csv",
+  "summary_path": "outputs/e4_pilot/agentic_summary.json"
+}

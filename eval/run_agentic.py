@@ -48,7 +48,7 @@ from src.servers.baseline_mcp import BaselineMCPService
 from src.servers.ours_mcp import OursMCPService
 from src.trace_logger import count_tokens, read_trace_events
 
-ArmName = Literal["b0", "b1", "ours_no_sec_weight", "ours_full"]
+ArmName = Literal["bare_agent", "b0", "b1", "ours_no_sec_weight", "ours_full"]
 ALL_ARMS: Tuple[ArmName, ...] = ("b0", "b1", "ours_no_sec_weight", "ours_full")
 
 _PAPER_ID_RE = re.compile(r"\[((?:oa|s2|doris|arxiv):[A-Za-z0-9_.\-]+)\]")
@@ -318,12 +318,17 @@ class TaskRunRecord:
     api_total_tokens: Optional[int] = None
     api_cached_tokens: Optional[int] = None
     api_reasoning_tokens: Optional[int] = None
+    api_cost_usd: float = 0.0
     api_usage_turns_covered: int = 0
     local_estimated_conversation_tokens: Optional[int] = None
     raw_recommended_ids: List[str] = field(default_factory=list)
     excluded_or_uncertain_ids: List[str] = field(default_factory=list)
     evidence_by_paper: Dict[str, Any] = field(default_factory=dict)
     tool_call_count: int = 0
+    mcp_tool_call_count: int = 0
+    native_tool_call_count: int = 0
+    native_tool_counts: Dict[str, int] = field(default_factory=dict)
+    native_tool_events: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def extract_paper_ids_from_text(text: str) -> List[str]:
@@ -602,6 +607,8 @@ def run_scripted_arm_task(
     conv_method = f"local_scripted_estimate:{payload_method}"
     eff_conditions = task.conditions or [task.prompt[:120]]
 
+    if arm == "bare_agent":
+        raise ValueError("bare_agent is only supported for real host CLI drivers")
     svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
     messages: List[Dict[str, str]] = [
         {"role": "system", "content": (system_prompt_text or (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else AGENT_SYSTEM_PROMPT))},
@@ -832,13 +839,21 @@ def _strip_yaml_frontmatter(markdown_text: str) -> str:
     return markdown_text.strip()
 
 
+def load_citelode_skill_body() -> str:
+    """Return the shipped CiteLode Skill body without YAML frontmatter."""
+    skill_path = PROJECT_ROOT / "skills" / "citelode" / "SKILL.md"
+    return _strip_yaml_frontmatter(skill_path.read_text(encoding="utf-8"))
+
+
 def load_arm_skill_instructions(arm: ArmName) -> str:
     """
     Load controlled per-arm `SKILL.md` instructions.
     `ours_no_sec_weight` and `ours_full` load the EXACT same `skills/citelode/SKILL.md`
     file byte-for-byte; the legacy no-section arm disables heading paths.
     """
-    if arm == "b0":
+    if arm == "bare_agent":
+        skill_path = None
+    elif arm == "b0":
         skill_path = PROJECT_ROOT / "eval" / "skills" / "citelode-b0" / "SKILL.md"
     elif arm == "b1":
         skill_path = PROJECT_ROOT / "eval" / "skills" / "citelode-b1" / "SKILL.md"
@@ -847,7 +862,7 @@ def load_arm_skill_instructions(arm: ArmName) -> str:
 
     skill_body = (
         _strip_yaml_frontmatter(skill_path.read_text(encoding="utf-8"))
-        if skill_path.exists()
+        if skill_path is not None and skill_path.exists()
         else AGENT_SYSTEM_PROMPT
     )
     output_contract = (
@@ -859,6 +874,25 @@ def load_arm_skill_instructions(arm: ArmName) -> str:
         '"notes": "brief evidence summary"}`'
     )
     return f"{skill_body}{output_contract}"
+
+
+def compose_arm_system_prompt(
+    arm: ArmName,
+    *,
+    system_prompt_text: Optional[str] = None,
+    neutral_system_prompt: bool = False,
+) -> str:
+    """Compose the exact effective system prompt for an arm."""
+    if system_prompt_text is not None:
+        if arm == "ours_full":
+            return (
+                f"{system_prompt_text.rstrip()}\n\n## Installed CiteLode Product Skill\n"
+                f"{load_citelode_skill_body()}"
+            )
+        return system_prompt_text
+    if neutral_system_prompt:
+        return NEUTRAL_SYSTEM_PROMPT
+    return load_arm_skill_instructions(arm)
 
 
 def resolve_host_cli_binary(
@@ -985,6 +1019,13 @@ def _build_isolated_mcp_server_spec(
         val = env_map.get(key, "").strip()
         if val:
             srv_env[key] = val
+    if (
+        settings.backend.mode == "live"
+        and env_map.get("CITELODE_LIVE_CACHE_ISOLATION", "").strip().lower() in {"1", "true", "per-session"}
+    ):
+        cache_dir = log_dir / "live_caches"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        srv_env["CITELODE_SQLITE_PATH"] = str(cache_dir / f"{session_id}.sqlite3")
 
     return py_exe, args, srv_env, tool_names
 
@@ -1080,7 +1121,118 @@ def _parse_claude_cli_output(stdout: str) -> Dict[str, Any]:
         "total_tokens": total_tok,
         "cached_tokens": cached_tok,
         "reasoning_tokens": reasoning_tok,
+        "cost_usd": float(result_obj.get("total_cost_usd") or 0.0),
     }
+
+
+def _stringify_native_tool_result(content: Any) -> str:
+    """Best-effort text extraction from Claude stream-json tool_result content."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: List[str] = []
+        for item in content:
+            if isinstance(item, Mapping):
+                if isinstance(item.get("text"), str):
+                    parts.append(item["text"])
+                elif isinstance(item.get("content"), str):
+                    parts.append(item["content"])
+                else:
+                    parts.append(json.dumps(item, ensure_ascii=False))
+            else:
+                parts.append(str(item))
+        return "\n".join(parts)
+    if content is None:
+        return ""
+    if isinstance(content, (dict, list)):
+        return json.dumps(content, ensure_ascii=False)
+    return str(content)
+
+
+def _parse_claude_stream_json_output(stdout: str) -> Dict[str, Any]:
+    """Parse Claude `--output-format stream-json` and extract native WebSearch/WebFetch calls."""
+    objects: List[Dict[str, Any]] = []
+    result_obj: Optional[Dict[str, Any]] = None
+    for raw_line in (stdout or "").splitlines():
+        line = raw_line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        objects.append(obj)
+        if obj.get("type") == "result":
+            result_obj = obj
+    if result_obj is None:
+        raise ValueError("Claude CLI stream-json did not emit a result object.")
+
+    parsed = _parse_claude_cli_output(json.dumps(result_obj, ensure_ascii=False))
+    init_obj = next(
+        (obj for obj in objects if obj.get("type") == "system" and obj.get("subtype") == "init"),
+        {},
+    )
+    parsed["available_tools"] = list(init_obj.get("tools") or [])
+    parsed["mcp_servers"] = list(init_obj.get("mcp_servers") or [])
+    parsed["skills"] = list(init_obj.get("skills") or [])
+    parsed["slash_commands"] = list(init_obj.get("slash_commands") or [])
+    tool_events: List[Dict[str, Any]] = []
+    by_use_id: Dict[str, Dict[str, Any]] = {}
+    for obj in objects:
+        message = obj.get("message")
+        if not isinstance(message, Mapping):
+            continue
+        content = message.get("content")
+        if not isinstance(content, list):
+            continue
+        obj_type = obj.get("type")
+        for item in content:
+            if not isinstance(item, Mapping):
+                continue
+            if obj_type == "assistant" and item.get("type") == "tool_use":
+                name = str(item.get("name") or "unknown")
+                if name not in {"WebSearch", "WebFetch"}:
+                    continue
+                phase = "verification" if name == "WebFetch" else "exploration"
+                ev: Dict[str, Any] = {
+                    "session_id": "native_web_stream",
+                    "step_index": len(tool_events) + 1,
+                    "timestamp_utc": obj.get("timestamp") or obj.get("timestamp_utc") or "",
+                    "tool_name": name,
+                    "phase": phase,
+                    "backend_name": "claude_native",
+                    "inputs": dict(item.get("input") or {}),
+                    "elapsed_ms": None,
+                    "payload_chars": 0,
+                    "payload_tokens": 0,
+                    "cumulative_payload_tokens": 0,
+                    "output_text": "",
+                    "truncated": False,
+                    "error": None,
+                }
+                tool_events.append(ev)
+                use_id = item.get("id")
+                if isinstance(use_id, str):
+                    by_use_id[use_id] = ev
+            elif obj_type == "user" and item.get("type") == "tool_result":
+                use_id = item.get("tool_use_id")
+                ev = by_use_id.get(str(use_id)) if use_id else None
+                if ev is None:
+                    continue
+                text = _stringify_native_tool_result(item.get("content"))
+                ev["payload_chars"] = len(text)
+                ev["payload_tokens"] = count_tokens(text) if text else 0
+                ev["output_text"] = text[:4000]
+                ev["truncated"] = len(text) > 4000
+                ev["error"] = item.get("is_error") if isinstance(item.get("is_error"), bool) else None
+    cumulative = 0
+    for ev in tool_events:
+        cumulative += int(ev.get("payload_tokens") or 0)
+        ev["cumulative_payload_tokens"] = cumulative
+    parsed["native_tool_events"] = tool_events
+    return parsed
 
 
 def _parse_codex_cli_output(stdout: str) -> Dict[str, Any]:
@@ -1191,6 +1343,16 @@ def _invoke_host_subprocess(
     )
 
 
+def compact_native_tool_events(events: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
+    """Distill native web events for committed outputs; raw result text stays in local logs."""
+    compact: List[Dict[str, Any]] = []
+    for ev in events:
+        item = dict(ev)
+        item.pop("output_text", None)
+        compact.append(item)
+    return compact
+
+
 def run_host_cli_arm_task(
     driver: HostCLIDriver,
     arm: ArmName,
@@ -1205,12 +1367,15 @@ def run_host_cli_arm_task(
     neutral_system_prompt: bool = False,
     repeat_index: int = 0,
     system_prompt_text: Optional[str] = None,
+    allow_native_web: bool = False,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
-    Execute a genuine isolated `codex` or `claude` CLI session in a fresh empty temporary
-    directory with ONLY the target arm's MCP server mounted and built-in repo/web tools disabled.
+    Execute a genuine isolated host CLI session. Controlled historical arms disable native
+    tools; E4 product mode may expose native WebSearch/WebFetch alongside or without MCP.
     """
     env_map = dict(os.environ if environ is None else environ)
+    if arm == "bare_agent" and (driver != "claude" or not allow_native_web):
+        raise ValueError("bare_agent requires --driver claude and allow_native_web=True")
     cli_bin = resolve_host_cli_binary(driver, env_map)
 
     sess_id = f"{driver}_{arm}_{task.task_id}" + (f"_r{repeat_index}" if repeat_index else "")
@@ -1219,11 +1384,17 @@ def run_host_cli_arm_task(
         trace_file.unlink()
 
     payload_method = detect_payload_token_count_method()
-    arm_instructions = (system_prompt_text or (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt
-                        else load_arm_skill_instructions(arm)))
-    mcp_cmd, mcp_args, mcp_env, tool_names = _build_isolated_mcp_server_spec(
-        arm, task, settings, log_dir, sess_id, env_map
+    arm_instructions = compose_arm_system_prompt(
+        arm,
+        system_prompt_text=system_prompt_text,
+        neutral_system_prompt=neutral_system_prompt,
     )
+    if arm == "bare_agent":
+        mcp_cmd, mcp_args, mcp_env, tool_names = "", [], {}, ()
+    else:
+        mcp_cmd, mcp_args, mcp_env, tool_names = _build_isolated_mcp_server_spec(
+            arm, task, settings, log_dir, sess_id, env_map
+        )
 
     t0 = time.perf_counter()
     err_reason: Optional[str] = None
@@ -1241,40 +1412,58 @@ def run_host_cli_arm_task(
 
         if driver == "claude":
             mcp_cfg_path = cfg_dir / "mcp_config.json"
+            mcp_servers: Dict[str, Any] = {}
+            if arm != "bare_agent":
+                mcp_servers["citelode"] = {
+                    "type": "stdio",
+                    "command": mcp_cmd,
+                    "args": mcp_args,
+                    "env": mcp_env,
+                }
             mcp_cfg_path.write_text(
-                json.dumps(
-                    {
-                        "mcpServers": {
-                            "citelode": {
-                                "type": "stdio",
-                                "command": mcp_cmd,
-                                "args": mcp_args,
-                                "env": mcp_env,
-                            }
-                        }
-                    },
-                    ensure_ascii=False,
-                    indent=2,
-                ),
+                json.dumps({"mcpServers": mcp_servers}, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
-            allowed_mcp_tools = ",".join(f"mcp__citelode__{t}" for t in tool_names)
-            cli_argv: List[str] = [
-                cli_bin,
-                "-p",
-                "--output-format",
-                "json",
-                "--no-session-persistence",
-                "--strict-mcp-config",
-                "--mcp-config",
-                str(mcp_cfg_path),
-                "--tools",
-                "",
-                "--allowedTools",
-                allowed_mcp_tools,
-                "--system-prompt",
-                arm_instructions,
-            ]
+            mcp_allowed = [f"mcp__citelode__{t}" for t in tool_names]
+            if allow_native_web:
+                available_builtin_tools = "WebSearch,WebFetch"
+                allowed_tools = ",".join(["WebSearch", "WebFetch", *mcp_allowed])
+                cli_argv = [
+                    cli_bin,
+                    "-p",
+                    "--output-format",
+                    "stream-json",
+                    "--verbose",
+                    "--no-session-persistence",
+                    "--disable-slash-commands",
+                    "--strict-mcp-config",
+                    "--mcp-config",
+                    str(mcp_cfg_path),
+                    "--tools",
+                    available_builtin_tools,
+                    "--allowedTools",
+                    allowed_tools,
+                    "--system-prompt",
+                    arm_instructions,
+                ]
+            else:
+                allowed_tools = ",".join(mcp_allowed)
+                cli_argv = [
+                    cli_bin,
+                    "-p",
+                    "--output-format",
+                    "json",
+                    "--no-session-persistence",
+                    "--strict-mcp-config",
+                    "--mcp-config",
+                    str(mcp_cfg_path),
+                    "--tools",
+                    "",
+                    "--allowedTools",
+                    allowed_tools,
+                    "--system-prompt",
+                    arm_instructions,
+                ]
             if max_turns > 0:
                 cli_argv.extend(["--max-turns", str(max_turns)])
             if model:
@@ -1308,28 +1497,58 @@ def run_host_cli_arm_task(
                 timeout_sec=timeout_sec,
             )
             if driver == "claude":
-                parsed_cli = _parse_claude_cli_output(proc.stdout)
+                if allow_native_web:
+                    parsed_cli = _parse_claude_stream_json_output(proc.stdout)
+                else:
+                    parsed_cli = _parse_claude_cli_output(proc.stdout)
             else:
                 parsed_cli = _parse_codex_cli_output(proc.stdout)
 
-            if proc.returncode != 0 and not parsed_cli.get("final_text"):
+            if driver == "claude" and allow_native_web:
+                mcp_servers = parsed_cli.get("mcp_servers") or []
+                citelode_connected = any(
+                    isinstance(server, Mapping)
+                    and server.get("name") == "citelode"
+                    and server.get("status") == "connected"
+                    for server in mcp_servers
+                )
+                available_tools = set(parsed_cli.get("available_tools") or [])
+                if arm == "bare_agent":
+                    if citelode_connected or any(str(t).startswith("mcp__citelode__") for t in available_tools):
+                        err_reason = "Harness isolation failure: CiteLode MCP was visible to bare_agent."
+                elif not citelode_connected:
+                    err_reason = "Harness failure: CiteLode MCP server did not connect."
+                elif not any(str(t).startswith("mcp__citelode__") for t in available_tools):
+                    err_reason = "Harness failure: CiteLode MCP tools were not exposed."
+
+            if err_reason is None and proc.returncode != 0 and not parsed_cli.get("final_text"):
                 stderr_tail = (proc.stderr or "").strip()[-400:]
                 err_reason = (
                     parsed_cli.get("error_message")
                     or f"{driver} exited with code {proc.returncode}: {stderr_tail}"
                 )
-            elif parsed_cli.get("is_error"):
+            elif err_reason is None and parsed_cli.get("is_error"):
                 err_reason = str(parsed_cli.get("error_message") or f"{driver} reported error")
         except Exception as exc:
             err_reason = f"{driver} host invocation failed: {exc}"
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     events = read_trace_events(trace_file)
+    native_events = list(parsed_cli.get("native_tool_events") or [])
     exp_tok = sum(int(e.get("payload_tokens", 0)) for e in events if e.get("phase") == "exploration")
     ver_tok = sum(
         int(e.get("payload_tokens", 0)) for e in events if e.get("phase") == "verification"
     )
-    truncated_any = any(bool(e.get("truncated")) for e in events)
+    exp_tok += sum(int(e.get("payload_tokens", 0)) for e in native_events if e.get("phase") == "exploration")
+    ver_tok += sum(int(e.get("payload_tokens", 0)) for e in native_events if e.get("phase") == "verification")
+    truncated_any = any(bool(e.get("truncated")) for e in [*events, *native_events])
+    native_tool_counts: Dict[str, int] = {}
+    for ev in native_events:
+        name = str(ev.get("tool_name") or "unknown")
+        native_tool_counts[name] = native_tool_counts.get(name, 0) + 1
+    mcp_tool_call_count = len(events)
+    native_tool_call_count = len(native_events)
+    total_tool_call_count = mcp_tool_call_count + native_tool_call_count
 
     verified_papers_seen: List[str] = []
     for ev in events:
@@ -1378,6 +1597,11 @@ def run_host_cli_arm_task(
         "model_id": parsed_cli.get("model_id"),
         "model_ids": parsed_cli.get("model_ids", []),
         "requested_model": model,
+        "system_prompt_sha256": hashlib.sha256(arm_instructions.encode("utf-8")).hexdigest(),
+        "available_tools": parsed_cli.get("available_tools", []),
+        "mcp_servers": parsed_cli.get("mcp_servers", []),
+        "skills": parsed_cli.get("skills", []),
+        "slash_commands": parsed_cli.get("slash_commands", []),
         "final_text": final_text,
         "parsed_final_json": parsed_json,
         "raw_recommended_ids": raw_recommended,
@@ -1385,6 +1609,7 @@ def run_host_cli_arm_task(
         "canonical_excluded_or_uncertain_ids": excluded_canon,
         "evidence_by_paper": ev_by_paper,
         "tool_events": events,
+        "native_tool_events": native_events,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     api_prompt = parsed_cli.get("prompt_tokens")
@@ -1392,7 +1617,7 @@ def run_host_cli_arm_task(
     api_total = parsed_cli.get("total_tokens")
     api_cached = parsed_cli.get("cached_tokens")
     api_reasoning = parsed_cli.get("reasoning_tokens")
-    turns = int(parsed_cli.get("num_turns") or max(1, len(events)))
+    turns = int(parsed_cli.get("num_turns") or max(1, total_tool_call_count))
 
     if api_total is not None and api_total > 0:
         conv_method = "provider_api_usage"
@@ -1410,7 +1635,10 @@ def run_host_cli_arm_task(
     has_structured_conclusion = parsed_json is not None and isinstance(
         parsed_json.get("recommended_ids"), list
     )
-    if not events and err_reason is None:
+    if arm == "bare_agent":
+        if not native_events and err_reason is None:
+            err_reason = f"{driver} completed without invoking any native web tool."
+    elif not events and err_reason is None:
         err_reason = f"{driver} completed without invoking any mounted MCP tool."
     elif not recommended and not has_structured_conclusion and err_reason is None:
         err_reason = f"{driver} output contained no recommended paper IDs."
@@ -1426,7 +1654,7 @@ def run_host_cli_arm_task(
             arm=arm,
             driver=driver,
             backend_name=b_name,
-            completed=err_reason is None and len(events) > 0 and (len(recommended) > 0 or has_structured_conclusion),
+            completed=err_reason is None and total_tool_call_count > 0 and (len(recommended) > 0 or has_structured_conclusion),
             turns=turns,
             elapsed_ms=elapsed_ms,
             payload_tokens_total=exp_tok + ver_tok,
@@ -1453,9 +1681,14 @@ def run_host_cli_arm_task(
             api_total_tokens=api_total,
             api_cached_tokens=api_cached,
             api_reasoning_tokens=api_reasoning,
+            api_cost_usd=float(parsed_cli.get("cost_usd") or 0.0),
             api_usage_turns_covered=api_turns_cov,
             local_estimated_conversation_tokens=local_est_conv,
-            tool_call_count=len(events),
+            tool_call_count=total_tool_call_count,
+            mcp_tool_call_count=mcp_tool_call_count,
+            native_tool_call_count=native_tool_call_count,
+            native_tool_counts=native_tool_counts,
+            native_tool_events=compact_native_tool_events(native_events),
         ),
         tool_names,
     )
@@ -1478,6 +1711,8 @@ COMPARISON_CSV_FIELDS: Tuple[str, ...] = (
     "avg_unavailable_paper_count",
     "avg_turns",
     "avg_tool_calls",
+    "avg_mcp_tool_calls",
+    "avg_native_tool_calls",
     "avg_elapsed_ms",
     "avg_payload_tokens_exploration",
     "avg_payload_tokens_verification",
@@ -1487,6 +1722,7 @@ COMPARISON_CSV_FIELDS: Tuple[str, ...] = (
     "avg_api_prompt_tokens",
     "avg_api_completion_tokens",
     "avg_api_cached_tokens",
+    "avg_api_cost_usd",
     "conversation_token_count_method",
 )
 
@@ -1586,6 +1822,7 @@ def evaluate_four_arms(
     environ: Optional[Mapping[str, str]] = None,
     neutral_system_prompt: bool = False,
     system_prompt_text: Optional[str] = None,
+    allow_native_web: bool = False,
     snapshot_dir: Optional[str | Path] = None,
     repeats: int = 1,
     workers: int = 1,
@@ -1616,7 +1853,10 @@ def evaluate_four_arms(
         list(arms) if arms is not None else [g.name for g in eval_cfg.groups if g.name != "ours_no_sec_weight"]  # type: ignore[misc]
     )
     for arm_name in selected_arms:
-        if arm_name not in configured_group_names:
+        if arm_name == "bare_agent":
+            if driver != "claude" or not allow_native_web:
+                raise ConfigError("bare_agent requires --driver claude and --allow-native-web")
+        elif arm_name not in configured_group_names:
             raise ConfigError(
                 f"Selected group {arm_name!r} is not enabled in {eval_cfg.config_path}"
             )
@@ -1656,7 +1896,7 @@ def evaluate_four_arms(
     for arm in selected_arms:
         arm_settings_map[arm] = load_settings(
             config_path,
-            group=arm,
+            group=None if arm == "bare_agent" else arm,
             environ=env_map,
             overrides={
                 "backend.mode": backend_spec,
@@ -1691,7 +1931,7 @@ def evaluate_four_arms(
                 saved_tools = tuple(saved.get("tools") or ())
                 if (
                     isinstance(saved_rec, dict)
-                    and saved_tools
+                    and saved.get("tools") is not None
                     and not str(saved_rec.get("error_or_failure_reason") or "").startswith(
                         f"{driver} host invocation failed:"
                     )
@@ -1734,6 +1974,7 @@ def evaluate_four_arms(
                 neutral_system_prompt=neutral_system_prompt,
                 repeat_index=repeat_index,
                 system_prompt_text=system_prompt_text,
+                allow_native_web=allow_native_web,
             )
         rec.repeat_index = repeat_index
         ckpt_path.write_text(
@@ -1817,6 +2058,12 @@ def evaluate_four_arms(
             ),
             "avg_turns": round(sum(r.turns for r in arm_recs) / len(arm_recs), 2),
             "avg_tool_calls": round(sum(r.tool_call_count for r in arm_recs) / len(arm_recs), 2),
+            "avg_mcp_tool_calls": round(sum(r.mcp_tool_call_count for r in arm_recs) / len(arm_recs), 2),
+            "avg_native_tool_calls": round(sum(r.native_tool_call_count for r in arm_recs) / len(arm_recs), 2),
+            "native_tool_counts": dict(sorted({
+                name: sum(r.native_tool_counts.get(name, 0) for r in arm_recs)
+                for name in {n for r in arm_recs for n in r.native_tool_counts}
+            }.items())),
             "avg_elapsed_ms": round(sum(r.elapsed_ms for r in arm_recs) / len(arm_recs), 2),
             "token_count_method": "+".join(prim_methods),
             "payload_token_count_method": payload_method,
@@ -1851,6 +2098,7 @@ def evaluate_four_arms(
             "avg_api_cached_tokens": (
                 round(sum(api_cached) / len(api_cached), 1) if api_cached else None
             ),
+            "avg_api_cost_usd": round(sum(float(r.api_cost_usd or 0.0) for r in arm_recs) / len(arm_recs), 6),
         }
 
     for r in all_runs:
@@ -1870,10 +2118,21 @@ def evaluate_four_arms(
         and all(r.conversation_token_count_method == "provider_api_usage" for r in all_runs)
     )
     uniform_system_prompt = system_prompt_text or (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else None)
+    effective_prompt_hashes = {
+        arm: hashlib.sha256(
+            compose_arm_system_prompt(
+                arm,
+                system_prompt_text=system_prompt_text,
+                neutral_system_prompt=neutral_system_prompt,
+            ).encode("utf-8")
+        ).hexdigest()
+        for arm in selected_arms
+    }
     report = {
         "neutral_system_prompt": neutral_system_prompt,
         "max_turns": max_turns if max_turns > 0 else None,
         "timeout_sec": effective_timeout_sec,
+        "allow_native_web": allow_native_web,
         "budget_policy": (
             "unbounded_agentic_budget"
             if max_turns <= 0 and effective_timeout_sec is None
@@ -1884,6 +2143,8 @@ def evaluate_four_arms(
             if uniform_system_prompt is not None
             else None
         ),
+        "effective_system_prompt_sha256_by_arm": effective_prompt_hashes,
+        "citelode_skill_sha256": hashlib.sha256(load_citelode_skill_body().encode("utf-8")).hexdigest(),
         "repeats": repeats,
         "backend": effective_mode,
         "driver": driver,
@@ -1903,6 +2164,7 @@ def evaluate_four_arms(
         "comparison_csv_path": str(comp_csv),
     }
 
+    report["summary_path"] = str(eff_out_dir / "agentic_summary.json")
     summary_path = eff_out_dir / "agentic_summary.json"
     with open(summary_path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2)
@@ -2042,7 +2304,7 @@ def main(
         "--arms",
         nargs="+",
         default=None,
-        help="Optional subset of arms (b0 b1 ours_no_sec_weight ours_full).",
+        help="Optional subset of arms (bare_agent b0 b1 ours_no_sec_weight ours_full).",
     )
     parser.add_argument(
         "--queries-jsonl",
@@ -2077,6 +2339,11 @@ def main(
         default=None,
         help="UTF-8 file containing the exact byte-identical system prompt for every arm.",
     )
+    parser.add_argument(
+        "--allow-native-web",
+        action="store_true",
+        help="Expose native WebSearch/WebFetch (required for bare_agent product comparisons).",
+    )
     parser.add_argument("--snapshot-dir", default=None)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument(
@@ -2095,7 +2362,7 @@ def main(
         "--timeout-sec",
         type=float,
         default=600.0,
-        help="Per-session host CLI subprocess timeout in seconds (default: 600).",
+        help="Per-session host CLI subprocess timeout in seconds; 0 disables it (default: 600).",
     )
     parser.add_argument(
         "--resume",
@@ -2134,6 +2401,7 @@ def main(
             environ=env_map,
             neutral_system_prompt=args.neutral_system_prompt,
             system_prompt_text=system_prompt_text,
+            allow_native_web=args.allow_native_web,
             snapshot_dir=args.snapshot_dir,
             repeats=args.repeats,
             workers=args.workers,

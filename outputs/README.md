@@ -2,6 +2,10 @@
 
 本目录保存离线与端到端实验输出。**自 2026-11-29 起，v2 正式实验的核心证据文件纳入版本管理**，使 [`docs/experimental_results.md`](../docs/experimental_results.md) 中报告的所有数字可被第三方独立复核，无需重跑实验：
 
+## E4 artifact policy
+
+E4 product-comparison runs keep only distilled evaluation artifacts in Git (`outputs/e4_pilot/` and `outputs/e4_full/`): `agentic_summary.json`, comparison tables, operator summaries, and any future blind-adjudication tables. Raw Claude session transcripts, MCP trace JSONL, per-session SQLite caches, fetched fulltext, and network caches remain local under `logs/e4_*/` or `data/cache/` and are intentionally ignored by Git. The committed artifacts must be sufficient to audit scores and cost accounting, but not expected to byte-level replay live web/OpenAlex acquisition.
+
 ## 已入库（`git log` 可查）
 
 - `outputs/cold_start/`：空白临时 SQLite 冷启动实测结果（`results.json` / `results_q5.json`，采集并发化改造前的测量值）。
