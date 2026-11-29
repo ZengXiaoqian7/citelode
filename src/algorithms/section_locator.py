@@ -1,8 +1,8 @@
-"""Structure-aware, section-diversified Okapi BM25 quote localization.
+"""Structure-aware Okapi BM25 quote localization with heading-path labels.
 
 No semantic verdicts: a lexical match may describe a baseline, a negation or a
 survey entry. The host interprets complete sentences and backend heading paths.
-B1 uses identical retrieval with paths and section diversity disabled.
+B1 uses identical retrieval with heading paths disabled.
 """
 
 from __future__ import annotations
@@ -101,7 +101,6 @@ class LocateEvidenceOutput:
     paper_ids: List[str]
     conditions: List[str]
     section_labels: bool
-    section_diversity: bool
     results: List[ConditionEvidenceResult]
     status_summary: Dict[str, int]
     truncated: bool
@@ -259,10 +258,6 @@ def _is_redundant_snippet(cand_text: str, selected_texts: Sequence[str]) -> bool
     return False
 
 
-def _top_section(title: str) -> str:
-    return title.split(" > ", 1)[0].strip()
-
-
 def locate_evidence_in_passages(
     paper_id: str,
     paper_title: str,
@@ -271,16 +266,13 @@ def locate_evidence_in_passages(
     conditions: Sequence[str],
     *,
     section_labels: bool = True,
-    section_diversity: bool = True,
     max_snippets_per_condition: int = 2,
     bm25_k1: float = 1.5,
     bm25_b: float = 0.75,
 ) -> List[ConditionEvidenceResult]:
-    """Shared per-paper lexical retrieval; structure affects only Top-2 selection and path display.
+    """Shared per-paper lexical retrieval; structure affects only path display.
 
-    ``section_labels`` controls whether snippets carry their hierarchical heading path;
-    ``section_diversity`` controls whether the second pick prefers a different top-level
-    section among quality-comparable candidates. The two mechanisms are independent:
+    ``section_labels`` controls whether snippets carry their hierarchical heading path.
     BM25 scoring itself never uses section information.
     """
     has_fulltext = any(p.source_scope == PassageSourceScope.FULLTEXT for p in passages)
@@ -337,13 +329,7 @@ def locate_evidence_in_passages(
                 if s[0] >= 0.4 * selected[0][0]
                 and not _is_redundant_snippet(s[2].text, [selected[0][2].text])
             ]
-            diverse = [
-                s
-                for s in eligible
-                if _top_section(s[2].section_title) != _top_section(selected[0][2].section_title)
-            ]
-            second = (diverse if section_diversity and diverse else eligible)[:1]
-            selected.extend(second)
+            selected.extend(eligible[:1])
         snippets = [
             EvidenceSnippet(
                 w.section_title if section_labels else "",
@@ -377,14 +363,12 @@ def locate_evidence(
     conditions: Sequence[str],
     *,
     section_labels: bool = True,
-    section_diversity: bool = True,
     max_snippets_per_condition: int = 2,
 ) -> LocateEvidenceOutput:
     """Locate lexical quotes across papers; interpretation belongs to the host LLM.
 
-    ``section_labels`` and ``section_diversity`` are independent mechanism switches:
-    labels control heading-path display, diversity controls second-pick section
-    preference. No semantic section weights are applied to BM25 scoring in any mode.
+    ``section_labels`` controls heading-path display. No semantic section weights
+    are applied to BM25 scoring in any mode.
     """
     clean_pids = list(dict.fromkeys(p.strip() for p in (paper_ids or []) if p and p.strip()))
     clean_conds = list(dict.fromkeys(c.strip() for c in (conditions or []) if c and c.strip()))
@@ -395,7 +379,6 @@ def locate_evidence(
             paper_ids=clean_pids,
             conditions=clean_conds,
             section_labels=section_labels,
-            section_diversity=section_diversity,
             results=[],
             status_summary={},
             truncated=False,
@@ -610,7 +593,6 @@ def locate_evidence(
             passages=p_items,
             conditions=clean_conds,
             section_labels=section_labels,
-            section_diversity=section_diversity,
             max_snippets_per_condition=max_snippets_per_condition,
         )
         all_results.extend(paper_results)
@@ -646,7 +628,6 @@ def locate_evidence(
         unavailable_papers=unavailable_papers,
         status_summary=summary,
         section_labels=section_labels,
-        section_diversity=section_diversity,
         truncation_notes=truncation_notes,
     )
 
@@ -654,7 +635,6 @@ def locate_evidence(
         paper_ids=clean_pids,
         conditions=clean_conds,
         section_labels=section_labels,
-        section_diversity=section_diversity,
         results=all_results,
         status_summary=summary,
         truncated=truncated_any,
@@ -676,18 +656,10 @@ def _format_matrix(
     unavailable_papers: Sequence[UnavailablePaperRecord],
     status_summary: Dict[str, int],
     section_labels: bool,
-    section_diversity: bool,
     truncation_notes: Sequence[str],
 ) -> str:
     labels = {c: f"C{i}" for i, c in enumerate(clean_conds, 1)}
-    if section_labels and section_diversity:
-        mode = "section-diversified BM25"
-    elif section_labels:
-        mode = "section-labeled BM25"
-    elif section_diversity:
-        mode = "diversity-filtered BM25"
-    else:
-        mode = "flat BM25"
+    mode = "section-labeled BM25" if section_labels else "flat BM25"
     lines = [
         f"=== Snippet matrix ({mode}): {verified_count}/{len(clean_pids)} papers searched x {len(clean_conds)} conditions ===",
         "HIT=lexical match; FT_MISS=no match in fulltext; ABS_MISS=no match in abstract only; NO_TEXT=unavailable.",

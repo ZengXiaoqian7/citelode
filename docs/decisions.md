@@ -9,7 +9,7 @@
 以 `CorpusBackend` 六个同步方法为唯一数据底座契约（`LiveBackend`、`SnapshotBackend`、`FixtureBackend` 共用）。后端统一负责元数据解析、HTML 正文规范化（`citelode-html-v2`）与摘要回退；算法层只消费标准 `PaperNode` 与 `SectionPassage`，不耦合具体数据源或 MCP 传输层。
 
 ## D03：结构指标用于透明分组与防丢弃，语义裁决交还宿主
-Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图返回 `0.0`、空簇或零体积返回 `1.0`）一方面作为簇内聚度诊断指标随轨迹输出，另一方面在 `curr_phi > 0.50` 时仅将极弱连接边界节点（簇内边占比 `< 0.20` 且移除后 $\Delta\phi > 0.05$）剥离至 `Unclustered but relevant`，**绝不静默丢弃任何高相关论文**；同样，`locate_evidence` 移除硬编码章节乘数与规则式支持/否定裁决，保留完整 HTML 层级路径与跨顶层大节多样性取样，把语义裁决交还宿主智能体。
+Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图返回 `0.0`、空簇或零体积返回 `1.0`）一方面作为簇内聚度诊断指标随轨迹输出，另一方面在 `curr_phi > 0.50` 时仅将极弱连接边界节点（簇内边占比 `< 0.20` 且移除后 $\Delta\phi > 0.05$）剥离至 `Unclustered but relevant`，**绝不静默丢弃任何高相关论文**；同样，`locate_evidence` 移除硬编码章节乘数与规则式支持/否定裁决，保留完整 HTML 层级路径标签，把语义裁决交还宿主智能体（曾保留的跨顶层大节多样性取样经 E2 v3 双裁判盲评裁定无效后删除，见 D11）。
 
 ## D04：工作身份（Work Identity）与文档修订版分离
 去重优先依赖精确外部标识（DOI、arXiv ID、OpenAlex/S2 ID）与版本号/罗马数字后缀核验，MinHash-LSH 同桶候选绝不未经复核直接合并，防止误合 `Part I / Part II` 等独立工作。指定 `arXiv vN` 时仅采纳版本匹配的 native HTML，不用单版本未核验的 `ar5iv` 冒充特定修订。
@@ -36,4 +36,4 @@ Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图�
 前期面向 LitSearch（64,183 篇）与 DORIS-MAE 构建的跨源元数据审计管线（`eval/litsearch_prep/`）及 `BenchBackend` 严格坚守「未决全局被引数保留 `null`（11,007 篇 `papers.incomplete.jsonl`）、绝不补零伪造」原则。为保持主干仓库零冗余依赖与高信噪比，该支线完整冻结于永久归档分支 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`），主线聚焦 `LiveBackend` + `SnapshotBackend` + `FixtureBackend` 三底座闭环。
 
 ## D11：证据定位结构开关解绑与机制归因测量
-原 `enable_section_weights` 布尔量把两个独立机制捆绑在同一消融变量中——(a) 引用是否附带完整章节路径标签，(b) 第二条引用是否启用跨顶层大节多样性择优——导致 E2 v2 的收益无法归因。现将接口解绑为 `section_labels` 与 `section_diversity` 两个独立开关（`ours_full` 服务配置语义不变），并以三臂（`flat` / `labels` / `labels_diversity`）在同一冻结样本上重测归因。E2 v3 双独立裁判一致裁定：误归因防护收益几乎全部来自章节路径标签（主裁判 Trap Rate −14.47%，$p=0.007$）；多样性择优虽真实改变 13.2% 单元的输出，但对 Hit@2 与 Trap Rate 均无可见收益（$p \geq 0.375$）。机制存留裁决见 `outputs/e2_v3/` 与实验报告第 3 节。
+原 `enable_section_weights` 布尔量把两个独立机制捆绑在同一消融变量中——(a) 引用是否附带完整章节路径标签，(b) 第二条引用是否启用跨顶层大节多样性择优——导致 E2 v2 的收益无法归因。现将接口解绑为 `section_labels` 与 `section_diversity` 两个独立开关（`ours_full` 服务配置语义不变），并以三臂（`flat` / `labels` / `labels_diversity`）在同一冻结样本上重测归因。E2 v3 双独立裁判一致裁定：误归因防护收益几乎全部来自章节路径标签（主裁判 Trap Rate −14.47%，$p=0.007$）；多样性择优虽真实改变 13.2% 单元的输出，但对 Hit@2 与 Trap Rate 均无可见收益（$p \geq 0.375$）。依据该裁决，多样性择优机制已删除：`locate_evidence` 收敛为扁平 BM25 纯分数序 Top-2（保留 ≥40% 分数门槛与 4-shingle 去重的资格过滤）加章节路径标签，`ours_full` 服务语义随之等于"仅标签"；服务层与配置层的 `enable_section_weights` / `section_weighting` 为臂连续性保留的遗留命名，实际仅控制标签显隐。E2 v3 测量证据存档于 `outputs/e2_v3/`；重新生成该三臂盲审包需检出删除前提交 `4bee15f`（两臂 `flat`/`labels` 在当前代码下仍可逐字节复现）。

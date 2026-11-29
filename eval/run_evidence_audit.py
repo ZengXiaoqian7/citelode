@@ -15,23 +15,15 @@ from src.backends.snapshot_backend import SnapshotBackend
 LABELS = ("own_section_hit_at_2", "context_ambiguity_trap")
 FIELDS = ("item_id", "paper_label", "paper_title", "condition", "coverage", "display_text", *LABELS)
 
-# Mechanism-unbundled ablation arms: BM25 scoring is identical in every arm; the arms
-# differ only in whether snippets carry heading-path labels and whether the second pick
-# prefers a cross-section window. `flat` reproduces the legacy `b1` configuration and
-# `labels_diversity` the legacy `ours_full` configuration, so the two outer arms are
-# directly comparable with the E2 v2 two-arm run.
+# Ablation arms: BM25 scoring is identical in every arm; the arms differ only in whether
+# snippets carry heading-path labels. `flat` reproduces the `b1` configuration and
+# `labels` the deployed `ours_full` configuration. The E2 v3 three-arm measurement
+# (including the retired `labels_diversity` arm) is archived in `outputs/e2_v3/`.
 ARMS = {
-    "flat": {"section_labels": False, "section_diversity": False},
-    "labels": {"section_labels": True, "section_diversity": False},
-    "labels_diversity": {"section_labels": True, "section_diversity": True},
+    "flat": {"section_labels": False},
+    "labels": {"section_labels": True},
 }
-# Pre-registered pairwise comparisons: the first two isolate the individual mechanisms,
-# the third is the composite contrast for continuity with the E2 v2 report.
-COMPARISONS = (
-    ("labels", "flat"),
-    ("labels_diversity", "labels"),
-    ("labels_diversity", "flat"),
-)
+COMPARISONS = (("labels", "flat"),)
 
 
 def fingerprint(row):

@@ -42,7 +42,7 @@ CiteLode does not use brittle heuristics to judge whether a claim holds. Instead
   <img src="docs/assets/inspector_overview.png" alt="CiteLode Inspector — Multi-Arm Token Comparison, Bibliographic Coupling Graph, and Section-Aware Quote Matrix" width="100%" />
 </p>
 <p align="center">
-  <sub><b>CiteLode Inspector</b>: 4-arm payload comparison, local citation and bibliographic coupling graph (purple diamonds denote <code>coupling_only</code> candidates with no direct citation link to seeds), and section-diversified quote matrix.</sub>
+  <sub><b>CiteLode Inspector</b>: 4-arm payload comparison, local citation and bibliographic coupling graph (purple diamonds denote <code>coupling_only</code> candidates with no direct citation link to seeds), and section-labeled quote matrix.</sub>
 </p>
 
 ---
@@ -117,7 +117,7 @@ All three MCP tools are stateless (no session `graph_id` to manage). When a cand
 | :--- | :--- | :--- |
 | **`search_and_cluster`** | Multi-query RRF fusion → 64-dim MinHash-LSH + version/part/author-verified deduplication → hybrid citation-lexical Louvain clustering & Lift phrase extraction | Lists each canonical work once, highlights **Centrality + Query-Top anchors** per cluster, and keeps unclustered relevant preprints |
 | **`expand_by_coupling`** | Per-foundation citing lookup → degree-penalized ($1/\ln(e+d)$), hub-pruned, Salton-normalized citation + bibliographic coupling graph → seed-wise PPR with $\ell_{1/2}$ aggregation | Separates **`no direct citation link` (`coupling_only`)** candidates from direct neighbors, lists shared foundation titles, and supports in-memory `offset` paging |
-| **`locate_evidence`** | Complete-sentence Okapi BM25 + 4-shingle deduplication + `citelode-html-v2` HTML heading stack + cross-top-section diversity sampling | Returns $\le 2$ non-redundant sentence windows per `(paper, condition)` with 4-state coverage (`HIT` / `FT_MISS` / `ABS_MISS` / `NO_TEXT`) |
+| **`locate_evidence`** | Complete-sentence Okapi BM25 + 4-shingle deduplication + `citelode-html-v2` HTML heading stack | Returns $\le 2$ non-redundant sentence windows per `(paper, condition)` with 4-state coverage (`HIT` / `FT_MISS` / `ABS_MISS` / `NO_TEXT`) |
 
 ---
 

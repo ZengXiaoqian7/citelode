@@ -55,8 +55,8 @@ manifest = settings.to_manifest()
 
 - `b0`：Baseline 的 `b0` 模式，原始全文，关闭结构感知定位（`section_weighting=false`）。
 - `b1`：Baseline 的 `b1` 模式，扁平纯 BM25，关闭结构感知定位（`section_weighting=false`）。
-- `ours_no_sec_weight`：Ours，关闭完整章节路径展示与跨顶层大节取样（兼容旧配置键 `section_weighting=false`）。
-- `ours_full`：Ours，开启完整章节路径展示与跨顶层大节取样（兼容旧配置键 `section_weighting=true`，不含语义章节乘数）。
+- `ours_no_sec_weight`：Ours，关闭完整章节路径展示（兼容旧配置键 `section_weighting=false`）。
+- `ours_full`：Ours，开启完整章节路径展示（兼容旧配置键 `section_weighting=true`，不含语义章节乘数）。
 
 `experiment_group(name).service_kwargs()` 生成对应 MCP 服务构造器参数；创建服务后，调用 `.tool_names(service)` 验证模式／权重，再从实际 `registered_tools()` 取得工具名，写入运行清单。配置文件不维护第二套工具清单。B1 的实际工具是 `plain_bm25`，配置单测直接检查真实服务注册结果。
 
@@ -72,7 +72,7 @@ manifest = settings.to_manifest()
 - 去重：4-shingle、64 维 MinHash、16×4 LSH、精确 Jaccard `0.80`，以及数字／分卷 `Part I/II` 和 arXiv 版本保留规则。身份安全守卫是必须遵守的契约，不做运行期关闭开关。
 - 社区：固定种子 Louvain 与导电率 $\phi(C)$ 边界诊断（`curr_phi > 0.50` 时仅将极弱连接边界节点剥离至 `Unclustered but relevant`，绝不丢弃相关论文）；不由 TOML 控制。
 - 耦合：基石上限 `10`、`citing_limit=40`、排除 `cited_by_count > 10000` 的万引基石、局部枢纽剪枝 `hub_ref_max_candidates=150`、Salton 余弦归一化、PPR 继续概率 `0.75`、$(\sum \sqrt{\pi_s})^2$ 聚合与 `time_budget_s=45.0` 统一由 `CouplingOptions` 维护，评测消融通过 Python 参数显式注入。
-- 证据：每条件最多 2 个非冗余完整句窗口、4-shingle 去重、保留后端完整层级章节路径（`citelode-html-v2`）并支持跨顶层大节多样性取样；不设置硬编码章节加权乘数。
+- 证据：每条件最多 2 个非冗余完整句窗口、4-shingle 去重、保留后端完整层级章节路径（`citelode-html-v2`）；不设置硬编码章节加权乘数。
 - `snapshot_policy=pin_per_run`、`require_ranking_snapshot_for_offset=true`：不作为 TOML 开关。算法现有进程内排名快照；离线固定切片通过 `backend.mode = "snapshot"` 与 `SnapshotBackend` 实现。
 - `unknown_token_count=null`、`include_graph_observations=true`：图快照由调用方传入，Token 统计方法由评测运行器显式记录（`tiktoken:cl100k_base` 与 `provider_api_usage`）。
 - stdio 是目前服务运行方式；未支持其他传输时不提供可选 transport 字段。

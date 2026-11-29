@@ -831,7 +831,7 @@ def load_arm_skill_instructions(arm: ArmName) -> str:
     """
     Load controlled per-arm `SKILL.md` instructions.
     `ours_no_sec_weight` and `ours_full` load the EXACT same `skills/citelode/SKILL.md`
-    file byte-for-byte; the legacy no-section arm disables paths and section diversity.
+    file byte-for-byte; the legacy no-section arm disables heading paths.
     """
     if arm == "b0":
         skill_path = PROJECT_ROOT / "eval" / "skills" / "citelode-b0" / "SKILL.md"

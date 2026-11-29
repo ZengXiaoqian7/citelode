@@ -133,6 +133,8 @@ class OursMCPService(MCPServiceBase):
     ) -> None:
         self.backend = backend
         self.backend_name = backend_name
+        # Legacy policy-flag name kept for arm/config continuity; it now controls only
+        # whether evidence snippets carry their heading-path labels.
         self.enable_section_weights = enable_section_weights
         self.logger = trace_logger or TraceLogger(
             log_dir=log_dir,
@@ -270,7 +272,6 @@ class OursMCPService(MCPServiceBase):
                 paper_ids=safe_pids,
                 conditions=safe_conds,
                 section_labels=self.enable_section_weights,
-                section_diversity=self.enable_section_weights,
             )
             return out.formatted_text, {
                 "truncated": out.truncated,

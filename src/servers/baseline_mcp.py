@@ -11,7 +11,7 @@ Implements the two controlled baseline arms specified in `docs/architecture.md`:
     2. `raw_citations(paper_id: str, direction: str = "both", limit: int = 20)`
     3. `plain_bm25(paper_ids: list[str], conditions: list[str])`
        (Fixed to the exact same `section_locator` pipeline with
-        `section_labels=False, section_diversity=False`: flat BM25 without heading paths or section diversity.)
+        `section_labels=False`: flat BM25 without heading paths.)
 """
 
 from __future__ import annotations
@@ -280,7 +280,7 @@ class BaselineMCPService(MCPServiceBase):
     def plain_bm25(self, paper_ids: list[str], conditions: list[str]) -> str:
         """
         `B1: plain BM25 snippets` snippet locator using the exact same `locate_evidence`
-        implementation with heading paths and section diversity disabled (flat BM25).
+        implementation with heading paths disabled (flat BM25).
         """
         safe_pids = list(paper_ids or [])
         safe_conds = list(conditions or [])
@@ -292,7 +292,6 @@ class BaselineMCPService(MCPServiceBase):
                 paper_ids=safe_pids,
                 conditions=safe_conds,
                 section_labels=False,
-                section_diversity=False,
             )
             return out.formatted_text, {
                 "truncated": out.truncated,
@@ -391,8 +390,8 @@ class BaselineMCPService(MCPServiceBase):
                     description=(
                         "Check conditions across several papers: locate relevant original quotes, "
                         "returning at most two nonredundant complete-sentence windows per "
-                        "(paper, condition) in one flat BM25 ranking without heading paths or "
-                        "section diversity. HIT is a lexical match; FT_MISS is no match in "
+                        "(paper, condition) in one flat BM25 ranking without heading paths. "
+                        "HIT is a lexical match; FT_MISS is no match in "
                         "fulltext, ABS_MISS is no match in abstract only, NO_TEXT is unavailable. "
                         "You must judge subject, negation and claim support yourself, including "
                         "baseline and survey mentions. Misses are not proof of absence. "

@@ -102,7 +102,6 @@ class TestSectionLocator(unittest.TestCase):
             passages=long_passages,
             conditions=["wall-clock decoding throughput H100"],
             section_labels=True,
-            section_diversity=True,
             max_snippets_per_condition=2,
         )
         self.assertEqual(len(res), 1)
@@ -157,7 +156,6 @@ class TestSectionLocator(unittest.TestCase):
                     paper_ids=mixed_ids,
                     conditions=["training-free KV cache"],
                     section_labels=weighted,
-                    section_diversity=weighted,
                 )
                 self.assertEqual(mixed_out.verified_paper_ids, ["oa:W_H2O_CONF", "oa:W_IEEE_LEGACY"])
                 self.assertEqual(len(mixed_out.results), 2)
@@ -247,53 +245,28 @@ def test_negative_baseline_and_survey_remain_unjudged_verbatim():
         assert not hasattr(result.snippets[0], "section_role")
 
 
-def test_top_two_prefer_different_top_level_sections_without_keyword_roles():
+def test_top_two_pick_by_score_regardless_of_section_and_labels_toggle_display_only():
     items = [
         ("2 Foundations > 2.1 A", "Training-free training-free training-free caching."),
         ("2 Foundations > 2.2 B", "Training-free tensor layout."),
         ("7 検証 > 7.1 C", "Training-free decoding improves latency on GPUs with large tensor blocks in memory layouts."),
     ]
     structured = _run_locator_case(items)
-    flat = _run_locator_case(items, section_labels=False, section_diversity=False)
+    flat = _run_locator_case(items, section_labels=False)
     assert len(structured.snippets) == 2
+    # Pure score ordering: the second pick stays in the higher-scoring same section,
+    # and the labels switch affects only whether the heading path is displayed.
     assert structured.snippets[0].section_title.startswith("2 Foundations")
-    assert structured.snippets[1].section_title.startswith("7 検証")
+    assert structured.snippets[1].section_title.startswith("2 Foundations")
+    assert all(s.section_title for s in structured.snippets)
     assert all(s.section_title == "" for s in flat.snippets)
-    assert structured.snippets[0].text == flat.snippets[0].text
-    assert structured.snippets[0].score == flat.snippets[0].score
+    assert [s.text for s in structured.snippets] == [s.text for s in flat.snippets]
+    assert [s.score for s in structured.snippets] == [s.score for s in flat.snippets]
     flat_out = locate_evidence(
         FixtureBackend(), ["oa:W_H2O_CONF"], ["training-free"],
-        section_labels=False, section_diversity=False,
+        section_labels=False,
     )
-    assert flat_out.section_labels is False and flat_out.section_diversity is False
-
-
-def test_unbundled_labels_without_diversity_keeps_same_section_second_pick():
-    items = [
-        ("2 Foundations > 2.1 A", "Training-free training-free training-free caching."),
-        ("2 Foundations > 2.2 B", "Training-free tensor layout."),
-        ("7 検証 > 7.1 C", "Training-free decoding improves latency on GPUs with large tensor blocks in memory layouts."),
-    ]
-    labelled = _run_locator_case(items, section_labels=True, section_diversity=False)
-    assert len(labelled.snippets) == 2
-    # Without the diversity preference the second pick stays in the higher-scoring
-    # same section, yet the snippet still carries its heading path label.
-    assert labelled.snippets[1].section_title.startswith("2 Foundations")
-    assert all(s.section_title for s in labelled.snippets)
-
-
-def test_unbundled_diversity_without_labels_hides_paths_but_still_diversifies():
-    items = [
-        ("2 Foundations > 2.1 A", "Training-free training-free training-free caching."),
-        ("2 Foundations > 2.2 B", "Training-free tensor layout."),
-        ("7 検証 > 7.1 C", "Training-free decoding improves latency on GPUs with large tensor blocks in memory layouts."),
-    ]
-    out = _run_locator_case(items, section_labels=False, section_diversity=True)
-    assert len(out.snippets) == 2
-    assert all(s.section_title == "" for s in out.snippets)
-    # Diversity selection is independent of display: the cross-section window is picked
-    # even though its path is hidden from the output.
-    assert "latency on GPUs" in out.snippets[1].text
+    assert flat_out.section_labels is False
 
 
 def test_weak_cross_section_hit_does_not_displace_strong_second_hit():

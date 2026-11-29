@@ -18,7 +18,7 @@
 2. **三个核心工具算法测试**
    - `test_search_cluster.py`：验证多查询 RRF 融合、MinHash-LSH + 版本号身份复核去重（含多源异构去重压力评估）、固定种子 Louvain 分簇、导电率诊断与紧凑标识输出。
    - `test_coupling_ppr.py`：验证手算 PPR 稳态解、度惩罚、Hub 剪枝、Salton 余弦归一化、$\ell_{1/2}$ 多源聚合、`coupling_only` 过滤、同源章节折叠、返回值防篡改隔离与进程内 TTL/LRU 分页快照。
-   - `test_section_locator.py`：验证完整句窗口 Okapi BM25、4-shingle 去重、`citelode-html-v2` 完整章节路径保留、跨顶层大节多样性取样及无文本／单篇异常隔离。
+   - `test_section_locator.py`：验证完整句窗口 Okapi BM25、4-shingle 去重、`citelode-html-v2` 完整章节路径保留及无文本／单篇异常隔离。
 
 3. **多源数据底座与 MCP 协议握手**
    - `test_live_backend.py`：模拟 HTTP 验证 OpenAlex/DOI/arXiv 身份解析、同源多 Work ID 合并、100-ID 分块、429 限速与负缓存、native HTML `v2` 层级解析及 ar5iv 版本安全边界。
