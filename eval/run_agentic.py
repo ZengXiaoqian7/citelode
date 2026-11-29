@@ -323,6 +323,7 @@ class TaskRunRecord:
     raw_recommended_ids: List[str] = field(default_factory=list)
     excluded_or_uncertain_ids: List[str] = field(default_factory=list)
     evidence_by_paper: Dict[str, Any] = field(default_factory=dict)
+    tool_call_count: int = 0
 
 
 def extract_paper_ids_from_text(text: str) -> List[str]:
@@ -723,6 +724,7 @@ def run_scripted_arm_task(
         err_reason = (
             f"Zero gold targets recalled (expected any of {task.gold_ids}, got {recommended})"
         )
+    tool_call_count = len(read_trace_events(svc.logger.trace_path))
 
     return (
         TaskRunRecord(
@@ -756,6 +758,7 @@ def run_scripted_arm_task(
             api_reasoning_tokens=None,
             api_usage_turns_covered=0,
             local_estimated_conversation_tokens=cum_conv_tokens,
+            tool_call_count=tool_call_count,
         ),
         tool_names,
     )
@@ -1175,7 +1178,7 @@ def _invoke_host_subprocess(
     *,
     cwd: Path,
     env: Mapping[str, str],
-    timeout_sec: float,
+    timeout_sec: Optional[float],
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         list(cmd),
@@ -1198,7 +1201,7 @@ def run_host_cli_arm_task(
     model: Optional[str],
     max_turns: int,
     environ: Optional[Mapping[str, str]] = None,
-    timeout_sec: float = 600.0,
+    timeout_sec: Optional[float] = 600.0,
     neutral_system_prompt: bool = False,
     repeat_index: int = 0,
     system_prompt_text: Optional[str] = None,
@@ -1271,9 +1274,9 @@ def run_host_cli_arm_task(
                 allowed_mcp_tools,
                 "--system-prompt",
                 arm_instructions,
-                "--max-turns",
-                str(max(1, max_turns)),
             ]
+            if max_turns > 0:
+                cli_argv.extend(["--max-turns", str(max_turns)])
             if model:
                 cli_argv.extend(["--model", model])
             cli_argv.append(task.prompt)
@@ -1452,6 +1455,7 @@ def run_host_cli_arm_task(
             api_reasoning_tokens=api_reasoning,
             api_usage_turns_covered=api_turns_cov,
             local_estimated_conversation_tokens=local_est_conv,
+            tool_call_count=len(events),
         ),
         tool_names,
     )
@@ -1473,6 +1477,7 @@ COMPARISON_CSV_FIELDS: Tuple[str, ...] = (
     "avg_verified_paper_count",
     "avg_unavailable_paper_count",
     "avg_turns",
+    "avg_tool_calls",
     "avg_elapsed_ms",
     "avg_payload_tokens_exploration",
     "avg_payload_tokens_verification",
@@ -1593,12 +1598,15 @@ def evaluate_four_arms(
     """
     if repeats < 1:
         raise ValueError("repeats must be positive")
+    if max_turns < 0:
+        raise ValueError("max_turns must be non-negative; zero omits the host turn cap")
     if workers < 1:
         raise ValueError("workers must be positive")
-    if timeout_sec <= 0:
-        raise ValueError("timeout_sec must be positive")
+    if timeout_sec < 0:
+        raise ValueError("timeout_sec must be non-negative; zero disables the wall-clock timeout")
     if driver not in ("scripted", "codex", "claude"):
         raise ValueError(f"Unsupported driver: {driver!r}; expected scripted | codex | claude.")
+    effective_timeout_sec: Optional[float] = timeout_sec if timeout_sec > 0 else None
     env_map = dict(os.environ if environ is None else environ)
     if snapshot_dir is not None:
         env_map["CITELODE_SNAPSHOT_DIR"] = str(snapshot_dir)
@@ -1722,7 +1730,7 @@ def evaluate_four_arms(
                 model=model,
                 max_turns=max_turns,
                 environ=env_map,
-                timeout_sec=timeout_sec,
+                timeout_sec=effective_timeout_sec,
                 neutral_system_prompt=neutral_system_prompt,
                 repeat_index=repeat_index,
                 system_prompt_text=system_prompt_text,
@@ -1808,6 +1816,7 @@ def evaluate_four_arms(
                 sum(len(r.unavailable_paper_ids) for r in arm_recs) / len(arm_recs), 2
             ),
             "avg_turns": round(sum(r.turns for r in arm_recs) / len(arm_recs), 2),
+            "avg_tool_calls": round(sum(r.tool_call_count for r in arm_recs) / len(arm_recs), 2),
             "avg_elapsed_ms": round(sum(r.elapsed_ms for r in arm_recs) / len(arm_recs), 2),
             "token_count_method": "+".join(prim_methods),
             "payload_token_count_method": payload_method,
@@ -1863,7 +1872,13 @@ def evaluate_four_arms(
     uniform_system_prompt = system_prompt_text or (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else None)
     report = {
         "neutral_system_prompt": neutral_system_prompt,
-        "max_turns": max_turns,
+        "max_turns": max_turns if max_turns > 0 else None,
+        "timeout_sec": effective_timeout_sec,
+        "budget_policy": (
+            "unbounded_agentic_budget"
+            if max_turns <= 0 and effective_timeout_sec is None
+            else "bounded_agentic_budget"
+        ),
         "system_prompt_sha256": (
             hashlib.sha256(uniform_system_prompt.encode("utf-8")).hexdigest()
             if uniform_system_prompt is not None
@@ -2064,7 +2079,12 @@ def main(
     )
     parser.add_argument("--snapshot-dir", default=None)
     parser.add_argument("--repeats", type=int, default=1)
-    parser.add_argument("--max-turns", type=int, default=12)
+    parser.add_argument(
+        "--max-turns",
+        type=int,
+        default=12,
+        help="Maximum host turns; 0 omits the host turn cap for unbounded-budget evaluation.",
+    )
     parser.add_argument(
         "--workers",
         type=int,

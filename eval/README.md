@@ -15,6 +15,8 @@
 | **`eval.run_dedup_eval`** | 多源异构文献去重 3 变体压力消融（`--mode stress`）与 30 题真实多源候选对审计导出（`--mode live`） | `.venv/bin/python -m eval.run_dedup_eval --mode stress --output-dir outputs/dedup_eval` |
 | **`eval.freeze_e4_tasks`** | 校验并冻结 E4 naturalistic task suite 的 provenance、E3 overlap、schema 与 deterministic manifest | `.venv/bin/python -m eval.freeze_e4_tasks --check` |
 
+E4 正式 unbounded-budget 运行（在预注册闸门完成后）应使用 `--system-prompt-file eval/e4_system_prompt.txt --max-turns 0 --timeout-sec 0`；`0` 表示省略宿主 turn cap 并禁用 harness wall-clock timeout，时间/turns/tokens 作为结果变量记录。
+
 ## 2. 公开基准历史支线归档说明
 
 前期面向官方 LitSearch（64,183 篇语料清点、6,760 个空标题 100% 精确恢复、283 万段落零错误流式规范化与 OpenAlex 全局被引计数核验）及 `BenchBackend` 离线向量底座的子包与审计文档已完整冻结于永久归档分支 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`）。

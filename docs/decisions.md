@@ -43,3 +43,7 @@ Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图�
 独立复核认定：E3 的 8 道人工三条件题无预冻结真值且被反复用于开发循环；pooled recall 分母来自推荐并集而非完整候选宇宙；空输出计 0 的全会话 precision 与完成率强混杂；`b0` 更像成本压力参照而非现代公平 baseline；轮数统计、LLM 裁判人工校准与快照 oracle 取样风险尚未闭合。因此，E1–E3 的数字保留为历史测量与 pilot 证据，不再作为“端到端效果已确证”的依据。
 
 作为纠正路径，已冻结 `eval/e4_naturalistic_tasks.jsonl`（16 道 LitSearch naturalistic lookup 任务，四个上游分层各 4 题，逐字保留用户 prompt）与 `eval/e4_system_prompt.txt`，并新增 `eval/freeze_e4_tasks.py` 校验 provenance、E3 overlap、schema 与 deterministic manifest。E4 的完整预注册见 `docs/e4_preregistration.md`；在隔离 live-cache/任务盲快照、轮数口径、人工裁判校准与 exact sign-flip 统计实施完成前，只能运行 pilot，不得宣称 confirmatory E4。
+
+### D13 — E4 采用单一 unbounded-budget regime，而非固定预算/自由预算双轨（2026-11-29）
+
+在 E4 任何宿主会话开始前，预算协议修正为：不设置宿主 turn cap、token cap 或 harness wall-clock timeout（`--max-turns 0 --timeout-sec 0`），只运行自由预算环境。时间与 token 消耗作为结果变量测量，而不是实验约束。这样可以把 E3 中“25 轮内能否完成”与推荐纯度的混杂从主终点中移除；自然终止后仍无合法结构化输出才计为端到端失败。为控制风险，协议同时禁止根据耗时/成本中途选择性地中止某臂；基础设施事故导致的 censoring 必须显式记录。`eval.run_agentic` 已支持 `max_turns=0` 省略宿主 turn cap、`timeout_sec=0` 禁用 wall-clock timeout，并在 summary 中记录 `budget_policy`。

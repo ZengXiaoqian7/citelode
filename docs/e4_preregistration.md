@@ -3,6 +3,8 @@
 **冻结日期**：2026-11-29  
 **状态**：在任何 E4 宿主会话、推荐池审计或结果查看之前冻结。本文只承诺协议，不承诺 E4 已可立即全量运行；第 9 节列出了必须先完成的实施闸门。
 
+**修正案 A1（2026-11-29，仍在任何 E4 宿主会话之前）**：预算政策确定为 unbounded agentic budget——不设置宿主 turn cap、token cap 或 harness wall-clock timeout；只运行该自由预算 regime，不再并行运行固定预算 regime。时间、turns 与 tokens 是结果变量而非设计约束。
+
 ## 1. 不可变 artifacts
 
 | Artifact | SHA-256 / 说明 |
@@ -42,7 +44,9 @@ E1–E3 的 8 道题被反复用于调试、裁判改造和工具改造，存在
 
 ## 4. 宿主、系统提示与臂定义
 
-宿主：与 E3 相同的 Claude Code 系列宿主；正式运行前记录精确模型、CLI 版本、最大轮数、环境变量与并发度。所有臂使用 `eval/e4_system_prompt.txt` 的**逐字节相同**文本，不注入 CiteLode 技能手册。
+宿主：与 E3 相同的 Claude Code 系列宿主；正式运行前记录精确模型、CLI 版本、环境变量、并发度与预算政策。所有臂使用 `eval/e4_system_prompt.txt` 的**逐字节相同**文本，不注入 CiteLode 技能手册。
+
+**预算政策已改定为 unbounded agentic budget**：不设置宿主 turn cap、token cap 或 harness wall-clock timeout；运行命令使用 `--max-turns 0 --timeout-sec 0`，运行清单应记录 `budget_policy="unbounded_agentic_budget"`、`max_turns=null`、`timeout_sec=null`。时间、turns 与 tokens 是要测量的结果变量，不是设计约束。该自由预算协议取代 E3 的固定 25 轮协议；不再跑第二个固定预算 regime。
 
 内部对照臂沿用冻结配置：
 
@@ -73,18 +77,18 @@ E3 的快照由任务查询和 gold 邻域构造，存在 oracle 取样偏差；
 
 ### 主终点
 
-**完成调整后的任务级 verified precision**：把未完成或没有产出结构化推荐列表的会话记为 0；先对同一任务的 repeats 取均值，再形成 16 个任务值。主对照为：
+**自由预算下的任务级 verified precision**：会话被允许运行到自然终止；若自然终止后仍未产出合法结构化推荐列表，或宿主/工具以错误状态结束，则该会话记为 0。先对同一任务的 repeats 取均值，再形成 16 个任务值。主对照为：
 
 > `ours_no_sec_weight − b1`
 
-选择该口径是因为“在预算内产出可信答案”是端到端效用的一部分；但不得把它单独解释成纯推荐质量。
+由于不存在预算性饥饿，该主终点不再混杂“25 轮内能否完成”这一约束；剩余的未完结/空输出视为真实端到端失败。不得把它单独解释成纯推荐质量；非空推荐条件 precision 仍作为诊断性次要指标并列报告。
 
 ### 关键次要终点（均需同时报告）
 
 1. **非空推荐条件 precision**：只在至少产出一个推荐的会话中计算，并显式报告有效会话数；
-2. completion rate 与 starvation/parse-failure rate；
+2. completion rate、natural-termination error rate 与 parse-failure/empty-output rate；
 3. verified relevant yield（每任务 STRICT_VALID/TASK_VALID 数）；
-4. `precision_at_5`、trap rate、API token、tool payload token、turns、tokens per valid paper；
+4. `precision_at_5`、trap rate、wall-clock elapsed time、API token、tool payload token、CLI `num_turns`、MCP tool-call count、tokens per valid paper；
 5. **relative pooled recall**：分母仅为各臂推荐并集池中的 verified valid 项。它不是全语料绝对召回率，标题与正文必须写成 relative pooled recall；若某任务池过小（少于 5 个 verified candidates）则不进入 inferential summary；
 6. blind-spot/coupling-only recall 只在至少 8 个任务有定义时做 inferential 描述，否则只列个案。
 
@@ -98,15 +102,17 @@ E3 的完全事后池化真值存在循环性，E4 采用三层证据：
 
 排除规则只允许在执行前登记：题意本身错误、上游数据源不可用、快照/cutoff 使目标文献根本不可能存在、或系统故障非臂相关。排除与替代任务须写入新 manifest，并保留原 hash。
 
+自由预算运行原则上不得因“耗时太长/花费太高”而中止某臂；那会把成本结果重新变成人为右删失。若因机器重启、网络中断等与臂无关的基础设施事故必须中止，记录为 infrastructure-censored，并在相同任务/臂下重跑一次；若操作者根据运行进度或成本选择中止，该 session 不得悄悄重跑或删除，必须在结果中作为协议偏离单独列出。
+
 ## 9. 全量运行前必须完成的工程闸门
 
 以下项目在本文冻结时**尚未全部完成**；未完成前只能跑 pilot，不能声称 confirmatory E4：
 
 1. 实现并测试每会话隔离 live-cache（或上述任务盲快照构建器）；
-2. 修正宿主终止/轮数统计口径，使 CLI 返回的 `num_turns`、harness `max_turns` 与报告中的 turns 一致可解释；
-3. 把 `--system-prompt-file` 的 prompt hash 与 `max_turns` 写入每次 `agentic_summary.json`（当前代码已加入这两个字段，正式运行需验证）；
+2. 修正宿主轮数统计口径：在 unbounded 协议下不再依赖 `max_turns` 终止，但必须明确 CLI `num_turns`、MCP tool-call count 与用户可见交互轮次之间的定义关系；
+3. 把 `--system-prompt-file` 的 prompt hash、`max_turns=null`、`timeout_sec=null` 与 `budget_policy` 写入每次 `agentic_summary.json`（当前代码已加入这些字段，正式运行需验证）；
 4. 外部 baseline pilot 冻结具体仓库、版本、工具面、数据域与缓存政策；若无法公平挂载，则明确降级为定性 product comparison；
-5. 分析器输出 exact sign-flip p 值与 primary/conditional precision 两种口径，并预先实现 Holm 校正；
+5. 分析器输出 exact sign-flip p 值、主 precision 与非空条件 precision 诊断口径、wall-clock/token 成本分布，并预先实现 Holm 校正；
 6. 人工裁判盲审流程与裁决表在运行前演练至少 10 个非正式候选。
 
 ## 10. 统计推断与多重性
