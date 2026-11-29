@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W7163894506",
+  "title": "Revisiting Tree Search for LLMs: Gumbel and Sequential Halving for Budget-Scalable Reasoning",
+  "year": 2026,
+  "venue": "Proceedings of the International Conference on Automated Planning and Scheduling",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "restoring monotonic scaling without changes to the model or its training"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "ReSCALE, an adaptation of Gumbel AlphaZero MCTS"
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH, GSM8K, or code generation",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "restoring monotonic scaling"
+    }
+  ],
+  "rationale": "The abstract presents ReSCALE as the paper's own tree-search method and states that it makes no changes to the model or its training. It does not establish whether search uses step-level value verification or execution feedback, or explicitly report a GSM8K accuracy-versus-compute curve; the abstract-only evidence therefore cannot confirm all required conditions.",
+  "judge_model_id": "gpt-6.1-terra"
+}

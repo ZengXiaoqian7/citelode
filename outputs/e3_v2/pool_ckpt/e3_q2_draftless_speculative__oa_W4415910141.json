@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4415910141",
+  "title": "CAS-Spec: Cascade Adaptive Self-Speculative Decoding for On-the-Fly Lossless Inference Acceleration of LLMs",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 223,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Experiments > 5.1 Experimental Setup",
+      "verbatim_quote": "All experiments ensure lossless decoding, meaning that the output is identical to that of standard autoregressive decoding."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix E Experimental Details",
+      "verbatim_quote": "Our draft models are constructed using mainly layer sparsity based on SWIFT, which is a training-free and on-the-fly DSIA strategy."
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.1 Experimental Setup",
+      "verbatim_quote": "The primary metric is Speedup, defined as the wall time of autoregressive decoding divided by the wall time of the speculative decoding method."
+    }
+  ],
+  "rationale": "This original paper reports training-free CAS-Spec results on Vicuna models, while separately evaluating a Kangaroo-based variant that uses a trained adapter. Although it asserts lossless experimental outputs, the supplied text does not specify an exact stochastic acceptance and correction procedure or establish a mathematical guarantee that CAS-Spec preserves the autoregressive output distribution; its stated theoretical bounds concern speedup.",
+  "judge_model_id": "gpt-6.1-terra"
+}

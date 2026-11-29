@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W4407764390",
+  "title": "ETS: Efficient Tree Search for Inference-Time Scaling",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 95,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Evaluation > 5.1 Experimental Details",
+      "verbatim_quote": "We leverage the Llemma-34B model (finetuned on Metamath) along with the Llemma-34B PRM from Wu et al. (2024)."
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Algorithm > 4.1 Encouraging KV Sharing",
+      "verbatim_quote": "we design a cost model-based method which we integrate at each step in the search process when determining which trajectories to sample continuations from"
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH, GSM8K, or code generation",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Evaluation > 5.2 Results",
+      "verbatim_quote": "Figure 3 shows the accuracy results relative to efficiency for ETS (in terms of total KV cache size)."
+    }
+  ],
+  "rationale": "ETS is original inference-time tree search: its own selection objective uses process reward scores, and its experiments use existing generator models without describing policy updates during search. However, the reported accuracy curves use KV cache size, and the tables vary search width; the supplied text does not report accuracy against actual tokens, rollouts, or FLOPs as required for C3.",
+  "judge_model_id": "gpt-6.1-terra"
+}

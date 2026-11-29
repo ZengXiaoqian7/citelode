@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W4302305417",
+  "title": "Differentially Private Bias-Term Fine-tuning of Foundation Models",
+  "year": 2024,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "We propose differentially private bias-term fine-tuning (DP-BiTFiT)"
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping book-keeping or sketching",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "parameter efficient (only training about 0.1% of the parameters)"
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "DP-BiTFiT is 2~30X faster and uses 2~8X less memory than DP full fine-tuning"
+    }
+  ],
+  "rationale": "The abstract presents DP-BiTFiT as the paper's own method and reports its speed and memory improvements, so it is not presented as a survey or a baseline-only contribution. However, the abstract does not establish the required clipping and Gaussian-noise mechanism, avoidance of explicit per-example gradients, or whether the reported measurements are peak GPU memory and training throughput on Transformer models.",
+  "judge_model_id": "gpt-6.1-terra"
+}

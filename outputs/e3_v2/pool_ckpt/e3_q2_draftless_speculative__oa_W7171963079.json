@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W7171963079",
+  "title": "A Sparse Glimpse of the Whole: Train-Free Self-Speculative Decoding",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 61,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "MET_OWN_WORK",
+      "section_title": "Introduction",
+      "verbatim_quote": "verification retains the complete KV cache and therefore preserves the target distribution"
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Methodology > Overview of SparseSpec-L",
+      "verbatim_quote": "a single target model acts as both the drafter and the verifier"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "Experiments > Main Results",
+      "verbatim_quote": "SparseSpec-L achieves 2.79× / 2.60× speedup on LongBench v2/InfiniteBench with L3"
+    }
+  ],
+  "rationale": "SparseSpec-L is the paper's own training-free, single-model self-speculative method, and the paper states that its full-context verification preserves the target distribution. Its own experiments report speedups over autoregressive decoding on Llama-3.1-8B-Instruct; the external drafter and EAGLE-3 are comparison baselines.",
+  "judge_model_id": "gpt-6.1-terra"
+}

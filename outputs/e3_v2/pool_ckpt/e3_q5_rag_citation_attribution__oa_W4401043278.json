@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4401043278",
+  "title": "Effective Large Language Model Adaptation for Improved Grounding and Citation Generation",
+  "year": 2024,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "self-ground the claims in their responses and provide accurate citations to retrieved documents"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "generates superior grounded responses with more accurate citations"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "can actively retrieve passages to support the claims that have not been grounded"
+    }
+  ],
+  "rationale": "The abstract presents AGREE as the authors' own framework for grounding claims and generating citations, rather than as a survey. It does not establish that citations are inline, that both citation precision and recall are measured using NLI or human annotation, or that the experiments use multi-document grounding without document ID memorization.",
+  "judge_model_id": "gpt-6.1-terra"
+}

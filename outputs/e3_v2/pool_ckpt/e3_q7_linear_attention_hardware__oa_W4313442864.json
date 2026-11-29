@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4313442864",
+  "title": "Hungry Hungry Hippos: Towards Language Modeling with State Space Models",
+  "year": 2022,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "despite scaling nearly linearly in sequence length instead of quadratically"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "FlashConv uses a fused block FFT algorithm to improve efficiency on sequences up to 8K"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "H3 matches attention on the synthetic languages and comes within 0.4 PPL of Transformers on OpenWebText"
+    }
+  ],
+  "rationale": "The abstract describes original H3 and FlashConv work, but its statement that SSMs scale nearly linearly does not establish the required exact O(L) complexity, and it does not identify a Triton or CUDA kernel or establish its SRAM and HBM behavior. It reports perplexity and a generation speedup, but does not confirm empirical GPU training or prefill throughput; therefore the abstract alone cannot verify all required conditions.",
+  "judge_model_id": "gpt-6.1-terra"
+}

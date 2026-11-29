@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4417537965",
+  "title": "Mitigating Over-Squashing in Graph Neural Networks by Spectrum-Preserving Sparsification",
+  "year": 2025,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 307,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments",
+      "verbatim_quote": "Excessive connectivity can lead to issues such as over-smoothing or disrupting the underlying community structures. On the other hand, GOKU-S (sparsification only) alone fails to achieve significant improvements in connectivity."
+    },
+    {
+      "condition": "C2: discrete graph curvature Ollivier-Ricci Forman or spectral gap effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 GOKU: Proposed Method — A Practical Instance of DSR > 4.2 Graph Sparsification: ISS",
+      "verbatim_quote": "each edge (u,v) is sampled with probability p_{e}\\propto(1+S_{e})R_{e}"
+    },
+    {
+      "condition": "C3: label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 GOKU: Proposed Method — A Practical Instance of DSR > 4.2 Graph Sparsification: ISS",
+      "verbatim_quote": "S_{e}=(1+\\cos(x_{u},x_{v}))/2\\in[0,1] is the normalized cosine similarity between original node features, and R_{e} is the edge’s ER."
+    }
+  ],
+  "rationale": "This original paper proposes GOKU, a topological densification–sparsification method, and its own ablation discusses balancing connectivity against the risk of over-smoothing. Its rewiring uses spectral information, effective resistance, and node features without requiring class labels as inputs; the experiments tune rewiring hyperparameters using validation performance.",
+  "judge_model_id": "gpt-6.1-terra"
+}

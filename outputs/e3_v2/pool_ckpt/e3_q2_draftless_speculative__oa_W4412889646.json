@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4412889646",
+  "title": "CLaSp: In-Context Layer Skip for Self-Speculative Decoding",
+  "year": 2025,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "without altering the original distribution of the generated text"
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "CLaSp does not require additional drafting modules or extra training"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "achieves a speedup of 1.3× ∼ 1.7× on LLaMA3 series models"
+    }
+  ],
+  "rationale": "The abstract presents CLaSp as an original self-speculative decoding method that uses layer skipping without additional drafting modules or training. It claims unchanged output distribution and speedup on LLaMA3, but the abstract alone does not establish a mathematical guarantee of distribution matching or specify that the reported speedup is measured in wall-clock decoding time.",
+  "judge_model_id": "gpt-6.1-terra"
+}

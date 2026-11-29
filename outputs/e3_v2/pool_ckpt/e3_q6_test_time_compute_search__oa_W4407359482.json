@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W4407359482",
+  "title": "Can 1B LLM Surpass 405B LLM? Rethinking Compute-Optimal Test-Time Scaling",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 150,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "External TTS, which improves the reasoning performance via sampling or search-based methods with fixed LLMs"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Rethinking Compute-Optimal Test-Time Scaling > 3.1 Compute-Optimal Scaling Strategy Should be Reward-Aware",
+      "verbatim_quote": "For search-based methods, PRMs guide the selection at each response step"
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH GSM8K or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 How to Scale Test-Time Compute Optimally? > 4.2 How does TTS improve with different policy models and PRMs? (Q1)",
+      "verbatim_quote": "Figure 4: Performance of Llama-3.1-8B-Instruct and Qwen2.5-7B-Instruct on MATH-500 with different PRMs and TTS strategies."
+    }
+  ],
+  "rationale": "This is an original empirical research paper that proposes a reward-aware compute-optimal TTS strategy, using fixed policy models and incorporating PRM-guided step selection in search. Its own MATH-500 experiments compare performance across compute budgets, including search-based methods; the RL-based methods discussed elsewhere are comparison methods rather than policy updates in the proposed TTS strategy.",
+  "judge_model_id": "gpt-6.1-terra"
+}

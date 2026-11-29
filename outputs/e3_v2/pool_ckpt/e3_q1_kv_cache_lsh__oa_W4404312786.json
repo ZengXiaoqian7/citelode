@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4404312786",
+  "title": "MagicPIG: LSH Sampling for Efficient LLM Generation",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "we propose MagicPIG, a heterogeneous system based on Locality Sensitive Hashing (LSH)"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "we propose MagicPIG, a heterogeneous system based on Locality Sensitive Hashing (LSH)"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "MagicPIG can improve decoding throughput by up to $5×$ across various GPU hardware"
+    }
+  ],
+  "rationale": "The abstract presents MagicPIG as the paper's own LSH-based system and reports decoding throughput speedups across GPU hardware. It does not establish whether the method requires fine-tuning or learned router training, so C1 cannot be verified from the available abstract.",
+  "judge_model_id": "gpt-6.1-terra"
+}

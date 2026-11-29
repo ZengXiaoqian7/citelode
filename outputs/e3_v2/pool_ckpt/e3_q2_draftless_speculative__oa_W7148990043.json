@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W7148990043",
+  "title": "Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding",
+  "year": 2026,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 342,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Method: Goose > 4.2 Unified Verification and Non-Degradation > Greedy walk with source priority.",
+      "verbatim_quote": "the walk advances to a child whose draft token equals the target model’s greedy argmax at the current node—pure token-identity matching, with no per-token score gate"
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.4 Analysis > Source decomposition and synergy.",
+      "verbatim_quote": "Goose has no neural drafter: the draft comes from table lookup, and the only model call per cycle is the verification forward."
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.4 Analysis > Source decomposition and synergy.",
+      "verbatim_quote": "On Llama-3-8B HumanEval, \\tau{=}4.11 yields a measured 3.36\\times speedup"
+    }
+  ],
+  "rationale": "Goose is original research: its own method uses context lookup and target-model logits to build drafts, and verifies candidates by exact greedy token matching. Its own experiments report wall-clock speedup on Llama and Vicuna models; trained EAGLE heads are baselines, not part of Goose. The lossless guarantee supported by the supplied method and experiments is for greedy decoding; sampling-based verification is identified as future work.",
+  "judge_model_id": "gpt-6.1-terra"
+}

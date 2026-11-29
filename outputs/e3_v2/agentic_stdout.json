@@ -1,0 +1,130 @@
+{
+  "b0": {
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "tools": [
+      "raw_search",
+      "raw_citations",
+      "raw_fulltext"
+    ],
+    "tasks": 24,
+    "completion_rate": 0.4583,
+    "avg_gold_recall": null,
+    "trap_hit_count": 0,
+    "trap_avoidance_rate": null,
+    "truncation_rate": 1.0,
+    "avg_verified_paper_count": 16.17,
+    "avg_unavailable_paper_count": 0.71,
+    "avg_turns": 39.29,
+    "avg_elapsed_ms": 319649.66,
+    "token_count_method": "provider_api_usage+tiktoken:cl100k_base",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "local_fallback_estimate:tiktoken:cl100k_base+provider_api_usage",
+    "avg_payload_tokens_total": 243498.7,
+    "avg_payload_tokens_exploration": 69108.4,
+    "avg_payload_tokens_verification": 174390.2,
+    "avg_cumulative_conversation_tokens": 1169752.3,
+    "avg_api_prompt_tokens": null,
+    "avg_api_completion_tokens": null,
+    "avg_api_total_tokens": null,
+    "avg_api_cached_tokens": 1085431.7
+  },
+  "b1": {
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "tools": [
+      "raw_search",
+      "raw_citations",
+      "plain_bm25"
+    ],
+    "tasks": 24,
+    "completion_rate": 0.5417,
+    "avg_gold_recall": null,
+    "trap_hit_count": 0,
+    "trap_avoidance_rate": null,
+    "truncation_rate": 1.0,
+    "avg_verified_paper_count": 28.08,
+    "avg_unavailable_paper_count": 0.71,
+    "avg_turns": 31.62,
+    "avg_elapsed_ms": 302414.25,
+    "token_count_method": "provider_api_usage+tiktoken:cl100k_base",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "local_fallback_estimate:tiktoken:cl100k_base+provider_api_usage",
+    "avg_payload_tokens_total": 83124.7,
+    "avg_payload_tokens_exploration": 73104.5,
+    "avg_payload_tokens_verification": 10020.2,
+    "avg_cumulative_conversation_tokens": 1181577.5,
+    "avg_api_prompt_tokens": null,
+    "avg_api_completion_tokens": null,
+    "avg_api_total_tokens": null,
+    "avg_api_cached_tokens": 1103911.0
+  },
+  "ours_no_sec_weight": {
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "tools": [
+      "search_and_cluster",
+      "expand_by_coupling",
+      "locate_evidence"
+    ],
+    "tasks": 24,
+    "completion_rate": 0.9583,
+    "avg_gold_recall": null,
+    "trap_hit_count": 0,
+    "trap_avoidance_rate": null,
+    "truncation_rate": 1.0,
+    "avg_verified_paper_count": 38.0,
+    "avg_unavailable_paper_count": 1.54,
+    "avg_turns": 15.08,
+    "avg_elapsed_ms": 297176.38,
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "avg_payload_tokens_total": 30796.5,
+    "avg_payload_tokens_exploration": 14920.6,
+    "avg_payload_tokens_verification": 15875.9,
+    "avg_cumulative_conversation_tokens": 423828.1,
+    "avg_api_prompt_tokens": 396221.6,
+    "avg_api_completion_tokens": 27606.5,
+    "avg_api_total_tokens": 423828.1,
+    "avg_api_cached_tokens": 346605.3
+  },
+  "ours_full": {
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "tools": [
+      "search_and_cluster",
+      "expand_by_coupling",
+      "locate_evidence"
+    ],
+    "tasks": 24,
+    "completion_rate": 0.9583,
+    "avg_gold_recall": null,
+    "trap_hit_count": 0,
+    "trap_avoidance_rate": null,
+    "truncation_rate": 1.0,
+    "avg_verified_paper_count": 39.0,
+    "avg_unavailable_paper_count": 2.0,
+    "avg_turns": 16.17,
+    "avg_elapsed_ms": 302572.47,
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "avg_payload_tokens_total": 35796.5,
+    "avg_payload_tokens_exploration": 18002.7,
+    "avg_payload_tokens_verification": 17793.8,
+    "avg_cumulative_conversation_tokens": 528410.5,
+    "avg_api_prompt_tokens": 499652.0,
+    "avg_api_completion_tokens": 28758.4,
+    "avg_api_total_tokens": 528410.5,
+    "avg_api_cached_tokens": 447474.7
+  }
+}

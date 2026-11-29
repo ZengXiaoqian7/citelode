@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W4401307656",
+  "title": "Inference Scaling Laws: An Empirical Analysis of Compute-Optimal Inference for Problem-Solving with Language Models",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 187,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Compute-Optimal Inference for Problem-Solving > 3.1 Inference Strategies > 3.1.2 Reward Balanced Search ( Rebase )",
+      "verbatim_quote": "We view the fine-tuned LLM as a policy πθ which generates the solution step by step."
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Compute-Optimal Inference for Problem-Solving > 3.1 Inference Strategies > 3.1.2 Reward Balanced Search ( Rebase )",
+      "verbatim_quote": "use a process reward model to determine how much each node should be expanded at each depth"
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH GSM8K or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.2 Compute-Optimal Model Size > Llemma-7B achieves competitive accuracy to Llemma-34B with less compute.",
+      "verbatim_quote": "Fig. 4 and Fig. 5 shows the relationship between error rate and inference FLOPs for Llemma 7B and Llemma 34B using different inference strategies."
+    }
+  ],
+  "rationale": "This original research proposes Rebase, which uses a process reward model to guide expansion of intermediate solution steps, and reports its error-rate scaling against inference FLOPs on MATH and GSM8K. The generators are supervised fine-tuned before evaluation, but Rebase samples from the resulting fixed policy during inference; the supplied method specifies no policy RL or test-time weight updates.",
+  "judge_model_id": "gpt-6.1-terra"
+}

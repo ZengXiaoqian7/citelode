@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W4310822350",
+  "title": "Exploring the Limits of Differentially Private Deep Learning with Group-wise Clipping",
+  "year": 2023,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 260,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Efficient Private Learning with Adaptive Per-layer Clipping > 3.3 Adaptive Per-layer Clipping Can Be as Effective as Flat Clipping",
+      "verbatim_quote": "Algorithm 1 delineates the overall procedure in pseudocode, where per-layer gradient clipping in conjunction with backpropagation occurs on lines 7-12, adaptive private quantile estimation occurs on lines 15-18, and noise allocation occurs on line 13."
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping book-keeping or sketching",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Efficient Private Learning with Adaptive Per-layer Clipping > 3.1 Per-layer Clipping DP-SGD Can Be Almost as Efficient as Non-private Sgd",
+      "verbatim_quote": "This implementation results in private training that is as memory-efficient as non-private training since per-example gradients are not instantiated"
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Efficient Private Learning with Adaptive Per-layer Clipping > 3.1 Per-layer Clipping DP-SGD Can Be Almost as Efficient as Non-private Sgd",
+      "verbatim_quote": "Figure 1 shows that carefully implemented per-layer clipping matches the memory profile and almost matches the training throughput of non-private learning for an autoregressive fine-tuning task with GPT-2 on a single GPU"
+    }
+  ],
+  "rationale": "This original paper proposes an efficient per-layer clipping implementation and accounts for Gaussian noise and privacy expenditure, while avoiding instantiation of per-example gradients. Its own GPT-2 experiment reports memory-profile and throughput comparisons, but the supplied text does not state an empirical peak GPU memory reduction against a comparator; the plotted values are not available in the supplied text.",
+  "judge_model_id": "gpt-6.1-terra"
+}

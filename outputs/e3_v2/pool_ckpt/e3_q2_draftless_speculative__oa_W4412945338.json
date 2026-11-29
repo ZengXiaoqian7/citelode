@@ -1,0 +1,36 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4412945338",
+  "title": "SAM Decoding: Speculative Decoding via Suffix Automaton",
+  "year": 2025,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 174,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 SAM-Decoding > 3.3 Update of Suffix Automaton",
+      "verbatim_quote": "After the draft is generated, we verify it using the large language model (LLM) and accept the correct tokens",
+      "section_title_note": ""
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 SAM-Decoding > 3.1 Suffix Automaton Construction",
+      "verbatim_quote": "SAM-Decoding builds suffix automaton (SAM) by utilizing common text corpus and the current text sequence"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments",
+      "verbatim_quote": "Experimental results on Spec-Bench, HumanEval and HAGRID when using Vicuna-7B-v1.3 are shown in Table 1"
+    }
+  ],
+  "rationale": "The original paper evaluates its standalone, retrieval-based SAM-Decoding on Vicuna-7B and reports wall-clock speedups; its optional EAGLE-2 combination is distinct from that standalone configuration. However, the supplied text does not specify or prove an acceptance procedure that guarantees exact autoregressive output-distribution matching: it describes accepting correct tokens and reports greedy-decoding experiments, while the abstract's general description of speculative decoding as lossless does not establish the required guarantee for this method.",
+  "judge_model_id": "gpt-6.1-terra"
+}

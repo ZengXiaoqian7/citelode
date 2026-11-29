@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4412888613",
+  "title": "LongCite: Enabling LLMs to Generate Fine-grained Citations in Long-Context QA",
+  "year": 2025,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 171,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 CoF: Automatic SFT Data Construction For LQAC > 3.1 Pipeline Details",
+      "verbatim_quote": "the LLM generates fine-grained sentence-level citations for each statement by extracting supporting sentences from the corresponding chunk-level citations"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 LongCite: Teach Long-context LLMs to Generate Citations > 4.3 Human Evaluation",
+      "verbatim_quote": "manually annotated the citation recall and precision following the same standard as GPT-4o evaluation"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 CoF: Automatic SFT Data Construction For LQAC > 3.1 Pipeline Details",
+      "verbatim_quote": "we split the context into 128-token chunks and use each sentence in the answer to retrieve l_{\\text{max}} chunks"
+    }
+  ],
+  "rationale": "This original paper proposes CoF and evaluates it on LongBench-Cite, including the multi-document HotpotQA and DuReader datasets. CoF retrieves chunks from the supplied context and extracts statement-level sentence citations; the paper also reports human-annotated citation precision and recall for its trained models. Its cited sentence numbers index supplied context rather than memorized document IDs.",
+  "judge_model_id": "gpt-6.1-terra"
+}

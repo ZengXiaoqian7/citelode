@@ -1,0 +1,102 @@
+{
+  "record": {
+    "task_id": "e3_q4_learned_streaming_sketches",
+    "arm": "ours_no_sec_weight",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 11,
+    "elapsed_ms": 229843.39,
+    "payload_tokens_total": 26066,
+    "payload_tokens_exploration": 12664,
+    "payload_tokens_verification": 13402,
+    "cumulative_conversation_tokens": 263592,
+    "recommended_ids": [
+      "oa:W7133241065",
+      "oa:W2909813108",
+      "oa:W4417448198"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_no_sec_weight_e3_q4_learned_streaming_sketches.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "## Analysis Summary\n\nI systematically searched the literature on learning-augmented streaming frequency estimation, then verified each candidate against the three conditions via full-text evidence localization.\n\n### Recommended papers (all three conditions verified)\n\n**1. `oa:W7133241065` — \"Improved Frequency Estimation Algorithms with and without Predictions\" (2023)** — Highest confidence (full text). Operates in a stream with space bound B = number of CM/CS table entries; extends Count-Min and Count-Sketch with a heavy-hitter oracle while explicitly retaining worst-case guarantees (\"the learned version automatically inherits any worst case guarantees from the unlearned version\"); evaluated on the CAIDA and AOL real-world datasets with/without ML predictions.\n\n**2. `oa:W2909813108` — \"Learning-Based Frequency Estimation Algorithms\" (Hsu, Indyk, Katabi, Vakilian, ICLR'19)** — The seminal work. Abstract confirms streaming with limited storage, ML + formal guarantees (\"we prove that our learning-based algorithms have lower estimation errors than their non-learning counterparts\"), and two real-world datasets. Independently verified in-corpus: it \"initiated the study of learning-augmented frequency estimation by extending the classical CM and CS algorithms… via a heavy-hitters oracle\" and used \"the CAIDA and AOL datasets.\" (Direct text is abstract-only; residual conditions verified via corroborating quotes.)\n\n**3. `oa:W4417448198` — \"Optimized Learned Count-Min Sketch\" (2025)** — Full text. PL-CMS routes items by learned model score into a unique bucket (exact counting) or one of G partitioned CMS instances under a fixed memory budget; proves an upper bound on intolerable-error probability that holds \"regardless of how the score space is divided\" (noting \"Classical CMS provides such bounds, ensuring reliability, but LCMS does not\"); experiments use the real AOL query log (21M queries) with error-vs-memory evaluation.\n\n### Key exclusions\n\n- **`oa:W2967227187`** (Aamand–Indyk–Vakilian, Zipfian): own experiments are **synthetic-only** with an error-free oracle — fails C3.\n- **`oa:W3042441546`** (optimal hashing): uses AOL data, but the learned deterministic hash scheme shows no verified worst-case bound under imperfect predictions — fails C2's bound clause.\n- **`oa:W4407129651`, `oa:W4407129792`, `oa:W7154994229`**: learned variants of **Space Saving** (competing-counter), not randomized hashing sketches — fail C2.\n- Neural/post-hoc approaches (Lego Sketch, RatioSketch, UCL-sketch, PS-ML, SketchBuilder): no formal worst-case bounds, mostly abstract-only.\n- Bayesian-nonparametric CMS variants: no ML heavy-hitter predictions; text corpora rather than packet/query logs.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W7133241065\", \"oa:W2909813108\", \"oa:W4417448198\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W2967227187\", \"reason\": \"Theoretical CM/CS analysis under Zipfian; own experiments explicitly synthetic-only with an error-free oracle — fails C3.\"},\n    {\"paper_id\": \"oa:W3042441546\", \"reason\": \"Learns a deterministic hashing/grouping scheme; uses AOL data but no verified worst-case error bound under imperfect predictions — C2 bound clause unverified.\"},\n    {\"paper_id\": \"oa:W4407129651\", \"reason\": \"Learned Space Saving (competing-counter) with Bloom filter, not a randomized hashing sketch — fails C2 mechanism.\"},\n    {\"paper_id\": \"oa:W4407129792\", \"reason\": \"Learning-augmented Space Saving over sliding windows, not a CM/CS-type hashing sketch — fails C2.\"},\n    {\"paper_id\": \"oa:W7154994229\", \"reason\": \"Partitioned Learned Space Saving — competing-counter structure, abstract-only — fails C2.\"},\n    {\"paper_id\": \"oa:W7202196245\", \"reason\": \"Fast construction of LCMS thresholds via ternary search; no verified worst-case bound under imperfect predictions.\"},\n    {\"paper_id\": \"oa:W7238624529\", \"reason\": \"Abstract-only; formal bounds and real-stream experiments unverifiable.\"},\n    {\"paper_id\": \"oa:W7137805936\", \"reason\": \"UCL-sketch uses compressive sensing + learned buckets, not CM/CS hashing integration; abstract-only.\"},\n    {\"paper_id\": \"oa:W4414586817\", \"reason\": \"Lego Sketch (MANN neural sketch); empirical robustness only, no formal worst-case bounds — fails C2.\"},\n    {\"paper_id\": \"oa:W7138442051\", \"reason\": \"RatioSketch neural correction layer; abstract-only, no worst-case bound evidence.\"},\n    {\"paper_id\": \"oa:W7196932937\", \"reason\": \"SketchBuilder proactive sketch construction; abstract-only, no formal bound under imperfect predictions.\"},\n    {\"paper_id\": \"oa:W7225078554\", \"reason\": \"PS-ML post-hoc regression on sketch outputs; no worst-case guarantees — fails C2.\"},\n    {\"paper_id\": \"oa:W3127588162\", \"reason\": \"CMS-PYP Bayesian nonparametric update, not ML heavy-hitter predictions; text data, not packet/query streams.\"},\n    {\"paper_id\": \"oa:W3127424279\", \"reason\": \"Bayesian nonparametric CMS; experiments on 20 Newsgroups/Enron text, no ML oracle — fails C2/C3.\"},\n    {\"paper_id\": \"oa:W4308756715\", \"reason\": \"Conformal coverage intervals for random queries on any sketch; text/DNA data — fails C2/C3.\"},\n    {\"paper_id\": \"oa:W3126867710\", \"reason\": \"Support estimation in sublinear time, not a sublinear-space streaming sketch — task mismatch.\"},\n    {\"paper_id\": \"oa:W3015311529\", \"reason\": \"Composable sketches for functions of frequencies with noisy advice — different task; abstract-only.\"},\n    {\"paper_id\": \"oa:W4226052359\", \"reason\": \"Double-hashing explicitly avoids ML models — not learning-augmented.\"},\n    {\"paper_id\": \"oa:W4328028610\", \"reason\": \"Attack paper on learned sketches, not a proposed algorithm.\"},\n    {\"paper_id\": \"oa:W2996022682\", \"reason\": \"No text available — unverifiable.\"},\n    {\"paper_id\": \"oa:W7112897587\", \"reason\": \"Thesis on advice-driven sketches for high-order moments/quantiles — task mismatch.\"},\n    {\"paper_id\": \"oa:W3183292179\", \"reason\": \"Survey of sketches in traffic measurement — excluded per constraints.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W7133241065\": {\n      \"C1\": \"Streaming algorithm; 'B denotes the space bound, the total number of entries used in the CM or CS tables' — sublinear sketch memory, single pass over stream with oracle queries.\",\n      \"C2\": \"Extends 'the classical CM and CS algorithms... via a heavy-hitters oracle'; 'our algorithm has worst case guarantees' — learned version inherits worst-case bounds from the unlearned half regardless of prediction quality.\",\n      \"C3\": \"'We use the same two real-world datasets and predictions from [36]: the CAIDA and AOL datasets'; evaluates with and without ML-based predictions vs prior work.\"\n    },\n    \"oa:W2909813108\": {\n      \"C1\": \"'Streaming algorithms which can process very large data using limited storage' — sublinear-memory single-pass sketching (abstract).\",\n      \"C2\": \"'Combine the benefits of machine learning with the formal guarantees available through algorithm theory. We prove that our learning-based algorithms have lower estimation errors than their non-learning counterparts'; independently verified as extending CM and CS via a learned heavy-hitters oracle.\",\n      \"C3\": \"'Evaluate our algorithms on two real-world datasets'; corroborated in-corpus as the CAIDA network packet and AOL query log datasets with error-vs-space comparisons.\"\n    },\n    \"oa:W4417448198\": {\n      \"C1\": \"PL-CMS = pre-trained model + G CMS tables + unique bucket under fixed memory budget; CMS-based sublinear-memory streaming updates.\",\n      \"C2\": \"Partitions learned score space into groups each with its own CMS; 'minimizing the upper bound on the probability of intolerable error under a fixed memory budget' with proof of correctness; bound holds 'regardless of how the score space is divided'; notes 'LCMS does not' offer such bounds while classical CMS does.\",\n      \"C3\": \"AOL query log (21M queries, ~650K users, 90 days); model trained on first 5 days of AOL; memory-vs-error evaluation figures.\"\n    }\n  },\n  \"notes\": \"Coverage: 3 papers verified for all conditions — the seminal Hsu et al. ICLR'19 LCMS paper (verified via abstract plus corroborating in-corpus quotes for CM/CS mechanism and CAIDA+AOL datasets), its improved-parsimonious successor with explicit worst-case guarantees and CAIDA/AOL experiments, and OptLCMS which restores provable error bounds lost by vanilla LCMS on the real AOL stream. Main exclusion axes: Space-Saving/competing-counter learning variants (fail the randomized-hashing-sketch requirement), learned deterministic hashing without worst-case bounds, neural-sketch post-hoc correctors lacking formal guarantees, and synthetic-only evaluations (notably the otherwise on-point Zipfian analysis of Aamand–Indyk–Vakilian, whose own experiments use a perfect oracle on synthetic data).\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_no_sec_weight_e3_q4_learned_streaming_sketches.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 22,
+    "unavailable_paper_ids": [
+      "oa:W2996022682"
+    ],
+    "text_scope_counts": {
+      "fulltext": 9,
+      "abstract_fallback": 13,
+      "unavailable": 1
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 243647,
+    "api_completion_tokens": 19945,
+    "api_total_tokens": 263592,
+    "api_cached_tokens": 200704,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 11,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W7133241065",
+      "oa:W2909813108",
+      "oa:W4417448198"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W2967227187",
+      "oa:W3042441546",
+      "oa:W4407129651",
+      "oa:W4407129792",
+      "oa:W7154994229",
+      "oa:W7202196245",
+      "oa:W7238624529",
+      "oa:W7137805936",
+      "oa:W4414586817",
+      "oa:W7138442051",
+      "oa:W7196932937",
+      "oa:W7225078554",
+      "oa:W3127588162",
+      "oa:W3127424279",
+      "oa:W4308756715",
+      "oa:W3126867710",
+      "oa:W3015311529",
+      "oa:W4226052359",
+      "oa:W4328028610",
+      "oa:W2996022682",
+      "oa:W7112897587",
+      "oa:W3183292179"
+    ],
+    "evidence_by_paper": {
+      "oa:W7133241065": {
+        "C1": "Streaming algorithm; 'B denotes the space bound, the total number of entries used in the CM or CS tables' — sublinear sketch memory, single pass over stream with oracle queries.",
+        "C2": "Extends 'the classical CM and CS algorithms... via a heavy-hitters oracle'; 'our algorithm has worst case guarantees' — learned version inherits worst-case bounds from the unlearned half regardless of prediction quality.",
+        "C3": "'We use the same two real-world datasets and predictions from [36]: the CAIDA and AOL datasets'; evaluates with and without ML-based predictions vs prior work."
+      },
+      "oa:W2909813108": {
+        "C1": "'Streaming algorithms which can process very large data using limited storage' — sublinear-memory single-pass sketching (abstract).",
+        "C2": "'Combine the benefits of machine learning with the formal guarantees available through algorithm theory. We prove that our learning-based algorithms have lower estimation errors than their non-learning counterparts'; independently verified as extending CM and CS via a learned heavy-hitters oracle.",
+        "C3": "'Evaluate our algorithms on two real-world datasets'; corroborated in-corpus as the CAIDA network packet and AOL query log datasets with error-vs-space comparisons."
+      },
+      "oa:W4417448198": {
+        "C1": "PL-CMS = pre-trained model + G CMS tables + unique bucket under fixed memory budget; CMS-based sublinear-memory streaming updates.",
+        "C2": "Partitions learned score space into groups each with its own CMS; 'minimizing the upper bound on the probability of intolerable error under a fixed memory budget' with proof of correctness; bound holds 'regardless of how the score space is divided'; notes 'LCMS does not' offer such bounds while classical CMS does.",
+        "C3": "AOL query log (21M queries, ~650K users, 90 days); model trained on first 5 days of AOL; memory-vs-error evaluation figures."
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

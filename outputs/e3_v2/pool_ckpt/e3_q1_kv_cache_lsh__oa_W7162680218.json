@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W7162680218",
+  "title": "UNIQUE: Universal Top-k Sparse Attention for Training-free Inference and Sparsity-aware Training",
+  "year": 2026,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "for both training-free use and sparsity-aware training"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "estimates per-page importance with a simple yet accurate score combining the mean of the page’s keys as a representative vector with their standard deviation as an offset term"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "at least 5.3 × end-to-end decoding speedup over a vLLM-based dense model"
+    }
+  ],
+  "rationale": "The abstract presents UNIQUE as an original method supporting training-free use and reports an end-to-end decoding speedup, alongside a separate sparsity-aware training scheme. Its described page-selection score does not establish heavy-hitter token eviction or LSH, so C2 cannot be confirmed from the abstract alone.",
+  "judge_model_id": "gpt-6.1-terra"
+}

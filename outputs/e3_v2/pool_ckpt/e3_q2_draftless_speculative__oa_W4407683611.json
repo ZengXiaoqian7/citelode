@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4407683611",
+  "title": "QuantSpec: Self-Speculative Decoding with Hierarchical Quantized KV Cache",
+  "year": 2025,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 190,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 QuantSpec > 4.2 Hierarchical KV Cache",
+      "verbatim_quote": "the target model with an INT8 KV cache maintains competitve generation quality with respect to the FP16 baseline"
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 QuantSpec > 4.3 KV Cache with Double Full Precision Buffer > 4.3.3 Summary",
+      "verbatim_quote": "QuantSpec allows the draft and target models to share the same architecture in a self-speculative decoding manner"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 QuantSpec > 4.3 KV Cache with Double Full Precision Buffer > 4.3.1 Challenges with KV Cache Quantization and Speculative Decoding",
+      "verbatim_quote": "Llama-2-7B-32K-Instruct ... QuantSpec ... 2.08"
+    }
+  ],
+  "rationale": "QuantSpec is original self-speculative research and reports its own decoding speedups on LLaMA-2, with no external draft model or trained auxiliary head described. However, the supplied text gives no mathematical guarantee of exact distribution matching; its target uses an INT8 KV cache and is described as having comparable quality to the FP16 baseline, which does not establish losslessness.",
+  "judge_model_id": "gpt-6.1-terra"
+}

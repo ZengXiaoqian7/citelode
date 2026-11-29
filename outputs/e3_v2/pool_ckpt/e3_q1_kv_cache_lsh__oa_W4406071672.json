@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4406071672",
+  "title": "Ada-KV: Optimizing KV Cache Eviction by Adaptive Budget Allocation for Efficient LLM Inference",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 438,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.3 Optimizing Top- k Methods with Adaptive Budget Allocation",
+      "verbatim_quote": "It begins by identifying the B largest attention weights across all heads within a single layer. Based on the frequency of selection in each head, the strategy dynamically determines the budget allocation"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.4 Integration into Existing Cache Eviction Methods",
+      "verbatim_quote": "followed by a Top- k selection of past cache elements outside the observation window. These selected elements, along with others within the observation window, are retained, while the rest are evicted."
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.4 Computation Efficiency Under Adaptive Allocation",
+      "verbatim_quote": "Ada-SnapKV achieves peak memory usage and decoding latency comparable to the original SnapKV, and both significantly outperform the full cache case."
+    }
+  ],
+  "rationale": "This is original research proposing adaptive allocation and integrating it into its own attention-weight-based Top-k eviction methods; the described allocation and selection require no learned router or model fine-tuning. The authors report their own decoding-latency comparison against a full cache using custom CUDA kernels, although the supplied text does not give a numerical speedup or GPU model.",
+  "judge_model_id": "gpt-6.1-terra"
+}

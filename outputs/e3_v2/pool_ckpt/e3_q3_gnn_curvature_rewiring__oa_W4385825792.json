@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4385825792",
+  "title": "On the Trade-off between Over-smoothing and Over-squashing in Deep Graph Neural Networks",
+  "year": 2023,
+  "venue": "ACM International Conference on Information and Knowledge Management (CIKM)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 90,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "5. Curvature Rewiring Algorithm > 5.1. Stochastic Jost and Liu Curvature Rewiring Details",
+      "verbatim_quote": "We stochastically add and remove edges only during training, so we can alleviate over-squashing and over-smoothing"
+    },
+    {
+      "condition": "C2: discrete graph curvature Ollivier-Ricci Forman or spectral gap effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "5. Curvature Rewiring Algorithm > 5.1. Stochastic Jost and Liu Curvature Rewiring Details",
+      "verbatim_quote": "SJLR first computes a bank of potential good edges to add \\(\\mathcal{E}_{a}\\) for improving the JLC curvature"
+    },
+    {
+      "condition": "C3: label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "5. Curvature Rewiring Algorithm > 5.1. Stochastic Jost and Liu Curvature Rewiring Details",
+      "verbatim_quote": "edges are added and removed while training the GNN using JLC and node-embeddings information"
+    }
+  ],
+  "rationale": "The paper proposes its own graph rewiring algorithm, SJLR, and analyzes the interaction between over-smoothing and over-squashing; its experiments include an edge-addition and removal ablation using SGC. Rewiring decisions use curvature and node embeddings rather than ground-truth labels, although the GNN is trained on labeled data and rewiring hyperparameters are selected on a validation set.",
+  "judge_model_id": "gpt-6.1-terra"
+}

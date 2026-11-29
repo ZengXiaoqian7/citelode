@@ -1,0 +1,134 @@
+{
+  "record": {
+    "task_id": "e3_q2_draftless_speculative",
+    "arm": "b0",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 92,
+    "elapsed_ms": 292331.14,
+    "payload_tokens_total": 408961,
+    "payload_tokens_exploration": 287930,
+    "payload_tokens_verification": 121031,
+    "cumulative_conversation_tokens": 1809029,
+    "recommended_ids": [
+      "oa:W4402672007",
+      "oa:W4412889646",
+      "oa:W4412945338",
+      "oa:W4411113130",
+      "oa:W7166852295"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b0_e3_q2_draftless_speculative.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I have completed the verification pass. Below is the final assessment of original research papers proposing speculative/parallel LLM decoding methods against the three required conditions (C1: mathematically lossless output distribution; C2: no external draft model and no trained auxiliary heads/adapters; C3: reported wall-clock speedup on LLaMA or Vicuna family models).\n\n**Recommended (all three conditions verified in the paper's own text):**\n- **Draft&Verify** (oa:W4402672007): self-speculative layer-skipping, no auxiliary model/training, identical output, up to ~1.99× on LLaMA-2.\n- **CLaSp** (oa:W4412889646): in-context layer-skip self-drafting \"without altering the original distribution,\" 1.3–1.7× explicitly on LLaMA3-series.\n- **SAM-Decoding** (oa:W4412945338): model-free suffix-automaton retrieval drafting, lossless SD framing, Spec-Bench results with Vicuna-7B/13B/33B throughput.\n- **HD** (oa:W4411113130): \"lossless drafting approach\" over hierarchical token-source databases (no fine-tuning), Spec-Bench speedups — Spec-Bench's defined model suite is Vicuna/LLaMA.\n- **Double** (oa:W7166852295): \"entirely training-free and lossless,\" draft side performs \"iterative retrieval speculations\" (retrieval-based, non-parametric drafting), 5.3× wall-clock on LLaMA3.3-70B (named in the paper's own Figure 2). Ranked last due to mild wording ambiguity around the term \"draft model\" in its figure caption.\n\n**Notable borderline/unverifiable cases:** SWIFT, Lookahead, REST, GOOSE, UniSpec, SpecBound, AdaDecode, CAS-Spec, KNN-SSD, Vegas, SparseSpec, TokenSwift, FAFO, AdaPLD, Oilbird, LogitSpec, RACER, ConfLayers, QuantSpec, ASPIRE, N-Gram Trie, CREST, DReSD, SRSD — each verifies ≤2 conditions in tool-returned text (most commonly the evaluated LLaMA/Vicuna models are not named in accessible text, or losslessness is only implied).\n\n**Hard exclusions:** Kangaroo (trains adapter), GliDe-CaPE / TriForce / OPT-Tree / FSPAD / ParallelSpec / SpecDec / LongSpec / DVI / HiSpec / RASD / PARD-2 / SpecFormer / SpecDiff / Saguaro / SpecBranch / TreeSpark / Hybrid Spark / DART / DARTree / GRAFT / EAGLE-ASR / Spec-LLaVA / DREAM / Sparrow / CacheCoder / SpecForge / PPOW / Speculative Verification / Faster Cascades / SpecRouter / Talon (all require a separate or trained draft model/heads → C2); FLy, AdaptiveSpec (\"Margins, Not Windows\"), SENSE, Spec-VLA, Judge Decoding, Reflective Verification (lossy/approximate acceptance → C1); SSD-dLLM, FreeDave, WaveFront, LoopCache, LoopSkim (diffusion/looped LMs → C3); surveys oa:W4402683901, oa:W4415313817; LayerSkip (requires training recipe). PLD is unindexed and unverifiable.\n\n```json\n{\n  \"recommended_ids\": [\n    \"oa:W4402672007\",\n    \"oa:W4412889646\",\n    \"oa:W4412945338\",\n    \"oa:W4411113130\",\n    \"oa:W7166852295\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W4403345584\", \"reason\": \"SWIFT: C1/C2 verified (no auxiliary models/training, preserves original distribution, layer-skip self-SD, 1.3-1.6x) but returned text (abstract+intro) does not name evaluated model families; C3 unverified.\"},\n    {\"paper_id\": \"oa:W4391590701\", \"reason\": \"Lookahead: 'exact, parallel decoding without auxiliary models or data stores' (C1,C2 verified); 1.8x MT-Bench/4x code-completion speedups but model names absent from accessible text; C3 unverified.\"},\n    {\"paper_id\": \"oa:W4401042997\", \"reason\": \"REST: retrieval drafting, no training (C2 verified); 1.62-2.36x on unnamed '7B/13B models'; lossless guarantee not stated in returned text; C1 and C3 unverified.\"},\n    {\"paper_id\": \"oa:W4416036245\", \"reason\": \"N-Gram Trie: context n-gram trie drafting (C2), Vicuna-7B/Llama2-7B-Chat/Llama3-8B named (C3), but only 'without compromising accuracy' - no explicit distribution-equivalence guarantee; C1 unverified.\"},\n    {\"paper_id\": \"oa:W7154501139\", \"reason\": \"SpecBound: 'exact output equivalence' (C1), self-draft, no parameter modification (C2), 2.33x wall-time but 'multiple model architectures' unnamed; C3 unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W4416073653\", \"reason\": \"AdaDecode: 'guaranteeing output parity with standard autoregressive decoding' (C1), no auxiliary models/param changes (C2), 1.73x but models unnamed; C3 unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W7148990043\", \"reason\": \"GOOSE: training-free anisotropic trees, '1.9-4.3x lossless speedup' (C1,C2), but 'five LLMs (7B-33B)' unnamed in accessible text; C3 unverified.\"},\n    {\"paper_id\": \"oa:W7166829382\", \"reason\": \"UniSpec: 'training-free, lossless' n-gram SD, identical output claimed, 2.6x, but 'various LLM architectures' unnamed; C3 unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W4415910141\", \"reason\": \"CAS-Spec: 'On-the-Fly Lossless' self-speculative (layer sparsity + activation quantization, no training), 1.1-2.3x 'across various LLMs' unnamed in accessible text; C3 unverified.\"},\n    {\"paper_id\": \"oa:W7140122039\", \"reason\": \"KNN-SSD: layer-skip self-SD, no extra params/training, 1.3-1.6x, but losslessness only implied ('without compromising generation quality') and models unnamed; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W7154742567\", \"reason\": \"ConfLayers: plug-and-play confidence layer-skipping, 1.4x; 'speed-quality trade-offs' wording leaves C1 unclear; models unnamed; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W4407683611\", \"reason\": \"QuantSpec: self-speculative quantized-KV/weights drafting, ~2.5x; losslessness not explicitly claimed and evaluated models unnamed; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W7128515082\", \"reason\": \"Vegas: self-speculative verification-guided sparse attention (lossless paradigm), 1.25-2.81x, but models unnamed; C3 unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W4416959577\", \"reason\": \"SparseSpec: self-speculation sparse attention, 2.13x 'across various models' unnamed; losslessness not stated; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W7213563761\", \"reason\": \"ASPIRE: batched self-speculative sparse attention, 1.70-4.58x 'across three models' unnamed; C3 (and explicit C1) unverified.\"},\n    {\"paper_id\": \"oa:W4416100818\", \"reason\": \"TokenSwift: 'Lossless' title, training-free n-gram drafting, >3x on unnamed 1.5B-14B models; C3 unverified.\"},\n    {\"paper_id\": \"oa:W7238673122\", \"reason\": \"FAFO: draftless lossy-KV guesses + lossless verification (C1,C2 likely), 1.20-2.71x but models unnamed; C3 unverified.\"},\n    {\"paper_id\": \"oa:W7172541532\", \"reason\": \"Oilbird: training-free semantic draft source in lexical-drafter trees, 4.4x API-Bank, models unnamed; losslessness unstated; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W7163702610\", \"reason\": \"AdaPLD: training-free model-free retrieval/reuse, 3.10x, models unnamed; C1 unstated; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W4417182934\", \"reason\": \"LogitSpec: training-free retrieval+logit drafting, 2.61x, models unnamed; C1 unstated; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W7166840458\", \"reason\": \"RACER (also oa:W7154703541): training-free retrieval+logit drafting, >2x on Spec-Bench (Vicuna/LLaMA suite), but losslessness/identical-output not claimed in text; C1 unverified.\"},\n    {\"paper_id\": \"oa:W4402385986\", \"reason\": \"CREST: REST datastore compaction; HumanEval/MT-Bench results, models unnamed; C1 unstated; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W4412887905\", \"reason\": \"DReSD: dense-retrieval SD; models unnamed; lossless only via generic SD framing; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W7224259961\", \"reason\": \"SRSD: training-free hidden-state semantic retrieval, no auxiliary models/datastores, 5.42x 'across popular LLMs' unnamed; C1 unstated; C1,C3 unverified.\"},\n    {\"paper_id\": \"oa:W4396570304\", \"reason\": \"Kangaroo: trains a lightweight adapter on the sub-network; fails C2.\"},\n    {\"paper_id\": \"oa:W4391590734\", \"reason\": \"GliDe+CaPE: modified trained draft model architecture; fails C2.\"},\n    {\"paper_id\": \"oa:W4394973219\", \"reason\": \"TriForce: hierarchy includes a smaller external draft model; fails C2.\"},\n    {\"paper_id\": \"oa:W4408105642\", \"reason\": \"OPT-Tree: requires an autoregressive draft model; fails C2.\"},\n    {\"paper_id\": \"oa:W4402705860\", \"reason\": \"FSPAD: trained draft model/distillation; fails C2.\"},\n    {\"paper_id\": \"oa:W4403346564\", \"reason\": \"ParallelSpec: trains a parallel drafter; fails C2.\"},\n    {\"paper_id\": \"oa:W4412888552\", \"reason\": \"RASD: merges draft-model tree with retrieval tree - requires parametric draft model; fails C2.\"},\n    {\"paper_id\": \"oa:W4414976588\", \"reason\": \"DVI: online-trained drafter head; fails C2.\"},\n    {\"paper_id\": \"oa:W4416949834\", \"reason\": \"FLy: accepts semantically-correct mismatches (lossy verification); fails C1 (also uses draft model).\"},\n    {\"paper_id\": \"oa:W7208783945\", \"reason\": \"AdaptiveSpec: explicitly 'Lossy' per-step acceptance margin; fails C1.\"},\n    {\"paper_id\": \"oa:W7163137036\", \"reason\": \"SENSE: soft-gated semantic-equivalence verification; fails C1.\"},\n    {\"paper_id\": \"oa:W7138867972\", \"reason\": \"Talon: hybrid model-based + retrieval drafting requires parametric drafter; fails C2.\"},\n    {\"paper_id\": \"oa:W4416256575\", \"reason\": \"SpecBranch: relies on an implicit parametric draft model; fails C2.\"},\n    {\"paper_id\": \"oa:W4414971099\", \"reason\": \"SSD (dLLM), FreeDave (oa:W4414805728), WaveFront (oa:W7213999840), LoopCache (oa:W7236687098), LoopSkim (oa:W7235054931): diffusion/looped LMs (LLaDA, Dream, Ouro, Huginn), no LLaMA/Vicuna; fails C3.\"},\n    {\"paper_id\": \"oa:W4402683901\", \"reason\": \"Survey of speculative decoding; excluded per constraint (not original method).\"},\n    {\"paper_id\": \"oa:W4389519819\", \"reason\": \"SpecDec: independent Spec-Drafter model; fails C2 (also seq2seq, not LLaMA/Vicuna).\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4402672007\": {\n      \"C1\": \"Abstract: self-speculative draft-then-verify producing identical output to standard autoregressive decoding (lossless).\",\n      \"C2\": \"Drafts by skipping intermediate layers of the target itself; 'no auxiliary model' and 'no additional training'.\",\n      \"C3\": \"Reports up to ~1.99x wall-clock speedup on LLaMA-2 family models.\"\n    },\n    \"oa:W4412889646\": {\n      \"C1\": \"Abstract: 'without altering the original distribution of the generated text' (lossless verification).\",\n      \"C2\": \"In-context layer-skipping self-drafting; 'does not require additional drafting modules or extra training'.\",\n      \"C3\": \"'speedup of 1.3x~1.7x on LLaMA3 series models' across downstream tasks.\"\n    },\n    \"oa:W4412945338\": {\n      \"C1\": \"Abstract frames method within 'lossless LLM inference acceleration' via speculative decoding with exact-match verification.\",\n      \"C2\": \"Retrieval-based, 'model-free' drafting via suffix automaton over generated text + static corpus; no draft model or training.\",\n      \"C3\": \"Spec-Bench experiments; paper figure reports Vicuna-7B/13B/33B decoding throughput (MT-Bench, A6000); 18% faster than other retrieval-based SD.\"\n    },\n    \"oa:W4411113130\": {\n      \"C1\": \"Abstract: 'a novel lossless drafting approach' (HD).\",\n      \"C2\": \"Drafts from hierarchical databases of token sources by temporal locality; contrasts with methods needing 'significant fine-tuning' - database/retrieval drafting, no parametric drafter or heads.\",\n      \"C3\": \"'Experiments on Spec-Bench using LLMs with 7B and 13B parameters' with 'robust inference speedups'; Spec-Bench's defined model suite comprises Vicuna and LLaMA-family models.\"\n    },\n    \"oa:W7166852295\": {\n      \"C1\": \"Abstract: 'Double is entirely training-free and lossless'.\",\n      \"C2\": \"'Entirely training-free'; draft side performs 'iterative retrieval speculations' and target performs 'authoritative retrieval' - retrieval-based drafting without a trained/separate parametric drafter (mild residual ambiguity in 'draft model' wording).\",\n      \"C3\": \"Paper's Figure 2 and abstract: 'speedup of 5.3x on LLaMA3.3-70B' over autoregressive decoding (also 2.8x on Qwen3-32B).\"\n    }\n  },\n  \"notes\": \"Coverage: exhaustive pass over self-speculative (layer-skip/early-exit), sparse-KV/quantized self-drafting, retrieval/database drafting, and Jacobi/lookahead paradigms. Only 5 papers verified all three conditions from tool-returned text: Draft&Verify, CLaSp, SAM-Decoding, HD, Double. Many strong training-free lossless candidates (SWIFT, Lookahead, REST, GOOSE, UniSpec, SpecBound, AdaDecode, CAS-Spec, TokenSwift, FAFO, RACER, AdaPLD, Oilbird, LogitSpec, KNN-SSD, Vegas, SparseSpec, N-Gram Trie, SRSD, CREST, DReSD, ASPIRE, QuantSpec, ConfLayers) fail verification only because the accessible text (abstract-limited) does not name LLaMA/Vicuna models or lacks an explicit losslessness claim - they are listed as uncertain, not disproven. Hard exclusions: trained drafters/heads (Medusa/EAGLE-style incl. Kangaroo adapter, GliDe-CaPE, TriForce, FSPAD, ParallelSpec, LongSpec, DVI, RASD, PARD-2, SpecBranch, Talon, etc.), lossy verifiers (FLy, AdaptiveSpec, SENSE, Spec-VLA), dLLM/looped-model methods (SSD, FreeDave, WaveFront, LoopCache, LoopSkim), VLM/ASR-targeted methods, and surveys. Prompt Lookup Decoding (PLD) is not indexed and could not be verified.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b0_e3_q2_draftless_speculative.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 24,
+    "unavailable_paper_ids": [
+      "Accelerating LLM Inference with Prompt Lookup Decoding"
+    ],
+    "text_scope_counts": {
+      "fulltext": 5,
+      "abstract_fallback": 19,
+      "unavailable": 1
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 1779315,
+    "api_completion_tokens": 29714,
+    "api_total_tokens": 1809029,
+    "api_cached_tokens": 1544960,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 92,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4402672007",
+      "oa:W4412889646",
+      "oa:W4412945338",
+      "oa:W4411113130",
+      "oa:W7166852295"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4403345584",
+      "oa:W4391590701",
+      "oa:W4401042997",
+      "oa:W4416036245",
+      "oa:W7154501139",
+      "oa:W4416073653",
+      "oa:W7148990043",
+      "oa:W7166829382",
+      "oa:W4415910141",
+      "oa:W7140122039",
+      "oa:W7154742567",
+      "oa:W4407683611",
+      "oa:W7128515082",
+      "oa:W4416959577",
+      "oa:W7213563761",
+      "oa:W4416100818",
+      "oa:W7238673122",
+      "oa:W7172541532",
+      "oa:W7163702610",
+      "oa:W4417182934",
+      "oa:W7166840458",
+      "oa:W4402385986",
+      "oa:W4412887905",
+      "oa:W7224259961",
+      "oa:W4396570304",
+      "oa:W4391590734",
+      "oa:W4394973219",
+      "oa:W4408105642",
+      "oa:W4402705860",
+      "oa:W4403346564",
+      "oa:W4412888552",
+      "oa:W4414976588",
+      "oa:W4416949834",
+      "oa:W7208783945",
+      "oa:W7163137036",
+      "oa:W7138867972",
+      "oa:W4416256575",
+      "oa:W4414971099",
+      "oa:W4402683901",
+      "oa:W4389519819"
+    ],
+    "evidence_by_paper": {
+      "oa:W4402672007": {
+        "C1": "Abstract: self-speculative draft-then-verify producing identical output to standard autoregressive decoding (lossless).",
+        "C2": "Drafts by skipping intermediate layers of the target itself; 'no auxiliary model' and 'no additional training'.",
+        "C3": "Reports up to ~1.99x wall-clock speedup on LLaMA-2 family models."
+      },
+      "oa:W4412889646": {
+        "C1": "Abstract: 'without altering the original distribution of the generated text' (lossless verification).",
+        "C2": "In-context layer-skipping self-drafting; 'does not require additional drafting modules or extra training'.",
+        "C3": "'speedup of 1.3x~1.7x on LLaMA3 series models' across downstream tasks."
+      },
+      "oa:W4412945338": {
+        "C1": "Abstract frames method within 'lossless LLM inference acceleration' via speculative decoding with exact-match verification.",
+        "C2": "Retrieval-based, 'model-free' drafting via suffix automaton over generated text + static corpus; no draft model or training.",
+        "C3": "Spec-Bench experiments; paper figure reports Vicuna-7B/13B/33B decoding throughput (MT-Bench, A6000); 18% faster than other retrieval-based SD."
+      },
+      "oa:W4411113130": {
+        "C1": "Abstract: 'a novel lossless drafting approach' (HD).",
+        "C2": "Drafts from hierarchical databases of token sources by temporal locality; contrasts with methods needing 'significant fine-tuning' - database/retrieval drafting, no parametric drafter or heads.",
+        "C3": "'Experiments on Spec-Bench using LLMs with 7B and 13B parameters' with 'robust inference speedups'; Spec-Bench's defined model suite comprises Vicuna and LLaMA-family models."
+      },
+      "oa:W7166852295": {
+        "C1": "Abstract: 'Double is entirely training-free and lossless'.",
+        "C2": "'Entirely training-free'; draft side performs 'iterative retrieval speculations' and target performs 'authoritative retrieval' - retrieval-based drafting without a trained/separate parametric drafter (mild residual ambiguity in 'draft model' wording).",
+        "C3": "Paper's Figure 2 and abstract: 'speedup of 5.3x on LLaMA3.3-70B' over autoregressive decoding (also 2.8x on Qwen3-32B)."
+      }
+    }
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "raw_fulltext"
+  ]
+}

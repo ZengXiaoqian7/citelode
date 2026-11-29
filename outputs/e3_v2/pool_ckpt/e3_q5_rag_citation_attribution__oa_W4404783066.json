@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4404783066",
+  "title": "Towards Verifiable Text Generation with Evolving Memory and Self-Reflection",
+  "year": 2024,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 211,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Methodology > 2.1 Overall Framework",
+      "verbatim_quote": "each claim s_{i} cites a list of passages"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix B Datasets and Settings > Citation Precision.",
+      "verbatim_quote": "The precision score for a citation is 1 if the associated claim has a citation recall of 1 and the citation is not irrelevant"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Experiment > 3.3 Implementation Details",
+      "verbatim_quote": "we use Wikipedia dump from Dec. 20, 2018 as our retrieval corpus and use DPR Karpukhin et al. (2020) as our dense retriever"
+    }
+  ],
+  "rationale": "This original research paper proposes VTG, which generates claims with citations to retrieved passages and evaluates its own outputs for citation quality across five datasets. Its citation precision penalizes irrelevant citations, while citation recall requires cited passages to entail each claim according to an NLI model; its grounding uses retrieved Wikipedia documents rather than memorized document IDs.",
+  "judge_model_id": "gpt-6.1-terra"
+}

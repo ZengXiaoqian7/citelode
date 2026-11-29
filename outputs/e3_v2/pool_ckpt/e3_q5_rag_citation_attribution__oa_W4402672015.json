@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4402672015",
+  "title": "Learning to Generate Answers with Citations via Factual Consistency Models",
+  "year": 2024,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 232,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Preliminaries > Task description.",
+      "verbatim_quote": "one or multiple relevant passages C_{i}⊆P are cited in each generated sentence s_{i} (indicated by brackets with a passage index, e.g. “[1]” for p_{1})"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Discussion > Ablation.",
+      "verbatim_quote": "By adding WS, we see an improvement of 18.3 and 16.7 citation recall and precision points on ASQA, respectively."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix A Appendix > A.2 Experimental Setup > Passage Retrieval.",
+      "verbatim_quote": "For the retriever R we use GTR ( Ni et al., 2021 ) for ASQA and Hagrid (Wikipedia), BM25 for ELI5 (CommonCrawl"
+    }
+  ],
+  "rationale": "CaLF is an original fine-tuning framework for sentence-level citations to retrieved passages, and its experiments report both citation recall and precision. The evaluation uses an NLI-trained T5-11B model; precision penalizes irrelevant citations, including those whose removal leaves the remaining citations sufficient. Its retrievers supply three external passages per instance, with no DSI-style memorized document ID mechanism described.",
+  "judge_model_id": "gpt-6.1-terra"
+}

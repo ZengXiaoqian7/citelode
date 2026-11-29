@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7138304954",
+  "title": "Mamba-3: Improved Sequence Modeling using State Space Principles",
+  "year": 2026,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 388,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.3 Multi-Input, Multi-Output > Chunked Algorithm for MIMO SSMs.",
+      "verbatim_quote": "Thus, setting CR=N=P yields a total FLOP count of 8TRN²"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.3 Multi-Input, Multi-Output > Chunked Algorithm for MIMO SSMs.",
+      "verbatim_quote": "Our released Triton Mamba-3 SISO kernels are roughly on par with the Triton Mamba-2 kernels"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix G Inference Kernel Latency Analysis > G.2 Extended Prefill and Prefill+Decode Latency Measurements > Setting.",
+      "verbatim_quote": "We use a single H100-SXM 80GB GPU and report wall-clock times (in seconds) over three repetitions."
+    }
+  ],
+  "rationale": "This original paper proposes and evaluates pure Mamba-3 SSMs, gives a linear-time chunked algorithm, and describes its own Triton kernels; it also reports perplexity and zero-shot and retrieval evaluations. The supplied text says GPU wall-clock times were measured and gives a relative kernel slowdown, but it omits the referenced prefill benchmark results and supplies no wall-clock time or throughput values, so C3 is not directly established.",
+  "judge_model_id": "gpt-6.1-terra"
+}

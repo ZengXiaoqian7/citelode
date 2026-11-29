@@ -1,0 +1,98 @@
+{
+  "record": {
+    "task_id": "e3_q4_learned_streaming_sketches",
+    "arm": "b1",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 46,
+    "elapsed_ms": 294661.63,
+    "payload_tokens_total": 75169,
+    "payload_tokens_exploration": 66152,
+    "payload_tokens_verification": 9017,
+    "cumulative_conversation_tokens": 1071420,
+    "recommended_ids": [
+      "oa:W7133241065",
+      "oa:W2909813108",
+      "oa:W4417448198"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b1_e3_q4_learned_streaming_sketches_r2.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "Based on systematic verification across the indexed corpus, here is my assessment.\n\n## Recommended papers (all three conditions verified)\n\n**1. `oa:W7133241065` — Aamand et al., \"Improved Frequency Estimation Algorithms with and without Predictions\" (NeurIPS 2023).** Strongest verification. Streaming sketch using hash functions into B buckets with a Count-Sketch table as the basic building block (C1). Integrates a learned heavy-hitter oracle; \"the learned version of the algorithm automatically inherits any worst case guarantees from the unlearned version\" — formal worst-case error bounds hold even under bad predictions (C2). Evaluates on CAIDA internet packet streams and AOL query logs with varying space, plus synthetic Zipfian (C3).\n\n**2. `oa:W2909813108` — Hsu, Indyk, Katabi, Vakilian, \"Learning-Based Frequency Estimation Algorithms\" (ICLR 2019).** The seminal paper. Its own abstract verifies streaming with limited storage, ML + formal algorithmic guarantees, and evaluation on two real-world datasets; corpus fulltext of citing papers confirms the mechanism (heavy-hitter predictor + Count-Min/Count-Sketch retaining worst-case guarantees) and that its empirical evaluation was on \"networking and query log data sets\" (the AOL-style word-search query log). Caveat: only its abstract was indexed, so verification is partly corroborated by indexed text of other papers.\n\n**3. `oa:W4417448198` — Nishishita, Sato, Matsui, \"Optimized Learned Count-Min Sketch\" (2025).** ML score routes elements to a unique bucket (exact counting) or per-group CMS tables — i.e., CMS hashing integrated with learned predictions, with a proven upper bound on \"intolerable error probability\" under a fixed memory budget (all elements still receive a CMS/UB-bound estimate regardless of prediction quality). \"Figure 3: Memory Usage vs. Error\" evaluated on the AOL query log. Moderate confidence: bound is probabilistic and stated under assumptions.\n\n## Key exclusions\n- `oa:W2967227187` (Aamand–Indyk–Vakilian Zipfian): theory of learned CM/CS under imperfect oracle, but own experiments are synthetic Zipfian only → fails C3.\n- `oa:W4407129651` (LSS) and `oa:W4407129792` (LWCSS): learned *Space-Saving/WCSS* competing-counter structures, not randomized hashing sketches → fails C2 (despite CAIDA experiments).\n- `oa:W4415083829`: learned Misra–Gries (deterministic counters), not a hashing sketch → fails C2.\n- `oa:W3042441546`: learns the hash function itself; no worst-case bound under imperfect predictions → fails C2.\n- `oa:W4226052359`: double-hashing without learned predictions → fails C2.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W7133241065\", \"oa:W2909813108\", \"oa:W4417448198\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W2967227187\", \"reason\": \"Fails C3: its own experiments use a synthetic Zipfian stream (n=10K); the 'networking and query log' evaluation it cites is Hsu et al.'s prior work, not its own experiments.\"},\n    {\"paper_id\": \"oa:W4407129651\", \"reason\": \"Fails C2: learned variant of Space Saving, a competing-counter (non-hashing) algorithm, not a randomized hashing sketch like Count-Min/Count-Sketch.\"},\n    {\"paper_id\": \"oa:W4407129792\", \"reason\": \"Fails C2: LWCSS is built on Window Compact Space-Saving (counter-based), not a hashing sketch; CAIDA experiments present.\"},\n    {\"paper_id\": \"oa:W4415083829\", \"reason\": \"Fails C2: frequency-estimation contribution is learning-augmented Misra-Gries (deterministic counters), not Count-Min/Count-Sketch-style hashing.\"},\n    {\"paper_id\": \"oa:W3042441546\", \"reason\": \"Fails C2: learns the hashing scheme itself via optimization+ML on a stream prefix; no worst-case error bound for unseen/imperfectly predicted elements.\"},\n    {\"paper_id\": \"oa:W4226052359\", \"reason\": \"Fails C2: explicitly avoids ML models; heavy hitters identified by a stream prefix, not learned predictions.\"},\n    {\"paper_id\": \"oa:W7238624529\", \"reason\": \"Abstract-only: verifies ML-predictor training for Hsu-style learned Count-Min, but its own streaming bounds and real-data experiments cannot be verified.\"},\n    {\"paper_id\": \"oa:W7202196245\", \"reason\": \"AOL query-log experiments confirmed, but no evidence of proven worst-case bounds (C2) and no clear error-vs-memory sweep (C3).\"},\n    {\"paper_id\": \"oa:W7137805936\", \"reason\": \"Abstract-only: UCL-sketch claims provable error bound and real datasets, but hashing-sketch integration and dataset identity unverifiable.\"},\n    {\"paper_id\": \"oa:W7133483237\", \"reason\": \"Abstract-only: covers frequency estimation with a heavy-hitter oracle in time-decay models, but C2 hashing-sketch integration and C3 datasets unverifiable.\"},\n    {\"paper_id\": \"oa:W4407424947\", \"reason\": \"Abstract-only: LLM-Sketch separates large/small flows with an LLM; worst-case bounds under imperfect predictions unverifiable.\"},\n    {\"paper_id\": \"oa:W4376619184\", \"reason\": \"No text available; cannot verify any condition.\"},\n    {\"paper_id\": \"oa:W7196932937\", \"reason\": \"Abstract-only: real-trace heavy-hitter results shown, but Count-Min-style hashing integration and worst-case bounds unverifiable.\"},\n    {\"paper_id\": \"oa:W7225078554\", \"reason\": \"Post-sketch ML regression on counters; no worst-case bound under imperfect predictions; abstract-only anyway.\"},\n    {\"paper_id\": \"oa:W3015311529\", \"reason\": \"Abstract-only and scope mismatch: composable sketches for functions of frequencies/weighted sampling, not per-item frequency estimation or heavy hitters with CM/CS.\"},\n    {\"paper_id\": \"oa:W3127424279\", \"reason\": \"Fails C2: Bayesian nonparametric CMS posterior estimates; no heavy-hitter predictions or worst-case bounds; real data is textual, not network/query logs.\"},\n    {\"paper_id\": \"oa:W3127588162\", \"reason\": \"Fails C2: Bayesian Pitman-Yor CMS; no worst-case bound under imperfect predictions; real data is textual.\"},\n    {\"paper_id\": \"oa:W4308756715\", \"reason\": \"Fails C2: conformal-inference intervals over sketches, not ML heavy-hitter/frequency predictions.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W7133241065\": {\n      \"C1\": \"Insertion-only stream; 'total of B buckets' with k hash functions mapping to [B/k]; single CS (Count-Sketch) table as building block — sublinear single-pass sketch.\",\n      \"C2\": \"Learned version uses heavy-hitter oracle predictions and 'automatically inherits any worst case guarantees from the unlearned version'; worst-case bounds required even if 'the learned predictions have high error'.\",\n      \"C3\": \"Experiments on CAIDA (Tier-1 ISP IP-packet streams) and AOL query logs 'with varying space', i.e., error-vs-memory trade-offs, plus synthetic Zipfian.\"\n    },\n    \"oa:W2909813108\": {\n      \"C1\": \"Abstract: streaming algorithms processing very large data 'using limited storage'; learned CM/CS structure is a sublinear-space single-pass sketch.\",\n      \"C2\": \"Abstract: combines ML with 'formal guarantees' and proves lower estimation errors; corroborated by indexed text describing it as augmenting Count-Min/Count-Sketch with a learned heavy-hitter oracle while retaining worst-case guarantees (imperfect oracle analyzed in Aamand et al.).\",\n      \"C3\": \"Abstract: evaluation on 'two real-world datasets'; corroborated by Aamand et al. ('empirical evaluation on networking and query log data sets') and Inami–Matsui ('Hsu et al.'s experiment used a dataset that aggregated word-search relationships daily'), i.e., network packet and AOL-style query-log streams.\"\n    },\n    \"oa:W4417448198\": {\n      \"C1\": \"CMS-family probabilistic data structure for per-element frequency estimation over the stream/multiset (learned CMS lineage), memory-efficient fixed-size sketch.\",\n      \"C2\": \"ML model routes elements by score: high-score to unique bucket for exact counting, others to per-group CMS tables; proves upper bound on 'intolerable error probability' minimized under fixed memory budget — every element retains a CMS/UB error bound regardless of prediction quality.\",\n      \"C3\": \"AOL query log dataset (21M queries) with 'Figure 3: Memory Usage vs. Error' trade-off curves.\"\n    }\n  },\n  \"notes\": \"Three papers verified against all conditions: NeurIPS'23 (Aamand et al.) has airtight full-text verification (hashing sketch + worst-case-inherited learned variant + CAIDA/AOL error-vs-space experiments); Hsu et al. ICLR'19 is the seminal match — corpus only indexed its abstract, so C2/C3 are confirmed via corroborating indexed text (learned CM/CS + oracle; networking and AOL query-log datasets); OptLCMS (2025) integrates score-routed CMS tables + exact-count bucket with a proven intolerable-error bound and AOL memory-vs-error results. Learned Space-Saving/WCSS/Misra-Gries variants fail C2 (not randomized hashing sketches) despite CAIDA experiments; the Zipfian-analysis paper fails C3 (synthetic-only experiments); Bayesian CMS variants and learned-hash-scheme fail C2 (no worst-case bounds under imperfect predictions); several abstract-only/no-text candidates remain uncertain.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b1_e3_q4_learned_streaming_sketches_r2.json",
+    "repeat_index": 2,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 16,
+    "unavailable_paper_ids": [
+      "oa:W4376619184"
+    ],
+    "text_scope_counts": {
+      "fulltext": 8,
+      "abstract_fallback": 8,
+      "unavailable": 1
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 1041332,
+    "api_completion_tokens": 30088,
+    "api_total_tokens": 1071420,
+    "api_cached_tokens": 935808,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 46,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W7133241065",
+      "oa:W2909813108",
+      "oa:W4417448198"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W2967227187",
+      "oa:W4407129651",
+      "oa:W4407129792",
+      "oa:W4415083829",
+      "oa:W3042441546",
+      "oa:W4226052359",
+      "oa:W7238624529",
+      "oa:W7202196245",
+      "oa:W7137805936",
+      "oa:W7133483237",
+      "oa:W4407424947",
+      "oa:W4376619184",
+      "oa:W7196932937",
+      "oa:W7225078554",
+      "oa:W3015311529",
+      "oa:W3127424279",
+      "oa:W3127588162",
+      "oa:W4308756715"
+    ],
+    "evidence_by_paper": {
+      "oa:W7133241065": {
+        "C1": "Insertion-only stream; 'total of B buckets' with k hash functions mapping to [B/k]; single CS (Count-Sketch) table as building block — sublinear single-pass sketch.",
+        "C2": "Learned version uses heavy-hitter oracle predictions and 'automatically inherits any worst case guarantees from the unlearned version'; worst-case bounds required even if 'the learned predictions have high error'.",
+        "C3": "Experiments on CAIDA (Tier-1 ISP IP-packet streams) and AOL query logs 'with varying space', i.e., error-vs-memory trade-offs, plus synthetic Zipfian."
+      },
+      "oa:W2909813108": {
+        "C1": "Abstract: streaming algorithms processing very large data 'using limited storage'; learned CM/CS structure is a sublinear-space single-pass sketch.",
+        "C2": "Abstract: combines ML with 'formal guarantees' and proves lower estimation errors; corroborated by indexed text describing it as augmenting Count-Min/Count-Sketch with a learned heavy-hitter oracle while retaining worst-case guarantees (imperfect oracle analyzed in Aamand et al.).",
+        "C3": "Abstract: evaluation on 'two real-world datasets'; corroborated by Aamand et al. ('empirical evaluation on networking and query log data sets') and Inami–Matsui ('Hsu et al.'s experiment used a dataset that aggregated word-search relationships daily'), i.e., network packet and AOL-style query-log streams."
+      },
+      "oa:W4417448198": {
+        "C1": "CMS-family probabilistic data structure for per-element frequency estimation over the stream/multiset (learned CMS lineage), memory-efficient fixed-size sketch.",
+        "C2": "ML model routes elements by score: high-score to unique bucket for exact counting, others to per-group CMS tables; proves upper bound on 'intolerable error probability' minimized under fixed memory budget — every element retains a CMS/UB error bound regardless of prediction quality.",
+        "C3": "AOL query log dataset (21M queries) with 'Figure 3: Memory Usage vs. Error' trade-off curves."
+      }
+    }
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "plain_bm25"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4310509726",
+  "title": "Revisiting Over-smoothing and Over-squashing Using Ollivier-Ricci Curvature",
+  "year": 2023,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 165,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 BORF: Batch Ollivier-Ricci Flow",
+      "verbatim_quote": "BORF can effectively limit both ends of the curvature spectrum, simultaneously suppressing over-smoothing and alleviating over-squashing inducing connections."
+    },
+    {
+      "condition": "C2: discrete graph curvature Ollivier-Ricci Forman or spectral gap effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 BORF: Batch Ollivier-Ricci Flow",
+      "verbatim_quote": "BORF first finds the h edges (u_{1},v_{1}),\\dots,(u_{h},v_{h}) with minimal curvature and k edges (u^{1},v^{1}),\\dots,(u^{k},v^{k}) with maximal curvature within the graph."
+    },
+    {
+      "condition": "C3: label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 BORF: Batch Ollivier-Ricci Flow",
+      "verbatim_quote": "for each edge with minimal curvature (u_{j},v_{j}) , it reuses the already calculated optimal transport plan \\pi_{j} between \\mu_{u_{j}} and \\mu_{v_{j}} to decide which edge should be added."
+    }
+  ],
+  "rationale": "This original research paper develops BORF from its own curvature analysis and evaluates it with message-passing GCN and GIN models, including an edge addition/removal ablation. Its rewiring decisions use graph curvature and optimal transport rather than ground-truth labels; validation labels are used to select experimental hyperparameters, not to determine edges within a rewiring run.",
+  "judge_model_id": "gpt-6.1-terra"
+}

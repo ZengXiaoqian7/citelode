@@ -1,0 +1,72 @@
+{
+  "b1": {
+    "Own-Section Hit@2": {
+      "value": 0.32894736842105265,
+      "positive": 25,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    },
+    "Context Ambiguity Trap Rate": {
+      "value": 0.14473684210526316,
+      "positive": 11,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    }
+  },
+  "ours_full": {
+    "Own-Section Hit@2": {
+      "value": 0.35526315789473684,
+      "positive": 27,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    },
+    "Context Ambiguity Trap Rate": {
+      "value": 0.05263157894736842,
+      "positive": 4,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    }
+  },
+  "paired_inference": {
+    "Own-Section Hit@2": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "b1_rate": 0.3289,
+      "ours_full_rate": 0.3553,
+      "mean_delta_ours_minus_b1": 0.0263,
+      "paper_cluster_bootstrap_ci95": [
+        -0.0263,
+        0.0789
+      ],
+      "mcnemar_contingency": {
+        "b1_only": 1,
+        "ours_only": 3,
+        "both_1": 24,
+        "both_0": 48
+      },
+      "mcnemar_exact_p": 0.625
+    },
+    "Context Ambiguity Trap Rate": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "b1_rate": 0.1447,
+      "ours_full_rate": 0.0526,
+      "mean_delta_ours_minus_b1": -0.0921,
+      "paper_cluster_bootstrap_ci95": [
+        -0.1711,
+        -0.0132
+      ],
+      "mcnemar_contingency": {
+        "b1_only": 9,
+        "ours_only": 2,
+        "both_1": 2,
+        "both_0": 63
+      },
+      "mcnemar_exact_p": 0.06543
+    }
+  }
+}

@@ -1,12 +1,19 @@
-# 本地实验与展示产物（内容默认不入 Git）
+# 实验证据产物（v2 核心证据已入库，可第三方复核）
 
-本目录按需保存离线与端到端实验输出，所有生成文件默认被 `.gitignore` 排除（仅跟踪本 `README.md`）：
+本目录保存离线与端到端实验输出。**自 2026-11-29 起，v2 正式实验的核心证据文件纳入版本管理**，使 [`docs/experimental_results.md`](../docs/experimental_results.md) 中报告的所有数字可被第三方独立复核，无需重跑实验：
 
-- `outputs/cold_start/`：空白临时 SQLite 冷启动实测结果（`eval.run_cold_start`）。
-- `outputs/e1/`：参考文献补全快照构建清单、7 组单变量消融与跨簇选种配对 Bootstrap 统计表（`eval.run_refcompletion`）。
-- `outputs/e2_v2/`（及初版 `outputs/e2/`）：跨节原话定位预冻结条件（`cells.json`）、脱敏盲审表（`blind.csv` / `blind_llm_judged.csv`）、解盲密钥（`key.json`）与论文簇配对统计结果（`scores.json`）。
-- `outputs/e3_v2/`（及初版 `outputs/e3/`）：宿主 CLI 四臂 96 会话端到端对照与跨模型池化全文盲审结果（`e3_v2_summary.md` / `.csv`、`pool_judgments.json`、`agentic_summary.json`）。
-- `outputs/dedup_eval/`：多源异构文献去重 3 变体压力消融与候选对审计表（`eval.run_dedup_eval`）。
-- `outputs/runs/` & `outputs/deterministic/`：多臂端到端运行摘要与第一级确定性评测产物（详见 [`docs/evaluation.md`](../docs/evaluation.md)）。
+## 已入库（`git log` 可查）
 
-已完成的实验核心指标汇总与复现命令已整理至受版本管理的 [`docs/experimental_results.md`](../docs/experimental_results.md)。
+- `outputs/cold_start/`：空白临时 SQLite 冷启动实测结果（`results.json` / `results_q5.json`，采集并发化改造前的测量值）。
+- `outputs/e1/`：参考文献补全 280 次消融运行的逐次记录与配对 Bootstrap 输入（`summary.json`，约 3 MB）、汇总表（`summary.csv` / `summary.md`）。**未入库**：`build_manifest.json`（16 MB 快照构建溯源，快照本体无法随仓库分发，单独留存无独立复核价值）。
+- `outputs/e2_v2/`：预冻结条件（`cells.json`）、脱敏盲审表（`blind.csv` / `blind_llm_judged.csv`）、人工复核子集（`human_subset_blind.csv`，当前未填写）、解盲密钥（`key.json` / `human_subset_key.json`）、LLM 评审理由（`llm_judge_rationales.json`）与配对统计结果（`scores.json`）。
+- `outputs/e3_v2/`：四臂 96 会话端到端对照的完整证据链——逐会话记录（`runs/` 96 份与汇总 `agentic_summary.json`）、池化盲审真值（`pool_judgments.json`、逐候选 `pool_ckpt/`）、审计表（`pool_audit_sheet.csv`）与最终对比表（`e3_v2_summary.*` / `comparison_summary.*`）。
+- `outputs/dedup_eval/`：去重三变体压力消融审计表与清单。
+
+## 仍不入库
+
+- 原始会话轨迹（`logs/`，约 229 MB）：包含完整对话上下文，体积过大；`outputs/e3_v2/runs/` 的逐会话记录已蒸馏出全部指标与判定输入，原始轨迹可向作者索取。
+- `outputs/e1/build_manifest.json`、初版 `outputs/e2/` / `outputs/e3/`、`outputs/milestone1_live*/`、`outputs/claude_smoke/` 等被 v2 正式实验取代的中间产物。
+- `data/`（快照与缓存，约 1.9 GB）与 `logs/` 保持本地。
+
+已完成的实验核心指标汇总与复现命令已整理至 [`docs/experimental_results.md`](../docs/experimental_results.md)；指标口径与实验协议见 [`docs/evaluation.md`](../docs/evaluation.md)。

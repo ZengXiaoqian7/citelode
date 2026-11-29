@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4389326242",
+  "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+  "year": 2023,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 463,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction > Architecture.",
+      "verbatim_quote": "computation and memory scales linearly in sequence length during training"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Selective State Space Models > 3.3 Efficient Implementation of Selective SSMs > 3.3.2 Overview of Selective Scan: Hardware-Aware State Expansion",
+      "verbatim_quote": "perform the discretization and recurrence in SRAM, and then write the final outputs of size (B,L,D) back to HBM."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix E Experimental Details and Additional Results > E.5 Efficiency Benchmark > End-to-end Inference.",
+      "verbatim_quote": "measure time time taken to generate 128 tokens. We then calculate the throughput (tokens/s)"
+    }
+  ],
+  "rationale": "Mamba is original research proposing an attention-free, linear-scaling causal language model with an SRAM-aware parallel scan; the supplied text does not identify its custom kernel as Triton or CUDA. The paper reports language-model perplexity, zero-shot and recall results, but the supplied wall-clock throughput measurement is for token generation, not training or prefill, so C3 is not fully supported.",
+  "judge_model_id": "gpt-6.1-terra"
+}

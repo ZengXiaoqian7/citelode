@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4402672007",
+  "title": "Draft& Verify: Lossless Large Language Model Acceleration via Self-Speculative Decoding",
+  "year": 2024,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "This process ensures the final output remains identical to that produced by the unaltered LLM."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "without the need for an auxiliary model"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "Benchmarks with LLaMA-2 and its variants demonstrated a speedup up to 1.99 × ."
+    }
+  ],
+  "rationale": "The abstract presents an original self-speculative method and states that it needs neither an auxiliary model nor additional neural network training. It claims identical output and reports speedup on LLaMA-2, but does not establish a mathematical guarantee of exact distribution matching or specify that the reported speedup is measured in wall-clock time.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4416035984",
+  "title": "TokenSelect: Efficient Long-Context Inference and Length Extrapolation for LLMs via Dynamic Token-Level KV Cache Selection",
+  "year": 2025,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "TokenSelect, a training-free method for efficient and accurate long-context inference"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "using QK dot products to measure per-head KV Cache criticality at token-level"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "up to 2.28× acceleration in end-to-end latency"
+    }
+  ],
+  "rationale": "The abstract presents TokenSelect as an original, training-free method, but its description of QK-based selection and soft voting does not establish heavy-hitter eviction or LSH/randomized hashing. It reports an end-to-end latency improvement without specifying GPU decoding or token-generation latency, so C2 and C3 cannot be confirmed from the abstract alone.",
+  "judge_model_id": "gpt-6.1-terra"
+}

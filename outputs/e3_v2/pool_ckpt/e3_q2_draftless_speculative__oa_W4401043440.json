@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4401043440",
+  "title": "Lossless Acceleration of Large Language Model via Adaptive N-gram Parallel Decoding",
+  "year": 2024,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "ANPD preserves the integrity of the LLM’s original output"
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "a rapid drafting phase that employs an N-gram module ... ANPD eliminates the need for retraining"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "models such as LLaMA and its fine-tuned variants have shown speed improvements up to 3.67x"
+    }
+  ],
+  "rationale": "The abstract presents ANPD as the authors’ own N-gram drafting method and states that it requires no retraining. It calls the method lossless and reports LLaMA speed improvements, but does not establish exact output-distribution matching or specify that the reported speedup is measured in wall-clock time.",
+  "judge_model_id": "gpt-6.1-terra"
+}

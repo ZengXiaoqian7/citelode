@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W7133224090",
+  "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models",
+  "year": 2023,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 585,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Heavy-Hitter Oracle > 4.1 Greedy Algorithm for Low-Cost Policy",
+      "verbatim_quote": "local statistics at every decoding step by summing up the attention scores of the previous tokens"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Heavy-Hitter Oracle > 4.1 Greedy Algorithm for Low-Cost Policy > Definition 4.3 ( \\mathsf{H_{2}O} Eviction Policy) .",
+      "verbatim_quote": "the third token are evicted based on the accumulated attention score"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Empirical Evaluation > 5.2 Heavy Hitter for High-Throughput Generative Inference > Results.",
+      "verbatim_quote": "With the same batch size, \\mathsf{H_{2}O} can reduce the latency by 1.1-1.9\\times compared to FlexGen."
+    }
+  ],
+  "rationale": "H2O is the paper's own proposed heavy-hitter KV-cache eviction policy, computed from attention statistics during decoding; its described deployment requires no fine-tuning or learned router. The authors report end-to-end GPU throughput and latency measurements against inference-system baselines, including same-batch-size latency improvements.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4403707125",
+  "title": "Measuring and Enhancing Trustworthiness of LLMs in RAG through Grounded Attributions and Learning to Refuse",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 796,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Problem Description > 2.1 Task Setup",
+      "verbatim_quote": "each statement s_{i} follows a set of inline citations"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Metrics for LLM-in-RAG > Measuring attribution groundedness.",
+      "verbatim_quote": "To compute R {}_{\\text{cite}} , we first determine if a generated statement s_{i} is supported by its cited documents using an NLI model"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experimental Setup > Evaluation datasets.",
+      "verbatim_quote": "For each question, we append the top 5 retrieved documents."
+    }
+  ],
+  "rationale": "This original research proposes Trust-Align and evaluates its outputs with statement-level inline attribution over retrieved documents. Its Trust-Score adopts citation precision and NLI-based citation recall, combines them into citation F1, and uses citation precision to penalize overcitation; the experiments use retrieved documents rather than memorized document IDs.",
+  "judge_model_id": "gpt-6.1-terra"
+}

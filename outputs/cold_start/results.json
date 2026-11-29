@@ -1,0 +1,1100 @@
+[
+  {
+    "task": "q4",
+    "cache_policy": "empty_temporary_sqlite",
+    "measured_operation": "expand_by_coupling_only",
+    "elapsed_seconds": 74.30269270797726,
+    "http_attempts": 33,
+    "http_log": [
+      {
+        "attempt": 1,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 2,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 3,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 4,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 5,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 6,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 7,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 8,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 9,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 10,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 11,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 12,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 13,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 14,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 15,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 16,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 17,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 18,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 19,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 20,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 21,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 22,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 23,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 24,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 25,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 26,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 27,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 28,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 29,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 30,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 31,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 32,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 33,
+        "host": "api.openalex.org",
+        "status": 200
+      }
+    ],
+    "options": {
+      "bridge_reference_limit": 10,
+      "exclude_above_cited_by_count": 10000,
+      "citing_limit": 40,
+      "degree_penalty": true,
+      "aggregation": "sqrt_sum_squared",
+      "continuation_probability": 0.75,
+      "tolerance": 1e-12,
+      "max_iterations": 300,
+      "normalization": "salton",
+      "hub_ref_max_candidates": 150,
+      "collapse_sibling_chapters": true,
+      "sibling_min_references": 8,
+      "sibling_jaccard": 0.9,
+      "survey_penalty": 0.5,
+      "time_budget_s": 45.0,
+      "group_page_by_relation": true,
+      "min_coupling_share": 0.0
+    },
+    "status": "partial",
+    "candidates": [
+      {
+        "node": {
+          "paper_id": "oa:W7133241065",
+          "title": "Improved Frequency Estimation Algorithms with and without Predictions",
+          "authors": [
+            "Anders Aamand",
+            "Justin Y. Chen",
+            "Huy Nguyen",
+            "Sandeep Silwal",
+            "Ali Vakilian"
+          ],
+          "year": 2023,
+          "pub_date": "2023-01-01",
+          "venue": "neural information processing systems",
+          "abstract": "Estimating frequencies of elements appearing in a data stream is a key task in large-scale data analysis. Popular sketching approaches to this problem (e.g., CountMin and CountSketch) come with worst-case guarantees that probabilistically bound the error of the estimated frequencies for any possible input. The work of Hsu et al. (2019) introduced the idea of using machine learning to tailor sketching algorithms to the specific data distribution they are being run on. In particular, their learning-augmented frequency estimation algorithm uses a learned heavy-hitter oracle which predicts which elements will appear many times in the stream. We give a novel algorithm, which in some parameter regimes, already theoretically outperforms the learning based algorithm of Hsu et al. without the use of any predictions. Augmenting our algorithm with heavy-hitter predictions further reduces the error and improves upon the state of the art. Empirically, our algorithms achieve superior performance in all experiments compared to prior approaches.",
+          "cited_by_count": 23,
+          "references": [
+            "oa:W139562302",
+            "oa:W1553409264",
+            "oa:W1675727887",
+            "oa:W1858168446",
+            "oa:W2006355640",
+            "oa:W2008740515",
+            "oa:W2012549717",
+            "oa:W2014485295",
+            "oa:W2042587503",
+            "oa:W2064379477",
+            "oa:W2080234606",
+            "oa:W2106829288",
+            "oa:W2113139394",
+            "oa:W2139266282",
+            "oa:W2140960149",
+            "oa:W2145096794",
+            "oa:W2157988812",
+            "oa:W2487095677",
+            "oa:W2542459869",
+            "oa:W2580753685",
+            "oa:W2773466258",
+            "oa:W2808004121",
+            "oa:W2890643081",
+            "oa:W2909813108",
+            "oa:W2945946294",
+            "oa:W2952147943",
+            "oa:W2952763926",
+            "oa:W2963213486",
+            "oa:W2963799254",
+            "oa:W2970877313",
+            "oa:W2986547560",
+            "oa:W2996022682",
+            "oa:W3009680754",
+            "oa:W3015311529",
+            "oa:W3104139020",
+            "oa:W3126867710",
+            "oa:W3167284867",
+            "oa:W3209988528",
+            "oa:W3211475618",
+            "oa:W3212661107",
+            "oa:W4221166317",
+            "oa:W4225000931",
+            "oa:W4226205216",
+            "oa:W4233413206",
+            "oa:W4249843299",
+            "oa:W4250955649",
+            "oa:W4307932671",
+            "oa:W4385571134",
+            "oa:W7133236181",
+            "oa:W7133245567",
+            "oa:W7237377944",
+            "oa:W7238638031",
+            "oa:W7238648366"
+          ],
+          "aliases": [
+            "arxiv:2312.07535"
+          ],
+          "doi": "10.52202/075280-0632",
+          "paper_url": "https://arxiv.org/abs/2312.07535",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "conference-paper"
+        },
+        "score": 0.0664359103906793,
+        "shared_reference_ids": [
+          "oa:W139562302",
+          "oa:W1553409264",
+          "oa:W1858168446",
+          "oa:W2006355640",
+          "oa:W2008740515",
+          "oa:W2014485295",
+          "oa:W2042587503",
+          "oa:W2080234606",
+          "oa:W2139266282",
+          "oa:W2140960149",
+          "oa:W2773466258",
+          "oa:W2808004121",
+          "oa:W2890643081",
+          "oa:W2909813108",
+          "oa:W2945946294",
+          "oa:W2952147943",
+          "oa:W2952763926",
+          "oa:W2963213486",
+          "oa:W2963799254",
+          "oa:W2970877313",
+          "oa:W2986547560",
+          "oa:W2996022682",
+          "oa:W3009680754",
+          "oa:W3015311529",
+          "oa:W4233413206",
+          "oa:W4249843299",
+          "oa:W7237377944"
+        ],
+        "relation": "coupling_only",
+        "flags": [],
+        "shared_foundation_titles": [
+          "Composable Sketches for Functions of Frequencies: Beyond the Worst Case",
+          "MISSION: Ultra Large-Scale Feature Selection using Count-Sketches",
+          "Improved Concentration Bounds for Count-Sketch"
+        ],
+        "sibling_ids": []
+      },
+      {
+        "node": {
+          "paper_id": "oa:W4289667943",
+          "title": "Frequency Estimation in Data Streams: Learning the Optimal Hashing Scheme (Extended Abstract)",
+          "authors": [
+            "Dimitris Bertsimas",
+            "Vassilis Digalakis"
+          ],
+          "year": 2022,
+          "pub_date": "2022-05-01",
+          "venue": "IEEE International Conference on Data Engineering (ICDE)",
+          "abstract": "We present a novel approach for the problem of frequency estimation in data streams that is based on optimization and machine learning. Contrary to state-of-the-art streaming frequency estimation algorithms, which heavily rely on random hashing to maintain the frequency distribution of the data steam using limited storage, the proposed approach exploits an observed stream prefix to near-optimally hash elements and compress the target frequency distribution. We develop and solve (exactly and approximately) an optimization formulation, which enables us to compute optimal or near-optimal hashing schemes for elements seen in the observed stream prefix; then, we use machine learning to hash unseen elements. We empirically evaluate the proposed approach both on synthetic datasets and on real-world search query data. We show that the proposed approach outperforms existing approaches by one to two orders of magnitude in terms of its average (per element) estimation error and by 45-90% in terms of its expected magnitude of estimation error.",
+          "cited_by_count": 0,
+          "references": [
+            "oa:W2027973753",
+            "oa:W2080234606",
+            "oa:W2123845384",
+            "oa:W2887192039",
+            "oa:W2909813108",
+            "oa:W3042441546"
+          ],
+          "aliases": [],
+          "doi": "10.1109/icde53745.2022.00159",
+          "paper_url": "https://doi.org/10.1109/icde53745.2022.00159",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "conference-paper"
+        },
+        "score": 0.057146473839669594,
+        "shared_reference_ids": [
+          "oa:W2027973753",
+          "oa:W2080234606",
+          "oa:W2123845384",
+          "oa:W2887192039",
+          "oa:W2909813108"
+        ],
+        "relation": "cites_seed",
+        "flags": [],
+        "shared_foundation_titles": [
+          "Empowering Sketches with Machine Learning for Network Measurements",
+          "Optimal quantization by matrix searching",
+          "Learning-Based Frequency Estimation Algorithms."
+        ],
+        "sibling_ids": []
+      },
+      {
+        "node": {
+          "paper_id": "oa:W3034803276",
+          "title": "Algorithms with predictions",
+          "authors": [
+            "Michael Mitzenmacher",
+            "Sergei Vassilvitskii"
+          ],
+          "year": 2022,
+          "pub_date": "2022-06-21",
+          "venue": "Communications of the ACM",
+          "abstract": "Seeking a new approach that goes beyond worst-case analysis.",
+          "cited_by_count": 274,
+          "references": [
+            "oa:W1600537614",
+            "oa:W1919895129",
+            "oa:W1987225815",
+            "oa:W1993284846",
+            "oa:W2054033098",
+            "oa:W2061388144",
+            "oa:W2080234606",
+            "oa:W2112741516",
+            "oa:W2123845384",
+            "oa:W2154007983",
+            "oa:W2158268067",
+            "oa:W2164143329",
+            "oa:W2507673992",
+            "oa:W2624823912",
+            "oa:W2773466258",
+            "oa:W2786176077",
+            "oa:W2890643081",
+            "oa:W2909813108",
+            "oa:W2967227187",
+            "oa:W2981373453",
+            "oa:W3004103998",
+            "oa:W3031442975",
+            "oa:W3037669163",
+            "oa:W3101229034",
+            "oa:W3101626944",
+            "oa:W3128253198",
+            "oa:W3201029494",
+            "oa:W3212661107",
+            "oa:W4232418529",
+            "oa:W4247230948",
+            "oa:W4249843299",
+            "oa:W6790828031",
+            "oa:W7237377944"
+          ],
+          "aliases": [
+            "arxiv:2006.09123"
+          ],
+          "doi": "10.1145/3528087",
+          "paper_url": "https://arxiv.org/abs/2006.09123",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "article"
+        },
+        "score": 0.05584401800674107,
+        "shared_reference_ids": [
+          "oa:W1993284846",
+          "oa:W2080234606",
+          "oa:W2123845384",
+          "oa:W2773466258",
+          "oa:W2890643081",
+          "oa:W2909813108",
+          "oa:W2967227187",
+          "oa:W2981373453",
+          "oa:W4249843299",
+          "oa:W7237377944"
+        ],
+        "relation": "cites_seed",
+        "flags": [],
+        "shared_foundation_titles": [
+          "(Learned) Frequency Estimation Algorithms under Zipfian Distribution",
+          "Learning-Based Frequency Estimation Algorithms.",
+          "A Model for Learned Bloom Filters, and Optimizing by Sandwiching"
+        ],
+        "sibling_ids": []
+      },
+      {
+        "node": {
+          "paper_id": "oa:W2909813108",
+          "title": "Learning-Based Frequency Estimation Algorithms.",
+          "authors": [
+            "Chen-Yu Hsu",
+            "Piotr Indyk",
+            "Dina Katabi",
+            "Ali Vakilian"
+          ],
+          "year": 2018,
+          "pub_date": "2018-09-27",
+          "venue": "DSpace@MIT (Massachusetts Institute of Technology)",
+          "abstract": "Estimating the frequencies of elements in a data stream is a fundamental task in data analysis and machine learning. The problem is typically addressed using streaming algorithms which can process very large data using limited storage. Today's streaming algorithms, however, cannot exploit patterns in their input to improve performance. We propose a new class of algorithms that automatically learn relevant patterns in the input data and use them to improve its frequency estimates. The proposed algorithms combine the benefits of machine learning with the formal guarantees available through algorithm theory. We prove that our learning-based algorithms have lower estimation errors than their non-learning counterparts. We also evaluate our algorithms on two real-world datasets and demonstrate empirically their performance gains.",
+          "cited_by_count": 163,
+          "references": [
+            "oa:W151938044",
+            "oa:W1548573590",
+            "oa:W1553409264",
+            "oa:W1675727887",
+            "oa:W1810943226",
+            "oa:W1858168446",
+            "oa:W1971402995",
+            "oa:W2006355640",
+            "oa:W2010973140",
+            "oa:W2012549717",
+            "oa:W2018989507",
+            "oa:W2080234606",
+            "oa:W2096669689",
+            "oa:W2113139394",
+            "oa:W2119144962",
+            "oa:W2124509324",
+            "oa:W2140960149",
+            "oa:W2144146806",
+            "oa:W2145096794",
+            "oa:W2162090702",
+            "oa:W2165085685",
+            "oa:W2187089797",
+            "oa:W2219727625",
+            "oa:W2285660444",
+            "oa:W2289252105",
+            "oa:W2293597654",
+            "oa:W2439904216",
+            "oa:W2487095677",
+            "oa:W2585720638",
+            "oa:W2595294663",
+            "oa:W2604319603",
+            "oa:W2605823630",
+            "oa:W2734857877",
+            "oa:W2773466258",
+            "oa:W2808004121",
+            "oa:W2913932916",
+            "oa:W2952147943",
+            "oa:W2963213486",
+            "oa:W4249843299",
+            "oa:W4250955649"
+          ],
+          "aliases": [],
+          "doi": null,
+          "paper_url": "https://openalex.org/W2909813108",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "conference-paper"
+        },
+        "score": 0.052204644531617855,
+        "shared_reference_ids": [
+          "oa:W151938044",
+          "oa:W1553409264",
+          "oa:W1858168446",
+          "oa:W1971402995",
+          "oa:W2006355640",
+          "oa:W2018989507",
+          "oa:W2080234606",
+          "oa:W2140960149",
+          "oa:W2219727625",
+          "oa:W2439904216",
+          "oa:W2595294663",
+          "oa:W2773466258",
+          "oa:W2808004121",
+          "oa:W2952147943",
+          "oa:W2963213486",
+          "oa:W4249843299"
+        ],
+        "relation": "cited_by_seed",
+        "flags": [],
+        "shared_foundation_titles": [
+          "MISSION: Ultra Large-Scale Feature Selection using Count-Sketches",
+          "Improved Concentration Bounds for Count-Sketch",
+          "Sketch Algorithms for Estimating Point Queries in NLP"
+        ],
+        "sibling_ids": []
+      },
+      {
+        "node": {
+          "paper_id": "oa:W3104139020",
+          "title": "Optimal Robustness-Consistency Trade-offs for Learning-Augmented Online Algorithms",
+          "authors": [
+            "Alexander Wei",
+            "Fred Zhang"
+          ],
+          "year": 2020,
+          "pub_date": "2020-12-06",
+          "venue": "neural information processing systems",
+          "abstract": "We study the problem of improving the performance of online algorithms by incorporating machine-learned predictions. The goal is to design algorithms that are both consistent and robust, meaning that the algorithm performs well when predictions are accurate and maintains worst-case guarantees. Such algorithms have been studied in a recent line of works due to Lykouris and Vassilvitskii (ICML '18) and Purohit et al (NeurIPS '18). They provide robustness-consistency trade-offs for a variety of online problems. However, they leave open the question of whether these trade-offs are tight, i.e., to what extent to such trade-offs are necessary. In this paper, we provide the first set of non-trivial lower bounds for competitive analysis using machine-learned predictions. We focus on the classic problems of ski-rental and non-clairvoyant scheduling and provide optimal trade-offs in various settings.",
+          "cited_by_count": 137,
+          "references": [
+            "oa:W1673923490",
+            "oa:W2011670396",
+            "oa:W2031816824",
+            "oa:W2054033098",
+            "oa:W2128606244",
+            "oa:W2132451892",
+            "oa:W2158268067",
+            "oa:W2170675255",
+            "oa:W230344389",
+            "oa:W2560592986",
+            "oa:W2624823912",
+            "oa:W2786776430",
+            "oa:W2787189213",
+            "oa:W2891230096",
+            "oa:W2909813108",
+            "oa:W2912450141",
+            "oa:W2912555327",
+            "oa:W2923289556",
+            "oa:W2945946294",
+            "oa:W2963061092",
+            "oa:W2965317658",
+            "oa:W2967227187",
+            "oa:W2970877313",
+            "oa:W2981373453",
+            "oa:W2986547560",
+            "oa:W2989718481",
+            "oa:W2996022682",
+            "oa:W3005032017",
+            "oa:W3015311529",
+            "oa:W3034654422",
+            "oa:W3082669297",
+            "oa:W3128171061",
+            "oa:W3137684744",
+            "oa:W4206478994",
+            "oa:W4252172911",
+            "oa:W7237377944",
+            "oa:W7237396756"
+          ],
+          "aliases": [
+            "arxiv:2010.11443"
+          ],
+          "doi": "10.48550/arxiv.2010.11443",
+          "paper_url": "https://arxiv.org/abs/2010.11443",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "conference-paper"
+        },
+        "score": 0.05193143938879778,
+        "shared_reference_ids": [
+          "oa:W2909813108",
+          "oa:W2945946294",
+          "oa:W2965317658",
+          "oa:W2967227187",
+          "oa:W2970877313",
+          "oa:W2981373453",
+          "oa:W2986547560",
+          "oa:W2996022682",
+          "oa:W3015311529",
+          "oa:W3082669297",
+          "oa:W3128171061",
+          "oa:W7237377944"
+        ],
+        "relation": "cites_seed",
+        "flags": [],
+        "shared_foundation_titles": [
+          "Learning to Prune: Speeding up Repeated Computations",
+          "Composable Sketches for Functions of Frequencies: Beyond the Worst Case",
+          "(Learned) Frequency Estimation Algorithms under Zipfian Distribution"
+        ],
+        "sibling_ids": []
+      },
+      {
+        "node": {
+          "paper_id": "oa:W3015311529",
+          "title": "Composable Sketches for Functions of Frequencies: Beyond the Worst Case",
+          "authors": [
+            "Edith Cohen",
+            "Ofir Geri",
+            "Rasmus Pagh"
+          ],
+          "year": 2020,
+          "pub_date": "2020-04-09",
+          "venue": "IT University Of Copenhagen (IT University of Copenhagen)",
+          "abstract": "Recently there has been increased interest in using machine learning techniques to improve classical algorithms. In this paper we study when it is possible to construct compact, composable sketches for weighted sampling and statistics estimation according to functions of data frequencies. Such structures are now central components of large-scale data analytics and machine learning pipelines. However, many common functions, such as thresholds and p-th frequency moments with p > 2, are known to require polynomial-size sketches in the worst case. We explore performance beyond the worst case under two different types of assumptions. The first is having access to noisy advice on item frequencies. This continues the line of work of Hsu et al. (ICLR 2019), who assume predictions are provided by a machine learning model. The second is providing guaranteed performance on a restricted class of input frequency distributions that are better aligned with what is observed in practice. This extends the work on heavy hitters under Zipfian distributions in a seminal paper of Charikar et al. (ICALP 2002). Surprisingly, we show analytically and empirically that \"in practice\" small polylogarithmic-size sketches provide accuracy for \"hard\" functions.",
+          "cited_by_count": 20,
+          "references": [
+            "oa:W139562302",
+            "oa:W1553409264",
+            "oa:W1937109390",
+            "oa:W1979750072",
+            "oa:W1979819093",
+            "oa:W1991099830",
+            "oa:W1993482412",
+            "oa:W2006355640",
+            "oa:W2012549717",
+            "oa:W2013809345",
+            "oa:W2025051251",
+            "oa:W2034417563",
+            "oa:W2036304306",
+            "oa:W2040063291",
+            "oa:W2040088116",
+            "oa:W2045533739",
+            "oa:W2045555847",
+            "oa:W2069414131",
+            "oa:W2080234606",
+            "oa:W2080745194",
+            "oa:W2085845250",
+            "oa:W2111806841",
+            "oa:W2136987366",
+            "oa:W2142035328",
+            "oa:W2144982963",
+            "oa:W2294895103",
+            "oa:W2341911604",
+            "oa:W2424986266",
+            "oa:W2478210969",
+            "oa:W2487095677",
+            "oa:W2541884796",
+            "oa:W2562676961",
+            "oa:W2770942607",
+            "oa:W2773466258",
+            "oa:W2885668447",
+            "oa:W2893034441",
+            "oa:W2909813108",
+            "oa:W2955036123",
+            "oa:W2967227187",
+            "oa:W2970877313",
+            "oa:W2996022682",
+            "oa:W3098889969",
+            "oa:W4232440580",
+            "oa:W4233471163",
+            "oa:W4249843299",
+            "oa:W8957553"
+          ],
+          "aliases": [
+            "arxiv:2004.04772"
+          ],
+          "doi": "10.48550/arxiv.2004.04772",
+          "paper_url": "https://arxiv.org/abs/2004.04772",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "conference-paper"
+        },
+        "score": 0.04796596549449947,
+        "shared_reference_ids": [
+          "oa:W139562302",
+          "oa:W1553409264",
+          "oa:W2006355640",
+          "oa:W2080234606",
+          "oa:W2080745194",
+          "oa:W2773466258",
+          "oa:W2909813108",
+          "oa:W2967227187",
+          "oa:W2970877313",
+          "oa:W2996022682",
+          "oa:W4249843299"
+        ],
+        "relation": "cites_and_cited_by_seed",
+        "flags": [],
+        "shared_foundation_titles": [
+          "(Learned) Frequency Estimation Algorithms under Zipfian Distribution",
+          "Learning-Augmented Data Stream Algorithms",
+          "Learning-Based Low-Rank Approximations"
+        ],
+        "sibling_ids": []
+      },
+      {
+        "node": {
+          "paper_id": "oa:W4400910439",
+          "title": "DISCO: A Dynamically Configurable Sketch Framework in Skewed Data Streams",
+          "authors": [
+            "Jiaqian Liu",
+            "Ran Ben Basat",
+            "Louis De Wardt",
+            "Haipeng Dai",
+            "Guihai Chen"
+          ],
+          "year": 2024,
+          "pub_date": "2024-05-13",
+          "venue": "IEEE International Conference on Data Engineering (ICDE)",
+          "abstract": "Sketches have gained popularity as effective methods for estimating frequency in data streams, and optimizing their accuracy is critical in many applications. However, while sketches are backed by a standard guarantee under the worst-case analysis, their actual errors can vary significantly with real-world skewed data streams. Therefore, it is challenging to configure sketches to optimize accuracy without prior knowledge of the input. Moreover, even with a new configuration, it is unclear when to apply it. This paper presents a novel sketch framework that can be dy-namically configured to optimize the accuracy given a processed data stream. Specifically, we provide a precise guarantee and derive an optimal number of hash functions under the Zipfian distribution, which is an appropriate way to model skewed data streams in practice. We then propose a dynamically configurable sketch framework, namely DISCO, that can estimate the distri-bution parameter and adjust the number of hash functions on the fly to optimize accuracy. We provide rigorous mathematical analysis and apply DISCO to three classical solutions, including the Count-min, Conservative Update, and Count sketches. Experimental results, using synthetic and real datasets, show that DISCO can achieve the optimal configuration for the metric (i.e., FP) related to the sketch guarantee, while achieving near-optimal accuracy for other common metrics (e.g., ARE) compared with state-of-the-art methods.",
+          "cited_by_count": 10,
+          "references": [
+            "oa:W1480539572",
+            "oa:W151938044",
+            "oa:W1571178906",
+            "oa:W1580997674",
+            "oa:W1968625547",
+            "oa:W1971731845",
+            "oa:W2018989507",
+            "oa:W2056012370",
+            "oa:W2064379477",
+            "oa:W2080234606",
+            "oa:W2108599226",
+            "oa:W2112053513",
+            "oa:W2119885577",
+            "oa:W2439904216",
+            "oa:W2753629899",
+            "oa:W2834288129",
+            "oa:W2909813108",
+            "oa:W2963898466",
+            "oa:W2967106834",
+            "oa:W2967227187",
+            "oa:W2992017379",
+            "oa:W3016234888",
+            "oa:W3017778882",
+            "oa:W3042441546",
+            "oa:W3080797160",
+            "oa:W3132819144",
+            "oa:W3175189084",
+            "oa:W3175923300",
+            "oa:W3183292179",
+            "oa:W3200546583",
+            "oa:W3208389451",
+            "oa:W4206137901",
+            "oa:W4224315900",
+            "oa:W4249843299",
+            "oa:W4294904071",
+            "oa:W4312311177",
+            "oa:W4380433170",
+            "oa:W4380433205",
+            "oa:W4382239176",
+            "oa:W4385958636",
+            "oa:W7026541320"
+          ],
+          "aliases": [],
+          "doi": "10.1109/icde60146.2024.00365",
+          "paper_url": "https://doi.org/10.1109/icde60146.2024.00365",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "conference-paper"
+        },
+        "score": 0.04740733561920398,
+        "shared_reference_ids": [
+          "oa:W151938044",
+          "oa:W1968625547",
+          "oa:W2018989507",
+          "oa:W2056012370",
+          "oa:W2080234606",
+          "oa:W2439904216",
+          "oa:W2753629899",
+          "oa:W2909813108",
+          "oa:W2967227187",
+          "oa:W4249843299"
+        ],
+        "relation": "cites_seed",
+        "flags": [],
+        "shared_foundation_titles": [
+          "(Learned) Frequency Estimation Algorithms under Zipfian Distribution",
+          "Space-optimal heavy hitters with strong error bounds",
+          "Summarizing and Mining Skewed Data Streams"
+        ],
+        "sibling_ids": []
+      },
+      {
+        "node": {
+          "paper_id": "oa:W3082669297",
+          "title": "Better and Simpler Learning-Augmented Online Caching",
+          "authors": [
+            "Alexander Wei"
+          ],
+          "year": 2020,
+          "pub_date": "2020-01-01",
+          "venue": "DROPS (Schloss Dagstuhl – Leibniz Center for Informatics)",
+          "abstract": "Lykouris and Vassilvitskii (ICML 2018) introduce a model of online caching with machine-learned advice, where each page request additionally comes with a prediction of when that page will next be requested. In this model, a natural goal is to design algorithms that (1) perform well when the advice is accurate and (2) remain robust in the worst case a la traditional competitive analysis. Lykouris and Vassilvitskii give such an algorithm by adapting the Marker algorithm to the learning-augmented setting. In a recent work, Rohatgi (SODA 2020) improves on their result with an approach also inspired by randomized marking. We continue the study of this problem, but with a somewhat different approach: We consider combining the BlindOracle algorithm, which just naïvely follows the predictions, with an optimal competitive algorithm for online caching in a black-box manner. The resulting algorithm outperforms all existing approaches while being significantly simpler. Moreover, we show that combining BlindOracle with LRU is in fact optimal among deterministic algorithms for this problem.",
+          "cited_by_count": 70,
+          "references": [
+            "oa:W1552828154",
+            "oa:W1767750049",
+            "oa:W1998843748",
+            "oa:W2033156334",
+            "oa:W2041645394",
+            "oa:W2054033098",
+            "oa:W2128606244",
+            "oa:W2159472851",
+            "oa:W2225232604",
+            "oa:W2606892140",
+            "oa:W2624823912",
+            "oa:W2773466258",
+            "oa:W2810848326",
+            "oa:W2890643081",
+            "oa:W2902906275",
+            "oa:W2905904719",
+            "oa:W2909813108",
+            "oa:W2913031009",
+            "oa:W2945946294",
+            "oa:W2952763926",
+            "oa:W2981373453",
+            "oa:W2986547560",
+            "oa:W2997918921",
+            "oa:W3009680754",
+            "oa:W4252172911",
+            "oa:W7237377944"
+          ],
+          "aliases": [
+            "arxiv:2005.13716"
+          ],
+          "doi": "10.4230/lipics.approx/random.2020.60",
+          "paper_url": "https://arxiv.org/abs/2005.13716",
+          "code_urls": [],
+          "raw_score": 0.0,
+          "work_type": "article"
+        },
+        "score": 0.04681054877153971,
+        "shared_reference_ids": [
+          "oa:W2773466258",
+          "oa:W2890643081",
+          "oa:W2909813108",
+          "oa:W2945946294",
+          "oa:W2952763926",
+          "oa:W2981373453",
+          "oa:W2986547560",
+          "oa:W3009680754",
+          "oa:W7237377944"
+        ],
+        "relation": "cited_by_seed",
+        "flags": [],
+        "shared_foundation_titles": [
+          "Learning Space Partitions for Nearest Neighbor Search",
+          "Online Metric Algorithms with Untrusted Predictions",
+          "Learning-Based Frequency Estimation Algorithms."
+        ],
+        "sibling_ids": []
+      }
+    ],
+    "truncated": true,
+    "notes": [
+      "bridge_reference_limit: expanded 10/84 eligible references",
+      "seed_citations: fetched 40/44; live_citing_union; openalex_observation=40/44; requested_limit=40",
+      "bridge degree_source=observed_local_lower_bound: oa:W6754991252=1",
+      "degree_source=observed_local_lower_bound: oa:W2963785501=2; global citation count unavailable",
+      "degree_source=observed_local_lower_bound: oa:W6633662972=2; global citation count unavailable",
+      "degree_source=observed_local_lower_bound: oa:W6679663036=2; global citation count unavailable",
+      "degree_source=observed_local_lower_bound: oa:W6691474080=4; global citation count unavailable",
+      "degree_source=observed_local_lower_bound: oa:W6754991252=19; global citation count unavailable",
+      "degree_source=observed_local_lower_bound: oa:W6780559895=2; global citation count unavailable",
+      "degree_source=observed_local_lower_bound: oa:W6794594795=2; global citation count unavailable",
+      "degree_source=observed_local_lower_bound: oa:W6794616554=2; global citation count unavailable"
+    ]
+  },
+  {
+    "task": "q5",
+    "cache_policy": "empty_temporary_sqlite",
+    "measured_operation": "expand_by_coupling_only",
+    "elapsed_seconds": 91.16081041703,
+    "http_attempts": 37,
+    "http_log": [
+      {
+        "attempt": 1,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 2,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 3,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 4,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 5,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 6,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 7,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 8,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 9,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 10,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 11,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 12,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 13,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 14,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 15,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 16,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 17,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 18,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 19,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 20,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 21,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 22,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 23,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 24,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 25,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 26,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 27,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 28,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 29,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 30,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 31,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 32,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 33,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 34,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 35,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 36,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 37,
+        "host": "api.openalex.org",
+        "status": 200
+      }
+    ],
+    "options": {
+      "bridge_reference_limit": 10,
+      "exclude_above_cited_by_count": 10000,
+      "citing_limit": 40,
+      "degree_penalty": true,
+      "aggregation": "sqrt_sum_squared",
+      "continuation_probability": 0.75,
+      "tolerance": 1e-12,
+      "max_iterations": 300,
+      "normalization": "salton",
+      "hub_ref_max_candidates": 150,
+      "collapse_sibling_chapters": true,
+      "sibling_min_references": 8,
+      "sibling_jaccard": 0.9,
+      "survey_penalty": 0.5,
+      "time_budget_s": 45.0,
+      "group_page_by_relation": true,
+      "min_coupling_share": 0.0
+    },
+    "status": "failed",
+    "error": "RuntimeError",
+    "candidates": []
+  }
+]

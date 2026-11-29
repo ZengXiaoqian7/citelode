@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4407051153",
+  "title": "On the Capacity of Citation Generation by Large Language Models",
+  "year": 2025,
+  "venue": "Lecture notes in computer science",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 157,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Generate-then-Refine > 4.1 Methods",
+      "verbatim_quote": "We split the original responses from the dataset into statements. For each statement, after removing the existing citations, we enumerate all possible combinations of citations and use an NLI model to determine if each combination supports the statement."
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Analysis of Citation Generation by Large Language Models > 3.2 Evaluation > Citation Precision",
+      "verbatim_quote": "Therefore, we report the results of both metrics in our subsequent experiments."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Analysis of Citation Generation by Large Language Models > 3.2 Evaluation > Citation Recall",
+      "verbatim_quote": "concat(C_{all}) denotes the concatenation of all retrieved passages that serve as context prompts to the LLM in current sample."
+    }
+  ],
+  "rationale": "This original research proposes a statement-level citation refiner and evaluates it on passage-grounded responses. Its experiments report both the original ALCE and its own citation precision and recall metrics using an NLI model; reporting ALCE precision addresses redundant as well as irrelevant citations. The refiner outputs IDs for references supplied with each sample, rather than relying on closed-book memorization of document IDs.",
+  "judge_model_id": "gpt-6.1-terra"
+}

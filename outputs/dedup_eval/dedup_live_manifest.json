@@ -1,0 +1,353 @@
+{
+  "mode": "live",
+  "variants": {
+    "citelode_full_verified_live": {
+      "backend": "live",
+      "num_topics_requested": 30,
+      "num_topics_completed": 30,
+      "num_topics_failed": 0,
+      "denominators": {
+        "raw_multi_query_mentions": 699,
+        "distinct_records_pre_lsh": 672,
+        "lsh_candidate_pairs_inspected": 302,
+        "verified_merged_pairs": 17,
+        "version_or_part_guard_rejections": 21,
+        "post_dedup_entities": 657
+      },
+      "cross_query_and_lsh_reduction_ratio": 0.0601
+    }
+  },
+  "topics": [
+    {
+      "topic_id": "live_d01_h2o_kv",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 22,
+      "lsh_candidate_pairs": 7,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d02_streaming_llm",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 23,
+      "lsh_candidate_pairs": 4,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 23
+    },
+    {
+      "topic_id": "live_d03_kivi_quant",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 22,
+      "lsh_candidate_pairs": 2,
+      "verified_merges": 0,
+      "version_guard_rejections": 2,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d04_kvquant",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 22,
+      "lsh_candidate_pairs": 9,
+      "verified_merges": 0,
+      "version_guard_rejections": 4,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d05_magicpig_lsh",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 22,
+      "lsh_candidate_pairs": 1,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d06_flashattention",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 19,
+      "lsh_candidate_pairs": 5,
+      "verified_merges": 0,
+      "version_guard_rejections": 1,
+      "post_dedup_entities": 19
+    },
+    {
+      "topic_id": "live_d07_pagedattention",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 22,
+      "lsh_candidate_pairs": 4,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 21
+    },
+    {
+      "topic_id": "live_d08_speculative_dec",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 23,
+      "lsh_candidate_pairs": 8,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d09_medusa_heads",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 15,
+      "distinct_records_pre_lsh": 15,
+      "lsh_candidate_pairs": 5,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 15
+    },
+    {
+      "topic_id": "live_d10_lookahead_jacobi",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 14,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d11_lora_adapters",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 32,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 23
+    },
+    {
+      "topic_id": "live_d12_dpo_alignment",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 10,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 23
+    },
+    {
+      "topic_id": "live_d13_rag_attribution",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 12,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 23
+    },
+    {
+      "topic_id": "live_d14_self_rag",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 7,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d15_graphrag",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 7,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 23
+    },
+    {
+      "topic_id": "live_d16_gnn_oversquashing",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 22,
+      "lsh_candidate_pairs": 13,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d17_graph_gps",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 23,
+      "lsh_candidate_pairs": 13,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d18_louvain_leiden",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 11,
+      "verified_merges": 0,
+      "version_guard_rejections": 2,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d19_ppr_gnn",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 7,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d20_learned_bloom",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 5,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d21_simhash_minhash",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 12,
+      "distinct_records_pre_lsh": 12,
+      "lsh_candidate_pairs": 3,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 12
+    },
+    {
+      "topic_id": "live_d22_hnsw_ann",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 5,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d23_scann_pq",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 23,
+      "lsh_candidate_pairs": 31,
+      "verified_merges": 1,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d24_colbert_late",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 21,
+      "lsh_candidate_pairs": 8,
+      "verified_merges": 5,
+      "version_guard_rejections": 3,
+      "post_dedup_entities": 17
+    },
+    {
+      "topic_id": "live_d25_bge_dense",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 31,
+      "verified_merges": 3,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 22
+    },
+    {
+      "topic_id": "live_d26_mamba_ssm",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 8,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d27_rope_context",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 25,
+      "verified_merges": 0,
+      "version_guard_rejections": 6,
+      "post_dedup_entities": 24
+    },
+    {
+      "topic_id": "live_d28_moe_routing",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 7,
+      "verified_merges": 1,
+      "version_guard_rejections": 3,
+      "post_dedup_entities": 23
+    },
+    {
+      "topic_id": "live_d29_deepseek_mla",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 21,
+      "lsh_candidate_pairs": 1,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 21
+    },
+    {
+      "topic_id": "live_d30_swe_agent",
+      "completed": true,
+      "partial_query_errors": [],
+      "raw_mentions": 24,
+      "distinct_records_pre_lsh": 24,
+      "lsh_candidate_pairs": 7,
+      "verified_merges": 0,
+      "version_guard_rejections": 0,
+      "post_dedup_entities": 24
+    }
+  ],
+  "failed_topics": []
+}

@@ -1,0 +1,172 @@
+{
+  "record": {
+    "task_id": "e3_q3_gnn_curvature_rewiring",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 23,
+    "elapsed_ms": 301013.0,
+    "payload_tokens_total": 40216,
+    "payload_tokens_exploration": 14026,
+    "payload_tokens_verification": 26190,
+    "cumulative_conversation_tokens": 678016,
+    "recommended_ids": [
+      "oa:W4310509726",
+      "oa:W4386875615",
+      "oa:W4385825792",
+      "oa:W4307205430",
+      "oa:W7171448261",
+      "oa:W4415799026",
+      "oa:W7135230246",
+      "oa:W4417537965",
+      "oa:W4396712843",
+      "oa:W4367046831"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q3_gnn_curvature_rewiring_r1.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I've now verified all major candidates. Let me synthesize the findings.\n\n## Analysis Summary\n\n**Recommended (all three conditions verified):**\n\n| Paper | C1 (trade-off) | C2 (curvature/spectral guidance) | C3 (label-free) |\n|---|---|---|---|\n| **BORF** (W4310509726) | Establishes ORC correspondence with *both* issues; ablation shows add-only→OSQ, remove-only→OSM | Batch Ollivier–Ricci Flow, batched edge add/remove | Topological preprocessing |\n| **AFRC/AFR-k** (W4386875615) | Removal heuristic targets positively-curved edges \"which might lead to over-smoothing\"; addition targets OSQ | Augmented Forman-Ricci curvature (AF₃/AF₄) | Curvature-only heuristic |\n| **SJLR** (W4385825792) | Cheeger inequality used to highlight inherent trade-off; proposes \"sweet point\" optimization | Stochastic Jost–Liu (Ollivier) curvature rewiring, add+remove | Topological preprocessing |\n| **FoSR** (W4307205430) | Trade-off is \"the main motivation\"; Thm. 3 prevents oversmoothing; R-FoSR fixes OSM-causing shortcoming | First-order spectral-gap maximization edge additions | Gap-only; edge-type marks are internal, not GT labels |\n| **Entropic Curvature/MCR** (W7171448261) | \"Expansion paradox\" unifies OSM+OSQ as \"opposite ends of a single curvature spectrum\" | Weak entropic curvature-guided edge addition for spectral-gap maximization | Topological (MCR algorithm) |\n| **Spectral Graph Pruning/ProxyGap** (W4415799026) | \"deleting edges can address over-squashing and over-smoothing simultaneously\" (Braess phenomenon) | Spectral-gap optimization framework for add+delete | Topological spectral criterion |\n| **ERR** (W7135230246) | Quantifies both (Sec 2.1); removal step curbs \"excessive mixing\"; Sec 3.1 \"Mitigating Oversmoothing\"; trade-off in Discussion | Adds between largest-ER pairs, removes smallest-ER edges | Resistance-only |\n| **GOKU/DSR** (W4417537965) | Densify for OSQ + sparsify to original density explicitly to bound over-smoothing risk | ISS uses effective resistance for edge significance; spectral-gap connectivity | Topological |\n| **GPER** (W4396712843) | \"efficacy in mitigating over-smoothing and over-squashing\" (theoretical) | Effective-resistance-guided add/remove with bottleneck/redundancy coefficients | Topological (abstract-verified) |\n| **CurvDrop** (W4367046831) | \"tackle the both challenges ... with theoretical justification\" | Discrete Ricci Curvature-guided dropout edge sampling | Structural-only sampling |\n\n**Key exclusions:** SDRF, Black et al. GTR, Banerjee G-RLEF, PIORF, curvature-constrained MPNN, AdaMeshNet, RelWire, EGP/CGP, Schreier-Coset → over-squashing only (fail C1). LASER → adjacency-power/random-walk connectivity, not curvature/gap/ER (fails C2). Delaunay → triangulation (fails C2). TRIGON, learnable-eigenfunctions, ComFy, reference-graph rewiring → use labels (fail C3). Multi-Track, PANDA, LCP → no topology rewiring. DiffWire, Banerjee G-RLEF, unified spectral-spatial → unverifiable from abstract/no text. Surveys/expositions/evaluation papers excluded.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W4310509726\", \"oa:W4386875615\", \"oa:W4385825792\", \"oa:W4307205430\", \"oa:W7171448261\", \"oa:W4415799026\", \"oa:W7135230246\", \"oa:W4417537965\", \"oa:W4396712843\", \"oa:W4367046831\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W3215707055\", \"reason\": \"SDRF: Balanced-Forman rewiring but addresses over-squashing only; over-smoothing appears only as cited background — fails C1\"},\n    {\"paper_id\": \"oa:W4283020824\", \"reason\": \"DiffWire: abstract-only; lists OSM/OSQ/under-reaching as motivations but explicit trade-off analysis and mechanism details unverified — C1 uncertain\"},\n    {\"paper_id\": \"oa:W4321012242\", \"reason\": \"Black et al. GTR: effective-resistance rewiring for oversquashing only — fails C1\"},\n    {\"paper_id\": \"oa:W4391935590\", \"reason\": \"Banerjee et al. G-RLEF (discrete geometry rewiring): no text available; over-squashing focus per citing sources — unverifiable\"},\n    {\"paper_id\": \"oa:W4387355850\", \"reason\": \"LASER: connectivity measure is adjacency-power/random-walk (k-power) construction, not curvature or spectral-gap/effective-resistance bounds — fails C2\"},\n    {\"paper_id\": \"oa:W7238708811\", \"reason\": \"Delaunay-Graph: triangulation using node features; not curvature/spectral-gap/ER-guided — fails C2\"},\n    {\"paper_id\": \"oa:W4416018121\", \"reason\": \"TRIGON: contrastive triangle-label loss supervises rewiring — fails C3\"},\n    {\"paper_id\": \"oa:W7222363462\", \"reason\": \"Learnable eigenfunctions: explicitly 'label-aware strategy' using label information in eigenfunction learning — fails C3\"},\n    {\"paper_id\": \"oa:W7238721715\", \"reason\": \"ComFy/ComMa/FeaSt: rewiring explicitly targets node labels/community-label alignment — fails C3; OSM not analyzed\"},\n    {\"paper_id\": \"oa:W4417300715\", \"reason\": \"Reference-graph rewiring: 'label-driven diffusion' — fails C3\"},\n    {\"paper_id\": \"oa:W4416125223\", \"reason\": \"PIORF: physics-informed ORC flow targets long-range/over-squashing; dual OSM+OSQ mention only describes BORF in related work — fails C1\"},\n    {\"paper_id\": \"oa:W4403619102\", \"reason\": \"Curvature-constrained MPNNs: over-squashing only — fails C1\"},\n    {\"paper_id\": \"oa:W4416359310\", \"reason\": \"AdaMeshNet: delay-score rewiring for over-squashing; no curvature/spectral guidance, no OSM treatment — fails C1+C2\"},\n    {\"paper_id\": \"oa:W4303649139\", \"reason\": \"Expander Graph Propagation: fixed expander template for over-squashing; no OSM analysis found — fails C1; not per-edge curvature/gap-guided\"},\n    {\"paper_id\": \"oa:W4403920174\", \"reason\": \"Cayley Graph Propagation: expander-template propagation; OSM only evaluated via Dirichlet energy, spectral gap justifies template choice rather than guiding individual edges — uncertain C1/C2\"},\n    {\"paper_id\": \"oa:W7172007623\", \"reason\": \"Schreier-Coset: group-theoretic expander augmentation for bottlenecks; OSM not addressed in abstract — C1 uncertain\"},\n    {\"paper_id\": \"oa:W7238559119\", \"reason\": \"RelWire: metric-based rewiring for oversquashing only — fails C1\"},\n    {\"paper_id\": \"oa:W7238707237\", \"reason\": \"Multi-Track MP: architecture (track-separated convolution), not topological edge rewiring — fails C2\"},\n    {\"paper_id\": \"oa:W7160924335\", \"reason\": \"RAwR: equitable-partition/WL-role-guided augmentation; ER only as evaluation metric, OSM not addressed — fails C1/C2\"},\n    {\"paper_id\": \"oa:W4402427548\", \"reason\": \"Spectral Resonance JDR: joint feature denoising w.r.t. labels; OSQ/OSM trade-off not addressed — fails C1/C3\"},\n    {\"paper_id\": \"oa:W4409364282\", \"reason\": \"Discrete Curvature GIB: curvature for information bottleneck, not the OSM/OSQ trade-off — fails C1\"},\n    {\"paper_id\": \"oa:W7143439898\", \"reason\": \"Optimal-rewiring complexity paper: NP-hardness analysis of OSM/OSQ optimization; proposes no rewiring algorithm\"},\n    {\"paper_id\": \"oa:W7213435862\", \"reason\": \"Unified spectral-spatial framework: abstract-only; rewiring mechanism and C2/C3 unverified\"},\n    {\"paper_id\": \"oa:W6922537165\", \"reason\": \"Revisited paper: hyperparameter evaluation of curvature rewiring; proposes no new algorithm\"},\n    {\"paper_id\": \"oa:W4416620525\", \"reason\": \"Structural Invariance: evaluation study of seven rewiring strategies; not a proposed curvature/spectral rewiring algorithm\"},\n    {\"paper_id\": \"oa:W4404988934\", \"reason\": \"Survey on graph rewiring for OSQ/OSM — excluded (survey)\"},\n    {\"paper_id\": \"oa:W4388685258\", \"reason\": \"Exposition of over-squashing methods — excluded (survey/exposition)\"},\n    {\"paper_id\": \"oa:W4416258707\", \"reason\": \"GraphTorque: torque-metric rewiring; OSM/OSQ trade-off and curvature/spectral guidance unverified\"},\n    {\"paper_id\": \"oa:W4400480981\", \"reason\": \"Greener GRASS: random-regular superposition + attention; no curvature/gap guidance or OSM analysis — fails C1/C2\"},\n    {\"paper_id\": \"oa:W4387356303\", \"reason\": \"PR-MPNN: learned probabilistic rewiring, not curvature/spectral-guided; C1/C2 unverified\"},\n    {\"paper_id\": \"oa:W4389115367\", \"reason\": \"LCP structural encodings: curvature used for node encodings, not edge rewiring — fails C2\"},\n    {\"paper_id\": \"oa:W4399454842\", \"reason\": \"PANDA: width-expansion message passing 'beyond rewiring'; no topology rewiring — fails C2\"},\n    {\"paper_id\": \"oa:W7202293776\", \"reason\": \"PairAlign OT rewiring: over-squashing only — fails C1\"},\n    {\"paper_id\": \"oa:W7220727489\", \"reason\": \"Sheaf effective resistance: 'without rewiring' — fails C2\"},\n    {\"paper_id\": \"oa:W7163508125\", \"reason\": \"Graph Cascades: contagion-based mesoscopic rewiring; OSM/OSQ trade-off unverified in abstract\"},\n    {\"paper_id\": \"oa:W7238575492\", \"reason\": \"Fairness-constrained rewiring: fairness perturbation objective, not OSM/OSQ analysis — fails C1\"},\n    {\"paper_id\": \"oa:W7154695992\", \"reason\": \"ORC exposition/thesis — not an original rewiring proposal\"},\n    {\"paper_id\": \"oa:W4402352631\", \"reason\": \"NNDR/O-GNN: node-to-node distance rewiring for over-squashing; no curvature/gap, no OSM — fails C1/C2\"},\n    {\"paper_id\": \"oa:W4389116532\", \"reason\": \"Riemannian GNN over-squashing: embedding-space approach, no topology rewiring — fails C2\"},\n    {\"paper_id\": \"oa:W7161066038\", \"reason\": \"Hierarchical multi-scale spectral GNN: architecture, not curvature/ER-guided edge rewiring — fails C2\"},\n    {\"paper_id\": \"oa:W7238602909\", \"reason\": \"Width/depth/topology analysis of over-squashing: theory only, no rewiring algorithm\"},\n    {\"paper_id\": \"oa:W7220894940\", \"reason\": \"EDiS edge-disjoint sparsification: OSM/OSQ trade-off and curvature/gap guidance unverified\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4310509726\": {\"C1\": \"Conclusion: 'we established the novel correspondence between Ollivier-Ricci curvature ... with both over-smoothing and over-squashing'; ablation: add-only alleviates over-squashing, remove-only alleviates over-smoothing\", \"C2\": \"Batch Ollivier-Ricci Flow computes ORC per batch to add negatively-curved edges and remove positively-curved edges\", \"C3\": \"Curvature-only preprocessing; no label inputs ('# rewired' edges per graph, rewiring hyperparameters are edge budgets)\"},\n    \"oa:W4386875615\": {\"C1\": \"Aims to mitigate both; edge-removal heuristic targets positively-curved edges 'which might lead to over-smoothing', addition targets bottlenecks; 'characterizing over-smoothing and over-squashing using AF3 or AF4 is sufficient'\", \"C2\": \"Augmented Forman-Ricci curvature (AF3/AF4) drives edge addition/removal heuristics (Alg. 1)\", \"C3\": \"Rewiring heuristic linked only to topology/global geometry of input graph; label-free\"},\n    \"oa:W4385825792\": {\"C1\": \"Cheeger inequality used 'to highlight the inherent trade-off between over-smoothing and over-squashing... To navigate this trade-off, we propose SJLR'; 'sweet point' optimization in App. C\", \"C2\": \"Stochastic Jost-Liu Rewiring uses Jost-Liu bound of Ollivier-Ricci curvature for edge addition/removal\", \"C3\": \"Curvature-based pre-processing; add/remove edges are 'complementary and additive' ablations — no labels used\"},\n    \"oa:W4307205430\": {\"C1\": \"'if we use this natural approach to rewiring, we experience a trade-off between oversquashing and oversmoothing ... the main motivation'; Thm 3 shows approach prevents oversmoothing; R-FoSR proposed 'to overcome' OSM-inducing shortcoming with guarantees\", \"C2\": \"Iterative first-order spectral-gap maximization guides edge additions\", \"C3\": \"Rewiring uses only Laplacian spectrum; added edges are 'labeled differently' as internal edge types, not ground-truth labels\"},\n    \"oa:W7171448261\": {\"C1\": \"Expansion-paradox section: 'unifies oversmoothing and oversquashing as two manifestations of the same geometric trade-off: ... opposite ends of a single curvature spectrum'\", \"C2\": \"Weak entropic curvature-guided edge addition (Midpoint-Completion Rewiring) provably improves spectral gap; benchmarked vs ORC/FRC\", \"C3\": \"MCR algorithm operates on curvature/topology; labels only used in separate generalization analysis\"},\n    \"oa:W4415799026\": {\"C1\": \"'Inspired by the Braess phenomenon, we argue that deleting edges can address over-squashing and over-smoothing simultaneously'\", \"C2\": \"Spectral gap optimization framework to add or delete edges\", \"C3\": \"Purely spectral/topological edge criterion; no label usage described (abstract-level)\"},\n    \"oa:W7135230246\": {\"C1\": \"Sec 2.1 quantifies both oversmoothing and over-squashing; Sec 3.1 'Mitigating Oversmoothing'; Discussion: 'practical trade-off ... reducing over-squashing ... can simultaneously ... accelerate oversmoothing'\", \"C2\": \"Adds edge between pair with largest effective resistance; removes edge with smallest resistance to 'curb excessive mixing'\", \"C3\": \"Resistance-only topological signal; labels appear only in downstream node-classification tasks\"},\n    \"oa:W4417537965\": {\"C1\": \"Densification for over-squashing + sparsification restoring original density explicitly to counter over-smoothing risk of denser graphs\", \"C2\": \"ISS sparsification 'use[s] effective resistance (ER) to measure edge significance'; connectivity measured by spectral gap/ER\", \"C3\": \"USS/ISS operate on graph topology and ER; labels appear only in node-classification preliminaries\"},\n    \"oa:W4396712843\": {\"C1\": \"Abstract: method overcomes 'over-smoothing and over-squashing' simultaneously; 'Theoretical analysis validates our method's efficacy in mitigating over-smoothing and over-squashing'\", \"C2\": \"GPER 'guided by effective resistance ... capable of edge addition or removal', minimizing total constrained resistance\", \"C3\": \"Guided by effective resistance + topological redundancy/bottleneck coefficients only (abstract-level)\"},\n    \"oa:W4367046831\": {\"C1\": \"Abstract: 'our method can tackle the both challenges of over-smoothing and over-squashing with theoretical justification'\", \"C2\": \"Curvature-based topology-aware Dropout sampling integrating Discrete Ricci Curvature for stochastic edge removal during training\", \"C3\": \"Samples drops from structural/curvature info (community structures); no label usage described (abstract-level)\"}\n  },\n  \"notes\": \"Verified curvature/spectral rewiring literature for MPNNs. Core inclusions: BORF (Ollivier-Ricci), AFR (Augmented Forman-Ricci), SJLR (Jost-Liu curvature + Cheeger trade-off), FoSR (spectral gap + OSM prevention), weak-entropic-curvature MCR, Braess-paradox spectral pruning (ProxyGap), effective-resistance rewiring (ERR, GOKU/DSR, GPER), and Ricci-curvature dropout (CurvDrop). Major exclusions: canonical OSQ-only curvature methods (SDRF, G-RLEF, Black-GTR, PIORF); label-using rewirings (TRIGON, ComFy, eigenfunction, reference-graph); non-curvature/non-spectral guidance (LASER random-walk, Delaunay, NNDR, AdaMeshNet, GRASS); expander-template methods (EGP, CGP, Schreier-Coset) where spectral quantities justify but do not guide per-edge choices; DiffWire and Banerjee G-RLEF unverifiable from available text; distance/delay methods (e.g., DRew) and diffusion methods (DIGL) fall outside C2 scope; all surveys/expositions excluded.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q3_gnn_curvature_rewiring_r1.json",
+    "repeat_index": 1,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 45,
+    "unavailable_paper_ids": [
+      "oa:W4391935590",
+      "ProxyGap"
+    ],
+    "text_scope_counts": {
+      "fulltext": 15,
+      "abstract_fallback": 30,
+      "unavailable": 2
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 631124,
+    "api_completion_tokens": 46892,
+    "api_total_tokens": 678016,
+    "api_cached_tokens": 570816,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 23,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4310509726",
+      "oa:W4386875615",
+      "oa:W4385825792",
+      "oa:W4307205430",
+      "oa:W7171448261",
+      "oa:W4415799026",
+      "oa:W7135230246",
+      "oa:W4417537965",
+      "oa:W4396712843",
+      "oa:W4367046831"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3215707055",
+      "oa:W4283020824",
+      "oa:W4321012242",
+      "oa:W4391935590",
+      "oa:W4387355850",
+      "oa:W7238708811",
+      "oa:W4416018121",
+      "oa:W7222363462",
+      "oa:W7238721715",
+      "oa:W4417300715",
+      "oa:W4416125223",
+      "oa:W4403619102",
+      "oa:W4416359310",
+      "oa:W4303649139",
+      "oa:W4403920174",
+      "oa:W7172007623",
+      "oa:W7238559119",
+      "oa:W7238707237",
+      "oa:W7160924335",
+      "oa:W4402427548",
+      "oa:W4409364282",
+      "oa:W7143439898",
+      "oa:W7213435862",
+      "oa:W6922537165",
+      "oa:W4416620525",
+      "oa:W4404988934",
+      "oa:W4388685258",
+      "oa:W4416258707",
+      "oa:W4400480981",
+      "oa:W4387356303",
+      "oa:W4389115367",
+      "oa:W4399454842",
+      "oa:W7202293776",
+      "oa:W7220727489",
+      "oa:W7163508125",
+      "oa:W7238575492",
+      "oa:W7154695992",
+      "oa:W4402352631",
+      "oa:W4389116532",
+      "oa:W7161066038",
+      "oa:W7238602909",
+      "oa:W7220894940"
+    ],
+    "evidence_by_paper": {
+      "oa:W4310509726": {
+        "C1": "Conclusion: 'we established the novel correspondence between Ollivier-Ricci curvature ... with both over-smoothing and over-squashing'; ablation: add-only alleviates over-squashing, remove-only alleviates over-smoothing",
+        "C2": "Batch Ollivier-Ricci Flow computes ORC per batch to add negatively-curved edges and remove positively-curved edges",
+        "C3": "Curvature-only preprocessing; no label inputs ('# rewired' edges per graph, rewiring hyperparameters are edge budgets)"
+      },
+      "oa:W4386875615": {
+        "C1": "Aims to mitigate both; edge-removal heuristic targets positively-curved edges 'which might lead to over-smoothing', addition targets bottlenecks; 'characterizing over-smoothing and over-squashing using AF3 or AF4 is sufficient'",
+        "C2": "Augmented Forman-Ricci curvature (AF3/AF4) drives edge addition/removal heuristics (Alg. 1)",
+        "C3": "Rewiring heuristic linked only to topology/global geometry of input graph; label-free"
+      },
+      "oa:W4385825792": {
+        "C1": "Cheeger inequality used 'to highlight the inherent trade-off between over-smoothing and over-squashing... To navigate this trade-off, we propose SJLR'; 'sweet point' optimization in App. C",
+        "C2": "Stochastic Jost-Liu Rewiring uses Jost-Liu bound of Ollivier-Ricci curvature for edge addition/removal",
+        "C3": "Curvature-based pre-processing; add/remove edges are 'complementary and additive' ablations — no labels used"
+      },
+      "oa:W4307205430": {
+        "C1": "'if we use this natural approach to rewiring, we experience a trade-off between oversquashing and oversmoothing ... the main motivation'; Thm 3 shows approach prevents oversmoothing; R-FoSR proposed 'to overcome' OSM-inducing shortcoming with guarantees",
+        "C2": "Iterative first-order spectral-gap maximization guides edge additions",
+        "C3": "Rewiring uses only Laplacian spectrum; added edges are 'labeled differently' as internal edge types, not ground-truth labels"
+      },
+      "oa:W7171448261": {
+        "C1": "Expansion-paradox section: 'unifies oversmoothing and oversquashing as two manifestations of the same geometric trade-off: ... opposite ends of a single curvature spectrum'",
+        "C2": "Weak entropic curvature-guided edge addition (Midpoint-Completion Rewiring) provably improves spectral gap; benchmarked vs ORC/FRC",
+        "C3": "MCR algorithm operates on curvature/topology; labels only used in separate generalization analysis"
+      },
+      "oa:W4415799026": {
+        "C1": "'Inspired by the Braess phenomenon, we argue that deleting edges can address over-squashing and over-smoothing simultaneously'",
+        "C2": "Spectral gap optimization framework to add or delete edges",
+        "C3": "Purely spectral/topological edge criterion; no label usage described (abstract-level)"
+      },
+      "oa:W7135230246": {
+        "C1": "Sec 2.1 quantifies both oversmoothing and over-squashing; Sec 3.1 'Mitigating Oversmoothing'; Discussion: 'practical trade-off ... reducing over-squashing ... can simultaneously ... accelerate oversmoothing'",
+        "C2": "Adds edge between pair with largest effective resistance; removes edge with smallest resistance to 'curb excessive mixing'",
+        "C3": "Resistance-only topological signal; labels appear only in downstream node-classification tasks"
+      },
+      "oa:W4417537965": {
+        "C1": "Densification for over-squashing + sparsification restoring original density explicitly to counter over-smoothing risk of denser graphs",
+        "C2": "ISS sparsification 'use[s] effective resistance (ER) to measure edge significance'; connectivity measured by spectral gap/ER",
+        "C3": "USS/ISS operate on graph topology and ER; labels appear only in node-classification preliminaries"
+      },
+      "oa:W4396712843": {
+        "C1": "Abstract: method overcomes 'over-smoothing and over-squashing' simultaneously; 'Theoretical analysis validates our method's efficacy in mitigating over-smoothing and over-squashing'",
+        "C2": "GPER 'guided by effective resistance ... capable of edge addition or removal', minimizing total constrained resistance",
+        "C3": "Guided by effective resistance + topological redundancy/bottleneck coefficients only (abstract-level)"
+      },
+      "oa:W4367046831": {
+        "C1": "Abstract: 'our method can tackle the both challenges of over-smoothing and over-squashing with theoretical justification'",
+        "C2": "Curvature-based topology-aware Dropout sampling integrating Discrete Ricci Curvature for stochastic edge removal during training",
+        "C3": "Samples drops from structural/curvature info (community structures); no label usage described (abstract-level)"
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

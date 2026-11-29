@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4415957662",
+  "title": "MPCache: MPC-Friendly KV Cache Eviction for Efficient Private LLM Inference",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 269,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Problem Formulation and Background > 2.2 Background",
+      "verbatim_quote": "MPCache is a training-free and hybrid method"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 MPCache : MPC-friendly LLM Inference > 4.2 Step 1: Look-once Static KV Cache Eviction",
+      "verbatim_quote": "we rank the accumulated attention scores to select the important tokens with the highest scores and discard the UIA tokens."
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix F Supplemental Experiments > F.1 Supplemental Setups",
+      "verbatim_quote": "The latency is evaluated with Secretflow under the LAN setup [ 63 ] with 377MBps bandwidth and 0.3ms echo latency [ 63 ] on Intel(R) Xeon(R) Gold 5220R CPU @ 2.20GHz."
+    }
+  ],
+  "rationale": "MPCache is original research proposing training-free eviction that retains tokens with high accumulated attention scores, satisfying the heavy-hitter mechanism. Its own experiments report decoding latency reductions, but the latency evaluation uses a CPU; the A100 GPU is specified for model performance evaluation, so the required GPU decoding speedup is not established.",
+  "judge_model_id": "gpt-6.1-terra"
+}

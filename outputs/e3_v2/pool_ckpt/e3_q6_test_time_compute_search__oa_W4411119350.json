@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W4411119350",
+  "title": "LLaMA-Berry: Pairwise Optimization for Olympiad-level Mathematical Reasoning via O1-like Monte Carlo Tree Search",
+  "year": 2025,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 243,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Evaluation > 3.1 Experiment Settings",
+      "verbatim_quote": "we select LLaMA-3.1-8B-Instruct model ( Meta, 2024b ) as the base model for SR-MCTS, without any additional training"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Methodology > 2.2 Self-Refine applied to MCTS",
+      "verbatim_quote": "The evaluation phase calculates the value Q(s′) of the newly generated node s′ using the Pairwise Preference Reward Model (PPRM)."
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH, GSM8K, or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Evaluation > 3.4 Scaling Study",
+      "verbatim_quote": "These curves underscore that the performance of the LLaMA-Berry framework benefits from scaling up rollouts during inference"
+    }
+  ],
+  "rationale": "This original paper uses an untrained generator with its own value-guided MCTS over complete solutions and reports rollout-scaling curves that include GSM8K. Its separately trained pairwise reward model uses RLHF, but the supplied text states that the generator receives no additional training; the search is iterative tree-based refinement rather than flat majority voting.",
+  "judge_model_id": "gpt-6.1-terra"
+}

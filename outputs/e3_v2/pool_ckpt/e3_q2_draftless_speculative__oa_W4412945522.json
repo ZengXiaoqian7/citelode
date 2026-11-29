@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4412945522",
+  "title": "Turning Trash into Treasure: Accelerating Inference of Large Language Models with Token Recycling",
+  "year": 2025,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 160,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix A Appendix > A.1 Identical Probability Tokens",
+      "verbatim_quote": "These tiny non-zero values perturb the hidden representations, causing tokens that originally had identical probabilities to now differ slightly, resulting in a different argmax outcome compared to AR Decoding."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiment > 4.2 Main Results",
+      "verbatim_quote": "TR is train-free and self-drafting"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiment > 4.2 Main Results",
+      "verbatim_quote": "On SpecBench, it achieves more than a 2x speedup on the 7B model"
+    }
+  ],
+  "rationale": "Token Recycling is original research using a train-free, self-drafting method, and its experiments report decoding speedups on Vicuna and Code Llama. However, its own tree-attention implementation can produce a different greedy argmax from autoregressive decoding, so the supplied text does not support the required exact lossless guarantee.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W7138028612",
+  "title": "FineRef: Fine-Grained Error Reflection and Correction for Long-Form Generation with Citations",
+  "year": 2026,
+  "venue": "Proceedings of the AAAI Conference on Artificial Intelligence",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "self-identify and correct two key citation errors—mismatch and irrelevance—on a per-citation basis"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "outperforms GPT-4 by up to 18% in Citation F1"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "strong generalization and robustness in domain transfer settings and noisy retrieval scenarios"
+    }
+  ],
+  "rationale": "FineRef is presented as an original framework, and its own experiments report Citation F1 and robustness to noisy retrieval. The abstract does not establish sentence- or claim-level inline attribution, the precision and recall evaluation procedure, or multi-document grounding without document ID memorization.",
+  "judge_model_id": "gpt-6.1-terra"
+}

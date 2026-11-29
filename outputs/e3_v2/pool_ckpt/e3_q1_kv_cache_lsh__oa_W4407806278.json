@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4407806278",
+  "title": "RocketKV: Accelerating Long-Context LLM Inference via Two-Stage KV Cache Compression",
+  "year": 2025,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 902,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1 training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "we present RocketKV, a training-free KV cache compression strategy"
+    },
+    {
+      "condition": "C2 heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "2 Related Work",
+      "verbatim_quote": "H2O ( Zhang et al., 2023 ) observes that a small subset of tokens, known as heavy-hitters, dominates the attention computation, thus only keeps recent and heavy-hitter tokens."
+    },
+    {
+      "condition": "C3 wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Efficiency Results",
+      "verbatim_quote": "RocketKV achieves up to 3.7 \\times and 3.3 \\times end-to-end speedups on an A100 and H100 GPU, respectively"
+    }
+  ],
+  "rationale": "RocketKV is original research that proposes training-free compression and reports measured GPU decode-phase speedups. Its own method uses SnapKV observation-window eviction and hybrid top-k sparse attention; the supplied text attributes heavy-hitter eviction to H2O and LSH to MagicPIG in related work, rather than establishing either mechanism in RocketKV.",
+  "judge_model_id": "gpt-6.1-terra"
+}

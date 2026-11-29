@@ -1,0 +1,121 @@
+{
+  "record": {
+    "task_id": "e3_q4_learned_streaming_sketches",
+    "arm": "b0",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 40,
+    "elapsed_ms": 262739.25,
+    "payload_tokens_total": 283514,
+    "payload_tokens_exploration": 65291,
+    "payload_tokens_verification": 218223,
+    "cumulative_conversation_tokens": 1497195,
+    "recommended_ids": [
+      "oa:W2909813108",
+      "oa:W4417448198"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b0_e3_q4_learned_streaming_sketches_r1.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I have completed verification. Below is my assessment.\n\n## Summary of findings\n\n**Recommended — all three conditions verified:**\n\n1. **Hsu, Indyk, Katabi, Vakilian — \"Learning-Based Frequency Estimation Algorithms\" (ICLR'19), `oa:W2909813108`.** Only its abstract was retrievable, but three independent tool-returned texts verify the conditions: its abstract states streaming setting + \"formal guarantees\" + \"two real-world datasets\"; Aamand et al.'s ICLR'25 text confirms it combines \"worst-case guarantees of CountMin and CountSketch with learned predictions of high frequency elements\"; Shahout–Mitzenmacher's ICNP'24 text confirms predicted heavy hitters get dedicated counters outside the hashing sketch; and both the OptLCMS and Fast-LCMS texts tie the CAIDA packet-trace and AOL query-log datasets (and the LSTM frequency predictor) to Hsu et al.\n\n2. **Nishishita, Sato, Matsui — \"Optimized Learned Count-Min Sketch\" (OptLCMS), `oa:W4417448198`.** Full text verified: a learned frequency-score model routes items to a Unique Bucket or score-partitioned CMS groups under a fixed memory budget; it proves an analytical bound `Pr[f̂(x)−f(x) > εN] < Σδ_g·q_g` derived from each CMS's unconditional worst-case bound (holds regardless of prediction quality); experiments plot error vs. memory on the real **AOL query log** (21M queries).\n\n**Key exclusions / uncertain:**\n- **Aamand et al. NeurIPS'23 (`oa:W7133241065`)** — strongest near-miss; abstract verifies predictions + worst-case sketching, but real-dataset experiments (C3) could not be verified (full text exceeded tool limits).\n- **LSS (`oa:W4407129651`)** and **LWCSS (`oa:W4407129792`)** — CAIDA evaluations satisfy C3, but both are built on Space Saving (competing counters), not a randomized hashing sketch → C2 fails (verified in full text for LWCSS).\n- **Bertsimas & Digalakis (`oa:W3042441546`)** — learns deterministic hashing via MILP on a stream prefix; no worst-case bound under imperfect predictions → C2 fails.\n- **Zipfian analysis (`oa:W2967227187`)**, **Frequent Directions (`oa:W4415083829`, learned Misra-Gries — not hashing)**, **Du–Wang–Mitzenmacher ICML'21 (`oa:W7238624529`, datasets unverifiable)**, neural sketches (Lego/UCL/Ratio/MetaSketch — no worst-case hashing-sketch guarantee), BNP/smoothed-Bayesian/conformal estimators (no worst-case bounds under bad predictions; non-network data).\n\n```json\n{\n  \"recommended_ids\": [\"oa:W2909813108\", \"oa:W4417448198\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W7133241065\", \"reason\": \"Aamand et al. NeurIPS'23: C1/C2 verified by abstract + corroborating text (heavy-hitter oracle + Unique-Bucket/CMS structure, worst-case guarantees), but experiments could not be verified — full text too large for tools and abstract does not name datasets; strong candidate pending C3 confirmation.\"},\n    {\"paper_id\": \"oa:W7238624529\", \"reason\": \"Du, Wang, Mitzenmacher ICML'21: extends Learned Count-Min with coverage-optimized predictor (C2 ok); evaluation datasets not named in abstract and no full text retrievable → C3 unverified.\"},\n    {\"paper_id\": \"oa:W4407129651\", \"reason\": \"LSS (ICNP'24): learned variant of Space Saving, a competing-counter algorithm, not a randomized hashing sketch such as Count-Min/Count-Sketch → fails C2 despite CAIDA-based evals.\"},\n    {\"paper_id\": \"oa:W4407129792\", \"reason\": \"LWCSS (ICNP'24): verified full text — built on WCSS/Space-Saving (counter-based, not hashing) and predicts next-arrival gaps rather than heavy-hitter/frequency values → fails C2; CAIDA RMSE-vs-memory evals satisfy C3.\"},\n    {\"paper_id\": \"oa:W3042441546\", \"reason\": \"Bertsimas & Digalakis (TKDE'21): replaces randomized hashing with MILP-optimized/learned hashing over an observed stream prefix; no worst-case probabilistic error bound independent of prediction quality → fails C2 (and prefix pass is borderline for C1).\"},\n    {\"paper_id\": \"oa:W2967227187\", \"reason\": \"Aamand-Indyk-Vakilian (NeurIPS'19): theoretical expected-error analysis of (learned) CM/CS under Zipfian inputs; proposes no new algorithm and provides no real-stream experiments → fails 'proposes method' and C3.\"},\n    {\"paper_id\": \"oa:W4415083829\", \"reason\": \"Learning-Augmented Frequent Directions (ICLR'25): learned Misra-Gries is a deterministic counter algorithm, not a randomized hashing sketch; matrix-stream contribution out of scope → fails C2.\"},\n    {\"paper_id\": \"oa:W7133483237\", \"reason\": \"Time-decay moment estimation (ICLR'26): heavy-hitter oracle in time-decay setting, but abstract-only — integration with a hashing sketch (C2) and dataset identity (C3) unverified.\"},\n    {\"paper_id\": \"oa:W7196932937\", \"reason\": \"SketchBuilder (KDD'26): learning-augmented sketch-construction framework; abstract contains no worst-case estimation-error/space guarantee under imperfect predictions → C2 unverified.\"},\n    {\"paper_id\": \"oa:W7137805936\", \"reason\": \"UCL-sketch (TKDE'26): compressive-sensing learned estimator rather than HH-prediction + randomized-hashing-sketch hybrid; datasets unnamed in abstract → C2 dubious, C3 unverified.\"},\n    {\"paper_id\": \"oa:W4414586817\", \"reason\": \"Lego Sketch (ICML'25): fully neural MANN sketch, not a prediction+hashing-sketch hybrid → fails C2.\"},\n    {\"paper_id\": \"oa:W7138442051\", \"reason\": \"RatioSketch (AAAI'26): neural output-correction layer over sketches; no formal worst-case bound claim → C2 unverified/fails.\"},\n    {\"paper_id\": \"oa:W2969656655\", \"reason\": \"Learned sketches for frequency estimation (Inf. Sci. 2019): no retrievable text; per secondary description it substitutes model estimates for high-score items, so worst-case bound under imperfect predictions is doubtful; C3 unverifiable.\"},\n    {\"paper_id\": \"oa:W7202196245\", \"reason\": \"Fast-LCMS ternary search (2026): parameter optimization for LCMS; Theorem 3.1 assumes an 'ideal' ML model — no worst-case guarantee under imperfect predictions → fails C2 clause despite AOL experiments.\"},\n    {\"paper_id\": \"oa:W4226052359\", \"reason\": \"Double-hashing: explicitly avoids ML predictors (identifies heavy hitters from a stream fraction) → fails C2.\"},\n    {\"paper_id\": \"oa:W3127424279\", \"reason\": \"BNP Count-Min (AISTATS'21): Bayesian posterior estimator without worst-case error bound; evaluated on NLP corpora, not packet/query logs → fails C2 and C3.\"},\n    {\"paper_id\": \"oa:W4308756715\", \"reason\": \"Conformal frequency estimation: conformal coverage calibration, not ML heavy-hitter predictions; text/DNA data → fails C2 and C3.\"},\n    {\"paper_id\": \"oa:W4409631028\", \"reason\": \"Smoothed-Bayesian frequency recovery: Bayesian guarantees only, no worst-case bound under imperfect predictions; datasets unverified → fails C2.\"},\n    {\"paper_id\": \"oa:W3126867710\", \"reason\": \"Learning-based support estimation (ICLR'21): random-sample support-size estimator, not a streaming sketch → fails C1/scope.\"},\n    {\"paper_id\": \"oa:W7154994229\", \"reason\": \"PLSS (2026): learned Space Saving (competing-counter), not randomized hashing sketch → fails C2.\"},\n    {\"paper_id\": \"oa:W7112897587\", \"reason\": \"Harvard undergraduate thesis (2025): grey literature; focus on moments/turnstile/quantiles → scope mismatch and non-archival.\"},\n    {\"paper_id\": \"oa:W4399657365\", \"reason\": \"DPSW-Sketch: differential-privacy sliding-window sketch, not ML-prediction augmented → fails C2.\"},\n    {\"paper_id\": \"oa:W4405623283\", \"reason\": \"Universal Sketch with bounded deletions: no learned predictor → fails C2.\"},\n    {\"paper_id\": \"oa:W7161579125\", \"reason\": \"Fair-Count-Min: fairness-oriented group-aware hashing, not ML frequency predictions → fails C2.\"},\n    {\"paper_id\": \"oa:W4400910439\", \"reason\": \"DISCO: dynamic hash-function count tuning under Zipf assumption; no learned predictor → fails C2.\"},\n    {\"paper_id\": \"oa:W3015311529\", \"reason\": \"Composable Sketches (ICML'20): noisy frequency advice for weighted sampling / F_p moments — not the frequency-estimation/heavy-hitter task specified → scope mismatch.\"},\n    {\"paper_id\": \"oa:W7138181087\", \"reason\": \"FLORE generative sketching: learned decoder for linear sketches, no HH-prediction+hashing worst-case guarantee → C2 unverified/fails.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W2909813108\": {\n      \"C1\": \"Abstract: 'streaming algorithms which can process very large data using limited storage'; universally described in citing works as a single-pass sublinear-space streaming algorithm.\",\n      \"C2\": \"ICLR'25 text (tool-returned): 'Hsu et al. develop a natural framework to combine the worst-case guarantees of popular solutions such as CountMin and CountSketch with learned predictions of high frequency elements'; ICNP'24 text: predicted heavy hitters 'not placed in the sketch but assigned dedicated counters'; Fast-LCMS text: LCMS 'incorporates a machine learning model into the CMS' with Unique Buckets + CMS for the rest; abstract: 'formal guarantees ... we prove ... lower estimation errors'.\",\n      \"C3\": \"Abstract: evaluated on 'two real-world datasets'; OptLCMS text identifies 'the CAIDA dataset [9]' and 'the model from Hsu et al. [9], trained on ... AOL query logs' → CAIDA packet traces + AOL query log.\"\n    },\n    \"oa:W4417448198\": {\n      \"C1\": \"Full text: sketch under fixed memory budget M over stream multisets (Eqs. 2, 13); CMS insert/update semantics → sublinear memory, single-pass.\",\n      \"C2\": \"Full text: pretrained ML frequency-score model routes elements to Unique Bucket or per-group CMS; proves Pr[f̂−f>εN] < Σ_g δ_g q_g from each CMS's unconditional worst-case bound — bound holds for any routing, i.e., robust to imperfect predictions; explicitly restores the guarantee LCMS lacked.\",\n      \"C3\": \"Full text §5/Appendix C: AOL query log (21M real queries, 650k users); Figures report memory usage vs. error and vs. intolerable-error probability against CMS and LCMS.\"\n    },\n    \"oa:W7133241065\": {\n      \"C1\": \"Abstract: frequency estimation 'in a data stream' with sketching approaches and small memory.\",\n      \"C2\": \"Abstract: novel sketching algorithm retaining worst-case guarantees, augmented with learned heavy-hitter predictions; Fast-LCMS text confirms Unique-Bucket+CMS structure.\",\n      \"C3\": \"UNVERIFIED: full text exceeded tool limits; abstract claims experiments but names no datasets (likely CAIDA/AOL per lineage, not confirmed).\"\n    },\n    \"oa:W7238624529\": {\n      \"C1\": \"Abstract: learned Count-Min over data streams.\",\n      \"C2\": \"Abstract: heavy hitters predicted by ML counted outside CMS; theoretical result on 'coverage' as sufficient statistic; LCMS framework retains CMS worst-case bound.\",\n      \"C3\": \"UNVERIFIED: abstract does not name datasets; no full text retrievable.\"\n    },\n    \"oa:W4407129792\": {\n      \"C1\": \"Full text: sublinear-space algorithm over sliding-window data stream.\",\n      \"C2\": \"FAILS: WCSS/Space-Saving (competing-counter) core, not a randomized hashing sketch; predictor is next-arrival time, not heavy-hitter/frequency.\",\n      \"C3\": \"SATISFIED: CAIDA equinix Chicago/NY/SJ traces, RMSE vs memory plots.\"\n    },\n    \"oa:W4407129651\": {\n      \"C1\": \"Abstract + preview: streaming with limited memory for flow frequency.\",\n      \"C2\": \"FAILS: first learned competing-counter algorithm based on Space Saving — not a randomized hashing sketch (Bloom filter only for robustness).\",\n      \"C3\": \"Abstract claims synthetic + real-world datasets (networking venue; CAIDA plausible but unreadable).\"\n    }\n  },\n  \"notes\": \"Verified coverage across the learning-augmented frequency-estimation literature. Only two papers satisfy all three conditions with tool-verified text: the seminal Hsu et al. ICLR'19 (learned Count-Min/Count-Sketch; CAIDA + AOL, corroborated by multiple citing works' retrieved texts) and OptLCMS (fully verified from its own full text: partitioned learned CMS with analytical worst-case intolerable-error bound on AOL query log). Aamand et al. NeurIPS'23 and Du et al. ICML'21 are strong likely matches but their experiments could not be verified (unreadable/missing full text) — placed in excluded_or_uncertain per precision-first rules. All Space-Saving/counter-based learned variants (LSS, LWCSS, PLSS), fully neural sketches (Lego, UCL, RatioSketch, MetaSketch/FLORE), Bayesian/conformal estimators, and non-learned sketches were excluded for failing the randomized-hashing-sketch or worst-case-guarantee clause.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b0_e3_q4_learned_streaming_sketches_r1.json",
+    "repeat_index": 1,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 14,
+    "unavailable_paper_ids": [
+      "1801.05148",
+      "oa:W2969656655"
+    ],
+    "text_scope_counts": {
+      "fulltext": 9,
+      "abstract_fallback": 5,
+      "unavailable": 2
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 1463628,
+    "api_completion_tokens": 33567,
+    "api_total_tokens": 1497195,
+    "api_cached_tokens": 1358080,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 40,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W2909813108",
+      "oa:W4417448198"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W7133241065",
+      "oa:W7238624529",
+      "oa:W4407129651",
+      "oa:W4407129792",
+      "oa:W3042441546",
+      "oa:W2967227187",
+      "oa:W4415083829",
+      "oa:W7133483237",
+      "oa:W7196932937",
+      "oa:W7137805936",
+      "oa:W4414586817",
+      "oa:W7138442051",
+      "oa:W2969656655",
+      "oa:W7202196245",
+      "oa:W4226052359",
+      "oa:W3127424279",
+      "oa:W4308756715",
+      "oa:W4409631028",
+      "oa:W3126867710",
+      "oa:W7154994229",
+      "oa:W7112897587",
+      "oa:W4399657365",
+      "oa:W4405623283",
+      "oa:W7161579125",
+      "oa:W4400910439",
+      "oa:W3015311529",
+      "oa:W7138181087"
+    ],
+    "evidence_by_paper": {
+      "oa:W2909813108": {
+        "C1": "Abstract: 'streaming algorithms which can process very large data using limited storage'; universally described in citing works as a single-pass sublinear-space streaming algorithm.",
+        "C2": "ICLR'25 text (tool-returned): 'Hsu et al. develop a natural framework to combine the worst-case guarantees of popular solutions such as CountMin and CountSketch with learned predictions of high frequency elements'; ICNP'24 text: predicted heavy hitters 'not placed in the sketch but assigned dedicated counters'; Fast-LCMS text: LCMS 'incorporates a machine learning model into the CMS' with Unique Buckets + CMS for the rest; abstract: 'formal guarantees ... we prove ... lower estimation errors'.",
+        "C3": "Abstract: evaluated on 'two real-world datasets'; OptLCMS text identifies 'the CAIDA dataset [9]' and 'the model from Hsu et al. [9], trained on ... AOL query logs' → CAIDA packet traces + AOL query log."
+      },
+      "oa:W4417448198": {
+        "C1": "Full text: sketch under fixed memory budget M over stream multisets (Eqs. 2, 13); CMS insert/update semantics → sublinear memory, single-pass.",
+        "C2": "Full text: pretrained ML frequency-score model routes elements to Unique Bucket or per-group CMS; proves Pr[f̂−f>εN] < Σ_g δ_g q_g from each CMS's unconditional worst-case bound — bound holds for any routing, i.e., robust to imperfect predictions; explicitly restores the guarantee LCMS lacked.",
+        "C3": "Full text §5/Appendix C: AOL query log (21M real queries, 650k users); Figures report memory usage vs. error and vs. intolerable-error probability against CMS and LCMS."
+      },
+      "oa:W7133241065": {
+        "C1": "Abstract: frequency estimation 'in a data stream' with sketching approaches and small memory.",
+        "C2": "Abstract: novel sketching algorithm retaining worst-case guarantees, augmented with learned heavy-hitter predictions; Fast-LCMS text confirms Unique-Bucket+CMS structure.",
+        "C3": "UNVERIFIED: full text exceeded tool limits; abstract claims experiments but names no datasets (likely CAIDA/AOL per lineage, not confirmed)."
+      },
+      "oa:W7238624529": {
+        "C1": "Abstract: learned Count-Min over data streams.",
+        "C2": "Abstract: heavy hitters predicted by ML counted outside CMS; theoretical result on 'coverage' as sufficient statistic; LCMS framework retains CMS worst-case bound.",
+        "C3": "UNVERIFIED: abstract does not name datasets; no full text retrievable."
+      },
+      "oa:W4407129792": {
+        "C1": "Full text: sublinear-space algorithm over sliding-window data stream.",
+        "C2": "FAILS: WCSS/Space-Saving (competing-counter) core, not a randomized hashing sketch; predictor is next-arrival time, not heavy-hitter/frequency.",
+        "C3": "SATISFIED: CAIDA equinix Chicago/NY/SJ traces, RMSE vs memory plots."
+      },
+      "oa:W4407129651": {
+        "C1": "Abstract + preview: streaming with limited memory for flow frequency.",
+        "C2": "FAILS: first learned competing-counter algorithm based on Space Saving — not a randomized hashing sketch (Bloom filter only for robustness).",
+        "C3": "Abstract claims synthetic + real-world datasets (networking venue; CAIDA plausible but unreadable)."
+      }
+    }
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "raw_fulltext"
+  ]
+}

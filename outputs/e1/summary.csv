@@ -1,0 +1,46 @@
+experiment,variant,metric,mean_complete,defined_complete_count,total_attempt_count,undefined_or_incomplete_count
+E1-A,one_hop,Non-adjacent Recall@20,0.00030120481927710846,20,20,0
+E1-A,one_hop,Non-adjacent Recall@50,0.00030120481927710846,20,20,0
+E1-A,one_hop,Recall@20,0.04348440169351296,20,20,0
+E1-A,one_hop,Recall@50,0.08623464106835127,20,20,0
+E1-A,one_hop,nDCG@20,0.13180280596935998,20,20,0
+E1-A,raw_coupling,Non-adjacent Recall@20,0.0036472886351108175,20,20,0
+E1-A,raw_coupling,Non-adjacent Recall@50,0.013811156141498457,20,20,0
+E1-A,raw_coupling,Recall@20,0.03411349608080948,20,20,0
+E1-A,raw_coupling,Recall@50,0.08480112333541111,20,20,0
+E1-A,raw_coupling,nDCG@20,0.11231884768274274,20,20,0
+E1-A,deg_ppr_sum,Non-adjacent Recall@20,0.0031429872607167814,20,20,0
+E1-A,deg_ppr_sum,Non-adjacent Recall@50,0.007810789312239763,20,20,0
+E1-A,deg_ppr_sum,Recall@20,0.021762189944245947,20,20,0
+E1-A,deg_ppr_sum,Recall@50,0.07203166679922997,20,20,0
+E1-A,deg_ppr_sum,nDCG@20,0.07536291184419844,20,20,0
+E1-A,deg_ppr_sqrt,Non-adjacent Recall@20,0.0029857545563142657,20,20,0
+E1-A,deg_ppr_sqrt,Non-adjacent Recall@50,0.007810789312239763,20,20,0
+E1-A,deg_ppr_sqrt,Recall@20,0.02300697937831592,20,20,0
+E1-A,deg_ppr_sqrt,Recall@50,0.07226763145113245,20,20,0
+E1-A,deg_ppr_sqrt,nDCG@20,0.08549688840047706,20,20,0
+E1-A,deg_ppr_salton,Non-adjacent Recall@20,0.00614454424016816,20,20,0
+E1-A,deg_ppr_salton,Non-adjacent Recall@50,0.016672269233540267,20,20,0
+E1-A,deg_ppr_salton,Recall@20,0.045152577886954696,20,20,0
+E1-A,deg_ppr_salton,Recall@50,0.09784153766801017,20,20,0
+E1-A,deg_ppr_salton,nDCG@20,0.1524930101903516,20,20,0
+E1-A,ours_salton,Non-adjacent Recall@20,0.006065321137689244,20,20,0
+E1-A,ours_salton,Non-adjacent Recall@50,0.016709325200828788,20,20,0
+E1-A,ours_salton,Recall@20,0.04560323096036772,20,20,0
+E1-A,ours_salton,Recall@50,0.0989965383755125,20,20,0
+E1-A,ours_salton,nDCG@20,0.15437545156822002,20,20,0
+E1-A,pure_coupling_salton,Non-adjacent Recall@20,0.005933107528731449,20,20,0
+E1-A,pure_coupling_salton,Non-adjacent Recall@50,0.017903828372076148,20,20,0
+E1-A,pure_coupling_salton,Recall@20,0.04211018216457309,20,20,0
+E1-A,pure_coupling_salton,Recall@50,0.08830215380600805,20,20,0
+E1-A,pure_coupling_salton,nDCG@20,0.1342957027172515,20,20,0
+E1-B,flat_top3_seeds,Non-adjacent Recall@20,0.001853292291347508,20,20,0
+E1-B,flat_top3_seeds,Non-adjacent Recall@50,0.010401404922079442,20,20,0
+E1-B,flat_top3_seeds,Recall@20,0.046096498486565204,20,20,0
+E1-B,flat_top3_seeds,Recall@50,0.09997921334303826,20,20,0
+E1-B,flat_top3_seeds,nDCG@20,0.19005113944457114,20,20,0
+E1-B,cross_cluster_anchors,Non-adjacent Recall@20,0.0053498586913418595,20,20,0
+E1-B,cross_cluster_anchors,Non-adjacent Recall@50,0.01281010083661858,20,20,0
+E1-B,cross_cluster_anchors,Recall@20,0.03926929522398292,20,20,0
+E1-B,cross_cluster_anchors,Recall@50,0.08635548862981732,20,20,0
+E1-B,cross_cluster_anchors,nDCG@20,0.17883850701947185,20,20,0

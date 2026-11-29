@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4412888080",
+  "title": "MedCite: Can Language Models Generate Verifiable Text for Medicine?",
+  "year": 2025,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 229,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 MedCite: A Citation Generation System for LLM-Powered Medical QA > Multi-pass citation generation.",
+      "verbatim_quote": "we instruct LLM to assign citations to statements based on the retrieved documents while answering the question. Then we retrieve top-k relevant documents to each statement."
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix E Annotation Guidelines and Analysis > E.1 Annotation Guidelines",
+      "verbatim_quote": "Citation Recall measures how well the combination of all citations supports the statement. ... Citation Precision measures how well each individual citation supports the statement."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix B Additional Experimentation Details > B.2 Hyperparameters",
+      "verbatim_quote": "We retrieve the top-32 documents for answer generation ... We retrieve top-3 documents for a single statement when seeking citation after answer generation."
+    }
+  ],
+  "rationale": "MedCite is original research proposing a multi-pass system that grounds answers and statement-level inline citations in retrieved documents; its experiments report citation precision and recall. Its precision metric penalizes individually unsupported citations, and medical experts assessed both precision and recall using the stated annotation guidelines. The proposed system retrieves external documents rather than relying on memorized document identifiers; parametric citation is separately examined as a comparison.",
+  "judge_model_id": "gpt-6.1-terra"
+}

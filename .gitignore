@@ -29,5 +29,15 @@ Thumbs.db
 /logs/*
 !/logs/README.md
 !/logs/.gitkeep
+# Experiment evidence artifacts are tracked for third-party verification:
+# the distilled per-run records, blind pool judgments and summary tables of the
+# v2 experiments are committed; raw session traces (logs/) and bulky snapshot
+# build provenance stay local (see outputs/README.md for the exact policy).
 /outputs/*
 !/outputs/README.md
+!/outputs/cold_start/
+!/outputs/dedup_eval/
+!/outputs/e1/
+/outputs/e1/build_manifest.json
+!/outputs/e2_v2/
+!/outputs/e3_v2/

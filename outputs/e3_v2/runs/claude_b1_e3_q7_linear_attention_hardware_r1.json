@@ -1,0 +1,53 @@
+{
+  "record": {
+    "task_id": "e3_q7_linear_attention_hardware",
+    "arm": "b1",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": false,
+    "turns": 26,
+    "elapsed_ms": 140940.38,
+    "payload_tokens_total": 70636,
+    "payload_tokens_exploration": 65326,
+    "payload_tokens_verification": 5310,
+    "cumulative_conversation_tokens": 1145126,
+    "recommended_ids": [],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b1_e3_q7_linear_attention_hardware_r1.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b1_e3_q7_linear_attention_hardware_r1.json",
+    "repeat_index": 1,
+    "error_or_failure_reason": "claude exited with code 1: [claude-code:unrecognized_model] {\"model\":\"swe-2-max\",\"query_source\":\"sdk\"}",
+    "verified_paper_count": 14,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 7,
+      "abstract_fallback": 7,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 1134501,
+    "api_completion_tokens": 10625,
+    "api_total_tokens": 1145126,
+    "api_cached_tokens": 1048576,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 26,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [],
+    "excluded_or_uncertain_ids": [],
+    "evidence_by_paper": {}
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "plain_bm25"
+  ]
+}

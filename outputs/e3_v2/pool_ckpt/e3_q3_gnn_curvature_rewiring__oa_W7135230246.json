@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W7135230246",
+  "title": "Effective Resistance Rewiring: A Simple Topological Correction for Over-Squashing",
+  "year": 2026,
+  "venue": "Proceedings of Machine Learning Research",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 484,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Discussion",
+      "verbatim_quote": "We observed that reducing over-squashing by improving global connectivity can simultaneously increase neighborhood mixing and accelerate oversmoothing"
+    },
+    {
+      "condition": "C2: discrete graph curvature Ollivier-Ricci Forman or spectral gap effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction > Contributions.",
+      "verbatim_quote": "we add an edge between the pair of nodes with the worst (largest) effective resistance"
+    },
+    {
+      "condition": "C3: label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Methods > 2.2 Resistance-based add-remove rewiring",
+      "verbatim_quote": "we compute effective resistance for all pairs"
+    }
+  ],
+  "rationale": "This original paper proposes resistance-guided edge addition and removal, analyzes the resulting interaction between over-squashing and oversmoothing, and evaluates rewired message-passing GCNs with and without PairNorm. Its specified rewiring decisions use graph topology and effective resistance rather than ground-truth labels; labels are used for downstream classification and evaluation.",
+  "judge_model_id": "gpt-6.1-terra"
+}

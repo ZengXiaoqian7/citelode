@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4403345584",
+  "title": "SWIFT: On-the-Fly Self-Speculative Decoding for LLM Inference Acceleration",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 211,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.2 Main Results",
+      "verbatim_quote": "speculative sampling theoretically guarantees that Swift maintains the original output distribution of the target LLM."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Conclusion",
+      "verbatim_quote": "The proposed method does not require additional training or auxiliary models"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix C Experimental Details > C.2 Additional Results on LLaMA-70B Models",
+      "verbatim_quote": "Swift consistently achieves a 1.4\\times \\sim 1.5\\times wall-clock speedup across both the LLaMA-2 and LLaMA-3 series."
+    }
+  ],
+  "rationale": "This is an original research paper proposing SWIFT, which drafts using skipped layers of the target model without auxiliary models or additional training. The authors state that their speculative sampling preserves the target output distribution and report measured wall-clock speedups on LLaMA models.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q4_learned_streaming_sketches",
+  "paper_id": "oa:W4417448198",
+  "title": "Optimized Learned Count-Min Sketch",
+  "year": 2025,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 173,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: sublinear memory space streaming frequency estimation or heavy hitters",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Proposed Method > Optimization formulation.",
+      "verbatim_quote": "given the pre-trained ML model and the input multiset, under a memory budget"
+    },
+    {
+      "condition": "C2: learned predictions with Count-Min or Count-Sketch worst-case error bound",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix B Derivation of the Optimization Problem > B.1 Objective: Probability Upper Bound to Minimize",
+      "verbatim_quote": "the last inequality follows from applying the CMS error bound to each group"
+    },
+    {
+      "condition": "C3: empirical error-memory evaluation on real network traffic CAIDA or AOL query streams",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments",
+      "verbatim_quote": "We evaluate OptLCMS on the AOL query log"
+    }
+  ],
+  "rationale": "OptLCMS is original research that combines learned score partitions with Count-Min sketches, derives a probability bound from the group-level CMS bounds without assuming perfect predictions, and evaluates error against memory on AOL query logs. However, the supplied text does not establish a single-pass construction with sublinear total memory: parameter selection is formulated using the input multiset, and the exact unique bucket can grow with the number of assigned distinct elements.",
+  "judge_model_id": "gpt-6.1-terra"
+}

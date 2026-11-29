@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4387355850",
+  "title": "Locality-Aware Graph-Rewiring in GNNs",
+  "year": 2024,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 196,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1 jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Locality-Aware SEquential Rewiring: the LASER framework > The choice of locality.",
+      "verbatim_quote": "we generally lose the sparsity of G and increase the risk of over-smoothing. Accordingly, we propose to only add edges that satisfy the locality constraint and have connectivity measure ‘small’ so that their addition is optimal for reducing over-squashing."
+    },
+    {
+      "condition": "C2 guides rewiring by discrete graph curvature, spectral gap, or effective resistance bounds",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "5 Locality-Aware SEquential Rewiring: the LASER framework > The choice of the connectivity measure μ .",
+      "verbatim_quote": "Although edge curvature or effective resistance R are related to over-squashing ... Because of that, we propose a more efficient connectivity measure: μ_k(v,u):=(Ã^k)_{vu}"
+    },
+    {
+      "condition": "C3 label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Locality-Aware SEquential Rewiring: the LASER framework > LASER focus.",
+      "verbatim_quote": "we add edges ... among v and the fraction ρ of nodes in N_{ℓ+1}(v) with the lowest connectivity score"
+    }
+  ],
+  "rationale": "LASER is an original topological rewiring method that uses graph distance and walk-count connectivity without requiring ground-truth labels. It motivates sparse edge addition by the risk of over-smoothing, but its edge-selection rule uses walk counts rather than curvature, spectral gap, or effective resistance bounds; effective resistance is used in comparisons and evaluation, not to guide LASER's edge selection.",
+  "judge_model_id": "gpt-6.1-terra"
+}

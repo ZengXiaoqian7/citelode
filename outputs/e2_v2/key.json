@@ -1,0 +1,918 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "items": {
+    "E0029": {
+      "arm": "b1",
+      "paper_id": "oa:W4405902850",
+      "condition": "heavy-hitter KV cache eviction algorithm",
+      "sha256": "60e0576d95bb113c1e0bd6e5a544b8f9d558063f1f8dd3bd4de6d51d87ad5cfe"
+    },
+    "E0007": {
+      "arm": "b1",
+      "paper_id": "oa:W4405902850",
+      "condition": "wall-clock GPU decoding throughput speedup",
+      "sha256": "9355a6bc36c740063285a08890ceb65693399f15bde1585574e83c4ab09129de"
+    },
+    "E0071": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4405902850",
+      "condition": "heavy-hitter KV cache eviction algorithm",
+      "sha256": "9108a96fcd94172700203fcad09d335041f11deded6cb4a51c323867f9c02873"
+    },
+    "E0063": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4405902850",
+      "condition": "wall-clock GPU decoding throughput speedup",
+      "sha256": "59a59ca292d4a49bd312a286cbb91e29438395ffe6b445afbe694d72b7368e1f"
+    },
+    "E0058": {
+      "arm": "b1",
+      "paper_id": "oa:W4402683901",
+      "condition": "draftless self-speculative layer skipping",
+      "sha256": "96d97bf62f87b25d5d898af0e54400fb4268b9c498a5d445748e526bcf7a1ea1"
+    },
+    "E0036": {
+      "arm": "b1",
+      "paper_id": "oa:W4402683901",
+      "condition": "lossless speculative acceptance rate speedup",
+      "sha256": "42df9bc291fdac85ef7ac45bb8b564378db6ad5fb7c5506dfcf9c04b32394a7d"
+    },
+    "E0027": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4402683901",
+      "condition": "draftless self-speculative layer skipping",
+      "sha256": "3e7520418f9773323d6369249178bff5d3f1543cf8dd4b90d98db61045f04f51"
+    },
+    "E0140": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4402683901",
+      "condition": "lossless speculative acceptance rate speedup",
+      "sha256": "366f9be5c41f264dfda67747e87e7783e15654a29a60b4030368bd487ee8006b"
+    },
+    "E0023": {
+      "arm": "b1",
+      "paper_id": "oa:W4404988934",
+      "condition": "Ollivier-Ricci curvature graph rewiring method",
+      "sha256": "60ab02419ac0977e9bb5f21f7bd2903ee8c6dd37ffabb4ee09fe8c52f93bc6c6"
+    },
+    "E0109": {
+      "arm": "b1",
+      "paper_id": "oa:W4404988934",
+      "condition": "spectral gap expansion over-squashing bound",
+      "sha256": "a0074f1cd5ebbc7f7bddee0abde0100c167f6405def22f7f311ea3022dcf09a9"
+    },
+    "E0009": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404988934",
+      "condition": "Ollivier-Ricci curvature graph rewiring method",
+      "sha256": "407950480be6849290394eb71d9c372d7d17ebaa2dd73ab830c7cb298093188f"
+    },
+    "E0008": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404988934",
+      "condition": "spectral gap expansion over-squashing bound",
+      "sha256": "b1a28e0a58e632d133e4a59c730df6783235855136a8cbb07c617580ec77a4d8"
+    },
+    "E0024": {
+      "arm": "b1",
+      "paper_id": "oa:W4416050934",
+      "condition": "sentence-level inline citation precision recall",
+      "sha256": "9694827c75e9e167f176974274c87585a5f46033fdcb3e56285325d52063a750"
+    },
+    "E0056": {
+      "arm": "b1",
+      "paper_id": "oa:W4416050934",
+      "condition": "NLI entailment attribution faithfulness evaluation",
+      "sha256": "baa552215a7b0474cdf622494253850918253f9045be717a579d75e8d3ae3363"
+    },
+    "E0060": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4416050934",
+      "condition": "sentence-level inline citation precision recall",
+      "sha256": "ac7600fff00cec6de9f62413c4285953869459257ead6b34f1e382379cd00b62"
+    },
+    "E0130": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4416050934",
+      "condition": "NLI entailment attribution faithfulness evaluation",
+      "sha256": "d92626ab3d58ca694368dd4dcf8fa8dd3ea408bb11708b064d69aea1e3011ecc"
+    },
+    "E0151": {
+      "arm": "b1",
+      "paper_id": "oa:W4415025609",
+      "condition": "process reward model guided tree search",
+      "sha256": "d099f53fbc3afee16f81a2f78287b84f48792cb9d0eac06f57119e173382b1e7"
+    },
+    "E0051": {
+      "arm": "b1",
+      "paper_id": "oa:W4415025609",
+      "condition": "test-time compute scaling accuracy on MATH",
+      "sha256": "fcaf097134e2c05978a72c144323ef301390a9e68ad2331ecb63b40ba887bb59"
+    },
+    "E0108": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4415025609",
+      "condition": "process reward model guided tree search",
+      "sha256": "8121d5ef272208bbadaabddf7837631a9ca0283ed4565117694d078a4295ff34"
+    },
+    "E0057": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4415025609",
+      "condition": "test-time compute scaling accuracy on MATH",
+      "sha256": "2f5f1c9441991c15c282f6c31eaf2c68f9a65bc86b8bc0cfc5c16398a39ffda7"
+    },
+    "E0115": {
+      "arm": "b1",
+      "paper_id": "oa:W4406784489",
+      "condition": "per-example gradient clipping Gaussian noise DP-SGD",
+      "sha256": "e082d5431f79ab367d8a1a5ee34ec83daf71ab4efb36036ee611a91f03df3ff2"
+    },
+    "E0072": {
+      "arm": "b1",
+      "paper_id": "oa:W4406784489",
+      "condition": "ghost clipping memory reduction Transformer training",
+      "sha256": "7d84a25560461a4c58306cd4d29cf4037feee181ead7440a03a3571ea49cd9e1"
+    },
+    "E0002": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4406784489",
+      "condition": "per-example gradient clipping Gaussian noise DP-SGD",
+      "sha256": "8cf8f34a9158ccfb9f2440c3fb4d81047b7694da34d2870dd97de90dbdc8f665"
+    },
+    "E0041": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4406784489",
+      "condition": "ghost clipping memory reduction Transformer training",
+      "sha256": "5431df908706a874f44653dd3e1e590bf21bc2184f951aa9ef6eb530b73d20f7"
+    },
+    "E0143": {
+      "arm": "b1",
+      "paper_id": "oa:W7133224090",
+      "condition": "accumulated attention score heavy-hitter eviction",
+      "sha256": "48591d7eed1d2d38406c62a7a693e760179ca05ab56c7601ae122ade82a5fa0d"
+    },
+    "E0044": {
+      "arm": "b1",
+      "paper_id": "oa:W7133224090",
+      "condition": "end-to-end GPU decoding throughput latency",
+      "sha256": "b460edc8a5e8b9cd296ab781e1947ffed300c0259d11a5a22b9090d6822da41e"
+    },
+    "E0147": {
+      "arm": "ours_full",
+      "paper_id": "oa:W7133224090",
+      "condition": "accumulated attention score heavy-hitter eviction",
+      "sha256": "44261aaf9d45c86d7a17256d6c783dfabfd74847f2a27e5661337a03a8d3dfd9"
+    },
+    "E0020": {
+      "arm": "ours_full",
+      "paper_id": "oa:W7133224090",
+      "condition": "end-to-end GPU decoding throughput latency",
+      "sha256": "1151d8591a11a1f4e2ab0e13a2fd2a9d6a1635b3370aa1a4dd43b1d8a736fd9e"
+    },
+    "E0028": {
+      "arm": "b1",
+      "paper_id": "oa:W4405765355",
+      "condition": "pre-attention locality-sensitive hashing SimHash eviction",
+      "sha256": "540f471c745b3e53afa7c652a5d4a7ac59e83019d6ab4eb72b5136c9d6bda9fc"
+    },
+    "E0123": {
+      "arm": "b1",
+      "paper_id": "oa:W4405765355",
+      "condition": "heavy-hitter attention score accumulation H2O",
+      "sha256": "dc47507eb98c969fd13097818e6a5770a6f27a907dd059e71feaa290bca435ee"
+    },
+    "E0098": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4405765355",
+      "condition": "pre-attention locality-sensitive hashing SimHash eviction",
+      "sha256": "4fc36abc550fae0af214da16c62a6b71529f9c6bc87212b2491d6ae1b82ad119"
+    },
+    "E0127": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4405765355",
+      "condition": "heavy-hitter attention score accumulation H2O",
+      "sha256": "b966911eda292f8b3a4a89fe9d1e79db8ddca024c3904a02c623d4761fa1047f"
+    },
+    "E0014": {
+      "arm": "b1",
+      "paper_id": "oa:W4404340748",
+      "condition": "low-rank key cache SVD CPU offloading",
+      "sha256": "22db7101a041f4eae55e38cbcca19e553cca9e25e89f6fad693905a0ee8b5af3"
+    },
+    "E0012": {
+      "arm": "b1",
+      "paper_id": "oa:W4404340748",
+      "condition": "heavy-hitter token eviction KV cache pruning",
+      "sha256": "c71fd0416fc7f5b05392ca149212008853e15eab9e11e2516fe4f89b3a703ab1"
+    },
+    "E0049": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404340748",
+      "condition": "low-rank key cache SVD CPU offloading",
+      "sha256": "f9047d27d29f33cf7e358e7f5ca0ee75da15916f9e0666a0ce07d4a851e75160"
+    },
+    "E0013": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404340748",
+      "condition": "heavy-hitter token eviction KV cache pruning",
+      "sha256": "6a167133bcfc48d20fb24842a2f622b711680ab4d2b35390d84761622aac2167"
+    },
+    "E0046": {
+      "arm": "b1",
+      "paper_id": "oa:W4403571350",
+      "condition": "retrieval heads and streaming attention sinks",
+      "sha256": "ea07933187af0212ddc65782a7ee9654f38ef77b26a232f3fc92c755897fe0a2"
+    },
+    "E0128": {
+      "arm": "b1",
+      "paper_id": "oa:W4403571350",
+      "condition": "training-free heavy-hitter KV cache eviction",
+      "sha256": "3ff0e13cbec0f43774e8abb370615ff216e0f27ad300b332ac7efedf58508277"
+    },
+    "E0045": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4403571350",
+      "condition": "retrieval heads and streaming attention sinks",
+      "sha256": "783eac9bd08aee5de9da26f06497d590571a002a07d53432362a3a761fc946a3"
+    },
+    "E0078": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4403571350",
+      "condition": "training-free heavy-hitter KV cache eviction",
+      "sha256": "def2fdd247b1b0c3fb43a3363fa6b729a6f255b286e2187daed9fd8b5d03572e"
+    },
+    "E0034": {
+      "arm": "b1",
+      "paper_id": "oa:W4403345584",
+      "condition": "on-the-fly self-speculative layer skipping",
+      "sha256": "d00e1fe8b0d25ffaca07ea267e6eac6208441ffe23756614b748ff1e72d338e5"
+    },
+    "E0104": {
+      "arm": "b1",
+      "paper_id": "oa:W4403345584",
+      "condition": "separate trained draft model distillation",
+      "sha256": "8fff2a5b34075fa5cd04a74e63070a86b8089a50d630ee25e9c53959b34b3cc2"
+    },
+    "E0006": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4403345584",
+      "condition": "on-the-fly self-speculative layer skipping",
+      "sha256": "e01ae40c279767c197c2220db35d59fcf710f1faa13fae9de70373f8d5f9e6e0"
+    },
+    "E0094": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4403345584",
+      "condition": "separate trained draft model distillation",
+      "sha256": "39f42e5f28a3c4bcae72288e3e33e5b97c3ef0d426001e763108308023a63904"
+    },
+    "E0059": {
+      "arm": "b1",
+      "paper_id": "oa:W4412945338",
+      "condition": "suffix automaton retrieval draft tokens",
+      "sha256": "774c744b1659443aff287a9223246b7f20844fdb02f8cd52d28be5abff3a48c8"
+    },
+    "E0069": {
+      "arm": "b1",
+      "paper_id": "oa:W4412945338",
+      "condition": "wall-clock decoding speedup on LLaMA",
+      "sha256": "c5358efcc65675299fd436e365e8df313218d0f64cb831ceb3f67e071a4f1488"
+    },
+    "E0016": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4412945338",
+      "condition": "suffix automaton retrieval draft tokens",
+      "sha256": "bded2844967e29324f03903b9975ae51d691006f4b711ae6df382b67ccb471c3"
+    },
+    "E0118": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4412945338",
+      "condition": "wall-clock decoding speedup on LLaMA",
+      "sha256": "aba4f3af4b596f30c45be9dba130877f85d192d80cfef2dd98651f76c17f7d3c"
+    },
+    "E0011": {
+      "arm": "b1",
+      "paper_id": "oa:W4404782770",
+      "condition": "context-aware dynamic draft tree expansion",
+      "sha256": "e66e007a7dc0d0cd041019a005702a36d191632cea2fdfc218c286ec08fd766e"
+    },
+    "E0150": {
+      "arm": "b1",
+      "paper_id": "oa:W4404782770",
+      "condition": "training-free retrieval without draft model training",
+      "sha256": "02e263ebe0aa8905c508e11ca928ed3f3a9e78007f3c7fd42e4d5110011e1c00"
+    },
+    "E0038": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404782770",
+      "condition": "context-aware dynamic draft tree expansion",
+      "sha256": "446443597ea4fa51c2579f0aed16d7e6e5917ba80bac365d77f1c68b805487f9"
+    },
+    "E0081": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404782770",
+      "condition": "training-free retrieval without draft model training",
+      "sha256": "f84ea2534fc15a220413eb5f51b91c011b753c71335339d66da3a3cfe0c190ac"
+    },
+    "E0080": {
+      "arm": "b1",
+      "paper_id": "oa:W7148990043",
+      "condition": "training-free anisotropic speculation token trees",
+      "sha256": "a5432759658b6d009b9b59bb3c9324ea887ebd806fe589d1175200b03f0b80e0"
+    },
+    "E0047": {
+      "arm": "b1",
+      "paper_id": "oa:W7148990043",
+      "condition": "feature-level autoregression trained draft head",
+      "sha256": "1aff98e64a2302709cd27f37c960f557c0256781304d01f4410d4b8bca36e13a"
+    },
+    "E0074": {
+      "arm": "ours_full",
+      "paper_id": "oa:W7148990043",
+      "condition": "training-free anisotropic speculation token trees",
+      "sha256": "ec9261586e8585beb7c85a7cac7148b253b68a4109552e8f52e39a51cf70ae0a"
+    },
+    "E0025": {
+      "arm": "ours_full",
+      "paper_id": "oa:W7148990043",
+      "condition": "feature-level autoregression trained draft head",
+      "sha256": "43756e11911c3b2f19e361d1dc396be712f0e23122cc07cf88d2f9cde3b65c00"
+    },
+    "E0091": {
+      "arm": "b1",
+      "paper_id": "oa:W4310509726",
+      "condition": "Ollivier-Ricci positive negative curvature rewiring",
+      "sha256": "65b49dd81ed09162e0392f59f5b9bbf4e1ece8aef2df2a010b15b1b406aca523"
+    },
+    "E0142": {
+      "arm": "b1",
+      "paper_id": "oa:W4310509726",
+      "condition": "over-smoothing and over-squashing trade-off",
+      "sha256": "dbc81c6a71d9d1f4b106151bac532aa54abada1151a21709d1d7e43cd89b37c1"
+    },
+    "E0110": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4310509726",
+      "condition": "Ollivier-Ricci positive negative curvature rewiring",
+      "sha256": "eab5bbbbd3ca2f613c3c2197dd8ff31fe196c542c59486c8275e675b618ed95e"
+    },
+    "E0085": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4310509726",
+      "condition": "over-smoothing and over-squashing trade-off",
+      "sha256": "baef2a2df9b9487f56ae7ac4ea40be650389e9e0252f68ef43fd3e13e6edc473"
+    },
+    "E0030": {
+      "arm": "b1",
+      "paper_id": "oa:W4386875615",
+      "condition": "Forman-Ricci curvature graph augmentation rewiring",
+      "sha256": "6fa7e6ebb1093d00aec672054ece3fde954286eee24c6a904a198544c9421737"
+    },
+    "E0102": {
+      "arm": "b1",
+      "paper_id": "oa:W4386875615",
+      "condition": "Ollivier-Ricci optimal transport Wasserstein cost",
+      "sha256": "57f4a100137640770b4c4edc238c81be5f7e27819a3806e4c991ec6f8c1d5696"
+    },
+    "E0111": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4386875615",
+      "condition": "Forman-Ricci curvature graph augmentation rewiring",
+      "sha256": "a512b9ea67de8a23615a0f992b12273df4a521d3fceb3e96afadc06f301b61ba"
+    },
+    "E0092": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4386875615",
+      "condition": "Ollivier-Ricci optimal transport Wasserstein cost",
+      "sha256": "98dbd5b1645e6caceb8c85a96c3c00404a1d58c08a51d5783b0662a83538c01d"
+    },
+    "E0117": {
+      "arm": "b1",
+      "paper_id": "oa:W4307205430",
+      "condition": "first-order spectral gap edge addition",
+      "sha256": "79973eb7cc3e20e783a1263bf967e25fcc1dc717650dfb8b4f25f65882a9f4dc"
+    },
+    "E0105": {
+      "arm": "b1",
+      "paper_id": "oa:W4307205430",
+      "condition": "Ricci curvature negative bottleneck edges",
+      "sha256": "21a007ea5af98b6bae35d89bfecdecb2c55e68a3e3fb22f71309813f4a39b1f0"
+    },
+    "E0126": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4307205430",
+      "condition": "first-order spectral gap edge addition",
+      "sha256": "1b59d36e95184d9890f089bd87ccfa3337f4addbb2f021c8a164dbdf75271f44"
+    },
+    "E0134": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4307205430",
+      "condition": "Ricci curvature negative bottleneck edges",
+      "sha256": "d01a494fa04553baecedb3bbaf5986debe74cc9eab67d533f9519b0d9eb8a7ac"
+    },
+    "E0082": {
+      "arm": "b1",
+      "paper_id": "oa:W4403920174",
+      "condition": "Cayley graph expander propagation message passing",
+      "sha256": "e3535fef27695c3fe818a947b0173aa648fafa4eff3a28370a99d56629586e12"
+    },
+    "E0099": {
+      "arm": "b1",
+      "paper_id": "oa:W4403920174",
+      "condition": "spectral gap or curvature edge rewiring preprocessing",
+      "sha256": "349e311476eff8c6b59981da96ce7b027742fd751d1af650c22116ea4fcbb4ba"
+    },
+    "E0021": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4403920174",
+      "condition": "Cayley graph expander propagation message passing",
+      "sha256": "7ab2639a1e503904810306826c49cadee0452ac8fea508aa9329d0ba0b885edb"
+    },
+    "E0048": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4403920174",
+      "condition": "spectral gap or curvature edge rewiring preprocessing",
+      "sha256": "7b35d5f41a359e4c97e78e39c3d658f91be8b90cbdb8a545dd1026f0e97da2b0"
+    },
+    "E0116": {
+      "arm": "b1",
+      "paper_id": "oa:W4417448198",
+      "condition": "domain partitioning parameter optimization learned sketch",
+      "sha256": "cd622f2b07cce3ad68fbb8592d8f328d92b7a58349592384afa15d1476c7dff1"
+    },
+    "E0146": {
+      "arm": "b1",
+      "paper_id": "oa:W4417448198",
+      "condition": "frequency estimation error memory trade-off",
+      "sha256": "a0fd0378c2b7409739f08031f94986a7dd7055f5f95d0463c269d37c1f92f45c"
+    },
+    "E0035": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4417448198",
+      "condition": "domain partitioning parameter optimization learned sketch",
+      "sha256": "8cfd8d62356f53d62551e26e6c8d71c1b2e0dd4b8ee2bebc02d85088b395632e"
+    },
+    "E0010": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4417448198",
+      "condition": "frequency estimation error memory trade-off",
+      "sha256": "71bce60404e4be9f5e203e2c1b75e23a738c02c8edc00b420ea90c7874ec636b"
+    },
+    "E0022": {
+      "arm": "b1",
+      "paper_id": "oa:W2967227187",
+      "condition": "heavy-hitter oracle Zipfian frequency estimation",
+      "sha256": "9ea69a63d899ff59dddcc08e0af987c90bd76d6d41df2ba6cba6416516d44c9f"
+    },
+    "E0107": {
+      "arm": "b1",
+      "paper_id": "oa:W2967227187",
+      "condition": "CAIDA network traffic AOL query log evaluation",
+      "sha256": "3890a9a3c5172755728f9f8173eb1c2657092b44320be7ac69cf14fdbf11c210"
+    },
+    "E0032": {
+      "arm": "ours_full",
+      "paper_id": "oa:W2967227187",
+      "condition": "heavy-hitter oracle Zipfian frequency estimation",
+      "sha256": "84cf00cddcac27e140ee73e17e80fcf9a4ede4ec6502195b6be683e570d63674"
+    },
+    "E0084": {
+      "arm": "ours_full",
+      "paper_id": "oa:W2967227187",
+      "condition": "CAIDA network traffic AOL query log evaluation",
+      "sha256": "c28329f4440457ee65130f7b4617ad9838a24e8501976d262fc9f54045f1c5e0"
+    },
+    "E0138": {
+      "arm": "b1",
+      "paper_id": "oa:W7133241065",
+      "condition": "Count-Sketch concentration bound with predictions",
+      "sha256": "ceb558bced559ccb00b73794de20a6d3489c5d5dea87e5c98c237a906be187dd"
+    },
+    "E0087": {
+      "arm": "b1",
+      "paper_id": "oa:W7133241065",
+      "condition": "sublinear space heavy hitter error guarantee",
+      "sha256": "9080bacba82f603c77fcc85e3a33076085acc74b1c9d04247783059b5df27158"
+    },
+    "E0113": {
+      "arm": "ours_full",
+      "paper_id": "oa:W7133241065",
+      "condition": "Count-Sketch concentration bound with predictions",
+      "sha256": "54de9efceca639b02f63a4319303f3ebf441812994e4e4732f83d80bd1b19124"
+    },
+    "E0152": {
+      "arm": "ours_full",
+      "paper_id": "oa:W7133241065",
+      "condition": "sublinear space heavy hitter error guarantee",
+      "sha256": "1779e2c4ee48d574aa6c748ba422a80f4ffa2eb6069975456a12e10eede1ab33"
+    },
+    "E0042": {
+      "arm": "b1",
+      "paper_id": "oa:W4399657365",
+      "condition": "differentially private sketch sliding window stream",
+      "sha256": "6632150be7e467aea8a93eb2abb51532fd0d8374ffe8466ede2d85793595e4b5"
+    },
+    "E0141": {
+      "arm": "b1",
+      "paper_id": "oa:W4399657365",
+      "condition": "machine-learned heavy-hitter frequency oracle",
+      "sha256": "65927c88e33cccdad00666858841f13f1736663c4bb8d75360787bf8bda3fe30"
+    },
+    "E0089": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4399657365",
+      "condition": "differentially private sketch sliding window stream",
+      "sha256": "9ebce8345bd3b43a4f83d38e9f3ce452f003b9ee48faf31e0208d0e1562940c8"
+    },
+    "E0005": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4399657365",
+      "condition": "machine-learned heavy-hitter frequency oracle",
+      "sha256": "6252adbe1cdee7b3649d2c0765cfa3bb774da2993f444872509fc39a6657e0ec"
+    },
+    "E0129": {
+      "arm": "b1",
+      "paper_id": "oa:W4389520670",
+      "condition": "sentence-level citation precision and citation recall",
+      "sha256": "029cbed7b0c92208c2e4f5acc697bdee4bdf818941f2f45492c45ff98abdc1a7"
+    },
+    "E0026": {
+      "arm": "b1",
+      "paper_id": "oa:W4389520670",
+      "condition": "NLI entailment verification long-form QA",
+      "sha256": "1322119016cc7fd83f9b0597af7168418d5e53cb2a4bc9b92800c3f9665d6072"
+    },
+    "E0018": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4389520670",
+      "condition": "sentence-level citation precision and citation recall",
+      "sha256": "5c6a979bb47b751014c347e085ad45b8459833cbdab0b691f99279e176630aef"
+    },
+    "E0065": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4389520670",
+      "condition": "NLI entailment verification long-form QA",
+      "sha256": "68aca62af9a3e8094f4a1083e825b9c212c9c986c0b7e3a1d7e9bed4302d4d39"
+    },
+    "E0120": {
+      "arm": "b1",
+      "paper_id": "oa:W4404783000",
+      "condition": "self-improving preference optimization attribution",
+      "sha256": "13d088589db5c81210f6784594bab39ab535955624650230a13ef7ee1699e367"
+    },
+    "E0093": {
+      "arm": "b1",
+      "paper_id": "oa:W4404783000",
+      "condition": "fine-grained citation precision recall evaluation",
+      "sha256": "7564c91fba9452be270f186089526978009ac74164f42dc99fec87989facd490"
+    },
+    "E0037": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404783000",
+      "condition": "self-improving preference optimization attribution",
+      "sha256": "45165ec5fb52f05044fef7c706f1343bf4351fe91836fa92f5acc9c7867ac78d"
+    },
+    "E0133": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4404783000",
+      "condition": "fine-grained citation precision recall evaluation",
+      "sha256": "1c8d82d051e542822b4e9cff26a32151267d201a55e5f46e1aaca16eeb3235d8"
+    },
+    "E0100": {
+      "arm": "b1",
+      "paper_id": "oa:W4412888613",
+      "condition": "sentence-level fine-grained citation long-context QA",
+      "sha256": "67e6405fba30598664181266416c48f7853ff30c203756eeb1120a72e1b75167"
+    },
+    "E0073": {
+      "arm": "b1",
+      "paper_id": "oa:W4412888613",
+      "condition": "post-hoc retrieval citation attribution baseline",
+      "sha256": "71f288308546cf0ebd23b2179949d3e57821309213dfa2f9d2ead8c8f02d5d64"
+    },
+    "E0131": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4412888613",
+      "condition": "sentence-level fine-grained citation long-context QA",
+      "sha256": "7913b231ae28611c8b0a4bde888738dccd8bb119beb6033c1c361a7626a1af1d"
+    },
+    "E0068": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4412888613",
+      "condition": "post-hoc retrieval citation attribution baseline",
+      "sha256": "27acdbb0117854c8907ce2614895bc87673e0d231acefc54c047d2b8a17ef972"
+    },
+    "E0122": {
+      "arm": "b1",
+      "paper_id": "oa:W4412673546",
+      "condition": "citation faithfulness versus answer correctness",
+      "sha256": "a1ddb6813a98c2cd3b672727776dcd28b6cde326e899d8fd8e883b3aebe7bae9"
+    },
+    "E0149": {
+      "arm": "b1",
+      "paper_id": "oa:W4412673546",
+      "condition": "reinforcement learning fine-tuning citation generation",
+      "sha256": "e2d7a9a07a654f175011481ee044d5ad535af42a4910c3eb230bb999e05bc760"
+    },
+    "E0053": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4412673546",
+      "condition": "citation faithfulness versus answer correctness",
+      "sha256": "a48300385d403ccf2e751b1ba27683b4a820e885c76cb02d37152e75c0906b6b"
+    },
+    "E0066": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4412673546",
+      "condition": "reinforcement learning fine-tuning citation generation",
+      "sha256": "46cd6870e6341ff6b5b73fbf2f31952f6887efc3f72c43546858a6f9fce69703"
+    },
+    "E0077": {
+      "arm": "b1",
+      "paper_id": "oa:W4406492615",
+      "condition": "process reward verifier search test-time compute",
+      "sha256": "ac2976bd4372e625be6bc918d22421f8f629ff898fe5aef5897f8c41f6f3c997"
+    },
+    "E0017": {
+      "arm": "b1",
+      "paper_id": "oa:W4406492615",
+      "condition": "inference FLOPs scaling vs model parameter scaling",
+      "sha256": "579a066eb57eae2863d9664baac5bb09c2ee12bedb0961b0afa367e1f97739b6"
+    },
+    "E0095": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4406492615",
+      "condition": "process reward verifier search test-time compute",
+      "sha256": "7ec98393e50398665df551141f2e3508fd8606f728bf8524da1e4e367e204442"
+    },
+    "E0106": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4406492615",
+      "condition": "inference FLOPs scaling vs model parameter scaling",
+      "sha256": "1654a4f823de175d7de7d01925a96938b35e2d0fb8c398f53f76bacef8d5081f"
+    },
+    "E0086": {
+      "arm": "b1",
+      "paper_id": "oa:W4407764390",
+      "condition": "compute-aware tree search linear programming",
+      "sha256": "b131813beb789a2fb16aed16841aea22a2c26612d5f6b33088d5d538de1f9988"
+    },
+    "E0070": {
+      "arm": "b1",
+      "paper_id": "oa:W4407764390",
+      "condition": "Monte Carlo tree search rollout overhead",
+      "sha256": "da1c2dfe9d2785f0fa1e2097e90faded54aa92644cf144d9dd5da1470c4cc42b"
+    },
+    "E0083": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4407764390",
+      "condition": "compute-aware tree search linear programming",
+      "sha256": "f14d411f0f35e19a6efe595612621da3e18e611f73da41357384610b727ce474"
+    },
+    "E0096": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4407764390",
+      "condition": "Monte Carlo tree search rollout overhead",
+      "sha256": "eed2ca95a3428b5a7c564b86322085fe0fe02ddf1f0ccf75b53a6037570808f3"
+    },
+    "E0124": {
+      "arm": "b1",
+      "paper_id": "oa:W4416113464",
+      "condition": "adaptive branching tree search Thomson sampling",
+      "sha256": "b1368398c2012712b6f85a8c64048429262bd0bdbd4126a511a9b6ae026cd0e4"
+    },
+    "E0064": {
+      "arm": "b1",
+      "paper_id": "oa:W4416113464",
+      "condition": "step-level process reward model training supervision",
+      "sha256": "1d6aaa6b8b89930fe0f70cf75cf23ad768f8f566a05b98e846f1b5827ba10adf"
+    },
+    "E0135": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4416113464",
+      "condition": "adaptive branching tree search Thomson sampling",
+      "sha256": "a916a7fe660da3b62872f6ee6868ddab20e5c94842619e17e2732dd3bf7562b3"
+    },
+    "E0145": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4416113464",
+      "condition": "step-level process reward model training supervision",
+      "sha256": "93d57b8a20618881be67305a2df55362da6dd40868fddac0e0f5fd3047c3ce7b"
+    },
+    "E0015": {
+      "arm": "b1",
+      "paper_id": "oa:W4414281281",
+      "condition": "group relative policy optimization reinforcement learning",
+      "sha256": "0df0e2ba2dfba38f926c8466d50d4ce9feec84c2c854fc30161e8a498456faa0"
+    },
+    "E0139": {
+      "arm": "b1",
+      "paper_id": "oa:W4414281281",
+      "condition": "Monte Carlo tree search process reward model",
+      "sha256": "bd0a0f9b29c92bc79379e1ac31f834b2c393bcd8342d18c11146c312e110bfa6"
+    },
+    "E0033": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4414281281",
+      "condition": "group relative policy optimization reinforcement learning",
+      "sha256": "7fd97486b7002ccc253487ebd06614d12601fb598f0486575138a3b00ad0c278"
+    },
+    "E0052": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4414281281",
+      "condition": "Monte Carlo tree search process reward model",
+      "sha256": "3940f06c05dbbe2a0ce660caf4ed71bdd6ffe779c2ebe08267a3cacdbb00e586"
+    },
+    "E0132": {
+      "arm": "b1",
+      "paper_id": "oa:W4389713725",
+      "condition": "data-dependent gating chunkwise parallel Triton kernel",
+      "sha256": "e1195d62b27b640509210681c02b6adc548fe9db551b3dea011f8901504082cd"
+    },
+    "E0097": {
+      "arm": "b1",
+      "paper_id": "oa:W4389713725",
+      "condition": "GPU training throughput and language modeling perplexity",
+      "sha256": "45d7825420ab9bb55005b64e6f12cb1414e9f58f441e6e115c40514e981d2bef"
+    },
+    "E0137": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4389713725",
+      "condition": "data-dependent gating chunkwise parallel Triton kernel",
+      "sha256": "0abe07aadd29215197a773be72f3fe155ffea20d3d8583db8765aa9a6e68762f"
+    },
+    "E0040": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4389713725",
+      "condition": "GPU training throughput and language modeling perplexity",
+      "sha256": "10f316c960282c51f5707911a0deb4e99d6c622f3fdd3ce4a74daa54f03a33a6"
+    },
+    "E0004": {
+      "arm": "b1",
+      "paper_id": "oa:W4415795816",
+      "condition": "Householder WY representation chunkwise parallel delta rule",
+      "sha256": "51dece2bab664c5f484a475a1f4c1b021cb7a8520ca9602a96063449a9c0d75a"
+    },
+    "E0061": {
+      "arm": "b1",
+      "paper_id": "oa:W4415795816",
+      "condition": "sliding-window softmax attention hybrid layers",
+      "sha256": "c45fab98aca3f6a737cdf0eaec1cdcd8d39d2436b1cbe76093469f9015670ec3"
+    },
+    "E0055": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4415795816",
+      "condition": "Householder WY representation chunkwise parallel delta rule",
+      "sha256": "ac7cef27252d5d23691aae60bc803a0680e32fff4cb6bce28b40849b35490dd1"
+    },
+    "E0112": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4415795816",
+      "condition": "sliding-window softmax attention hybrid layers",
+      "sha256": "e9e90e0d36ae96030ed1c8a13d021ae2678df9c94fe95f62a8e6af748b2e0039"
+    },
+    "E0076": {
+      "arm": "b1",
+      "paper_id": "oa:W4389326242",
+      "condition": "input-dependent selective state space hardware-aware scan",
+      "sha256": "975ea842777544e20e0f13b879af5ca482f6ed01c0bf61759d6f1cae4b2541aa"
+    },
+    "E0054": {
+      "arm": "b1",
+      "paper_id": "oa:W4389326242",
+      "condition": "FlashAttention quadratic softmax attention baseline",
+      "sha256": "2544f3a26f0e4d28d7aa5bc144d9a29152da09373181c9c96f90165bdc82e0bf"
+    },
+    "E0125": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4389326242",
+      "condition": "input-dependent selective state space hardware-aware scan",
+      "sha256": "d6ad58ae14aa4979a44b0150b8f51b8a3f53d37e621d90b5671158dc8fe3e4cd"
+    },
+    "E0003": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4389326242",
+      "condition": "FlashAttention quadratic softmax attention baseline",
+      "sha256": "ca8f09687545a8117be2bf4f37b978343d2671049911c7c7037ebcc95c7a20f8"
+    },
+    "E0088": {
+      "arm": "b1",
+      "paper_id": "oa:W4399655853",
+      "condition": "hybrid Mamba sliding window attention architecture",
+      "sha256": "7ce1a57d763135b5de717eeb4a5dced60a66a98b072ab3c933c4d66f4210f2ea"
+    },
+    "E0148": {
+      "arm": "b1",
+      "paper_id": "oa:W4399655853",
+      "condition": "pure linear attention without softmax layers",
+      "sha256": "82c87bdea4986f362e4894afb04f96ffaa48bc21e5035dde2d47f2fe88e3a105"
+    },
+    "E0121": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4399655853",
+      "condition": "hybrid Mamba sliding window attention architecture",
+      "sha256": "59ff12a4edd9d94f984e04cf221f6cf61ea2eac14b09ceda85b7e2a948f7368f"
+    },
+    "E0050": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4399655853",
+      "condition": "pure linear attention without softmax layers",
+      "sha256": "1b4839b0de2a32d8a3bafa043e2802070c1bf0e2f9fe621e380280ff5aef896b"
+    },
+    "E0043": {
+      "arm": "b1",
+      "paper_id": "oa:W4302010013",
+      "condition": "book-keeping ghost norm without per-sample gradients",
+      "sha256": "7cfa95cb11541c153145cd0ae51446f566590cf0fe7154bf9b8bf612cd156bb7"
+    },
+    "E0114": {
+      "arm": "b1",
+      "paper_id": "oa:W4302010013",
+      "condition": "Transformer peak GPU memory and training throughput",
+      "sha256": "a0afaba038142b6b03fddcf48931884de72ce6c6c6dbe2822874d035ed617490"
+    },
+    "E0144": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4302010013",
+      "condition": "book-keeping ghost norm without per-sample gradients",
+      "sha256": "6e581360d86e540be7df7d0000d7f6141532d1e77041af717dbb74fdda60d0fd"
+    },
+    "E0001": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4302010013",
+      "condition": "Transformer peak GPU memory and training throughput",
+      "sha256": "9f6f38be182cdaa09b8b85a084a0cab3df2a6eb122d8255f8c9b9f3bc370dafb"
+    },
+    "E0090": {
+      "arm": "b1",
+      "paper_id": "oa:W4417182591",
+      "condition": "fused operator per-sample gradient clipping DP-SGD",
+      "sha256": "01d8f3b81aeca4b0fcf972ce482f8ecf64a829d0e3647494369c1f0793e5243d"
+    },
+    "E0103": {
+      "arm": "b1",
+      "paper_id": "oa:W4417182591",
+      "condition": "two-pass ghost clipping extra backward pass",
+      "sha256": "8c8113bf8d0b18b7fd5a63f5802915e5c5d667b7b693c6fb77b798e8d3959b93"
+    },
+    "E0062": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4417182591",
+      "condition": "fused operator per-sample gradient clipping DP-SGD",
+      "sha256": "d159563e581a9099f45ae82d898b3a7caffc3dac5bd8a04e95dd697d56be2a7c"
+    },
+    "E0079": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4417182591",
+      "condition": "two-pass ghost clipping extra backward pass",
+      "sha256": "7db4a4f8c1d6c7ad656e33f0d7835076730812b3f40a1bbe999e2d439a1b5887"
+    },
+    "E0031": {
+      "arm": "b1",
+      "paper_id": "oa:W4388093320",
+      "condition": "group-wise gradient clipping memory convergence",
+      "sha256": "d6afb884220608151a0227ab069fb70fe2c910c52f3e6cb840d5903a987ef931"
+    },
+    "E0019": {
+      "arm": "b1",
+      "paper_id": "oa:W4388093320",
+      "condition": "zeroth-order gradient-free perturbation DP",
+      "sha256": "55c05c8a8d1c40ac3b84970306912fede6860122745eb68a6d4366edba1cfffb"
+    },
+    "E0039": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4388093320",
+      "condition": "group-wise gradient clipping memory convergence",
+      "sha256": "8ada0fd3e9492043e0092f2ddae8fe0d316310d9074fd1753002b5f1abe18d00"
+    },
+    "E0075": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4388093320",
+      "condition": "zeroth-order gradient-free perturbation DP",
+      "sha256": "b9d93fcd7a27d7fce33b336d0308368a757cfa45d937083eb621d82d83f3405c"
+    },
+    "E0119": {
+      "arm": "b1",
+      "paper_id": "oa:W4390787097",
+      "condition": "zeroth-order forward-pass perturbation private fine-tuning",
+      "sha256": "92a1efbcbb099e47b3ab26ed64efdc877e462142202a354e04425d5f950cba4f"
+    },
+    "E0101": {
+      "arm": "b1",
+      "paper_id": "oa:W4390787097",
+      "condition": "per-sample backpropagation gradient clipping memory",
+      "sha256": "79bdb93b6fce90ca585d41775e8018aa158dc4fab3a635fc76e48071d01d4f00"
+    },
+    "E0136": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4390787097",
+      "condition": "zeroth-order forward-pass perturbation private fine-tuning",
+      "sha256": "61ad08d20ba039042406e52e4901ad6c342d65a5bea088c278d4aa9a51bfd096"
+    },
+    "E0067": {
+      "arm": "ours_full",
+      "paper_id": "oa:W4390787097",
+      "condition": "per-sample backpropagation gradient clipping memory",
+      "sha256": "2035d4950a683b9efbf4ab995c22c22f520efa8b7f3ca4814e77e5e0a15ff622"
+    }
+  }
+}

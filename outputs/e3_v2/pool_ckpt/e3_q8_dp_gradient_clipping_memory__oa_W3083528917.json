@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W3083528917",
+  "title": "Scaling up Differentially Private Deep Learning with Fast Per-Example Gradient Clipping",
+  "year": 2020,
+  "venue": "Proceedings on Privacy Enhancing Technologies",
+  "work_type": "article",
+  "text_scope": "fulltext",
+  "passage_count": 225,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Faster Deep Learning with Differential Privacy",
+      "verbatim_quote": "This is the quantity to which Gaussian noise is added and which is then used to update the network parameters during training."
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping book-keeping or sketching",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "4 Related Work",
+      "verbatim_quote": "the norms of per-example gradients can be efficienlty computed (without having to explictly materialize them)"
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "6 Experiments > 6.7 Memory",
+      "verbatim_quote": "As an alternative, we consider the largest batch size a method can support before running out of memory. For this experiment, we used ResNet 101"
+    }
+  ],
+  "rationale": "The paper proposes original loss reweighting that reproduces per-example clipping and adds Gaussian noise, with RDP accounting convertible to epsilon-delta DP. Its discussion of computing norms without materializing gradients describes prior work; its own implementation instead states that it derives per-example gradients. It reports Transformer training time, but its memory experiment uses ResNet and maximum feasible batch size rather than measured peak GPU memory reduction on a Transformer.",
+  "judge_model_id": "gpt-6.1-terra"
+}

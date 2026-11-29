@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4392867129",
+  "title": "Keyformer: KV Cache Reduction through Key Tokens Selection for Efficient Generative Inference",
+  "year": 2024,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "preprint",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "This paper introduces \"Keyformer\", an innovative inference-time approach"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "Keyformer retains only the key tokens in the KV cache by identifying these crucial tokens using a novel score function."
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "reduces inference latency by 2.1x and improves token generation throughput by 2.4x"
+    }
+  ],
+  "rationale": "The abstract presents Keyformer as an original method that retains high-attention key tokens, but it does not establish that the method requires no training or fine-tuning. It reports latency and throughput improvements for its own method without specifying that they are wall-clock GPU measurements, so the available abstract cannot confirm all required conditions.",
+  "judge_model_id": "gpt-6.1-terra"
+}

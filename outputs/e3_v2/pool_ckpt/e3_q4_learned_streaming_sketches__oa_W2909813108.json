@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q4_learned_streaming_sketches",
+  "paper_id": "oa:W2909813108",
+  "title": "Learning-Based Frequency Estimation Algorithms.",
+  "year": 2018,
+  "venue": "DSpace@MIT (Massachusetts Institute of Technology)",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: sublinear memory space streaming frequency estimation or heavy hitters",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "We propose a new class of algorithms that automatically learn relevant patterns in the input data and use them to improve its frequency estimates."
+    },
+    {
+      "condition": "C2: learned predictions with Count-Min or Count-Sketch worst-case error bound",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "The proposed algorithms combine the benefits of machine learning with the formal guarantees available through algorithm theory."
+    },
+    {
+      "condition": "C3: empirical error-memory evaluation on real network traffic CAIDA or AOL query streams",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "We also evaluate our algorithms on two real-world datasets and demonstrate empirically their performance gains."
+    }
+  ],
+  "rationale": "The abstract describes the paper's own learning-based frequency estimation algorithms and theoretical and empirical results, with no indication that it is a survey. It does not establish a sublinear space bound, the required sketch and worst-case guarantee under imperfect predictions, or an error-memory evaluation on CAIDA or AOL streams.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,1928 @@
+{
+  "schema_version": 1,
+  "mode": "e3_agentic",
+  "created_at": "2026-11-26T06:44:43.327214+00:00",
+  "citation_count_scope": "cumulative_at_snapshot_not_historical",
+  "http_attempts_this_run": 74,
+  "http_attempts_total": 74,
+  "http_log": [
+    {
+      "attempt": 1,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 2,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 3,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 4,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 5,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 6,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 7,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 8,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 9,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 10,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 11,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 12,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 13,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 14,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 15,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 16,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 17,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 18,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 19,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 20,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 21,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 22,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 23,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 24,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 25,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 26,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 27,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 28,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 29,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 30,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 31,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 32,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 33,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 34,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 35,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 36,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 37,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 38,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 39,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 40,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 41,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 42,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 43,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 44,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 45,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 46,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 47,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 48,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 49,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 50,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 51,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 52,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 53,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 54,
+      "host": "api.openalex.org",
+      "status": 200
+    },
+    {
+      "attempt": 55,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 56,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 57,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 58,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 59,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 60,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 61,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 62,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 63,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 64,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 65,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 66,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 67,
+      "host": "ar5iv.labs.arxiv.org",
+      "status": 307
+    },
+    {
+      "attempt": 68,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 69,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 70,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 71,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 72,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 73,
+      "host": "arxiv.org",
+      "status": 200
+    },
+    {
+      "attempt": 74,
+      "host": "arxiv.org",
+      "status": 200
+    }
+  ],
+  "sources": [
+    {
+      "namespace": "papers",
+      "key": "oa:W2967227187",
+      "source_updated_at": 1795533505.161516,
+      "sha256": "a2fbee474ca64d8e1c2176044d3f87481269cc24620897b3394019db03721d8a",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W2967227187|",
+      "source_updated_at": 1795532160.028407,
+      "sha256": "eda52d4219dd93ddc24ba82ce4a07325b629f04c92deb4d0a636bfbe6c6c6add",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W3034803276",
+      "source_updated_at": 1795532731.84828,
+      "sha256": "67f6bf662270d1e468251af8588ef661a1dd84ccfd7bf9840408394bb4eba5a0",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W3034803276|",
+      "source_updated_at": 1795532923.9116302,
+      "sha256": "f098ea820876d0a856f023e4793d16505d803de2f6d5832cc0b6a070e84cb5c9",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W3042441546",
+      "source_updated_at": 1795533505.1489742,
+      "sha256": "4f8ae95bb9037147a5c429c9f4d824ec49fa80d196159a744e2d0c097d28f4c0",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W3042441546|",
+      "source_updated_at": 1795532155.60884,
+      "sha256": "f73cacc51f511f96c7f4d21eacafb0ebe7c687ea6f8f43302831a0783f5a3ac6",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W3104139020",
+      "source_updated_at": 1795532732.5621288,
+      "sha256": "d03c2ac92f10386517201189135abe634f95fba0e23164c7295417de9a310c95",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W3104139020|",
+      "source_updated_at": 1795532926.92606,
+      "sha256": "18fe80162fe9ba126484f133274938d75602d57846038c0c4da29e6e19ce00ec",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W3183292179",
+      "source_updated_at": 1795532732.7555041,
+      "sha256": "73e3dc29a719d95ab7053b2d4229f5175c5f5300165c6ca940ad0c1e868c4c41",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W3183292179|",
+      "source_updated_at": 1795532921.065255,
+      "sha256": "feca47f2cc1492438dc275cfa439df27a4b6f492a04fbc9337453e059ef6d32c",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W3215707055",
+      "source_updated_at": 1795533504.844811,
+      "sha256": "a06f6333e8381ec50d6aab4ccc1582bef54b872937fef3c4fe29e3c279f84626",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W3215707055|",
+      "source_updated_at": 1795530426.212321,
+      "sha256": "b1aa4baeb707083f920a732fb84dd9602142432c72714d08af13335ed61638a5",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4307205430",
+      "source_updated_at": 1795533504.839756,
+      "sha256": "26e0f7fd0cfea573bec3e85b3a457d77be33951fcedf5c8ee726582a6dd51348",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4307205430|",
+      "source_updated_at": 1795530424.225861,
+      "sha256": "b90eaf4dd7c64ca7e4c9445b09ac8996cf065ff6c10ef85413ea0379e0a3c137",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4387355850",
+      "source_updated_at": 1795533504.838284,
+      "sha256": "15fa7d6d090994aa9265a13e06bde420774fd16ef6b32cdfe77231e8219c57cb",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4387355850|",
+      "source_updated_at": 1795530421.135979,
+      "sha256": "67d5a23c857d46cfaa1c621376718ab7055499eaca3b60bd67fac8026b1d2e18",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4388685258",
+      "source_updated_at": 1795532726.329984,
+      "sha256": "0e4f1be373bee3564f9f3935b79c6f74b76a8d6e8e4c94c79bddf665a19019b7",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4388685258|",
+      "source_updated_at": 1795530432.202919,
+      "sha256": "cd5829e0dc3fcc3060f0ac06808867c4ab99d4ab73de5c46db5b238bb84cb5c3",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4389520670",
+      "source_updated_at": 1795533504.6162539,
+      "sha256": "1fd87394173fc5c3e68b2706b8871248e756fedc50096341781af0778f024939",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4389520670|",
+      "source_updated_at": 1795533487.716944,
+      "sha256": "c782e3015814f754e7fadddcbb3b9e3c8a21139cb88674c2a3e558e7d52b5be4",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4399657365",
+      "source_updated_at": 1795532730.11303,
+      "sha256": "e41594f25617bc4525e3af440be47cd83b4061375f67b8fd3ea712feb156f602",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4399657365|",
+      "source_updated_at": 1795532911.9552739,
+      "sha256": "d52bffb5d30f3994392313212d22e755c8db9e2f77708bbdc3669d6b8713acde",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4400376629",
+      "source_updated_at": 1795532726.052434,
+      "sha256": "65413b7deec6a39d2ec7861d19aa5503ea3af6c680ff17140d7289c924f74426",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4400376629|",
+      "source_updated_at": 1795530438.183418,
+      "sha256": "8b443b6ea5e839662a6627df7600087d12d6bcb5192ab98f22616369f00476b8",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4403345584",
+      "source_updated_at": 1795533504.4125261,
+      "sha256": "34f78a450ffa177391d431fb55581a84c85e91922748aa4fd3d54ede891611c4",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4403345584|",
+      "source_updated_at": 1795530122.745485,
+      "sha256": "42a8c95e2fa43f4348eccbe505b046e172d5b5a1add4538e42c3a877450772bb",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4404340748",
+      "source_updated_at": 1795533501.4188669,
+      "sha256": "fb06fd95048da725489d5f5cb367d12ce06b5273e3f1af8528399432df0f5a68",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4404340748|",
+      "source_updated_at": 1795431862.4732,
+      "sha256": "38e6ff74abddff700ceb8222ce7e908001744ea881a9ff9bb059a72ffc5db117",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4404783000",
+      "source_updated_at": 1795532962.444774,
+      "sha256": "cf8dcf767113745448be20d69eb4fb64940245de27d40e7e3e90d8c1b2a5e768",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4404783000|",
+      "source_updated_at": 1795533498.68969,
+      "sha256": "8c0b1a482bc114d9e9efa87401c5118835278795df975cc7b191a7098f70ed75",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4404988934",
+      "source_updated_at": 1795533504.842457,
+      "sha256": "78ff74b03cd6125803aa9778d79cc40af06b5c58f751cfe7140e44c81d26a0b8",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4404988934|",
+      "source_updated_at": 1795530417.058558,
+      "sha256": "cec4b86d8266198b6501ddccd20baec3c0da55458e526fa5774819de17a0f1e4",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4405902850",
+      "source_updated_at": 1795533504.186174,
+      "sha256": "b30eecc50f1a948aea3aae0074b74b055432cdce3a0726df2ca38ec5d713d09c",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4405902850|",
+      "source_updated_at": 1795530006.198555,
+      "sha256": "03ae34672ec1a027945bbf1c586b66c99a4c7419c812239872f384c2aceba497",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4407208976",
+      "source_updated_at": 1795532715.982327,
+      "sha256": "0ba8f857e7fe9e18e357325918a330dddd7723e6d701a4a70538efb111c6c455",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4407208976|",
+      "source_updated_at": 1795530000.240635,
+      "sha256": "da6bb9ef68ee43856292336372e5ae80e3634add437d140dcfc05210118d3e78",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4407806278",
+      "source_updated_at": 1795532715.719025,
+      "sha256": "0a52df06592b916cee4c0e7185db9bfd6075c75b03bc0514ec39c12abbb9a28e",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4407806278|",
+      "source_updated_at": 1795529994.363162,
+      "sha256": "3eadd6fdeda3c6de710279b0f6957fc4327aad75b789eb0c4a52a3e1d2560330",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4410291636",
+      "source_updated_at": 1795533504.815609,
+      "sha256": "516dabbd9fb5be121e6fa965bc08fc321a4d3d69c8aa9c235f732fc97629ac75",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4410291636|",
+      "source_updated_at": 1795530429.0988522,
+      "sha256": "ffa66a4cbdfa55041735ffd654679d9812840ac9561b62484de6a061b3710d99",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4412673546",
+      "source_updated_at": 1795533504.620715,
+      "sha256": "61fd7ec64932ce39425374cf167dc266c3ada48a8f002fe77a106fa02a68e2f7",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4412673546|",
+      "source_updated_at": 1795533496.6036491,
+      "sha256": "f1c0b1f0a4d9e4816c2ad4a109aad618258c3eab46fb48dbe9ed5ff52adc9fc0",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4414848605",
+      "source_updated_at": 1795532946.499729,
+      "sha256": "57400b509601250dc408983f5f1f31bd170c05cb01d07d63da3a4be3fcd2335f",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4414848605|",
+      "source_updated_at": 1795530003.7892532,
+      "sha256": "f3ab9086367358aebf0a3733b96e32e9ee86220e607310ca2bf4442f2fb4996a",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4415271283",
+      "source_updated_at": 1795530236.817586,
+      "sha256": "f768e035c4de7bfbcc2758123a87171ccb73224e03b39dbb0a06aeb01888a439",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4415271283|",
+      "source_updated_at": 1795530441.191343,
+      "sha256": "f58f6a60e6986e2bfd2c6c35c168ebcd64bd91aff16c9ca25ee8c675f4eadff3",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4415313817",
+      "source_updated_at": 1795532722.193176,
+      "sha256": "c0fcfd9537db5856b03cd02a3d4a5fcb56d866bed47c1267473d8ee7bf8f15e3",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4415313817|",
+      "source_updated_at": 1795530131.535705,
+      "sha256": "076c8abb59e2db944ee0b96f0c6e9007eed7e265b80bf92067dc05498bf0f67d",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4415329068",
+      "source_updated_at": 1795532726.0314481,
+      "sha256": "503790e907bd99f70333297ab2ab14b2dd6404e839e4260d90588b795b642d74",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4415329068|",
+      "source_updated_at": 1795530444.414581,
+      "sha256": "4537119b2dd9384aeb269797ad2d17b41f24f48c8b6d97ed265927841e892bce",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4415957662",
+      "source_updated_at": 1795532716.835403,
+      "sha256": "d02fd0b08ecc255857ae6d80be7f3b04ffa4d731bd6f288d89ab7d77d539ab9d",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4415957662|",
+      "source_updated_at": 1795529990.316874,
+      "sha256": "0385c2c3154486d69ca1029a1f7de75858afd3e5dc5af189e612142e733a7f2d",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4416243751",
+      "source_updated_at": 1795532722.190984,
+      "sha256": "cbaffff8d392e25b042e55c8b567c9778f1188e73ee63164f574bb956d5e357e",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4416243751|",
+      "source_updated_at": 1795530135.0828989,
+      "sha256": "803769aca375f969c49f0124c3ee790874bd80d89b212fdcec3019ea46546f25",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4416540919",
+      "source_updated_at": 1795533504.39887,
+      "sha256": "2bb1bab1a0a7f7af13c17aa75fe6651822e5e55912332dcb46cad2e0ed2b1400",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4416540919|",
+      "source_updated_at": 1795431871.369947,
+      "sha256": "bdd6f16d49a2724484dff971790674c7077204cacb77dada052ad4a2e64f9f4a",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4416557549",
+      "source_updated_at": 1795532722.090113,
+      "sha256": "458620209afda0e72eb757ff5a5a9ad267ad548ae005508a41cca097bd5051cf",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4416557549|",
+      "source_updated_at": 1795531601.6335711,
+      "sha256": "abf58fee89b148cd241965a740ac77bc5948184e54adfa992ffb0b98a3126d58",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4417257988",
+      "source_updated_at": 1795532715.988396,
+      "sha256": "3d80c8b3b0e87d1442c0e8f92ed9f971a72eec3f86977a5f007ab8dc2167f8cd",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4417257988|",
+      "source_updated_at": 1795530012.17314,
+      "sha256": "cc35bacbaad9d16b05eb683ea8eaa5d5c467ca907614149d699fee13911ddffd",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4417448198",
+      "source_updated_at": 1795533505.140359,
+      "sha256": "d1c530408ce1cf233482f924ae0bf5f24bf90caaf5b8b03e9f9c4d0dc9cae27f",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4417448198|",
+      "source_updated_at": 1795532146.574267,
+      "sha256": "65a633241d8503cfdd8eb9a647fe21ab36fee593698cfb4810ba72c9313cdb26",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W4417474407",
+      "source_updated_at": 1795533504.444722,
+      "sha256": "b23790b067af5a427dadae1ff0ddce8f5232920fb4abc5a2f3cc7da7b8b7f22a",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W4417474407|",
+      "source_updated_at": 1795530125.409003,
+      "sha256": "6e234624960b914c009d2b88da1ea51cc0caadc6f52bb6262633cfcd445fe365",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7127887882",
+      "source_updated_at": 1795532722.1106,
+      "sha256": "e4b9ccd002df5d5eb814f017a4098badfa18b0e93a18a2146eba5dc63d47a47f",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7127887882|",
+      "source_updated_at": 1795531604.704531,
+      "sha256": "32665181bdfab8a10a1f1f9fd0ab6d2600bcdd0ea37068e401d07530774c0385",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7140172034",
+      "source_updated_at": 1795532716.549101,
+      "sha256": "48da6ace8e1ac014597d074577af4f99b4770f618bf8b5e65bf5537dfac3b26a",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7140172034|",
+      "source_updated_at": 1795529996.2418308,
+      "sha256": "25630d430913584fef12f180d47f02bb965898e507474013bbbe4dbfe15dd46d",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7148990043",
+      "source_updated_at": 1795532721.4203,
+      "sha256": "f3d25ea95703190ec66f58e9e5399033b693d52db66cb05063ce760e0bb66ce4",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7148990043|",
+      "source_updated_at": 1795530129.633522,
+      "sha256": "5e1e0302ff48ef227527944a19d7e25943c31f86ba23afb983d9e1125543092f",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7160879248",
+      "source_updated_at": 1795533504.179631,
+      "sha256": "3c044632d0789a13bd4135e4896193b2703221bf949d6f50c3fd3b0d8bf8b2f3",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7160879248|",
+      "source_updated_at": 1795530015.8315032,
+      "sha256": "bd0ff94070ddfbb04cced8c4a34436fba43538d40c5c4c30ae301f4ef544d209",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7161849267",
+      "source_updated_at": 1795530049.324482,
+      "sha256": "c44c08ff79162c890a3c7e9d7386231bc7ba6dd633cc3ec4c68bce18a478c7ba",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7161849267|",
+      "source_updated_at": 1795530137.453258,
+      "sha256": "503e76d17e376bc9a6fb41b89823b4c5ce50bcbd090731965771d7775680fc79",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7225334041",
+      "source_updated_at": 1795533504.397978,
+      "sha256": "50b44620c9b97f650b2e7af44b6bbcf22bb1cc16f1043af95df72cf29e4ed66f",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7225334041|",
+      "source_updated_at": 1795530119.638222,
+      "sha256": "0d4bc3f165c0e31964f4b0b8c8dc954e547ed0e0cbf258f75ba16cba7d77788c",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7225733130",
+      "source_updated_at": 1795532716.731231,
+      "sha256": "dec7738a929299a5ee306fa221ef09beceab0932cac692256ea1dfb80d34ae14",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7225733130|",
+      "source_updated_at": 1795530008.436934,
+      "sha256": "165a42329270727458b9731524c03aac5503754798f34feecbb8be5e280a4113",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "papers",
+      "key": "oa:W7233704538",
+      "source_updated_at": 1795532726.162246,
+      "sha256": "04721d22efa9bd99858d72b64dc125b1d295945c9afbb5fee3eeae8d36395be5",
+      "cache_reuse": true
+    },
+    {
+      "namespace": "documents",
+      "key": "oa:W7233704538|",
+      "source_updated_at": 1795530435.5072992,
+      "sha256": "266f51cdf489890a0cc63e71ef978de17b25b0dee536f4395d0a204354a82c81",
+      "cache_reuse": true
+    },
+    {
+      "key": "9a10ff7bdf21814042783b2440729eef7ce6a26dde5c36f5c902183908442334",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=Heavy-Hitter+Oracle+KV+cache+eviction+LLM+inference&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.139346+00:00",
+      "source_observed_at": null,
+      "sha256": "b15df19bfc3c8876684812d2bb5ab40ba591c627c57ee40e2300434df8d128ef",
+      "truncated": true
+    },
+    {
+      "key": "a30b6c8d5d2562650ea67f1e66ac25b0ddfa4cb25a7335d0dd3f4009448db309",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=locality+sensitive+hashing+sparse+attention+KV+cache+generation&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.184472+00:00",
+      "source_observed_at": null,
+      "sha256": "630196922e867edc5c66f8c189e10e4bfcf3abdd9b5c517a9c2015cdfc603edb",
+      "truncated": true
+    },
+    {
+      "key": "f67485b51e5871a707471c3a542d2b9770569749eeb10c1c46f844d366773a0a",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=training-free+speculative+decoding+draftless+LLM+acceleration&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.219664+00:00",
+      "source_observed_at": null,
+      "sha256": "310df0e2f902857ed6777695c5088a47224e3612be1bd9043af338d43082f23f",
+      "truncated": false
+    },
+    {
+      "key": "95c7bf097219a107a63836fc8537486ef77619f8246568090d3330505ea5c2a2",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=self-speculative+Jacobi+lookahead+decoding+wall-clock+speedup&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.223920+00:00",
+      "source_observed_at": null,
+      "sha256": "486ca5302bcaccd4f0079fa5780f848140696d4a0cc29141e1ff4b4cbd3e8067",
+      "truncated": false
+    },
+    {
+      "key": "4061cc7bfc09a8b04ff58bfd25017aabdf1bbc3a2afd85514d840ed8afeaed46",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=Ollivier-Ricci+curvature+graph+rewiring+over-squashing+GNN&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.254705+00:00",
+      "source_observed_at": null,
+      "sha256": "6d7f2e83f0d0cac6d1284e0e33a3d08343c30163fadc7472661a011f62142997",
+      "truncated": true
+    },
+    {
+      "key": "70e6f5873049fc9fb2112043dab2771aba209ecc25c3288bd3cdd7d18e0eb039",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=spectral+expansion+graph+rewiring+over-smoothing+message+passing&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.293682+00:00",
+      "source_observed_at": null,
+      "sha256": "8fa51ab822ede8219ed5d2ff759d932fc946378436e93d34dfd5462b3b1bdf95",
+      "truncated": true
+    },
+    {
+      "key": "8f453332ae9f8ad73aa67ac726915ae40c1e368edb6979fabddc0d881d9dc84c",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=learned+Count-Min+Count-Sketch+heavy+hitters+data+streams&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.336829+00:00",
+      "source_observed_at": null,
+      "sha256": "30997d412429fb10f4fcfa90b3ea3999ddcf1d2630267921c8a17ee322d22520",
+      "truncated": true
+    },
+    {
+      "key": "f278a63af3ed846ddcf6399ea062bddb766ee15c5fdc9e4f677d70c1994be295",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=sublinear+frequency+estimation+streaming+heavy+hitter+error+bound&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.380902+00:00",
+      "source_observed_at": null,
+      "sha256": "a59b460039885f1c5fac03bcae8232f5288b7fa3661c02c56002862e9f211ee8",
+      "truncated": true
+    },
+    {
+      "key": "1f0981743ca67569b0068fcf5829f4cb7c59a8a24b59bce7fc1e30690624350d",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=enabling+large+language+models+to+generate+text+with+citations+attribution&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.430795+00:00",
+      "source_observed_at": null,
+      "sha256": "04032fe035668f2bd6d36b1c4f588b85d175ce3335c37f740946da5c6ed75c44",
+      "truncated": true
+    },
+    {
+      "key": "f4a62b6eaa71e4cb02fb864e6ef4330f5faa6c0f8f6256faf9b4f557ff444523",
+      "url": "https://api.openalex.org/works?cursor=%2A&per_page=50&search=fine-grained+citation+attribution+evaluation+retrieval+augmented+generation&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "search",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:40.504428+00:00",
+      "source_observed_at": null,
+      "sha256": "6374e9467021a031d78b6d026113ecfa036d349fe3ec92571d948633a3fa92ee",
+      "truncated": true
+    },
+    {
+      "key": "1820dfa8cf51381d5bb9d483fec151ed1ce270dfcb9c675af7dd57127922f4ab",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4407806278%7CW4415957662%7CW7052104438&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:43.322380+00:00",
+      "source_observed_at": "2026-11-26T06:41:43.322410+00:00",
+      "sha256": "0fcded8242f1f4c2af1b358f23f7378e6eca7a2087eb1c25a389b3b2fc1b2fd3",
+      "truncated": true
+    },
+    {
+      "key": "39c9cb3582b093c24b0cc229fe205e27f4c220b45e94c48d91d80c7a9205f8c6",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4387559197&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.417348+00:00",
+      "source_observed_at": null,
+      "sha256": "313fb224ca68d187cee73e5ac489eee03e5d8dc3b3f4b552fb3ea10e9e78b358",
+      "truncated": false
+    },
+    {
+      "key": "3f32aff991e3b63e9cead518a9d1e39f0a5b9794d30c388ff360dbc0ed7f0703",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4405765355&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.438833+00:00",
+      "source_observed_at": null,
+      "sha256": "7e0717a721f17fc6630e7652075d6138b3a5b99816b51f516cc492bb17e6172e",
+      "truncated": false
+    },
+    {
+      "key": "1a6a40261604b13892bd5a4c2d681e52497bd5717a430f57a3af063b22a3457d",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4399198108&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.457320+00:00",
+      "source_observed_at": null,
+      "sha256": "a85f06b81426f8d973c22eb121ebf1c55534cfb48b2830be39dfd5613a19abfd",
+      "truncated": false
+    },
+    {
+      "key": "f55cb9c9ee8da97c297412300380a5f142ff5d2eb2f034141da6f3897f5d0447",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4389160811&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.494950+00:00",
+      "source_observed_at": null,
+      "sha256": "55fa2568f4ad594b6dc650acca2291eaffc6fe428c2699ff790c610c7a51cabd",
+      "truncated": false
+    },
+    {
+      "key": "f5b9b23f850342df8fceb4ec0fe066575d432153541e05bd482697c6fef00ef7",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4402857001&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.540908+00:00",
+      "source_observed_at": null,
+      "sha256": "4db82603a8b0cf08c22713811444a5d8f4ad6a8eff6b369f07ff98c75dc89f5a",
+      "truncated": false
+    },
+    {
+      "key": "efeb96bd994c99d9fb7e22481e5cb3c2e3d0f9d4ecdbe4e649468f94bf103a7c",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW7103752359&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.573103+00:00",
+      "source_observed_at": null,
+      "sha256": "e8917b8fd72d09da5f25ca98216e6cf5943af86c95ce2935dcc7fe1b1a6407e7",
+      "truncated": false
+    },
+    {
+      "key": "e92ba24f6a04ef780e6b06496b3f1e9d2e68c21c74a190caf0ef02affaf53d62",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4405627519&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.605751+00:00",
+      "source_observed_at": null,
+      "sha256": "630de10eece3c493fc594f12f853ed1e693ce68d04f0a1cce78de0c2d33fc1fa",
+      "truncated": false
+    },
+    {
+      "key": "119e3359705d436135134ad748238b699a39cc44f8969e743536778506e8e58d",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4394661753&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:43.639623+00:00",
+      "source_observed_at": null,
+      "sha256": "3025b09bc2477ff5840639a51c8d46f15edbd84d5fdbb851639cc46797911565",
+      "truncated": false
+    },
+    {
+      "key": "29a44c93698ff24d817585c707e88398f25d29d059996827c91182ca46285c2d",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4403965514&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:45.700958+00:00",
+      "source_observed_at": "2026-11-26T06:41:45.701003+00:00",
+      "sha256": "19970f85258e09ac588e421f3d2e6703a7fdca7a4d4ad03245bb223ff99cfdcb",
+      "truncated": false
+    },
+    {
+      "key": "6c0b53c83ca7ccf7e997c1b1a81c1abba4544cd68a2bda44f8dfd95e2c5db393",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4403565917&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:45.776770+00:00",
+      "source_observed_at": null,
+      "sha256": "38df28a8ac7ff02d327f8e429851b81a4b23462368ce35f697a91311789717ed",
+      "truncated": false
+    },
+    {
+      "key": "209a19d1a811976352dd0bdfe8664a2fed2e938055fe94e13fa714456c8c0058",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW7133330793%7CW7161816560%7CW7238673122&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:49.328335+00:00",
+      "source_observed_at": "2026-11-26T06:41:49.328370+00:00",
+      "sha256": "108d01e012d56326cbe6ac9438dd4637e5431d109548a5a504fff0bd8b8b7bb9",
+      "truncated": false
+    },
+    {
+      "key": "163e1af8ab1a657fa8a242b9c875ddda25825a776dfd0fe093e19bfcb794e139",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4414846010&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:41:49.417916+00:00",
+      "source_observed_at": null,
+      "sha256": "f19992e1069c07c4bdafecb9f07447308fb20d2d2f901ba933b0fb03e5c3b1f1",
+      "truncated": false
+    },
+    {
+      "key": "562a39c289314107d8faa2ccf8f1328bf42dfe44082a543a01b07dd7b2874d02",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW7128552430&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:51.145833+00:00",
+      "source_observed_at": "2026-11-26T06:41:51.145868+00:00",
+      "sha256": "8a859c087c72cd6862639f442b0dd7eeacec155800c28263694f6d664271c256",
+      "truncated": false
+    },
+    {
+      "key": "74646a4f5d605c4d4299908c66d9f6b2b195ce39a1fd611cdefeecd81ecece7b",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW7128367917&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:53.241954+00:00",
+      "source_observed_at": "2026-11-26T06:41:53.241977+00:00",
+      "sha256": "a1f7995d8b5a177e11b0cff946b07ec8499d422eecc41953435e6c2460b27556",
+      "truncated": false
+    },
+    {
+      "key": "505c39c8abe637680ee9699adc4d7c29f9b67b95e178044e9d2ed0511e94f2d8",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4416959577&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:55.007111+00:00",
+      "source_observed_at": "2026-11-26T06:41:55.007147+00:00",
+      "sha256": "73eddb969920d42fde2f4351fb2dc472f45a9fe19a6779ab74acc08a07b943fa",
+      "truncated": false
+    },
+    {
+      "key": "679b415421a2ec0b7f23068bdff55137c33e541e1ba39669c6132188abe26430",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4402705860&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:56.889077+00:00",
+      "source_observed_at": "2026-11-26T06:41:56.889113+00:00",
+      "sha256": "88f3c1397fd67eddd7898f5f136fb2b573f8822a6d39655090721ed88ca1af6d",
+      "truncated": false
+    },
+    {
+      "key": "51d552123ba2b0e1d9b49a1b317680bacdd93eea7657bbb98a7f570cb28c5f71",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4416100818&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:41:58.776853+00:00",
+      "source_observed_at": "2026-11-26T06:41:58.776893+00:00",
+      "sha256": "1ca56ba0d6e356ab28a04f6b3c4b74999c8ffc122bbc5596fe25c63a9c378c43",
+      "truncated": false
+    },
+    {
+      "key": "f086c6d4525370441c697917966c98b796960c95ecd6dadc46163137ee5e94cc",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4409348285&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:00.425705+00:00",
+      "source_observed_at": "2026-11-26T06:42:00.425743+00:00",
+      "sha256": "80f17f0de5160f22abcc25b651c6ebd86dee54881c3afaed6b3af0f45f01dff8",
+      "truncated": false
+    },
+    {
+      "key": "5b8b8c9e9f5d7073d63d93a9cda819eedc8da3efa24f77b7ba322a4ddbfc03cd",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4407690048&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:02.270949+00:00",
+      "source_observed_at": "2026-11-26T06:42:02.270980+00:00",
+      "sha256": "1277b8e8936f4920808a0b8812c57dca722a7f08ddcd45f67beaec97f0482012",
+      "truncated": false
+    },
+    {
+      "key": "cd5aadc889ae18941e9563ffd244ab7e7f98f3ff9d41932d552fbaa2fce750a9",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW7133220763&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:04.340037+00:00",
+      "source_observed_at": "2026-11-26T06:42:04.340077+00:00",
+      "sha256": "33c0cbade0a2cf510804a1fcbd9a6027f871bef7eaa693c150bd17fc18ad7499",
+      "truncated": false
+    },
+    {
+      "key": "5e177aad1139d30f0d4945cc161a0de520932c0289cddcceec00cd9812d660d2",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4411120561&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:42:04.401694+00:00",
+      "source_observed_at": null,
+      "sha256": "da488bea98604e37d539854d85e4bea189d85eb3184ea9d47621921571d48627",
+      "truncated": false
+    },
+    {
+      "key": "48f9b5045b081bf47071d3ccd4361ab20dadcbcfcc6888b070cdcc29b23b7b19",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4307205430%7CW4386875615%7CW4399454842&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:07.084562+00:00",
+      "source_observed_at": "2026-11-26T06:42:07.084617+00:00",
+      "sha256": "a391f951c365a39246e6316f5c1ae6cf7997dd30bf55b20d298f28178556e393",
+      "truncated": true
+    },
+    {
+      "key": "4386986d1ce891419a03561057ce04c2cabef084c7ed4aa0f4869c1c74313430",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4387596333&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:08.722069+00:00",
+      "source_observed_at": "2026-11-26T06:42:08.722107+00:00",
+      "sha256": "55c4279bc44547734ffd518e05bbd6d47faf8f4543ca35bc89094b37a79cfc21",
+      "truncated": false
+    },
+    {
+      "key": "b823c4d62e2fffa3bf54c0a15f58a907a0c4770c301ad1ba367c3ea15c541f39",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4392972107&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:10.313132+00:00",
+      "source_observed_at": "2026-11-26T06:42:10.313145+00:00",
+      "sha256": "7913eb7191e8eb6ff97fd8129d6251fd9f3bb1f997a5e97403465fce1a8f79fd",
+      "truncated": false
+    },
+    {
+      "key": "0cb4d879a5021b40f719977b0fa4ddd501a54a22d2a5c6cfcd7d195cb3f2db1d",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW2979677937&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:11.989547+00:00",
+      "source_observed_at": "2026-11-26T06:42:11.989561+00:00",
+      "sha256": "468d8a0442fad7c1f55cec16ed030a6097fd422a54008f921e35340e9f4237e2",
+      "truncated": false
+    },
+    {
+      "key": "1af01d2feba92d85b2819acc0519682beed43f6818ce7040bacb115a958a3b61",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4387757988&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:14.019996+00:00",
+      "source_observed_at": "2026-11-26T06:42:14.020032+00:00",
+      "sha256": "d22df35e6b0910691ebb5b7875cfb0c0cc62496dfc50d867e97c2fdf81a78412",
+      "truncated": false
+    },
+    {
+      "key": "af33de817145d1b5b7fd340aae19d28dc4f4b6a89f151830e6b2def5ff4858ca",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4384920101&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:15.957551+00:00",
+      "source_observed_at": "2026-11-26T06:42:15.957584+00:00",
+      "sha256": "aeeaff6b5e7a6ef5dff33178d0f1eca1745a733d77e45b510a9c9e4c569fc117",
+      "truncated": false
+    },
+    {
+      "key": "34eadfc5a98a2d97e5e8551f268eef781bccb2b3af7bd4998ce3e66b6cf755b0",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4391935590&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:17.938881+00:00",
+      "source_observed_at": "2026-11-26T06:42:17.938915+00:00",
+      "sha256": "498d4d768be7d09e5a188040c051a4964b8c9f4d782a53107010f9607d9ff7d5",
+      "truncated": false
+    },
+    {
+      "key": "5019cab252e7f6b3b3546fd5e3c2f0f61a9a2f154b1fc323f7ca78c93eb94c97",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4398795635&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:19.914129+00:00",
+      "source_observed_at": "2026-11-26T06:42:19.914164+00:00",
+      "sha256": "ebe9d912752870cf5de1302d8a6bc893b39b01e5d973d9063f471e64c6e8ab07",
+      "truncated": false
+    },
+    {
+      "key": "d69aa47575af0b453243a6d1551ff2e4518137956a67b01b201f41611e9cfe1f",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4386875615&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:21.943542+00:00",
+      "source_observed_at": "2026-11-26T06:42:21.943589+00:00",
+      "sha256": "761eea602bd2abc12fd5bd4a5759c1a47c2769c44a72c7df25293f852f2a84d5",
+      "truncated": true
+    },
+    {
+      "key": "d92c9805c11e72e8c075d08baf4ee705b27cda6b04fd8dd98481b9b8f85122c1",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW2726697583&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:24.136181+00:00",
+      "source_observed_at": "2026-11-26T06:42:24.136220+00:00",
+      "sha256": "43177da83908d59213e17134de8422970dc2327006b0cfd5da57e21949b5c2f4",
+      "truncated": false
+    },
+    {
+      "key": "a6dc9d2c995bb59de956828bc5638397f22303ce3ebb00cdd85e37a01200d442",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4378945331&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:26.049777+00:00",
+      "source_observed_at": "2026-11-26T06:42:26.049817+00:00",
+      "sha256": "4bb5ca7c1815b1ead6f28472b27b851522d9e50aceb94f149e6840197c0e203a",
+      "truncated": false
+    },
+    {
+      "key": "82120aba03d22fbfe257199e0147bc12e0326bc540aa7467012457da65dd47d6",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4226052359%7CW4399657365%7CW4415798889&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:27.952721+00:00",
+      "source_observed_at": "2026-11-26T06:42:27.952746+00:00",
+      "sha256": "2d41bb2ef4ee8fe46cd25d93092f8926120c3030ffe3608a01f9705a8f75fbe0",
+      "truncated": false
+    },
+    {
+      "key": "870de49ddf8903857cb48b084815ae85b19a7fd359e8f1e1c8bd4d2216990cdf",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW3139309395&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:29.359503+00:00",
+      "source_observed_at": "2026-11-26T06:42:29.359539+00:00",
+      "sha256": "c6a5c53e1578ba50dfd0d16a23a5ae9d6bc71a52e2067e367c2f6a628c7401aa",
+      "truncated": false
+    },
+    {
+      "key": "41ba29ed2fa5d8db20dd2751d41459474d152ec7fe3e198f47215f0e74e7c59d",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW6910265029&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:30.991330+00:00",
+      "source_observed_at": "2026-11-26T06:42:30.991392+00:00",
+      "sha256": "826648182f10271a9fcbb6d60359780ddd7ff0308917b9a30e2666f003d42338",
+      "truncated": false
+    },
+    {
+      "key": "85dab1e93b40e46bac92196dd2e59044b7d96d4ebd30784fd7c7fd2a323054ab",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW3160096331&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:32.814907+00:00",
+      "source_observed_at": "2026-11-26T06:42:32.814942+00:00",
+      "sha256": "e009f08ba94a41608708f67e196517d6cafb57434d7a44f2503b4a55cd3dfaea",
+      "truncated": false
+    },
+    {
+      "key": "d1ab0cfc669c16d52db0ebf71287442a59c949ded03813fac025642369c1bcff",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4396892718&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:34.570563+00:00",
+      "source_observed_at": "2026-11-26T06:42:34.570592+00:00",
+      "sha256": "fdfaf985ce987aa637607f07d966b714b757dfe34bd0b6e70a82ab4e1a173519",
+      "truncated": false
+    },
+    {
+      "key": "1dbc629cba65808b7236e547283f4ef2f1b4a33fe8688f2bae9dfc68ff66f385",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4321649182&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:36.358745+00:00",
+      "source_observed_at": "2026-11-26T06:42:36.358796+00:00",
+      "sha256": "9a12575931d771dbbedb135c122fcb6b02fb9d00ec307bfceb92a8bc064c2c76",
+      "truncated": false
+    },
+    {
+      "key": "d93006faae86981050b00e96063973fabb89ce98622138941c528ef1636b0a88",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW3211088485&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:38.042139+00:00",
+      "source_observed_at": "2026-11-26T06:42:38.042169+00:00",
+      "sha256": "dd565ec068a9cfc25ee8800855f4ae95d9ee650e4dbd4104f418a9a4ff8c833f",
+      "truncated": false
+    },
+    {
+      "key": "630256bcf99003cc5b0049f1f3def770b53cc0265b0235aeba1668f6c1fde1c3",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW2166877271&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:42:38.101621+00:00",
+      "source_observed_at": null,
+      "sha256": "e80d04c459733b9c850fde2d5f0a775977970b55bf3a43d10c78a06564d1828b",
+      "truncated": false
+    },
+    {
+      "key": "7723d520a3eb3b28591a6a42fa4ec4b7fdf37ef916a536fd8cb627b11c7e1b12",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4385562642&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:39.979529+00:00",
+      "source_observed_at": "2026-11-26T06:42:39.979569+00:00",
+      "sha256": "e33341326faa10f8457d2fcec6ba542e5662226479e764add54f3c9a6f81ba97",
+      "truncated": false
+    },
+    {
+      "key": "26cd3c950ea7a3ee1bb2dd3fea683df9a25dc7978e16b9dc5075b85447d89650",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4379113139&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:41.863356+00:00",
+      "source_observed_at": "2026-11-26T06:42:41.863390+00:00",
+      "sha256": "83540abda13f66cf9317d581bb19a5ea6df5e3cc874a7e4a91651d5acb38633c",
+      "truncated": false
+    },
+    {
+      "key": "dc71842daed59cb8d81ec26249fce34a70fbcf2eb02aaec53a976d102e27d716",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW2052800956&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:43.804288+00:00",
+      "source_observed_at": "2026-11-26T06:42:43.804336+00:00",
+      "sha256": "2da968dd27451bb8c4a6db7ac9897ece6f0ecd5d612a6683cb55164472c905b7",
+      "truncated": false
+    },
+    {
+      "key": "3f321bf1e007f032aae1d50f5930312ee931f1d6ff2e3f1698f1baef4ad9ebde",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4404784153%7CW4411113017%7CW7128801722&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:46.274713+00:00",
+      "source_observed_at": "2026-11-26T06:42:46.274779+00:00",
+      "sha256": "3a95f739aefbfb89f4a70cbd6d0134326536245f5d941a9d7f12895e72d1e1a3",
+      "truncated": true
+    },
+    {
+      "key": "e78f4d700bf5650c1d5251735bb85e5ae77d03c18b8965dbec12c5e1fc7e78f1",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW7131897814&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:47.877163+00:00",
+      "source_observed_at": "2026-11-26T06:42:47.877186+00:00",
+      "sha256": "85ac1aa42213166898ac565a8ef4651abe67b0923ffd700c87aee813bfe852d5",
+      "truncated": false
+    },
+    {
+      "key": "927085ec099758edfa05beeac50cc446bcc528e99f7c35a5e57592d1e16526e4",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4415064898&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:49.459569+00:00",
+      "source_observed_at": "2026-11-26T06:42:49.459607+00:00",
+      "sha256": "3bbced23f48979a5d9e80d455055dee2da57bb72e1c5d601d88316e08ab8e886",
+      "truncated": false
+    },
+    {
+      "key": "94b94abbd90ae2f2a0083befd485082fa5c689a10c5f881aee62103e6413f409",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4416255842&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:51.004946+00:00",
+      "source_observed_at": "2026-11-26T06:42:51.004986+00:00",
+      "sha256": "554d0e50203a21987e8232e40e074c6707ecfd636ffd25c6f773d862e77a7a8d",
+      "truncated": false
+    },
+    {
+      "key": "3f552e9068814d3d336542761f235aa3b661c021f3d2809fbd26b77146193eba",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4385573864&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:42:51.037360+00:00",
+      "source_observed_at": null,
+      "sha256": "e7dd44b8f001935350d275691d8d7f6e396a4dd6c0a99d60b370cf4fd18b0b71",
+      "truncated": false
+    },
+    {
+      "key": "2a534c75ff1389f7666bce5cc61ba2b550c1031c59e72527ff3c8a54ca8e4487",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4402683352&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:52.770933+00:00",
+      "source_observed_at": "2026-11-26T06:42:52.770972+00:00",
+      "sha256": "d5097d50b37f75fe6e2aec02b8eda1af92e428e72c0b055c7ea93375d6a731fd",
+      "truncated": false
+    },
+    {
+      "key": "18c98d8f3a0219e115727bb5f700e22c6df2c8b893246bd78c01b45a2d163a12",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4401065788&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:42:52.820765+00:00",
+      "source_observed_at": null,
+      "sha256": "b613165f010cf19cc5ddd4154e1da7610648a0e626947473167e07902612defa",
+      "truncated": false
+    },
+    {
+      "key": "76670a0f661692ae7e88d9b995b7ac395b353f9cce1fe14e7a78011111f6d5fb",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4416037111&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:54.986369+00:00",
+      "source_observed_at": "2026-11-26T06:42:54.986406+00:00",
+      "sha256": "f14bfdb7b98809d087709e0630005690668f998c190ed7f456a811d22aeb0a95",
+      "truncated": false
+    },
+    {
+      "key": "79dc818de4cf939105973d61d51eba4c6b0e949a3e0c7039833566ba60121076",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4402672015&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:56.873804+00:00",
+      "source_observed_at": "2026-11-26T06:42:56.873847+00:00",
+      "sha256": "9356cb53f16175d5a8632a97c96d0ac651e378cb75af70b40826f84c6c7809a6",
+      "truncated": false
+    },
+    {
+      "key": "7bccf18a489e7a4d6d85e011d06850cef45308bc913ce55080d8f7c1d7759b2c",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4406844883&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": true,
+      "saved_at": "2026-11-26T06:42:56.935230+00:00",
+      "source_observed_at": null,
+      "sha256": "d4a99e2afc76b56f140ce603b9c7245464148457fcfac9eb7f7cc3331f16f073",
+      "truncated": false
+    },
+    {
+      "key": "b6c1ad8186f00325d4ba8e13be12401c8b00c947847a02f132883c66a5222b8c",
+      "url": "https://api.openalex.org/works?cursor=%2A&filter=cites%3AW4412887019&per_page=40&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date&sort=cited_by_count%3Adesc%2Cpublication_date%3Adesc",
+      "kind": "citing",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:42:58.713836+00:00",
+      "source_observed_at": "2026-11-26T06:42:58.713873+00:00",
+      "sha256": "f0e1131ef20ac53c32944aef536cfe48b5974e8111d7bca7353b5a0204453996",
+      "truncated": false
+    },
+    {
+      "key": "6b56ba179a572dafa33cf921b219f0c000467a3e3c1a378005ffbd6fde000a8b",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW101016172%7CW1191860829%7CW119640094%7CW1242194915%7CW125222581%7CW129414702%7CW1446333884%7CW1465390462%7CW1480546554%7CW1488505440%7CW1493407996%7CW149429984%7CW1507039213%7CW1509567308%7CW1512493349%7CW1515707356%7CW1517178547%7CW1521255013%7CW1522285917%7CW1523441917%7CW1526611864%7CW1530161281%7CW1530248577%7CW1546167911%7CW1546446866%7CW1557064786%7CW1571874655%7CW1572299788%7CW1574010683%7CW1585065779%7CW1592393009%7CW1592775138%7CW1605113654%7CW1611643878%7CW1613175953%7CW1641696774%7CW1645604534%7CW165757190%7CW1671906456%7CW1706843021%7CW1784469946%7CW1791587663%7CW180302358%7CW1826824261%7CW1835792195%7CW1848067327%7CW1855169650%7CW1863602751%7CW1878833411%7CW1907286193%7CW1915374658%7CW1940423692%7CW1942910215%7CW1952648253%7CW1964510837%7CW1965185568%7CW1966867233%7CW1967570846%7CW1968372742%7CW1969865855%7CW1970630090%7CW1973776237%7CW1975568585%7CW1976702945%7CW1977402675%7CW1977696410%7CW1978349032%7CW1978906111%7CW1979426401%7CW1979975165%7CW1980223785%7CW1980389212%7CW1980581387%7CW1981932091%7CW1982813377%7CW1983208069%7CW1985241583%7CW1985310469%7CW1985506636%7CW1985623009%7CW1990647940%7CW1991153819%7CW1992129502%7CW1992861339%7CW1994833890%7CW1995232397%7CW1995326326%7CW1998214447%7CW1998271713%7CW1998955823%7CW1999418377%7CW1999602050%7CW1999683177%7CW2000132155%7CW2000345217%7CW2000363330%7CW2002039869%7CW2002212456%7CW2002231822%7CW2002642763&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:08.317702+00:00",
+      "source_observed_at": "2026-11-26T06:43:08.317733+00:00",
+      "sha256": "315fcbf2b4c54554ef7cf23d10067ebc2bbb23304ac6f65b5edcb46423989e80",
+      "truncated": false
+    },
+    {
+      "key": "dfc5e19a1b385e005407667b60374ca9eaed26f8d9606951912a4e1511a823a4",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW2003007405%7CW2005731313%7CW2006554089%7CW2007550813%7CW2008159385%7CW2008607322%7CW2010353172%7CW2010523825%7CW2012975501%7CW2013823004%7CW2014259951%7CW2014432353%7CW2014689751%7CW2015182599%7CW2015926116%7CW2017360110%7CW2018290856%7CW2018528947%7CW2018661561%7CW2019766199%7CW2019807548%7CW2020519533%7CW2021028587%7CW2021122545%7CW2022068408%7CW2022097286%7CW2022542865%7CW2023399262%7CW2023655578%7CW2023844160%7CW2024729467%7CW2025844353%7CW2028584480%7CW2029173860%7CW2029339103%7CW2029905190%7CW2029922822%7CW2030765885%7CW2030823974%7CW2031212151%7CW2031722321%7CW2036844557%7CW2037227137%7CW2037306653%7CW2037402401%7CW2037685751%7CW2039324033%7CW2039448553%7CW2039797405%7CW2040526835%7CW2041713059%7CW2042132284%7CW2044140042%7CW2045028348%7CW2045480089%7CW2045964207%7CW2046643693%7CW2047085757%7CW2047656932%7CW2057576485%7CW2058097145%7CW2058600246%7CW2059271645%7CW2059651397%7CW2060619753%7CW2061367020%7CW2062506051%7CW2063844956%7CW2064803866%7CW2067976091%7CW2069216960%7CW2070486524%7CW2071593170%7CW2071608556%7CW2072403451%7CW2073555912%7CW2074742550%7CW2076410399%7CW2078427855%7CW2083459869%7CW2084727411%7CW2085355422%7CW2089641512%7CW2089784543%7CW2091567345%7CW2091808351%7CW2092598586%7CW2094048240%7CW2095293504%7CW2095487469%7CW2096110699%7CW2096870293%7CW2097545189%7CW2097824281%7CW2098578926%7CW2099151424%7CW2099294040%7CW2100086436%7CW2101771965%7CW2101847234&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:10.857373+00:00",
+      "source_observed_at": "2026-11-26T06:43:10.857411+00:00",
+      "sha256": "95e5db0999ede02ead891e19083078f8a1224b5ed4e8d275df805f4eca168bde",
+      "truncated": false
+    },
+    {
+      "key": "807427c050120787ae18edb4ab07b75a8708a94b6f91519e3c33ce3f5d09aa1e",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW2103318769%7CW2103430676%7CW2104343831%7CW2104404402%7CW2104965768%7CW2106281763%7CW2106745795%7CW2108351047%7CW2108617939%7CW2109209963%7CW2109309855%7CW2109821166%7CW2110742393%7CW2110868467%7CW2111002549%7CW2111296615%7CW2111388357%7CW2111405401%7CW2112868720%7CW2113238413%7CW2115964316%7CW2116040950%7CW2117412805%7CW2118463056%7CW2119223980%7CW2120043163%7CW2120401926%7CW2120629536%7CW2120806354%7CW2121367301%7CW2122290076%7CW2122778642%7CW2123147099%7CW2123733729%7CW2124507579%7CW2124516956%7CW2124612670%7CW2124765629%7CW2124868162%7CW2124945926%7CW2125910575%7CW2127771512%7CW2128155832%7CW2128846062%7CW2128906841%7CW2129428954%7CW2130099852%7CW2130736456%7CW2131628270%7CW2131688413%7CW2131709403%7CW2132202037%7CW2133817484%7CW2133903921%7CW2134086356%7CW2135071768%7CW2135614762%7CW2137556660%7CW21383664%7CW2138482845%7CW2138576397%7CW2138674039%7CW2138865266%7CW2139433757%7CW2139876174%7CW2144144709%7CW2144355672%7CW2144885342%7CW2145840445%7CW2146673169%7CW2148050869%7CW2150986573%7CW2152495216%7CW2152590851%7CW2154086287%7CW2154721480%7CW2154828437%7CW2154952480%7CW2155482025%7CW2156028561%7CW2159041477%7CW2159851984%7CW2160185408%7CW2160533741%7CW2161195135%7CW2161807531%7CW2163485494%7CW2163964823%7CW2164795067%7CW2165142526%7CW2165431549%7CW2166629937%7CW2167049470%7CW2167271913%7CW2167623372%7CW2168237161%7CW2169036209%7CW2169134473%7CW2169570643%7CW2170057991&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:13.435438+00:00",
+      "source_observed_at": "2026-11-26T06:43:13.435470+00:00",
+      "sha256": "74faae9a01f15afa9a2529a03cb9797b559b49a62839d92b4c774919000553e8",
+      "truncated": false
+    },
+    {
+      "key": "46d888444233b0d79c4ee260948658a21be4d4208a2ba88654df8a4542ca0a07",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW2173468371%7CW2184340014%7CW2198253679%7CW2199357291%7CW2206847697%7CW2219996931%7CW2223348197%7CW2225981128%7CW2227544807%7CW2236011587%7CW2236090215%7CW2240067561%7CW2241261046%7CW2252661985%7CW2252795400%7CW2254563062%7CW2260790865%7CW2264057010%7CW2264869955%7CW2268802647%7CW2279221249%7CW2280254565%7CW2287950946%7CW2288580845%7CW2288682671%7CW2290182846%7CW2293159451%7CW2293420724%7CW2294321616%7CW2294904676%7CW2295521788%7CW2297068249%7CW2309498013%7CW2313422041%7CW2327230547%7CW2339077968%7CW2339248885%7CW2339343773%7CW2344098152%7CW2345707736%7CW2345774410%7CW2395278586%7CW2405491161%7CW2410032882%7CW2416738288%7CW2421389337%7CW2469387292%7CW2469489399%7CW2474920236%7CW2479072704%7CW2483531764%7CW2488809410%7CW2488946552%7CW2492695942%7CW2511999769%7CW2512138671%7CW2512660006%7CW2513567506%7CW2513797962%7CW2515144511%7CW2520413488%7CW2521003103%7CW2528176845%7CW2531370029%7CW2544327185%7CW2545734817%7CW2547615739%7CW2549348365%7CW2549835527%7CW2552204443%7CW2552396116%7CW2561412020%7CW2563544973%7CW2571471359%7CW2575654006%7CW2577288115%7CW2585292421%7CW2588845097%7CW2605035112%7CW2606385482%7CW2606414786%7CW2608195534%7CW2612281806%7CW2612349766%7CW2612467436%7CW2612658004%7CW2613049552%7CW2615066396%7CW2617943363%7CW2622781422%7CW2625614184%7CW2626428686%7CW2670764806%7CW2716571806%7CW2724701856%7CW2726093832%7CW2734833749%7CW2738428139%7CW2740492228%7CW2742470390&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:16.060401+00:00",
+      "source_observed_at": "2026-11-26T06:43:16.060421+00:00",
+      "sha256": "cf7fd69fa7326d4a6e11bb10c79b5e1d94dec2899d6b2589d6b0c740d252be63",
+      "truncated": false
+    },
+    {
+      "key": "015efa19381e4c85c86f9cc997a75394607179d410449881e6093fea52b3b346",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW27434444%7CW2750144484%7CW2753312321%7CW2755088640%7CW2761138375%7CW2763495581%7CW2764043458%7CW2765811634%7CW2769126173%7CW2769542353%7CW2770480868%7CW2770650464%7CW2771456763%7CW2771804720%7CW2772299777%7CW2773652273%7CW2774217687%7CW2775543300%7CW2782961345%7CW2783643842%7CW2786028390%7CW2786122898%7CW2786522954%7CW2787824004%7CW2788381291%7CW2788820894%7CW2790683292%7CW2791481841%7CW2791751435%7CW2793953219%7CW2794577929%7CW2795355797%7CW2796817565%7CW2797507693%7CW2797520557%7CW2798698226%7CW2799051177%7CW2799118206%7CW2799174785%7CW2799234530%7CW2799349239%7CW2803832867%7CW2803936982%7CW2804439311%7CW2804878416%7CW2805036820%7CW2805083708%7CW2805580603%7CW2806387370%7CW2807124908%7CW2807192154%7CW2808368578%7CW2810715221%7CW28435248%7CW2883786748%7CW2885064090%7CW2886947409%7CW2887680905%7CW2888080453%7CW2890494215%7CW2891481041%7CW2891525068%7CW2891575196%7CW2891771888%7CW2892247084%7CW2895512264%7CW2896253905%7CW2896405912%7CW2896587207%7CW2896791121%7CW2897249823%7CW2897558098%7CW2898996243%7CW2899361264%7CW2899923712%7CW2900501930%7CW2900572965%7CW2901370829%7CW2901827878%7CW2901846731%7CW2908791737%7CW2908820427%7CW2908882439%7CW2910711617%7CW2911279170%7CW2911564534%7CW2912119436%7CW2912218992%7CW2913525780%7CW2913709404%7CW2914924671%7CW2915889284%7CW2921189944%7CW2924173387%7CW2926003515%7CW2934302500%7CW2936255004%7CW2938225809%7CW2939556020%7CW2939930770&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:18.680217+00:00",
+      "source_observed_at": "2026-11-26T06:43:18.680256+00:00",
+      "sha256": "7fcdf555aba3503c22aed9ae6005e736e7412dc32d65250357793b2929c38216",
+      "truncated": false
+    },
+    {
+      "key": "1c973b2284da68942ead85863f6c38ffb0c67426e2b7bbda584c2676f589fdf1",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW2941998772%7CW2944440687%7CW2944604694%7CW2945133610%7CW2945692128%7CW2949209897%7CW2949227999%7CW2949450271%7CW2949692810%7CW2949763225%7CW2950321888%7CW2951321112%7CW2951404410%7CW2951617899%7CW2951895957%7CW2952046647%7CW2952161863%7CW2952501021%7CW2952833020%7CW2954266614%7CW2955573083%7CW2955729488%7CW2958242464%7CW2962059918%7CW2962128799%7CW2962682298%7CW2962730452%7CW2962784628%7CW2962849396%7CW2963013168%7CW2963233335%7CW2963278547%7CW2963285940%7CW2963466847%7CW2963506795%7CW2963559079%7CW2963653811%7CW2963707260%7CW2963785501%7CW2963852406%7CW2963957386%7CW2964010583%7CW2964017049%7CW2964138696%7CW2964842631%7CW2965265899%7CW2965585318%7CW2966750432%7CW2970282997%7CW2970526411%7CW2970863760%7CW2971296520%7CW2972468182%7CW2973140148%7CW2973154008%7CW2973291083%7CW2975293371%7CW2975784920%7CW2977162702%7CW2977665897%7CW2977707586%7CW2979563282%7CW2979889694%7CW2980440264%7CW2982667460%7CW2984640634%7CW2990011885%7CW2990307602%7CW2990399857%7CW2990540492%7CW2990545888%7CW2990554372%7CW2991366507%7CW2991668201%7CW2996753834%7CW2997130580%7CW2997134027%7CW2998265589%7CW2998431760%7CW3001363766%7CW3001807593%7CW3003372423%7CW3004996675%7CW3005073185%7CW3005220771%7CW3005347330%7CW3006678129%7CW3007157104%7CW3007179950%7CW3009468551%7CW3010360466%7CW3010501116%7CW3011732519%7CW3012816161%7CW3012846134%7CW3014036233%7CW3014425161%7CW3015283273%7CW3016099278%7CW3016354402&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:21.402802+00:00",
+      "source_observed_at": "2026-11-26T06:43:21.402831+00:00",
+      "sha256": "231459c1b8a9d3bc3266f95b21126a68380e073f95832cbd0eef9ab88dc33893",
+      "truncated": false
+    },
+    {
+      "key": "fe4e6359281e558248b2ecfeaaae27a56c09b3edee5622a1df205097c652344e",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW3016763795%7CW3017715761%7CW3020024414%7CW3021114752%7CW3022176767%7CW3022518881%7CW3023935934%7CW3025863369%7CW3029021238%7CW3030081171%7CW3031652686%7CW3032150215%7CW3033386295%7CW3034065136%7CW3034069517%7CW3034179259%7CW3034649382%7CW3034723893%7CW3035302862%7CW3035467734%7CW3035569828%7CW3035622618%7CW3035937807%7CW3035989815%7CW3036057436%7CW3036157773%7CW3036202927%7CW3036859713%7CW3037079313%7CW3038098022%7CW3040653702%7CW3041668419%7CW3042234123%7CW3044384472%7CW3047991353%7CW3064925155%7CW3080236756%7CW3080801325%7CW3081661078%7CW3082006475%7CW3087194612%7CW3088524966%7CW3088890600%7CW3088930947%7CW3089522502%7CW3090117266%7CW3092631491%7CW3092665232%7CW3093499132%7CW3093884544%7CW3095481265%7CW3095712567%7CW3096986660%7CW3097918897%7CW3097938743%7CW3098455240%7CW3098529012%7CW3098758181%7CW3098831516%7CW3099391356%7CW3099741622%7CW3100156698%7CW3101806178%7CW3103071483%7CW3103995645%7CW3104997105%7CW3105631663%7CW3106325597%7CW3107064625%7CW3110648930%7CW3111294584%7CW3112610373%7CW3113063594%7CW3113319144%7CW3113582036%7CW3114652457%7CW3116092193%7CW3119294619%7CW3119394424%7CW3121453273%7CW3123534837%7CW3123981573%7CW3124809158%7CW3127060181%7CW3127113723%7CW3127147911%7CW3127173367%7CW3127737671%7CW3128576265%7CW3129064953%7CW3129794609%7CW3130891725%7CW3131170621%7CW3132246444%7CW3132402977%7CW3134100302%7CW3134275903%7CW3134873999%7CW3135383225%7CW3136668146&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:24.168746+00:00",
+      "source_observed_at": "2026-11-26T06:43:24.168786+00:00",
+      "sha256": "064e56f626a97432096cfc0c94ff64ba321f99434288e499cb9ace2fa9abfbf5",
+      "truncated": false
+    },
+    {
+      "key": "a3a6c4faa6d5eb4f7b768e868e565a18907d11004423dad7b2a699ba7d120a56",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW3137057398%7CW3144932260%7CW3146144860%7CW3155600250%7CW3155609600%7CW3155733378%7CW3156578882%7CW3156644462%7CW3156659394%7CW3156965743%7CW3157019080%7CW3159488578%7CW3161079408%7CW3162173425%7CW3162404768%7CW3162427492%7CW3163325638%7CW3164410012%7CW3164551603%7CW3165062653%7CW3165484655%7CW3165905670%7CW3167588376%7CW3167730891%7CW3168561516%7CW3168655762%7CW3168925038%7CW3169705981%7CW3170068709%7CW3171051766%7CW3171364227%7CW3172136722%7CW3173447414%7CW3173497686%7CW3174415560%7CW3174529902%7CW3174651760%7CW3174785103%7CW3175157312%7CW3175511223%7CW3175597370%7CW3175912019%7CW3176580339%7CW3176826217%7CW3177317072%7CW3177377177%7CW3183256646%7CW3192134500%7CW3192448376%7CW3193056147%7CW3194309076%7CW3195582280%7CW3196813608%7CW3200704197%7CW3202021757%7CW3203762305%7CW3204495782%7CW3204683753%7CW3205631866%7CW3206056856%7CW3206180216%7CW3206995700%7CW3208623264%7CW3208693767%7CW3209373101%7CW3209863062%7CW3209961373%7CW3210192955%7CW3210237961%7CW3210288927%7CW3210498880%7CW3211528996%7CW3212115349%7CW3212480516%7CW3212603771%7CW3212637752%7CW3212741086%7CW3212854633%7CW3213092626%7CW3213645940%7CW3215214493%7CW3215853144%7CW3217151167%7CW390146837%7CW39904068%7CW4200452505%7CW4205725149%7CW4206255050%7CW4206361803%7CW4206547282%7CW4206865191%7CW4207000965%7CW4210546025%7CW4211091012%7CW4212890525%7CW4213058572%7CW4213123258%7CW4213171111%7CW4214728981%7CW4214880424&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:26.665130+00:00",
+      "source_observed_at": "2026-11-26T06:43:26.665169+00:00",
+      "sha256": "2d774a670bc2150adae4a4e9a754e4ad330e99e752f2062147f1a072d5224079",
+      "truncated": false
+    },
+    {
+      "key": "7aad754d8db0f066204bc624082456def7d01b3678244f1e5683403a69bf18d3",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW4220858736%7CW4221126622%7CW4221138810%7CW4221150449%7CW4221151119%7CW4221159218%7CW4224268403%7CW4224317178%7CW4225095662%7CW4225434612%7CW4226028843%7CW4226040281%7CW4226092640%7CW4226154401%7CW4226445580%7CW4226450763%7CW4226507646%7CW4229000107%7CW4229575096%7CW4229632424%7CW4230627604%7CW4230787006%7CW4235484205%7CW4236177698%7CW4236358448%7CW4236893814%7CW4237421257%7CW4238544590%7CW4239751253%7CW4240673812%7CW4241976975%7CW4242124034%7CW4242365185%7CW4243245258%7CW4243292269%7CW4246883249%7CW4247953052%7CW4248651508%7CW4248952488%7CW4253525579%7CW4253874936%7CW4253935475%7CW4255383393%7CW4256319852%7CW4256340197%7CW4281660701%7CW4281940931%7CW4282010992%7CW4283641078%7CW4283697977%7CW4283766095%7CW4283824866%7CW4285022071%7CW4285133117%7CW4285235105%7CW4285243012%7CW4285605745%7CW4286231814%7CW4286432986%7CW4286524500%7CW4287887174%7CW4288804735%7CW4289401659%7CW4290617519%7CW4290875022%7CW4290877727%7CW4292081273%7CW4292353911%7CW4292422426%7CW4292440370%7CW4293171282%7CW4293611323%7CW4294002162%7CW4294545087%7CW4295916547%7CW4296060623%7CW4296143727%7CW4296591817%7CW4296935108%7CW4296973693%7CW4297411630%7CW4299437379%7CW4300980578%7CW4301761573%7CW4302011600%7CW4302011626%7CW4303437107%7CW4306703310%7CW4307206776%7CW4307235828%7CW4308008203%7CW4308391435%7CW4308410484%7CW4308618759%7CW4308643318%7CW4308939312%7CW4309618884%7CW4309951073%7CW4310746710%7CW4311248740&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:29.321626+00:00",
+      "source_observed_at": "2026-11-26T06:43:29.321663+00:00",
+      "sha256": "8f9bdcd5a73bb35423460baedead0607389eb98a4bc151ff275054f9fd684694",
+      "truncated": false
+    },
+    {
+      "key": "a65edd836ddbf0b6829b59c845198dd254b5111f607b2b9fb97349fd29f912f4",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW4311248832%7CW4312126007%7CW4312246687%7CW4313227230%7CW4313446406%7CW4313447516%7CW4313531743%7CW4313827836%7CW4316116432%7CW4316135772%7CW4316652290%7CW4316652380%7CW4316652383%7CW4317668739%7CW4318149056%7CW4318833370%7CW4319339070%7CW4319430438%7CW4319453668%7CW4319454067%7CW4320837005%7CW4320857183%7CW4321113589%7CW4321277058%7CW4321393171%7CW4321593910%7CW4321610373%7CW4321649052%7CW4321854680%7CW4323323013%7CW4323557327%7CW4323565362%7CW4323841539%7CW4323870175%7CW4323928741%7CW4324135233%7CW4327591912%7CW4327644035%7CW4327736618%7CW4327810784%7CW4360991389%7CW4361981150%7CW4363624465%7CW4365143850%7CW4365807224%7CW4366459019%7CW4367459703%7CW4367693460%7CW4368754957%7CW4376639496%7CW4376639527%7CW4377235553%7CW4377709777%7CW4379058366%7CW4379135613%7CW4379229548%7CW4379382440%7CW4379467435%7CW4379538573%7CW4380375175%7CW4380433195%7CW4380568713%7CW4381328553%7CW4381548764%7CW4382202833%7CW4382239736%7CW4382318032%7CW4383473778%7CW4383498485%7CW4384112004%7CW4384117006%7CW4384302768%7CW4384345766%7CW4384652171%7CW4384652314%7CW4385270442%7CW4385302687%7CW4385478161%7CW4385565237%7CW4385565420%7CW4385567536%7CW4385568031%7CW4385570993%7CW4385574217%7CW4385574244%7CW4385574263%7CW4385889990%7CW4386156805%7CW4386246120%7CW4386508699%7CW4386566425%7CW4386614448%7CW4386869686%7CW4386977908%7CW4387163504%7CW4387197109%7CW4387225640%7CW4387306661%7CW4387344830%7CW4387344906&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:31.824236+00:00",
+      "source_observed_at": "2026-11-26T06:43:31.824273+00:00",
+      "sha256": "dbb05971d0292fca89fc9bb56b92d0d625367a1823b4a75070a4f148cec04d52",
+      "truncated": false
+    },
+    {
+      "key": "d8736f49db7334f382ec0c6ca043c735070c6bcc702533cf99bd1f91a7e47529",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW4387356272%7CW4387365711%7CW4387389965%7CW4387409702%7CW4387502232%7CW4387522170%7CW4387813949%7CW4387882024%7CW4387968438%7CW4388327493%7CW4388563087%7CW4388725834%7CW4388890653%7CW4389363857%7CW4389520443%7CW4389525220%7CW4389611357%7CW4390098035%7CW4390098141%7CW4390098232%7CW4390423738%7CW4390575920%7CW4390602503%7CW4390838170%7CW4390873192%7CW4391058222%7CW4391097696%7CW4391558520%7CW4391590966%7CW4391710060%7CW4391733433%7CW4391896794%7CW4391979605%7CW4391985880%7CW4392019535%7CW4392157712%7CW4392179379%7CW4392179835%7CW4392223851%7CW4392340557%7CW4392388477%7CW4392490102%7CW4392539432%7CW4392617724%7CW4392710953%7CW4392761607%7CW4392903053%7CW4393159841%7CW4393160488%7CW4393247942%7CW4394665089%7CW4394667618%7CW4394745382%7CW4396218607%7CW4396645990%7CW4396734360%7CW4396738162%7CW4396833121%7CW4396843640%7CW4396883514%7CW4396893056%7CW4396945540%7CW4396987276%7CW4399115630%7CW4399151563%7CW4399163744%7CW4399180721%7CW4399295452%7CW4399310780%7CW4399362605%7CW4399401078%7CW4399438816%7CW4399522983%7CW4399597682%7CW4399670658%7CW4399789779%7CW4400024060%7CW4400104229%7CW4400439181%7CW4400582885%7CW4400680805%7CW4400909541%7CW4400909785%7CW4401042420%7CW4401043396%7CW4401202114%7CW4401288535%7CW4401822002%7CW4401863411%7CW4401863422%7CW4401926094%7CW4402288662%7CW4402667086%7CW4402669726%7CW4402669992%7CW4402670439%7CW4402670847%7CW4402670858%7CW4402671787%7CW4403114931&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:34.348178+00:00",
+      "source_observed_at": "2026-11-26T06:43:34.348213+00:00",
+      "sha256": "3144663f39afc2da13667de3f1e83fde99c8438a3c218e052b8f50549cf7938a",
+      "truncated": false
+    },
+    {
+      "key": "b02e908253ca3404b491c141c4e35210ec1b91b1bcd2441de6da441fba0188d1",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW4403222301%7CW4403747399%7CW4403761251%7CW4403963877%7CW4404132964%7CW4404261767%7CW4404313088%7CW4404497887%7CW4404649648%7CW4404653002%7CW4404780965%7CW4404781336%7CW4404782426%7CW4404782641%7CW4404848044%7CW4404848920%7CW4404848932%7CW4404996147%7CW4405123033%7CW4405256978%7CW4405534931%7CW4405796935%7CW4406083163%7CW4406141969%7CW4406272303%7CW4406570780%7CW4406604523%7CW4406632881%7CW4406783563%7CW4406789356%7CW4406949968%7CW4406961439%7CW4406995514%7CW4407284288%7CW4407385273%7CW4407385616%7CW4407661387%7CW4408221510%7CW4408355184%7CW4408404716%7CW4408499973%7CW4408500007%7CW4408500013%7CW4408500022%7CW4408500045%7CW4408500052%7CW4408614150%7CW4408848331%7CW4408876743%7CW4409149546%7CW4409348187%7CW4409364582%7CW4409365477%7CW4409387871%7CW4409541180%7CW4409657087%7CW4409657467%7CW4409746633%7CW4409749383%7CW4409885395%7CW4410061029%7CW4411119343%7CW4411141461%7CW4411319849%7CW4411319930%7CW4411327876%7CW4412054198%7CW4412703856%7CW4412876922%7CW4412886764%7CW4412888179%7CW4412888209%7CW4412945158%7CW4412945188%7CW4413155934%7CW4413194470%7CW4413361194%7CW4413930065%7CW4413965812%7CW4414244616%7CW4414359384%7CW4414413474%7CW4414623882%7CW4414631014%7CW4415035602%7CW4415054509%7CW4415064541%7CW4415337840%7CW4415346811%7CW4415533072%7CW4415795870%7CW4415797085%7CW4415798326%7CW4415798599%7CW4416035234%7CW4416037358%7CW4416075237%7CW4416154989%7CW4416173890%7CW4416255009&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:37.042664+00:00",
+      "source_observed_at": "2026-11-26T06:43:37.042705+00:00",
+      "sha256": "12274455ff26167ee8918d095fbdcfe9e0bab7ffd8905f326c8aad2644612ea2",
+      "truncated": false
+    },
+    {
+      "key": "9b9b31e90eb04532f43cd22e1235be3576b3d806fec2f076b48b95145f5098ad",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW4416344173%7CW4416361213%7CW4416365827%7CW4416557041%7CW4417095911%7CW4417255491%7CW4417307831%7CW4417424320%7CW4417474777%7CW4417522065%7CW44899178%7CW47444322%7CW50236904%7CW582134693%7CW616109306%7CW623316217%7CW630423399%7CW634195428%7CW6600100092%7CW6600209816%7CW6600213211%7CW6600424091%7CW6601691205%7CW6601792068%7CW6604134081%7CW6613206883%7CW6744580074%7CW6748555532%7CW6757634740%7CW6779163297%7CW6811340617%7CW6858023062%7CW6891631970%7CW6908264420%7CW6928994809%7CW6929471705%7CW6929742797%7CW6940854225%7CW6947435984%7CW6948223528%7CW6948231794%7CW6948567489%7CW6949039097%7CW6960009347%7CW6963193990%7CW6966538645%7CW6966825199%7CW6969117546%7CW6981179004%7CW6998444816%7CW69989483%7CW7010427020%7CW7023899548%7CW7027102336%7CW7064413775%7CW7080122776%7CW7081430333%7CW7083825679%7CW7093377043%7CW7098837332%7CW7106156639%7CW7112042870%7CW7119067677%7CW7119478092%7CW7125367238%7CW7128468262%7CW7128507389%7CW7128610571%7CW7128645715%7CW7129079999%7CW7129899482%7CW7130359175%7CW7131898864%7CW7131909422%7CW7133184934%7CW7133186517%7CW7133192316%7CW7133195305%7CW7133197385%7CW7133202075%7CW7133209204%7CW7133211418%7CW7133212621%7CW7133216111%7CW7133219068%7CW7133220172%7CW7133221434%7CW7133221929%7CW7133231634%7CW7133233536%7CW7133235585%7CW7133243666%7CW7133262679%7CW7133596291%7CW7134822015%7CW7135036919%7CW7140188138%7CW7151400241%7CW7155161300%7CW7160943546&per_page=100&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:39.690887+00:00",
+      "source_observed_at": "2026-11-26T06:43:39.690927+00:00",
+      "sha256": "c7885f61b98904a078e2b47447d8acab48d27c12ad241a663192886bd3a1b839",
+      "truncated": false
+    },
+    {
+      "key": "4ad30853a97430c55ae551eeb2971d88bbb541babf5a4b3ce814225119b1e350",
+      "url": "https://api.openalex.org/works?filter=ids.openalex%3AW7162111490%7CW7163178833%7CW7164675506%7CW7164944187%7CW7167607154%7CW7170082797%7CW7197025912%7CW7197030826%7CW7202143511%7CW7208498371%7CW7212081978%7CW7220946597%7CW7223196249%7CW7223724729%7CW7236518265%7CW7237370443%7CW7237372866%7CW7237373966%7CW7237385227%7CW7237390737%7CW7238617212%7CW7238628462%7CW7238640228%7CW7238640285%7CW7238655628%7CW7238659313%7CW7238662291%7CW7238670041%7CW7238670618%7CW7238689210%7CW7238708811%7CW771946922%7CW87532316%7CW926830766%7CW934716473%7CW95978757&per_page=36&select=id%2Cdoi%2Cdisplay_name%2Ctitle%2Cpublication_year%2Cpublication_date%2Cauthorships%2Cprimary_location%2Clocations%2Cbest_oa_location%2Cids%2Ctype%2Ccited_by_count%2Creferenced_works%2Cabstract_inverted_index%2Cupdated_date",
+      "kind": "metadata",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:42.004945+00:00",
+      "source_observed_at": "2026-11-26T06:43:42.004981+00:00",
+      "sha256": "e573495e21e49d5933e68e4edc1cd748cf2972c6cafcb4deb7decdedab72eb3e",
+      "truncated": false
+    },
+    {
+      "key": "696725d495914062c7e7bae593676a510e84c226f45ddaa3c2133680a6f788a7",
+      "url": "https://arxiv.org/html/2512.14946",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:44.941289+00:00",
+      "source_observed_at": "2026-11-26T06:43:44.941302+00:00",
+      "sha256": "e449c9f266290280ee1a13c428677e380b4d2de98c86449f9939e1598c4caaa5"
+    },
+    {
+      "key": "aa62b1c23718a96999e272b2c4f6dc720aa9be5888d4e3c46f28e0eecb818af4",
+      "url": "https://arxiv.org/html/2503.24000",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:47.950111+00:00",
+      "source_observed_at": "2026-11-26T06:43:47.950144+00:00",
+      "sha256": "6798ad2ec57a5bfd4502134d5f31aeaf166c52379e1c55ae5981edf150bfa2fc"
+    },
+    {
+      "key": "a95ed0df1796d511425710372c972b18a68fd5386249eb6d8fe844379081d3e7",
+      "url": "https://arxiv.org/html/2506.02572",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:50.995519+00:00",
+      "source_observed_at": "2026-11-26T06:43:50.995557+00:00",
+      "sha256": "592a5e5b6bc61134b83fcba8b0b875a5cdf9d1828c5dcf22991133828956d55f"
+    },
+    {
+      "key": "d77cfcfdf62a0af364e2b6db64f2484fc1a658dc6ef480674285e21b4504f961",
+      "url": "https://arxiv.org/html/2411.18077",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:54.002755+00:00",
+      "source_observed_at": "2026-11-26T06:43:54.002792+00:00",
+      "sha256": "90cbc850711d768545f8b37d264a3c9ad82a2a441afd0b62ed01e358c7cd166b"
+    },
+    {
+      "key": "3b27bbb68d934209f3bac4698724480a010a59982d28977039827ac73d9f525c",
+      "url": "https://arxiv.org/html/2512.07503",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:57.078622+00:00",
+      "source_observed_at": "2026-11-26T06:43:57.078664+00:00",
+      "sha256": "0bc158de7200caaea8484120bd425404cdfaa698288729f66d56ddf832efd3f8"
+    },
+    {
+      "key": "d61199a2830c93596d856a6feea92d69aa7791aabff4799d420278c83c8eb1be",
+      "url": "https://arxiv.org/html/2603.01399",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:43:59.909839+00:00",
+      "source_observed_at": "2026-11-26T06:43:59.909885+00:00",
+      "sha256": "b3345478ef45106954a18aa1c786560e59178de8b2ff1d0e497158c5c0e4d90e"
+    },
+    {
+      "key": "86920e0538dc07dc6a709022a360529a7a88124fd0836ef1752a063b317f3e6a",
+      "url": "https://arxiv.org/html/2607.27735",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:03.276567+00:00",
+      "source_observed_at": "2026-11-26T06:44:03.276603+00:00",
+      "sha256": "466ad50a4cdc868f8d86ba2385c716e22b8eda129058c9671a0c9d16d420d424"
+    },
+    {
+      "key": "e773609ca9625d87d42b1ffd2ca56ea42a66762d2fd9f6d316ba2037a05921be",
+      "url": "https://arxiv.org/html/2601.15498",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:05.916026+00:00",
+      "source_observed_at": "2026-11-26T06:44:05.916059+00:00",
+      "sha256": "976dc9dbf31427f8222472932d27d7ec8aa1a0f5943dbb06db433b0069a06ae8"
+    },
+    {
+      "key": "e5847636a53dd8178487a6d771e0da4d34f8d727b7697b619d144ac4aa618d2a",
+      "url": "https://arxiv.org/html/2309.09384",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:09.336028+00:00",
+      "source_observed_at": "2026-11-26T06:44:09.336063+00:00",
+      "sha256": "37ad05a84238a0eb0db7116c3d46c20aa1b586ceb0c1165665334fc76f44d4d0"
+    },
+    {
+      "key": "7e148aadc18ae6820cf19804d3df63732bac231775e3a6f495a28b3fdf56ae0a",
+      "url": "https://arxiv.org/html/2406.03671",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:12.310168+00:00",
+      "source_observed_at": "2026-11-26T06:44:12.310206+00:00",
+      "sha256": "582f0a3898856fd4c1fb47f2b63fc46a881a2d8da86b01d791a8bc1170446555"
+    },
+    {
+      "key": "40ffacb0480824576faa94ed6e678e0839acfde57316666e13751deb599e2778",
+      "url": "https://arxiv.org/html/2212.02374",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:16.068084+00:00",
+      "source_observed_at": "2026-11-26T06:44:16.068124+00:00",
+      "sha256": "dbf3e1f8280f12c22cb4b993dc99ad91894d245ee74b08429ddf01284e268771"
+    },
+    {
+      "key": "66c30886e6fc98d0f205d99546a6dd4f7ba7ccca53dc42cf6fa92d31e5625daa",
+      "url": "https://arxiv.org/html/2211.15779",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:19.604184+00:00",
+      "source_observed_at": "2026-11-26T06:44:19.604271+00:00",
+      "sha256": "93145dac14aece8c40136abf9f573a2d266247af55e313257d641e896bb7cad2"
+    },
+    {
+      "key": "db0b7db4c463aa51a94d191252865b786051c906dff7a6d9a9d39d4c329618f5",
+      "url": "https://arxiv.org/html/2111.03953",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:28.192753+00:00",
+      "source_observed_at": "2026-11-26T06:44:28.192769+00:00",
+      "sha256": "ac60f7337a09828464b518bbeed2f5c1364aaa023e6aa69b4ed76c0ccae5387a"
+    },
+    {
+      "key": "5e5918f68b56961282b825b8e8a6105a50163e18dd3cd1b05af7ebfc3fe7abfd",
+      "url": "https://arxiv.org/html/2412.05807",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:31.042941+00:00",
+      "source_observed_at": "2026-11-26T06:44:31.042979+00:00",
+      "sha256": "ef6069557f0150374a14bc1df312e2131417d1bfcc266312f21f5968e379028c"
+    },
+    {
+      "key": "3365b070b1db525d180b15e16a631969aab23c2c80b3eb43ebde7225c871fb86",
+      "url": "https://arxiv.org/html/2505.23682",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:34.322485+00:00",
+      "source_observed_at": "2026-11-26T06:44:34.322558+00:00",
+      "sha256": "d5c9591e3db49aee1df2588e3df469be633568bfd0568b31d3060c420540d814"
+    },
+    {
+      "key": "3a58e35c10eb38dab3cfa71e674131a47e3d63ca0426b55243a2a5d9acfddf5b",
+      "url": "https://arxiv.org/html/2407.01796",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:37.221170+00:00",
+      "source_observed_at": "2026-11-26T06:44:37.221210+00:00",
+      "sha256": "eee3b802af712f0873ce64803e751a28bfec486ed10bd13b7746c7b9da49be88"
+    },
+    {
+      "key": "30d7fce09d62c6ebd968d1cb50580ccc74cec8b79cd311faf32061dcabf4869b",
+      "url": "https://arxiv.org/html/2405.02228",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:40.358416+00:00",
+      "source_observed_at": "2026-11-26T06:44:40.358449+00:00",
+      "sha256": "210eea5e203420cf916684f15dd7ac9eff785563316a6a7cddc7e9904c9b92bb"
+    },
+    {
+      "key": "24670e7f061a00bffd87eb44161e9a87129002b2a5bf7099f12b155803e33e33",
+      "url": "https://arxiv.org/html/2509.21557",
+      "kind": "html",
+      "cache_reuse": false,
+      "saved_at": "2026-11-26T06:44:43.157060+00:00",
+      "source_observed_at": "2026-11-26T06:44:43.157104+00:00",
+      "sha256": "885b390d707c3b687765f4252ab68e3450004133f814740c1e4cc46d20c5a681"
+    }
+  ],
+  "failures": [
+    {
+      "key": "79113460ad240cbce0a6925d3e7eb2ac58120da6d45e4681cfd2ebf2588386e1",
+      "kind": "html",
+      "paper_id": "oa:W4226052359",
+      "error": "ValueError"
+    },
+    {
+      "key": "49106082d8860c2cf15079bb8021e488bc0c4393f15a62b66016cc4bb8511b0d",
+      "kind": "html",
+      "paper_id": "oa:W4226052359",
+      "error": "LiveParseError"
+    },
+    {
+      "key": "8ce6f97ac11a0dc6c383f042e97cc6a85f0b5d53ed76c2a725a941aaf6228b5a",
+      "kind": "html",
+      "paper_id": "oa:W4404784153",
+      "error": "ValueError"
+    },
+    {
+      "key": "ed0d3f1e94f009e39ade73beba1462316629bcf058270023bf55476d4b5870e8",
+      "kind": "html",
+      "paper_id": "oa:W4404784153",
+      "error": "_HTMLUnavailableError"
+    }
+  ],
+  "missing_reference_metadata": [],
+  "sha256": {
+    "snapshot.sqlite3": "a4b4e8ed05f82988bdbdb0f7288e2fc4b354a4ced526fcbe7726ef90a23439c0",
+    "tasks.jsonl": "588c9e8d8ce0a60794c0c73e137991a5bad3c786dead6789fc196ea3b26e85a7"
+  },
+  "task_count": 5,
+  "paper_count": 8435,
+  "fulltext_paper_count": 58
+}

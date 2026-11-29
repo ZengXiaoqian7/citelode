@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4415795816",
+  "title": "Parallelizing Linear Transformers with the Delta Rule over Sequence Length",
+  "year": 2024,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 187,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Parallelizing DeltaNet Across the Sequence Dimension > 3.3 DeltaNet Transformer",
+      "verbatim_quote": "We largely follow the LLaMA-architecture [ 114 , Transformer++,] and simply replace the self-attention layer with the DeltaNet layer."
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Parallelizing DeltaNet Across the Sequence Dimension > 3.2 Chunkwise Parallel Form for DeltaNet > Speed comparison.",
+      "verbatim_quote": "We implement both the pure recurrent form 4 4 4 Note that our recurrent kernel is already 2 × faster than the original CUDA kernel from Schlag et al. [101] . and the chunkwise parallel form in Triton"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Empirical Study > 4.2 Language Modeling > Training throughput.",
+      "verbatim_quote": "Figure 6 compares the training throughputs of different 1.3B models in different training lengths and batch size settings."
+    }
+  ],
+  "rationale": "This original research paper develops and implements a chunkwise parallel training algorithm for DeltaNet; its pure DeltaNet model replaces self-attention, and the equivalent recurrent form has O(Ld²) complexity. The authors report training throughput on a single H100 and evaluate their own pure DeltaNet models on perplexity, zero-shot tasks, and recall benchmarks; the attention hybrids are additional experiments.",
+  "judge_model_id": "gpt-6.1-terra"
+}

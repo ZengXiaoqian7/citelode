@@ -1,0 +1,5 @@
+Single-reviewer blind audit; do not report inter-rater agreement.
+Fill only own_section_hit_at_2 and context_ambiguity_trap with 1/0; leave unknown blank.
+own_section_hit_at_2: direct evidence for the paper itself occurs in the shown Top-2. Baseline descriptions and survey inventories are not direct own-work evidence.
+context_ambiguity_trap: the PRESENTED text could be mistaken for this paper due to missing parent context or repetitive prior-work hits. Read full quotes; do not use lexical hits as truth.
+No text is unevaluable. Blanking a judgment excludes it from its metric denominator.

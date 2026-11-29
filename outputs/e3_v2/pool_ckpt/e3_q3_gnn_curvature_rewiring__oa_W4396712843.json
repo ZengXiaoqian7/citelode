@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4396712843",
+  "title": "Graph Rewiring and Preprocessing for Graph Neural Networks Based on Effective Resistance",
+  "year": 2024,
+  "venue": "IEEE Transactions on Knowledge and Data Engineering",
+  "work_type": "article",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: jointly addresses the over-squashing and over-smoothing trade-off in message passing",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "Theoretical analysis validates our method's efficacy in mitigating over-smoothing and over-squashing."
+    },
+    {
+      "condition": "C2: guides edge addition or removal using discrete graph curvature, spectral gap, or effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "a novel graph rewiring and preprocessing method guided by effective resistance (GPER), capable of edge addition or removal"
+    },
+    {
+      "condition": "C3: performs label-free topological graph rewiring without ground-truth supervision",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "identifying problematic edges using topological redundancy and bottleneck sparsity coefficients"
+    }
+  ],
+  "rationale": "The abstract presents GPER as the paper's own effective-resistance-guided rewiring method and claims that it mitigates both phenomena. It does not establish whether the paper explicitly analyzes their interaction or trade-off, or whether rewiring requires ground-truth labels; those conditions cannot be confirmed from the abstract alone.",
+  "judge_model_id": "gpt-6.1-terra"
+}

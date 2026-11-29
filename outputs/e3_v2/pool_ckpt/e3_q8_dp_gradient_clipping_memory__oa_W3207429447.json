@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W3207429447",
+  "title": "Large Language Models Can Be Strong Differentially Private Learners",
+  "year": 2022,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 332,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Problem Statement > Definition 1 ( (\\epsilon,\\delta) -DP) .",
+      "verbatim_quote": "this step clips per-example gradients with a norm constraint C , and adds Gaussian noise"
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping book-keeping or sketching",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Ghost Clipping: Clipping without per-example gradients",
+      "verbatim_quote": "our extension avoids instantiating the per-example gradient even for individual linear layers. We call this approach ghost clipping"
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Ghost Clipping: Clipping without per-example gradients > 4.2 Ghost clipping for Transformers with sequential data",
+      "verbatim_quote": "Ghost clipping is 3 times more memory efficient than Opacus ... DP optimization with ghost clipping processes ~ 10% more examples than the approach by Lee & Kifer ( 2020 ) under unit time for GPT-2-large."
+    }
+  ],
+  "rationale": "This original research paper proposes ghost clipping for Transformer fine-tuning and evaluates its own method against memory and throughput baselines on GPT-2 models. Its DP-Adam procedure uses clipped per-example gradients and calibrated Gaussian noise; Appendix B states that Rényi DP accounting supplies strict privacy bounds and is used to select the noise multiplier. The reported GPU memory comparison and examples processed per unit time satisfy the empirical requirements.",
+  "judge_model_id": "gpt-6.1-terra"
+}

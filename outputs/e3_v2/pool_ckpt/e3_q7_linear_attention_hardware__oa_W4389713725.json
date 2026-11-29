@@ -1,0 +1,41 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4389713725",
+  "title": "Gated Linear Attention Transformers with Hardware-Efficient Training",
+  "year": 2024,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 212,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Empirical Study > 5.2 Main Results > Long sequence training and length extrapolation.",
+      "verbatim_quote": "One advantage of linear attention models is that they allow for efficient long sequence training in linear time."
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Hardware-Efficient Linear Attention > 3.3 FlashLinearAttention : Hardware-Efficient Linear Attention with the Chunkwise Form",
+      "verbatim_quote": "We describe our I/O-aware, hardware-efficient implementation of the chunkwise form."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Empirical Study > 5.3 Training Efficiency",
+      "verbatim_quote": "Fig. 6 shows the throughput and memory usage as a function of the sequence length and batch size for the different 1.3B models on a single H100 GPU."
+    },
+    {
+      "condition": "C3: causal language modeling perplexity and downstream zero-shot/recall benchmarks",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Gated Linear Attention > 4.4 GLA Transformer",
+      "verbatim_quote": "The individual task performance is via zero-shot."
+    }
+  ],
+  "rationale": "This is original research proposing and evaluating a GLA Transformer, with its own GPU training-throughput, perplexity, zero-shot, and recall experiments. Its FlashLinearAttention implementation is chunkwise and I/O-aware, but the supplied full text does not identify the implementation as a Triton or CUDA kernel, so C2 cannot be confirmed as stated.",
+  "judge_model_id": "gpt-6.1-terra"
+}

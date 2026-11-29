@@ -1,0 +1,132 @@
+{
+  "record": {
+    "task_id": "e3_q3_gnn_curvature_rewiring",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 18,
+    "elapsed_ms": 254170.49,
+    "payload_tokens_total": 45976,
+    "payload_tokens_exploration": 17523,
+    "payload_tokens_verification": 28453,
+    "cumulative_conversation_tokens": 565699,
+    "recommended_ids": [
+      "oa:W4310509726",
+      "oa:W4386875615",
+      "oa:W4385825792",
+      "oa:W4307205430"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q3_gnn_curvature_rewiring.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I now have comprehensive coverage. Let me synthesize the verification results.\n\n**Verification summary of the core candidates:**\n\n**Recommended (all three conditions verified in full text):**\n\n1. **BORF** (`oa:W4310509726`) — Explicitly \"established the novel correspondence between the Ollivier-Ricci curvature on graphs with both the over-smoothing and the over-squashing issues... positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing.\" Batch Ollivier–Ricci Flow adds edges around negatively curved edges (over-squashing) and removes highly positively curved edges (over-smoothing); ablation confirms both roles. Rewiring driven purely by edge curvature — no labels (full-text miss on label/supervision terms).\n\n2. **AFR-k / AFRC** (`oa:W4386875615`) — Proposes \"AFR-k, a novel algorithm for graph rewiring that... can address over-smoothing and over-squashing simultaneously,\" with theorems characterizing both phenomena via Augmented Forman–Ricci curvature (AF3/AF4); curvature-threshold heuristics for edge addition (negatively curved) and removal (positively curved) — purely topological.\n\n3. **SJLR** (`oa:W4385825792`, Giraldo et al.) — Section 4 \"Understanding the Over-smoothing vs. Over-squashing Trade-off\" (Theorem 3: reducing over-squashing worsens over-smoothing and vice versa, both linked to spectral gap λ₂); proposes Stochastic Jost–Liu curvature Rewiring that adds and removes edges as a pre-processing step; uses JLC + node *features* (not class labels) — label-free.\n\n4. **FoSR** (`oa:W4307205430`) — Adds edges via first-order maximization of the spectral gap (over-squashing); Appendix B.3 explicitly titled \"Trade-off between Oversquashing and Oversmoothing as a function of Rewiring iterations\"; Theorem 3 shows the approach prevents oversmoothing, and relational rewiring is proposed to counter rewiring-induced oversmoothing; spectral-only, label-free (edge \"labels\" are R-GCN relation types, not ground-truth labels).\n\n**Key exclusions:** SDRF (over-squashing only); LASER (walk-count connectivity measure — fails C2); GPER/DiffWire/CurvDrop (abstract-only, conditions unverifiable); TRIGON, ComFy, eigenfunction rewiring, DHGR, homophily rewiring, PR-MPNN (label-dependent/learned — fail C3 or C2); ERR, Schreier-Coset, EGP, CayleyGP, PIORF, RAwR, RelWire, Black et al. (over-squashing only — fail C1); surveys/theory papers.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W4310509726\", \"oa:W4386875615\", \"oa:W4385825792\", \"oa:W4307205430\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W3215707055\", \"reason\": \"SDRF (Topping et al.): addresses over-squashing only; over-smoothing appears solely as a cited background drawback of message passing, not analyzed or addressed (confirmed by later works: 'SDRF and FoSR were designed to deal with over-squashing'). Fails C1.\"},\n    {\"paper_id\": \"oa:W4387355850\", \"reason\": \"LASER: edge selection guided by a walk-count connectivity measure mu and shortest-walk-distance locality, not by curvature/spectral-gap/effective-resistance (fails C2); over-smoothing treated only as motivation for sparsity/locality, not jointly analyzed.\"},\n    {\"paper_id\": \"oa:W4367046831\", \"reason\": \"CurvDrop: abstract claims tackling both phenomena via Discrete Ricci Curvature dropout, but abstract-only text leaves the edge-add/remove rewiring mechanism and label-free nature unverified.\"},\n    {\"paper_id\": \"oa:W4396712843\", \"reason\": \"GPER: abstract claims both phenomena mitigated via effective-resistance rewiring with topological coefficients, but abstract-only; label-free rewiring step and trade-off analysis unverified.\"},\n    {\"paper_id\": \"oa:W4283020824\", \"reason\": \"DiffWire: unified theory via Lovasz bound (CT-Layer/GAP-Layer) plausibly covers C2/C3, but abstract-only; whether it analyzes/addresses the over-squashing/over-smoothing trade-off is unverified.\"},\n    {\"paper_id\": \"oa:W4417537965\", \"reason\": \"DSR/GOKU: framed as over-squashing mitigation via spectrum-preserving sparsification; over-smoothing is used only as motivation for the sparsification module, not analyzed/addressed as a joint trade-off.\"},\n    {\"paper_id\": \"oa:W7171448261\", \"reason\": \"Entropic Curvature/MCR: analyzes a unifying 'expansion paradox' trade-off and proposes curvature-guided spectral-gap edge addition, but rewiring is a secondary heuristic evaluated mainly on spectral gap over synthetic graph families, not demonstrated to address both phenomena in GNN training.\"},\n    {\"paper_id\": \"oa:W7165643589\", \"reason\": \"Ramanujan Graph Rewiring with Non Negative Resistance Curvature: no text available to verify any condition.\"},\n    {\"paper_id\": \"oa:W7143439898\", \"reason\": \"Complexity of Optimal Graph Rewiring: proves NP-hardness of oversmoothing/oversquashing rewiring objectives; a theory contribution that does not propose a concrete rewiring algorithm with experiments.\"},\n    {\"paper_id\": \"oa:W7135230246\", \"reason\": \"ERR: effective-resistance rewiring explicitly 'designed to probe and mitigate over-squashing'; over-smoothing is handled only via an external optional PairNorm regularizer, not by the rewiring trade-off. Fails C1.\"},\n    {\"paper_id\": \"oa:W7222363462\", \"reason\": \"Learnable eigenfunctions rewiring: explicitly 'label-aware strategy' incorporating 'label information' in eigenfunction learning. Fails C3.\"},\n    {\"paper_id\": \"oa:W7238721715\", \"reason\": \"ComFy/ComMa/FeaSt: rewiring strategies target community structure and label-community alignment using node labels; not curvature/spectral-bound guided. Fails C2/C3.\"},\n    {\"paper_id\": \"oa:W4416018121\", \"reason\": \"TRIGON: differentiable triangle-based rewiring trained with a 'contrastive triangle label loss' using supervised signals. Fails C3.\"},\n    {\"paper_id\": \"oa:W4387356303\", \"reason\": \"PR-MPNN: learns to rewire via differentiable k-subset sampling optimized end-to-end on the task loss (label-dependent), and edges are not selected by curvature/spectral criteria. Fails C2/C3.\"},\n    {\"paper_id\": \"oa:W4415798022\", \"reason\": \"Probabilistic Graph Rewiring via Virtual Nodes: abstract-only; no evidence of curvature/spectral guidance. Fails C2/unverifiable.\"},\n    {\"paper_id\": \"oa:W4416258707\", \"reason\": \"GraphTorque: abstract-only; torque-driven hierarchical rewiring with no evidence of curvature/spectral-gap/effective-resistance guidance or trade-off analysis.\"},\n    {\"paper_id\": \"oa:W4416125223\", \"reason\": \"PIORF: physics-informed Ollivier-Ricci flow for mesh GNNs targeting long-range interactions/over-squashing; over-smoothing appears only in related work. Fails C1.\"},\n    {\"paper_id\": \"oa:W4416359310\", \"reason\": \"AdaMeshNet: mesh-GNN rewiring via shortest-path distance and velocity-difference delay score, targeting over-squashing only. Fails C1/C2.\"},\n    {\"paper_id\": \"oa:W7172007623\", \"reason\": \"Schreier-Coset Graph Rewiring: group-theoretic augmentation with spectral gap and bounded effective resistance, but addresses over-squashing only. Fails C1.\"},\n    {\"paper_id\": \"oa:W4303649139\", \"reason\": \"Expander Graph Propagation: propagates over expander templates to avoid bottlenecks/over-squashing; no over-smoothing treatment. Fails C1.\"},\n    {\"paper_id\": \"oa:W4403920174\", \"reason\": \"Cayley Graph Propagation: focuses on over-squashing; over-smoothing explicitly treated as 'an independent problem' evaluated via Dirichlet energy, not addressed as an interaction. Fails C1.\"},\n    {\"paper_id\": \"oa:W4321012242\", \"reason\": \"Black et al., Understanding Oversquashing via Effective Resistance: proposes total-effective-resistance edge addition but for over-squashing only. Fails C1.\"},\n    {\"paper_id\": \"oa:W7160924335\", \"reason\": \"RAwR: equitable-partition/quotient-graph rewiring reducing total effective resistance; over-squashing focus only. Fails C1.\"},\n    {\"paper_id\": \"oa:W7238559119\", \"reason\": \"RelWire: geometric-group-theory rewiring for over-squashing; no over-smoothing treatment. Fails C1.\"},\n    {\"paper_id\": \"oa:W7163508125\", \"reason\": \"Graph Cascades: contagion-based mesoscopic rewiring with label-alignment theory; no over-squashing/over-smoothing trade-off. Fails C1/C3.\"},\n    {\"paper_id\": \"oa:W7202293776\", \"reason\": \"PairAlign: optimal-transport pair-centric rewiring for over-squashing only. Fails C1 (and C2 unclear).\"},\n    {\"paper_id\": \"oa:W4403619102\", \"reason\": \"Curvature constrained MPNNs: curvature-guided information distribution addressing over-squashing only. Fails C1.\"},\n    {\"paper_id\": \"oa:W4401507710\", \"reason\": \"DHGR: heterophily rewiring using neighborhood label/feature distributions; not about over-squashing/over-smoothing. Fails C1/C3.\"},\n    {\"paper_id\": \"oa:W4417300715\", \"reason\": \"Rewiring for Homophily: 'label-driven diffusion' uses training labels to build reference graph. Fails C3 (and C1).\"},\n    {\"paper_id\": \"oa:W4404988934\", \"reason\": \"Survey: 'Graph Rewiring in GNNs to Mitigate Over-Squashing and Over-Smoothing: A Survey' - excluded as survey.\"},\n    {\"paper_id\": \"oa:W4388685258\", \"reason\": \"Exposition/benchmarking of over-squashing methods - not an original rewiring proposal.\"},\n    {\"paper_id\": \"oa:W6922537165\", \"reason\": \"Re-evaluation study of curvature-based rewiring effectiveness/hyperparameters; proposes no new rewiring algorithm.\"},\n    {\"paper_id\": \"oa:W4416017410\", \"reason\": \"Empirical diagnostic study of over-squashing and rewiring; no new rewiring algorithm proposed.\"},\n    {\"paper_id\": \"oa:W7238602909\", \"reason\": \"Di Giovanni et al. analysis of width/depth/topology and over-squashing; justifies rewiring class but proposes no edge add/remove algorithm.\"},\n    {\"paper_id\": \"oa:W4311556018\", \"reason\": \"Leave Graphs Alone: explicitly addresses over-squashing without rewiring (Graph Echo State Networks).\"},\n    {\"paper_id\": \"oa:W4390437281\", \"reason\": \"Adaptive Message Passing: framework mitigating oversmoothing/oversquashing via adaptive message passing, not a curvature/spectral-guided edge rewiring step. Fails C2.\"},\n    {\"paper_id\": \"oa:W4407684143\", \"reason\": \"kGNN-SSM/GNN-SSM: combines rewiring with state-space-model layers; the rewiring is not guided by curvature/spectral-gap/effective-resistance. Fails C2.\"},\n    {\"paper_id\": \"oa:W4415964566\", \"reason\": \"GBN (Riemannian geometry/Robin boundary): adaptive message-passing architecture with local bottleneck adjustment, not a topological edge add/remove rewiring step. Fails rewiring requirement.\"},\n    {\"paper_id\": \"oa:W4415945604\", \"reason\": \"ECGN: curvature-aware representation-learning network (ORC/effective-resistance curvature as features), not a topology-rewiring algorithm addressing both phenomena. Fails rewiring/C1.\"},\n    {\"paper_id\": \"oa:W4386556018\", \"reason\": \"G-MHKG physics-informed model: characterizes the trade-off via filter functions but is a GNN architecture, not a graph rewiring method.\"},\n    {\"paper_id\": \"oa:W7213435862\", \"reason\": \"QS-GCN: unified spectral-spatial analysis yielding a polynomial-order GCN architecture; no topology rewiring.\"},\n    {\"paper_id\": \"oa:W4400434548\", \"reason\": \"ORC-Pool: Ricci-flow graph pooling operator, not message-passing graph rewiring.\"},\n    {\"paper_id\": \"oa:W4389115367\", \"reason\": \"LCP: curvature-based structural encodings (node features), treats rewiring only as a baseline.\"},\n    {\"paper_id\": \"oa:W4293072317\", \"reason\": \"Devriendt-Lambiotte effective-resistance curvature: a curvature definition/theory paper, not a GNN rewiring algorithm.\"},\n    {\"paper_id\": \"oa:W4399088944\", \"reason\": \"Bakry-Emery curvature toolbox study: network-science measure comparison, no GNN rewiring proposed.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4310509726\": {\n      \"C1\": \"Conclusion: 'established the novel correspondence between the Ollivier-Ricci curvature on graphs with both the over-smoothing and the over-squashing issues... positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing'; ablation compares add-only (alleviates over-squashing) vs remove-only (alleviates over-smoothing) vs both.\",\n      \"C2\": \"Section 5 'BORF: Batch Ollivier-Ricci Flow' - rewires via Ollivier-Ricci curvature, adding edges near most negatively curved and removing most positively curved edges.\",\n      \"C3\": \"Rewiring is curvature-driven preprocessing with per-dataset rewiring hyper-parameters (edge add/remove counts); no label/supervision terms found in fulltext - label-free topological rewiring.\"\n    },\n    \"oa:W4386875615\": {\n      \"C1\": \"Section 4.1: 'AFR-k, a novel algorithm for graph rewiring that, like the ORC-based BORF, can address over-smoothing and over-squashing simultaneously'; Theorems in Section 3 characterize both phenomena via AF3/AF4 curvature.\",\n      \"C2\": \"Rewiring guided by Augmented Forman-Ricci curvature (AF3/AF4): edge-removal heuristic targets positively curved edges linked to over-smoothing; edge-addition heuristic targets negatively curved bottleneck edges.\",\n      \"C3\": \"AFR-k computes curvature thresholds Delta_L/Delta_U and rewrites the edge set from curvature alone - a topological pre-processing step; no labels used in rewiring.\"\n    },\n    \"oa:W4385825792\": {\n      \"C1\": \"Section 4 'Understanding the Over-smoothing vs. Over-squashing Trade-off', Theorem 3: 'we can reduce over-squashing by accelerating the convergence to the stationary distribution that worsens over-smoothing... we can avoid over-smoothing by promoting having bottlenecks that worsen over-squashing'; Conclusions: both issues 'intrinsically related to the spectral gap'.\",\n      \"C2\": \"Section 5 'Curvature Rewiring Algorithm': SJLR (Stochastic Jost and Liu curvature Rewiring) adds/removes edges guided by Jost-Liu curvature (discrete Ricci) plus spectral-gap/JSD-preservation analysis.\",\n      \"C3\": \"Pre-processing rewiring that 'uses JLC and node feature information' - node features, not class labels; no ground-truth labels required during rewiring.\"\n    },\n    \"oa:W4307205430\": {\n      \"C1\": \"Appendix B.3 explicitly studies 'Trade-off between Oversquashing and Oversmoothing as a function of Rewiring iterations'; Intro: 'In Theorem 3 we show that this approach also prevents oversmoothing' and a relational rewiring method is proposed to overcome rewiring-induced oversmoothing.\",\n      \"C2\": \"FoSR adds edges via iterative first-order maximization of the spectral gap (Proposition 5, Algorithm 1).\",\n      \"C3\": \"Rewiring decisions are purely spectral; 'new edges that are labeled differently' refers to R-GCN relation types, not ground-truth class labels - label-free topological step.\"\n    }\n  },\n  \"notes\": \"Four papers verify all three conditions from full text: BORF (Ollivier-Ricci), AFR-k (Augmented Forman-Ricci), SJLR (Jost-Liu curvature, uses node features but no labels), and FoSR (spectral-gap rewiring plus relational rewiring preventing rewiring-induced oversmoothing). SDRF, the seminal Balanced-Forman rewiring, is excluded because it addresses over-squashing alone. LASER is excluded because its connectivity measure is walk-count based, not curvature/spectral/effective-resistance. Label-dependent rewiring methods (TRIGON, ComFy, learnable-eigenfunction, DHGR, homophily-reference, PR-MPNN) fail C3; effective-resistance/expander/over-squashing-only methods (ERR, Black et al., Schreier-Coset, EGP, CayleyGP, PIORF, RAwR, RelWire, PairAlign, curvature-constrained MPNNs, DSR/GOKU borderline) fail C1. CurvDrop, GPER, DiffWire, the Ramanujan resistance-curvature paper and the entropic-curvature MCR remain uncertain due to abstract-only text or secondary/unverified rewiring treatment. Surveys, expositions, diagnostic studies, non-rewiring architectures (AMP, GBN, ECGN, kGNN-SSM, QS-GCN, ORC-Pool, LCP, sheaf/ESN approaches) are excluded.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q3_gnn_curvature_rewiring.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 45,
+    "unavailable_paper_ids": [
+      "oa:W7165643589"
+    ],
+    "text_scope_counts": {
+      "fulltext": 15,
+      "abstract_fallback": 30,
+      "unavailable": 1
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 531369,
+    "api_completion_tokens": 34330,
+    "api_total_tokens": 565699,
+    "api_cached_tokens": 475904,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 18,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4310509726",
+      "oa:W4386875615",
+      "oa:W4385825792",
+      "oa:W4307205430"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3215707055",
+      "oa:W4387355850",
+      "oa:W4367046831",
+      "oa:W4396712843",
+      "oa:W4283020824",
+      "oa:W4417537965",
+      "oa:W7171448261",
+      "oa:W7165643589",
+      "oa:W7143439898",
+      "oa:W7135230246",
+      "oa:W7222363462",
+      "oa:W7238721715",
+      "oa:W4416018121",
+      "oa:W4387356303",
+      "oa:W4415798022",
+      "oa:W4416258707",
+      "oa:W4416125223",
+      "oa:W4416359310",
+      "oa:W7172007623",
+      "oa:W4303649139",
+      "oa:W4403920174",
+      "oa:W4321012242",
+      "oa:W7160924335",
+      "oa:W7238559119",
+      "oa:W7163508125",
+      "oa:W7202293776",
+      "oa:W4403619102",
+      "oa:W4401507710",
+      "oa:W4417300715",
+      "oa:W4404988934",
+      "oa:W4388685258",
+      "oa:W6922537165",
+      "oa:W4416017410",
+      "oa:W7238602909",
+      "oa:W4311556018",
+      "oa:W4390437281",
+      "oa:W4407684143",
+      "oa:W4415964566",
+      "oa:W4415945604",
+      "oa:W4386556018",
+      "oa:W7213435862",
+      "oa:W4400434548",
+      "oa:W4389115367",
+      "oa:W4293072317",
+      "oa:W4399088944"
+    ],
+    "evidence_by_paper": {
+      "oa:W4310509726": {
+        "C1": "Conclusion: 'established the novel correspondence between the Ollivier-Ricci curvature on graphs with both the over-smoothing and the over-squashing issues... positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing'; ablation compares add-only (alleviates over-squashing) vs remove-only (alleviates over-smoothing) vs both.",
+        "C2": "Section 5 'BORF: Batch Ollivier-Ricci Flow' - rewires via Ollivier-Ricci curvature, adding edges near most negatively curved and removing most positively curved edges.",
+        "C3": "Rewiring is curvature-driven preprocessing with per-dataset rewiring hyper-parameters (edge add/remove counts); no label/supervision terms found in fulltext - label-free topological rewiring."
+      },
+      "oa:W4386875615": {
+        "C1": "Section 4.1: 'AFR-k, a novel algorithm for graph rewiring that, like the ORC-based BORF, can address over-smoothing and over-squashing simultaneously'; Theorems in Section 3 characterize both phenomena via AF3/AF4 curvature.",
+        "C2": "Rewiring guided by Augmented Forman-Ricci curvature (AF3/AF4): edge-removal heuristic targets positively curved edges linked to over-smoothing; edge-addition heuristic targets negatively curved bottleneck edges.",
+        "C3": "AFR-k computes curvature thresholds Delta_L/Delta_U and rewrites the edge set from curvature alone - a topological pre-processing step; no labels used in rewiring."
+      },
+      "oa:W4385825792": {
+        "C1": "Section 4 'Understanding the Over-smoothing vs. Over-squashing Trade-off', Theorem 3: 'we can reduce over-squashing by accelerating the convergence to the stationary distribution that worsens over-smoothing... we can avoid over-smoothing by promoting having bottlenecks that worsen over-squashing'; Conclusions: both issues 'intrinsically related to the spectral gap'.",
+        "C2": "Section 5 'Curvature Rewiring Algorithm': SJLR (Stochastic Jost and Liu curvature Rewiring) adds/removes edges guided by Jost-Liu curvature (discrete Ricci) plus spectral-gap/JSD-preservation analysis.",
+        "C3": "Pre-processing rewiring that 'uses JLC and node feature information' - node features, not class labels; no ground-truth labels required during rewiring."
+      },
+      "oa:W4307205430": {
+        "C1": "Appendix B.3 explicitly studies 'Trade-off between Oversquashing and Oversmoothing as a function of Rewiring iterations'; Intro: 'In Theorem 3 we show that this approach also prevents oversmoothing' and a relational rewiring method is proposed to overcome rewiring-induced oversmoothing.",
+        "C2": "FoSR adds edges via iterative first-order maximization of the spectral gap (Proposition 5, Algorithm 1).",
+        "C3": "Rewiring decisions are purely spectral; 'new edges that are labeled differently' refers to R-GCN relation types, not ground-truth class labels - label-free topological step."
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

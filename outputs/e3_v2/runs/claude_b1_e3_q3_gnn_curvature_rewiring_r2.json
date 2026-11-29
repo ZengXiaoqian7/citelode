@@ -1,0 +1,130 @@
+{
+  "record": {
+    "task_id": "e3_q3_gnn_curvature_rewiring",
+    "arm": "b1",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 18,
+    "elapsed_ms": 271102.77,
+    "payload_tokens_total": 38806,
+    "payload_tokens_exploration": 31433,
+    "payload_tokens_verification": 7373,
+    "cumulative_conversation_tokens": 610043,
+    "recommended_ids": [
+      "oa:W4310509726",
+      "oa:W4386875615",
+      "oa:W4385825792",
+      "oa:W4415799026",
+      "oa:W4307205430",
+      "oa:W7171448261"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b1_e3_q3_gnn_curvature_rewiring_r2.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I now have comprehensive coverage. Let me synthesize the verification results.\n\n## Analysis Summary\n\n**Recommended (all three conditions verified from the paper's own text):**\n\n| Paper | C1 (trade-off analysis) | C2 (curvature/spectral guide) | C3 (label-free) |\n|---|---|---|---|\n| **BORF** (Nguyen et al., ICML'23) | Unified framework: positive curvature ↔ over-smoothing, negative ↔ over-squashing | Ollivier-Ricci flow; batched edge add/remove limits \"both ends of the curvature spectrum\" | Pure ORC rewiring, no labels |\n| **AFR/AFRC** (Fesser & Weber, ICML'24) | Proves AFRC characterizes both: remove near-upper-bound curvature edges (over-smoothing), add near low-curvature edges (over-squashing) | Augmented Forman-Ricci curvature, linear-time | Curvature-only preprocessing |\n| **SJLR** (Giraldo et al., CIKM'23) | Explicit trade-off via spectral gap + Cheeger inequality | Stochastic Jost-Liu curvature edge add/remove during training | Uses JLC + embeddings, not class labels |\n| **Spectral Graph Pruning** (Jamadandi et al., NeurIPS'24) | Braess-inspired: edge *deletions* address OSQ and OSM \"simultaneously\"; phenomena \"diametrically opposed\" | Spectral gap optimization framework for edge add/delete | Spectral objective, topology only |\n| **FoSR** (Karhadkar et al.) | Empirically explores OSQ/OSM trade-off; relational architecture \"provably prevents oversmoothing\" | First-order spectral-gap edge additions | Spectral-only edge selection |\n| **Entropic Curvature / MCR** (2026) | Unifies OSM/OSQ on one curvature spectrum (expansion paradox, Poincaré bound) | Weak entropic curvature-guided edge addition improving spectral gap | Topological, no labels |\n\n**Key exclusions:** SDRF & Black et al. (over-squashing only); GPER (abstract-only, trade-off analysis unverifiable); ERR (trade-off only observed, mitigated via external PairNorm); CurvDrop (abstract-only, interaction analysis unverifiable); label-using methods (ComFy, learnable eigenfunctions, TRIGON, CurvGIB, physics-informed); non-curvature/spectral methods (Delaunay, GraphTorque); surveys and non-rewiring methods (LCP encodings, PANDA, sheaf NSD).\n\n```json\n{\n  \"recommended_ids\": [\"oa:W4310509726\", \"oa:W4386875615\", \"oa:W4385825792\", \"oa:W4415799026\", \"oa:W4307205430\", \"oa:W7171448261\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W3215707055\", \"reason\": \"SDRF: full text verifies over-squashing only; over-smoothing essentially absent (FT_MISS on all over-smoothing conditions). Fails C1.\"},\n    {\"paper_id\": \"oa:W4321012242\", \"reason\": \"Black et al.: total-effective-resistance edge addition for oversquashing only; abstract addresses one phenomenon. Fails C1.\"},\n    {\"paper_id\": \"oa:W4396712843\", \"reason\": \"GPER: abstract verifies effective-resistance-guided edge add/remove addressing both phenomena, but explicit trade-off/interaction analysis not verifiable from abstract-only text. Uncertain on C1.\"},\n    {\"paper_id\": \"oa:W7135230246\", \"reason\": \"ERR: rewiring criterion targets over-squashing; the OSQ/OSM trade-off is only observed experimentally and mitigated via external PairNorm, not encoded in the rewiring method. Borderline C1.\"},\n    {\"paper_id\": \"oa:W4367046831\", \"reason\": \"CurvDrop: curvature-based edge-dropout addressing both phenomena, but abstract-only; explicit analysis of the trade-off/interaction unverifiable. Uncertain on C1.\"},\n    {\"paper_id\": \"oa:W4417537965\", \"reason\": \"Spectrum-preserving sparsification (GOKU): primarily over-squashing; over-smoothing appears only as a densification-risk motivation, not an analyzed trade-off. Fails/borderline C1.\"},\n    {\"paper_id\": \"oa:W7143439898\", \"reason\": \"Theoretical NP-hardness analysis of optimal rewiring; proposes no concrete rewiring algorithm.\"},\n    {\"paper_id\": \"oa:W4404988934\", \"reason\": \"Survey of graph rewiring; excluded per instructions.\"},\n    {\"paper_id\": \"oa:W7238721715\", \"reason\": \"ComFy: rewiring strategies explicitly target node labels/community-label alignment; requires labels during rewiring. Fails C3.\"},\n    {\"paper_id\": \"oa:W7222363462\", \"reason\": \"Learnable-eigenfunction rewiring is explicitly 'label-aware'. Fails C3.\"},\n    {\"paper_id\": \"oa:W4416018121\", \"reason\": \"TRIGON: triangle selection learned jointly with downstream classification (labels required); not guided by curvature/spectral bounds. Fails C2 and C3.\"},\n    {\"paper_id\": \"oa:W4409364282\", \"reason\": \"CurvGIB: curvature optimized via variational IB for specific downstream tasks, i.e., label-dependent structure learning rather than label-free rewiring. Fails C3.\"},\n    {\"paper_id\": \"oa:W4402129442\", \"reason\": \"Physics-informed rewiring 'guided by node labeling information'. Fails C3.\"},\n    {\"paper_id\": \"oa:W7238708811\", \"reason\": \"Delaunay graph: feature-based triangulation, not curvature/spectral-guided. Fails C2.\"},\n    {\"paper_id\": \"oa:W7238559119\", \"reason\": \"RelWire: eigengap/commute-time rewiring for oversquashing only. Fails C1.\"},\n    {\"paper_id\": \"oa:W7160924335\", \"reason\": \"RAwR: role-aware quotient-graph rewiring targeting oversquashing; no over-smoothing trade-off. Fails C1.\"},\n    {\"paper_id\": \"oa:W7172007623\", \"reason\": \"SCGR: group-theoretic augmentation for over-squashing only. Fails C1.\"},\n    {\"paper_id\": \"oa:W4416125223\", \"reason\": \"PIORF: physics-informed ORC rewiring for mesh over-squashing only. Fails C1.\"},\n    {\"paper_id\": \"oa:W4403619102\", \"reason\": \"Curvature-constrained MPNNs: addresses over-squashing only and modulates message passing rather than rewiring. Fails C1.\"},\n    {\"paper_id\": \"oa:W4389115367\", \"reason\": \"LCP: structural encoding, not a rewiring algorithm; rewiring only compared as baseline.\"},\n    {\"paper_id\": \"oa:W4415945604\", \"reason\": \"Effective-resistance curvature is used as a GNN edge measure, not an edge add/remove rewiring method for the OSM/OSQ trade-off.\"},\n    {\"paper_id\": \"oa:W4409149380\", \"reason\": \"GERN: effective-resistance-based path-graph training framework; OSM/OSQ treated only incidentally; edge selection via curvature/spectral bounds unverified. Fails C1/C2.\"},\n    {\"paper_id\": \"oa:W7163508125\", \"reason\": \"Graph Cascades: contagion-based rewiring; no OSM/OSQ trade-off analysis; effective resistance used only for formalization, not edge guidance. Fails C1/C2.\"},\n    {\"paper_id\": \"oa:W7165643589\", \"reason\": \"Ramanujan rewiring with non-negative resistance curvature: no text available; conditions unverifiable.\"},\n    {\"paper_id\": \"oa:W7128401870\", \"reason\": \"CBERR: no text available; conditions unverifiable.\"},\n    {\"paper_id\": \"oa:W4416258707\", \"reason\": \"GraphTorque: feature/homophily 'torque' rewiring, not curvature/spectral-guided. Fails C2.\"},\n    {\"paper_id\": \"oa:W4391093831\", \"reason\": \"Rewiring Patch PerformerMixer: transformer framework, over-squashing only. Fails C1.\"},\n    {\"paper_id\": \"oa:W7220727489\", \"reason\": \"Sheaf effective resistance: explicitly does not alter graph topology ('without rewiring'). Not a rewiring method.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4310509726\": {\"C1\": \"Unified framework: 'positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing'; ablation on add-only/remove-only shows complementary effects\", \"C2\": \"Batch Ollivier-Ricci Flow rewiring with per-batch edge additions/removals (e.g., 30-20, 40-10) bounding both ends of the curvature spectrum\", \"C3\": \"Rewiring driven solely by ORC on graph topology; no label-based conditions matched in full text\"},\n    \"oa:W4386875615\": {\"C1\": \"Proves AFRC characterizes both effects: remove edges near curvature upper bound to avoid over-smoothing, add edges near low-curvature edges to mitigate over-squashing\", \"C2\": \"Augmented Forman-Ricci curvature computed in linear time; heuristics for curvature-threshold edge addition/removal\", \"C3\": \"Curvature-only graph preprocessing; no label usage in rewiring (all label-related conditions missed in full text)\"},\n    \"oa:W4385825792\": {\"C1\": \"Employs Cheeger inequality 'to highlight the inherent trade-off between over-smoothing and over-squashing, emphasizing that improving one aspect invariably worsens the other'\", \"C2\": \"Stochastic Jost and Liu Curvature Rewiring performs edge addition and removal during training (spectral-gap-related analysis)\", \"C3\": \"Uses JLC and node-feature/embedding information, not ground-truth class labels; label-related conditions missed\"},\n    \"oa:W4415799026\": {\"C1\": \"Argues (Braess-inspired) that 'deleting edges can address over-squashing and over-smoothing simultaneously'; frames the two as 'diametrically opposed'\", \"C2\": \"'A more effective spectral gap optimization framework to add or delete edges'\", \"C3\": \"Spectral gap objective on the Laplacian is purely topological; no label involvement indicated in abstract\"},\n    \"oa:W4307205430\": {\"C1\": \"'Empirically explore the trade-off between oversquashing and oversmoothing as a function of the number of rewiring iterations'; relational architecture 'provably prevents oversmoothing'\", \"C2\": \"First-order spectral rewiring: adds the edge maximizing first-order change in spectral gap\", \"C3\": \"Edge selection is spectral-only; 'labels' hit refers to edge-type labels in relational architecture, not class labels\"},\n    \"oa:W7171448261\": {\"C1\": \"Unifies both phenomena as 'opposite ends of a single curvature spectrum'; expansion paradox + Poincaré-type inequality controlling oversmoothing; criticizes prior local curvatures for failing to 'quantify the trade-off'\", \"C2\": \"Midpoint-Completion Rewiring adds edges to most-negatively-curved regions to maximize weak entropic curvature κ_w, 'rigorously improv[ing] the global spectral gap'\", \"C3\": \"Curvature/topology-driven rewiring; no label usage detected in full text\"}\n  },\n  \"notes\": \"Six papers verified to satisfy all three conditions. BORF, AFR/AFRC, and SJLR are strongest: each derives an explicit curvature-duality account of the OSM/OSQ trade-off and rewires bidirectionally (add + remove edges) using discrete curvature without labels. Spectral Graph Pruning and FoSR qualify via spectral-gap objectives (the former pruning-focused, the latter pairing spectral edge addition with a provably over-smoothing-preventing relational architecture). The 2026 entropic-curvature paper (MCR) is included at lowest confidence as a recent preprint whose rewiring mainly targets negative curvature while its unified theory controls both phenomena. Common failure modes: over-squashing-only rewiring (SDRF, GTR, RelWire, RAwR, SCGR, PIORF, ERR), label-dependent structure learning (ComFy, learnable eigenfunctions, TRIGON, CurvGIB, physics-informed), non-curvature criteria (Delaunay, GraphTorque, cascades), non-rewiring methods (LCP, sheaf NSD, PANDA), and abstract-only cases where the trade-off analysis could not be verified (GPER, CurvDrop).\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b1_e3_q3_gnn_curvature_rewiring_r2.json",
+    "repeat_index": 2,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 19,
+    "unavailable_paper_ids": [
+      "oa:W7165643589",
+      "oa:W7128401870"
+    ],
+    "text_scope_counts": {
+      "fulltext": 9,
+      "abstract_fallback": 10,
+      "unavailable": 2
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 584269,
+    "api_completion_tokens": 25774,
+    "api_total_tokens": 610043,
+    "api_cached_tokens": 529920,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 18,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4310509726",
+      "oa:W4386875615",
+      "oa:W4385825792",
+      "oa:W4415799026",
+      "oa:W4307205430",
+      "oa:W7171448261"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3215707055",
+      "oa:W4321012242",
+      "oa:W4396712843",
+      "oa:W7135230246",
+      "oa:W4367046831",
+      "oa:W4417537965",
+      "oa:W7143439898",
+      "oa:W4404988934",
+      "oa:W7238721715",
+      "oa:W7222363462",
+      "oa:W4416018121",
+      "oa:W4409364282",
+      "oa:W4402129442",
+      "oa:W7238708811",
+      "oa:W7238559119",
+      "oa:W7160924335",
+      "oa:W7172007623",
+      "oa:W4416125223",
+      "oa:W4403619102",
+      "oa:W4389115367",
+      "oa:W4415945604",
+      "oa:W4409149380",
+      "oa:W7163508125",
+      "oa:W7165643589",
+      "oa:W7128401870",
+      "oa:W4416258707",
+      "oa:W4391093831",
+      "oa:W7220727489"
+    ],
+    "evidence_by_paper": {
+      "oa:W4310509726": {
+        "C1": "Unified framework: 'positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing'; ablation on add-only/remove-only shows complementary effects",
+        "C2": "Batch Ollivier-Ricci Flow rewiring with per-batch edge additions/removals (e.g., 30-20, 40-10) bounding both ends of the curvature spectrum",
+        "C3": "Rewiring driven solely by ORC on graph topology; no label-based conditions matched in full text"
+      },
+      "oa:W4386875615": {
+        "C1": "Proves AFRC characterizes both effects: remove edges near curvature upper bound to avoid over-smoothing, add edges near low-curvature edges to mitigate over-squashing",
+        "C2": "Augmented Forman-Ricci curvature computed in linear time; heuristics for curvature-threshold edge addition/removal",
+        "C3": "Curvature-only graph preprocessing; no label usage in rewiring (all label-related conditions missed in full text)"
+      },
+      "oa:W4385825792": {
+        "C1": "Employs Cheeger inequality 'to highlight the inherent trade-off between over-smoothing and over-squashing, emphasizing that improving one aspect invariably worsens the other'",
+        "C2": "Stochastic Jost and Liu Curvature Rewiring performs edge addition and removal during training (spectral-gap-related analysis)",
+        "C3": "Uses JLC and node-feature/embedding information, not ground-truth class labels; label-related conditions missed"
+      },
+      "oa:W4415799026": {
+        "C1": "Argues (Braess-inspired) that 'deleting edges can address over-squashing and over-smoothing simultaneously'; frames the two as 'diametrically opposed'",
+        "C2": "'A more effective spectral gap optimization framework to add or delete edges'",
+        "C3": "Spectral gap objective on the Laplacian is purely topological; no label involvement indicated in abstract"
+      },
+      "oa:W4307205430": {
+        "C1": "'Empirically explore the trade-off between oversquashing and oversmoothing as a function of the number of rewiring iterations'; relational architecture 'provably prevents oversmoothing'",
+        "C2": "First-order spectral rewiring: adds the edge maximizing first-order change in spectral gap",
+        "C3": "Edge selection is spectral-only; 'labels' hit refers to edge-type labels in relational architecture, not class labels"
+      },
+      "oa:W7171448261": {
+        "C1": "Unifies both phenomena as 'opposite ends of a single curvature spectrum'; expansion paradox + Poincaré-type inequality controlling oversmoothing; criticizes prior local curvatures for failing to 'quantify the trade-off'",
+        "C2": "Midpoint-Completion Rewiring adds edges to most-negatively-curved regions to maximize weak entropic curvature κ_w, 'rigorously improv[ing] the global spectral gap'",
+        "C3": "Curvature/topology-driven rewiring; no label usage detected in full text"
+      }
+    }
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "plain_bm25"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "record": {
+    "task_id": "e3_q2_draftless_speculative",
+    "arm": "b1",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": false,
+    "turns": 66,
+    "elapsed_ms": 600032.48,
+    "payload_tokens_total": 220400,
+    "payload_tokens_exploration": 208425,
+    "payload_tokens_verification": 11975,
+    "cumulative_conversation_tokens": 220400,
+    "recommended_ids": [],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b1_e3_q2_draftless_speculative_r2.jsonl",
+    "model_id": null,
+    "model_ids": [],
+    "final_text": "",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b1_e3_q2_draftless_speculative_r2.json",
+    "repeat_index": 2,
+    "error_or_failure_reason": "claude host invocation failed: Command '['/Users/zzzz/.local/bin/claude', '-p', '--output-format', 'json', '--no-session-persistence', '--strict-mcp-config', '--mcp-config', '/var/folders/6j/cjxxp08s6_79hw4pyclzd8lw0000gn/T/citelode_claude_claude_b1_e3_q2_draftless_speculative_r2_cfg_1pwkpx6c/mcp_config.json', '--tools', '', '--allowedTools', 'mcp__citelode__raw_search,mcp__citelode__raw_citations,mcp__citelode__plain_bm25', '--system-prompt', 'You are a computer-science literature research assistant. Operate strictly through the mounted MCP tools; do NOT read local files, execute shell commands, or use external web search.\\nFollow a strict PRECISION-FIRST (quality over quantity) verification standard:\\n1. Include a paper in `recommended_ids` ONLY when text returned by the tools verifies that ALL required conditions of the user\\'s task are simultaneously satisfied by THAT PAPER\\'S OWN proposed method, theoretical analysis, and experiments.\\n2. NEVER recommend: (a) surveys, tutorials, or overview papers; (b) papers that mention a required mechanism or metric only in Related Work, Background, or Baselines when describing other authors\\' prior work; (c) papers that satisfy only a subset of the conditions or violate an exclusion constraint; or (d) papers where only an abstract was available and at least one required experimental or methodological condition remains unverified.\\n3. Order `recommended_ids` from highest confidence to lowest confidence. Place candidate papers that fail a condition, are surveys/baseline-mentions, or remain unverifiable from abstract-only text into `excluded_or_uncertain`.\\n4. Conclude your final response with a valid JSON object of the exact form:\\n```json\\n{\\n  \"recommended_ids\": [\"oa:...\", \"...\"],\\n  \"excluded_or_uncertain\": [{\"paper_id\": \"oa:...\", \"reason\": \"...\"}],\\n  \"evidence_by_paper\": {\\n    \"oa:...\": {\"C1\": \"brief verified basis\", \"C2\": \"...\", \"C3\": \"...\"}\\n  },\\n  \"notes\": \"concise summary of coverage and exclusions\"\\n}\\n```', '--max-turns', '25', 'Identify original research papers proposing speculative or parallel LLM decoding methods that satisfy ALL THREE conditions: (C1) guarantees mathematically lossless output distribution matching standard autoregressive decoding (excluding lossy or approximate acceptance criteria); (C2) avoids training or hosting a separate external draft model and avoids training auxiliary draft heads or adapters (e.g., uses self-drafting, layer skipping, Jacobi/lookahead n-gram pools, or context retrieval without training); and (C3) reports empirical wall-clock decoding speedup on LLaMA or Vicuna family models. Exclude surveys and methods requiring trained Medusa/EAGLE-style heads.']' timed out after 600.0 seconds",
+    "verified_paper_count": 33,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 7,
+      "abstract_fallback": 26,
+      "unavailable": 0
+    },
+    "token_count_method": "tiktoken:cl100k_base",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "local_fallback_estimate:tiktoken:cl100k_base",
+    "api_prompt_tokens": null,
+    "api_completion_tokens": null,
+    "api_total_tokens": null,
+    "api_cached_tokens": null,
+    "api_reasoning_tokens": null,
+    "api_usage_turns_covered": 0,
+    "local_estimated_conversation_tokens": 220400,
+    "raw_recommended_ids": [],
+    "excluded_or_uncertain_ids": [],
+    "evidence_by_paper": {}
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "plain_bm25"
+  ]
+}

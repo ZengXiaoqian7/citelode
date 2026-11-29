@@ -1,0 +1,192 @@
+{
+  "record": {
+    "task_id": "e3_q5_rag_citation_attribution",
+    "arm": "ours_no_sec_weight",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 17,
+    "elapsed_ms": 553496.26,
+    "payload_tokens_total": 34738,
+    "payload_tokens_exploration": 16508,
+    "payload_tokens_verification": 18230,
+    "cumulative_conversation_tokens": 520963,
+    "recommended_ids": [
+      "oa:W4389520670",
+      "oa:W4389518954",
+      "oa:W4411113017",
+      "oa:W4402671972",
+      "oa:W4403707125",
+      "oa:W4402670029",
+      "oa:W4404783000",
+      "oa:W4402385967",
+      "oa:W4404783066",
+      "oa:W4412888080",
+      "oa:W4411119743"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_no_sec_weight_e3_q5_rag_citation_attribution_r2.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I've now verified a substantial set of candidates across the citation-attribution literature. Here is my assessment.\n\n## Verified recommended papers (all three conditions confirmed in fulltext/abstract text)\n\n**Core benchmarks/evaluation frameworks:**\n- **ALCE** (oa:W4389520670) — the canonical benchmark: statement-level inline citations, citation precision (per-citation, with explicit \"irrelevant citation\" penalization and redundancy removal) and citation recall computed via a TRUE NLI entailment model, validated against human judgments; systems answer over top-100 GTR-retrieved Wikipedia passages.\n- **Evaluating Verifiability in Generative Search Engines** (oa:W4389518954, Liu et al.) — defines citation precision/recall at sentence level; human-evaluation audit of four retrieval-based generative search engines (Bing Chat, Perplexity, YouChat, NeevaAI) that cite retrieved web pages.\n- **ALiiCE** (oa:W4411119743) — positional fine-grained (sub-sentence span) citation evaluation; citation precision/recall with human-annotated validation; evaluated on ASQA with GTR-retrieved Wikipedia passages.\n- **MedCite** (oa:W4412888080) — statement-level citation precision/recall/F1 over retrieved PubMed documents; human annotation agreement reported for both statement-level recall and citation-level precision; NLI used for citation reranking.\n\n**Training/inference frameworks:**\n- **ReClaim** (oa:W4411113017) — clause/sentence-level citation generation; adopts ALCE's citation precision (redundancy-check) and citation recall via the Honovich et al. NLI entailment model; top-5 retrieved passages.\n- **Fine-grained Rewards** (oa:W4402671972) — RL-style training with NLI-entailment sentence reward and citation-relevance reward; reports ALCE citation precision/recall on GTR/BM25-retrieved Wikipedia/Sphere passages.\n- **Trust-Score/Trust-Align** (oa:W4403707125) — statement-wise citation recall + per-citation precision via an NLI model (used for both data construction and evaluation); Wikipedia-derived multi-passage QA.\n- **START** (oa:W4404783000) — self-taught attribution; citation recall/precision/F1 plus human evaluation of attribution; multi-document retrieval corpora.\n- **CaLM** (oa:W4402670029) — verification framework computing citation recall+precision using ALCE's (NLI-TRUE-based) scripts over top-9 retrieved documents.\n- **Citekit** (oa:W4402385967) — modular citation-generation toolkit; TRUE NLI model verifies whether cited documents entail each statement; reports citation precision/recall on ASQA with retrieved documents.\n- **VTG** (oa:W4404783066) — memory+self-reflection verifiable-generation agent reporting Citation.Rec/Prec/F1 (ALCE-style metrics) over DPR-retrieved Wikipedia passages.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W4389520670\", \"oa:W4389518954\", \"oa:W4411113017\", \"oa:W4402671972\", \"oa:W4403707125\", \"oa:W4402670029\", \"oa:W4404783000\", \"oa:W4402385967\", \"oa:W4404783066\", \"oa:W4412888080\", \"oa:W4411119743\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W4412888613\", \"reason\": \"LongCite: fine-grained citations + precision/recall verified, but evaluation is long-context QA with provided documents (retrieval terms absent from fulltext); uses GPT-4o judge + human eval — C3 not satisfied.\"},\n    {\"paper_id\": \"oa:W7149034882\", \"reason\": \"'Are Finer Citations Always Better?' deliberately eliminates retrieval (evidence guaranteed in-context); fails C3 by design.\"},\n    {\"paper_id\": \"oa:W4407590567\", \"reason\": \"SelfCite: abstract-only; sentence-level citations confirmed, but NLI/human precision-recall measurement and retrieval setting unverified.\"},\n    {\"paper_id\": \"oa:W4402670531\", \"reason\": \"FRONT training framework: abstract-only; all conditions unverified.\"},\n    {\"paper_id\": \"oa:W4401043278\", \"reason\": \"AGREE: abstract-only; retrieval confirmed but citation precision/recall protocol unverified.\"},\n    {\"paper_id\": \"oa:W4385573898\", \"reason\": \"ASQA: abstract-only; no citation metrics verifiable in returned text.\"},\n    {\"paper_id\": \"oa:W4401042427\", \"reason\": \"ExpertQA: human attribution/factuality eval confirmed; explicit citation precision+recall unverified.\"},\n    {\"paper_id\": \"oa:W4412889612\", \"reason\": \"CiteEval/CiteBench: abstract-only; human-annotated citation quality confirmed, precision/recall metrics unverified.\"},\n    {\"paper_id\": \"oa:W7166843029\", \"reason\": \"VERICITE: sentence-level NLI (DeBERTa) verification + PubMed retrieval confirmed, but only support-rate (precision-like) verified; citation recall unverified; abstract-only.\"},\n    {\"paper_id\": \"oa:W4417539443\", \"reason\": \"RAGentA: attributed QA with inline citations; precision/recall protocol unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W4416034054\", \"reason\": \"FinLFQA: abstract-only; attribution eval aspects confirmed, NLI/human precision+recall unverified.\"},\n    {\"paper_id\": \"oa:W4412889869\", \"reason\": \"A3: ASQA citation recall/precision numbers in abstract, but evaluator type and retrieval setting unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W7138028612\", \"reason\": \"FineRef: ALCE citation F1 reported in abstract; separate precision/recall measurement unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W4407051153\", \"reason\": \"'On the Capacity of Citation Generation': defines statement-level citation precision/recall over retrieved passages, but whether its own measurement uses NLI/human evaluation is unverified (NLI discussed only for prior work).\"},\n    {\"paper_id\": \"oa:W4412673546\", \"reason\": \"'Correctness is not Faithfulness': citation precision/recall and NLI discussed as prior-work metrics; own contributions are causal faithfulness metrics — P&R measurement unverified.\"},\n    {\"paper_id\": \"oa:W4396786040\", \"reason\": \"REASONS: sentence-level citation-attribution benchmark over retrieved corpus, but precision/recall are citation-identity (title match) metrics, not NLI-entailment support; human eval validates hallucination-rate only — fails C2.\"},\n    {\"paper_id\": \"oa:W4389518925\", \"reason\": \"AttrEval/AttrScore: benchmark for attribution *evaluators* (detecting attributable statements), not citation precision+recall of generated text — fails C2.\"},\n    {\"paper_id\": \"oa:W4402683739\", \"reason\": \"AttributionBench: evaluator benchmark for binary attribution judgment; precision/recall quotes refer to prior datasets' construction — fails C2.\"},\n    {\"paper_id\": \"oa:W4411113282\", \"reason\": \"Fine-grained faithfulness-metric comparison: evaluates metrics against human support labels; not a generation benchmark measuring citation P&R — fails C2.\"},\n    {\"paper_id\": \"oa:W4402670800\", \"reason\": \"KaLMA: knowledge-aware (KG-structured) attribution benchmark; citation P&R/NLI unverified.\"},\n    {\"paper_id\": \"oa:W4393733730\", \"reason\": \"Source-Aware Training: attributes generations to parametric pretraining sources — closed-book, fails C3.\"},\n    {\"paper_id\": \"oa:W4411630101\", \"reason\": \"'According to...' quoting from pretraining data: parametric memory attribution — fails C3.\"},\n    {\"paper_id\": \"oa:W4385570481\", \"reason\": \"RARR: post-hoc attribution editing; citation precision/recall not measured (abstract-only evidence).\"},\n    {\"paper_id\": \"oa:W4378465094\", \"reason\": \"PURR: abstract-only; attribution improvement stated, P&R unverified.\"},\n    {\"paper_id\": \"oa:W4387800173\", \"reason\": \"Self-RAG: abstract-only; citation precision/recall evaluation unverified.\"},\n    {\"paper_id\": \"oa:W4393147153\", \"reason\": \"CoT citation paper: abstract-only; all conditions unverified.\"},\n    {\"paper_id\": \"oa:W7128801722\", \"reason\": \"G-Cite vs P-Cite holistic eval: precision/recall measured largely as ground-truth-citation match; NLI support-precision semantics and retrieval coverage only partially verified.\"},\n    {\"paper_id\": \"oa:W4412888015\", \"reason\": \"GaRAGe: grounding annotations vs human gold labels; NLI/human-factuality citation P&R unverified.\"},\n    {\"paper_id\": \"oa:W4385474629\", \"reason\": \"HAGRID: attribution dataset with human attributability ratings; citation precision+recall unverified.\"},\n    {\"paper_id\": \"oa:W4281736354\", \"reason\": \"QAMPARI: retrieval+list-answer QA; no citation evaluation — fails C1/C2.\"},\n    {\"paper_id\": \"oa:W4404781602\", \"reason\": \"Dutch-law attributed QA: uses 'extended ALCE' metrics + G-Eval; granularity/NLI unverified (abstract-only).\"},\n    {\"paper_id\": \"oa:W4403146951\", \"reason\": \"Attributed-IR eval framework: attributability/correctness eval; P&R unverified.\"},\n    {\"paper_id\": \"oa:W7160633014\", \"reason\": \"Cited-but-Not-Verified: LLM-judge rubric eval of deep-research citations; NLI/human P&R unverified.\"},\n    {\"paper_id\": \"oa:W7238656023\", \"reason\": \"I-RAG: claim-level NLI entailment scoring + Attribution F1, but explicit citation precision+recall semantics unverified.\"},\n    {\"paper_id\": \"oa:W4416158372\", \"reason\": \"Rethinking-RAG-for-Medicine: expert eval of retrieval/evidence/factuality; no citation P&R — fails C2.\"},\n    {\"paper_id\": \"oa:W4402671914\", \"reason\": \"CEG post-hoc citation: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W4409347837\", \"reason\": \"R2-MGA verifiable-generation agent: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W4401042608\", \"reason\": \"Groundedness empirical study: abstract-only; per-sentence groundedness eval, P&R unverified.\"},\n    {\"paper_id\": \"oa:W4387804741\", \"reason\": \"SALAD/Understanding-Retrieval-Augmentation: sentence-level attribution annotations; citation P&R unverified.\"},\n    {\"paper_id\": \"oa:W4402670314\", \"reason\": \"APO preference learning: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W4414116775\", \"reason\": \"Atomic-fact-decomposition (ARE): abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W7171508223\", \"reason\": \"CAGE: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W4415312066\", \"reason\": \"GenerationPrograms: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W4414789441\", \"reason\": \"Sub-sentence citation dataset: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W4415428101\", \"reason\": \"Decomposing-and-Revising: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W4416378129\", \"reason\": \"MAVIS multimodal attribution: abstract-only; P&R/NLI unverified.\"},\n    {\"paper_id\": \"oa:W7203866593\", \"reason\": \"DeepWeaver: abstract-only; unverified.\"},\n    {\"paper_id\": \"oa:W7166824498\", \"reason\": \"CiteGuard: human-alignment framing; P&R unverified.\"},\n    {\"paper_id\": \"oa:W7212081511\", \"reason\": \"ReCite: claim-level agentic verification; P&R unverified.\"},\n    {\"paper_id\": \"oa:W7169849459\", \"reason\": \"RAGnRoll: no usable text; unverified.\"},\n    {\"paper_id\": \"oa:W7163891200\", \"reason\": \"FullCite: claim→doc+evidence citations with human/LLM agreement; citation P&R not found in fulltext.\"},\n    {\"paper_id\": \"oa:W7213281272\", \"reason\": \"Attribution–Compression Frontier: NLI-based citation scoring on ASQA, but it is a context-compression study, and recall measurement unverified.\"},\n    {\"paper_id\": \"oa:W4403753183\", \"reason\": \"RAGBench: explainable RAG benchmark; inline-citation P&R unverified.\"},\n    {\"paper_id\": \"oa:W4399913017\", \"reason\": \"InstructRAG: denoising rationales; citation metrics unverified.\"},\n    {\"paper_id\": \"oa:W4402683352\", \"reason\": \"Cited Text Spans: scientific citation-text generation (related-work), not retrieved-passage answer attribution — out of scope.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4389520670\": {\n      \"C1\": \"statement-level (sentence-level) inline citations; each response segmented into statements with citations to passages\",\n      \"C2\": \"citation recall + per-citation precision with 'irrelevant citation' definition/redundancy removal via TRUE NLI model; human eval correlates (Table 8)\",\n      \"C3\": \"top-100 passages retrieved (GTR) from external Wikipedia corpus; multi-passage synthesis\"\n    },\n    \"oa:W4389518954\": {\n      \"C1\": \"sentence-level evaluation of inline citations ('51.5% of generated sentences fully supported')\",\n      \"C2\": \"citation recall (all statements fully supported) + citation precision (every citation supports its statement) measured via human evaluation of 4 engines\",\n      \"C3\": \"generative search engines (Bing Chat, Perplexity, YouChat, NeevaAI) citing retrieved web results; multi-source by construction\"\n    },\n    \"oa:W4411113017\": {\n      \"C1\": \"sentence/clause-level fine-grained citations via multi-stage coarse-to-fine citation search\",\n      \"C2\": \"ALCE-consistent citation precision (redundancy check) and citation recall via NLI model (Honovich et al., entailment threshold 0.8)\",\n      \"C3\": \"top-5 retrieved passages; Self-RAG retrieval-on-demand; Wikipedia/Sphere corpora\"\n    },\n    \"oa:W4402671972\": {\n      \"C1\": \"sentence-level entailment reward (R2) and citation-level relevance reward (R3)\",\n      \"C2\": \"citation recall = sentences entailed by cited passages; citation precision = fraction of relevant citations; NLI used for sub-claim entailment\",\n      \"C3\": \"GTR top-5 retrieved Wikipedia (ASQA/QAMPARI); BM25 Sphere (ELI5/ExpertQA); multi-passage answers\"\n    },\n    \"oa:W4403707125\": {\n      \"C1\": \"statement-level citations validated and corrected\",\n      \"C2\": \"statement-wise citation recall + per-citation precision; NLI model (Rashkin et al.) used for data construction and evaluation\",\n      \"C3\": \"factoid QA derived from Wikipedia; answers aggregate entity lists across multiple retrieved passages\"\n    },\n    \"oa:W4402670029\": {\n      \"C1\": \"per-statement citation fidelity verification\",\n      \"C2\": \"citation recall + precision computed with Gao et al.'s (ALCE) scripts; TRUE NLI model for sub-claim entailment\",\n      \"C3\": \"top-9 retrieved documents per instance; BM25/GTR over Sphere/Wikipedia\"\n    },\n    \"oa:W4404783000\": {\n      \"C1\": \"statements generated with citations to documents (statement-level recall computed)\",\n      \"C2\": \"citation recall, precision and F1 defined and measured; human evaluation on attribution/correctness/comprehensiveness\",\n      \"C3\": \"retrieval over knowledge corpora; answers aggregate multi-document information\"\n    },\n    \"oa:W4402385967\": {\n      \"C1\": \"statement-level citations verified against cited documents\",\n      \"C2\": \"citation recall and precision reported; TRUE NLI model verifies whether cited documents entail each statement\",\n      \"C3\": \"ASQA with retrieved documents; evaluator accesses corpus plus newly retrieved docs\"\n    },\n    \"oa:W4404783066\": {\n      \"C1\": \"long-form generation with per-claim/statement citations (ALCE-framework datasets)\",\n      \"C2\": \"Citation.Rec/Prec/F1 metrics adopting ALCE's automated citation-quality evaluation (NLI-based)\",\n      \"C3\": \"DPR dense retrieval over Wikipedia corpus\"\n    },\n    \"oa:W4412888080\": {\n      \"C1\": \"statement-level citation quality, finer than question-level document retrieval\",\n      \"C2\": \"citation precision + recall + F1 (Liu et al.); human-annotation agreement 0.83 (recall) / 0.66 (precision); NLI for citation reranking\",\n      \"C3\": \"citations assigned from retrieved documents in medical corpus (PubMed); re-retrieval top-k per statement\"\n    },\n    \"oa:W4411119743\": {\n      \"C1\": \"positional fine-grained citations (sub-sentence spans via dependency parsing) vs sentence-level baselines\",\n      \"C2\": \"citation recall + citation precision (incl. human-calculated precision judging citation redundancy); strong human-automatic correlation\",\n      \"C3\": \"ASQA questions with documents retrieved from Wikipedia by GTR; multi-passage prompts\"\n    }\n  },\n  \"notes\": \"Coverage centered on the ALCE/Liu-et-al. citation-metric lineage. Recommended papers all verify: (C1) sentence/claim-level inline citations grounded in retrieved passages; (C2) both citation precision (irrelevant/redundant-citation penalization) and recall via NLI-entailment or human factuality judgment; (C3) retrieved external multi-document contexts (GTR/BM25/DPR over Wikipedia/Sphere/PubMed). Excluded: surveys; evaluator-benchmarks (AttributionBench, AttrEval, faithfulness-metric comparisons) that evaluate attribution detection rather than P&R of citations; identity-match attribution benchmarks (REASONS); parametric/closed-book provenance methods (Source-Aware Training, 'According to' prompting, KaLMA); long-context non-retrieval settings (LongCite, granularity study); and many abstract-only candidates (SelfCite, FRONT, AGREE, Self-RAG, ASQA, ExpertQA, OpenScholar, MIRAGE-Bench, etc.) where at least one condition could not be verified in available text.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_no_sec_weight_e3_q5_rag_citation_attribution_r2.json",
+    "repeat_index": 2,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 71,
+    "unavailable_paper_ids": [
+      "OpenScholar: Synthesizing Scientific Literature with Retrieval-augmented LMs",
+      "MIRAGE-Bench: Automatic Multilingual Benchmark Arena for Retrieval-Augmented Generation Systems"
+    ],
+    "text_scope_counts": {
+      "fulltext": 18,
+      "abstract_fallback": 53,
+      "unavailable": 2
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 475766,
+    "api_completion_tokens": 45197,
+    "api_total_tokens": 520963,
+    "api_cached_tokens": 400992,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 17,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4389520670",
+      "oa:W4389518954",
+      "oa:W4411113017",
+      "oa:W4402671972",
+      "oa:W4403707125",
+      "oa:W4402670029",
+      "oa:W4404783000",
+      "oa:W4402385967",
+      "oa:W4404783066",
+      "oa:W4412888080",
+      "oa:W4411119743"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4412888613",
+      "oa:W7149034882",
+      "oa:W4407590567",
+      "oa:W4402670531",
+      "oa:W4401043278",
+      "oa:W4385573898",
+      "oa:W4401042427",
+      "oa:W4412889612",
+      "oa:W7166843029",
+      "oa:W4417539443",
+      "oa:W4416034054",
+      "oa:W4412889869",
+      "oa:W7138028612",
+      "oa:W4407051153",
+      "oa:W4412673546",
+      "oa:W4396786040",
+      "oa:W4389518925",
+      "oa:W4402683739",
+      "oa:W4411113282",
+      "oa:W4402670800",
+      "oa:W4393733730",
+      "oa:W4411630101",
+      "oa:W4385570481",
+      "oa:W4378465094",
+      "oa:W4387800173",
+      "oa:W4393147153",
+      "oa:W7128801722",
+      "oa:W4412888015",
+      "oa:W4385474629",
+      "oa:W4281736354",
+      "oa:W4404781602",
+      "oa:W4403146951",
+      "oa:W7160633014",
+      "oa:W7238656023",
+      "oa:W4416158372",
+      "oa:W4402671914",
+      "oa:W4409347837",
+      "oa:W4401042608",
+      "oa:W4387804741",
+      "oa:W4402670314",
+      "oa:W4414116775",
+      "oa:W7171508223",
+      "oa:W4415312066",
+      "oa:W4414789441",
+      "oa:W4415428101",
+      "oa:W4416378129",
+      "oa:W7203866593",
+      "oa:W7166824498",
+      "oa:W7212081511",
+      "oa:W7169849459",
+      "oa:W7163891200",
+      "oa:W7213281272",
+      "oa:W4403753183",
+      "oa:W4399913017",
+      "oa:W4402683352"
+    ],
+    "evidence_by_paper": {
+      "oa:W4389520670": {
+        "C1": "statement-level (sentence-level) inline citations; each response segmented into statements with citations to passages",
+        "C2": "citation recall + per-citation precision with 'irrelevant citation' definition/redundancy removal via TRUE NLI model; human eval correlates (Table 8)",
+        "C3": "top-100 passages retrieved (GTR) from external Wikipedia corpus; multi-passage synthesis"
+      },
+      "oa:W4389518954": {
+        "C1": "sentence-level evaluation of inline citations ('51.5% of generated sentences fully supported')",
+        "C2": "citation recall (all statements fully supported) + citation precision (every citation supports its statement) measured via human evaluation of 4 engines",
+        "C3": "generative search engines (Bing Chat, Perplexity, YouChat, NeevaAI) citing retrieved web results; multi-source by construction"
+      },
+      "oa:W4411113017": {
+        "C1": "sentence/clause-level fine-grained citations via multi-stage coarse-to-fine citation search",
+        "C2": "ALCE-consistent citation precision (redundancy check) and citation recall via NLI model (Honovich et al., entailment threshold 0.8)",
+        "C3": "top-5 retrieved passages; Self-RAG retrieval-on-demand; Wikipedia/Sphere corpora"
+      },
+      "oa:W4402671972": {
+        "C1": "sentence-level entailment reward (R2) and citation-level relevance reward (R3)",
+        "C2": "citation recall = sentences entailed by cited passages; citation precision = fraction of relevant citations; NLI used for sub-claim entailment",
+        "C3": "GTR top-5 retrieved Wikipedia (ASQA/QAMPARI); BM25 Sphere (ELI5/ExpertQA); multi-passage answers"
+      },
+      "oa:W4403707125": {
+        "C1": "statement-level citations validated and corrected",
+        "C2": "statement-wise citation recall + per-citation precision; NLI model (Rashkin et al.) used for data construction and evaluation",
+        "C3": "factoid QA derived from Wikipedia; answers aggregate entity lists across multiple retrieved passages"
+      },
+      "oa:W4402670029": {
+        "C1": "per-statement citation fidelity verification",
+        "C2": "citation recall + precision computed with Gao et al.'s (ALCE) scripts; TRUE NLI model for sub-claim entailment",
+        "C3": "top-9 retrieved documents per instance; BM25/GTR over Sphere/Wikipedia"
+      },
+      "oa:W4404783000": {
+        "C1": "statements generated with citations to documents (statement-level recall computed)",
+        "C2": "citation recall, precision and F1 defined and measured; human evaluation on attribution/correctness/comprehensiveness",
+        "C3": "retrieval over knowledge corpora; answers aggregate multi-document information"
+      },
+      "oa:W4402385967": {
+        "C1": "statement-level citations verified against cited documents",
+        "C2": "citation recall and precision reported; TRUE NLI model verifies whether cited documents entail each statement",
+        "C3": "ASQA with retrieved documents; evaluator accesses corpus plus newly retrieved docs"
+      },
+      "oa:W4404783066": {
+        "C1": "long-form generation with per-claim/statement citations (ALCE-framework datasets)",
+        "C2": "Citation.Rec/Prec/F1 metrics adopting ALCE's automated citation-quality evaluation (NLI-based)",
+        "C3": "DPR dense retrieval over Wikipedia corpus"
+      },
+      "oa:W4412888080": {
+        "C1": "statement-level citation quality, finer than question-level document retrieval",
+        "C2": "citation precision + recall + F1 (Liu et al.); human-annotation agreement 0.83 (recall) / 0.66 (precision); NLI for citation reranking",
+        "C3": "citations assigned from retrieved documents in medical corpus (PubMed); re-retrieval top-k per statement"
+      },
+      "oa:W4411119743": {
+        "C1": "positional fine-grained citations (sub-sentence spans via dependency parsing) vs sentence-level baselines",
+        "C2": "citation recall + citation precision (incl. human-calculated precision judging citation redundancy); strong human-automatic correlation",
+        "C3": "ASQA questions with documents retrieved from Wikipedia by GTR; multi-passage prompts"
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

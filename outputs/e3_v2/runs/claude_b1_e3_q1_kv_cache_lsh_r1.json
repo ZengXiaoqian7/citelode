@@ -1,0 +1,209 @@
+{
+  "record": {
+    "task_id": "e3_q1_kv_cache_lsh",
+    "arm": "b1",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 43,
+    "elapsed_ms": 454878.35,
+    "payload_tokens_total": 133847,
+    "payload_tokens_exploration": 119772,
+    "payload_tokens_verification": 14075,
+    "cumulative_conversation_tokens": 1552177,
+    "recommended_ids": [
+      "oa:W7133224090",
+      "oa:W4407806278",
+      "oa:W4404312786",
+      "oa:W4405765355",
+      "oa:W7225123882",
+      "oa:W4415798413",
+      "oa:W4404782921",
+      "oa:W4392867129",
+      "oa:W7196944040",
+      "oa:W4402670433",
+      "oa:W7166820590",
+      "oa:W7135185364",
+      "oa:W4414815213",
+      "oa:W7197051966"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b1_e3_q1_kv_cache_lsh_r1.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I've now verified the candidates against all three conditions. Here is my synthesis.\n\n## Summary\n\n**Recommended (all three conditions verified):**\n\n- **H2O** (W7133224090) — the canonical heavy-hitter eviction policy; verified in fulltext: retains heavy hitters (C2), \"improve end-to-end throughput and decrease latency in wall-clock\" + generation throughput metric (C3), inference-time policy on pretrained OPT/LLaMA with no learned components (C1).\n- **RocketKV** (W4407806278) — explicitly \"training-free\" (C1, fulltext); stage-1 permanent eviction = SnapKV's attention-score token selection (C2); \"end-to-end speedup up to 3.7×\" on A100 (C3).\n- **MagicPIG** (W4404312786) — LSH-based sampling system, no training (C1/C2); \"decoding throughput up to 5×\" and \"54ms decoding latency on RTX 4090\" (C3).\n- **HashEvict** (W4405765355) — LSH (binarized Gaussian projections, Hamming distance) pre-attention eviction (C2, fulltext); \"report decoding and prefilling speed in tokens per second\" (C3); inference-time algorithm (C1).\n- **LSH-KV** (W7225123882) — explicitly \"training-free\" LSH coarse partitioning (C1/C2); \"significantly reduces end-to-end inference latency\" (C3).\n- **SnapKV** (W4415798413) — \"fine-tuning-free\" (C1, fulltext); selects clustered important KV positions via attention (C2); \"3.6× increase in generation speed\" (C3).\n- **TOVA** (W4404782921) — \"training-free compression policy\" (C1); token omission via attention = heavy-hitter-style eviction (C2); \"4.8× higher throughput\" (C3).\n- **Keyformer** (W4392867129) — inference-time approach (C1); retains key tokens (≈90% of attention weight) via score function (C2); \"2.1× latency, 2.4× token-generation throughput\" (C3).\n- **BinaryPC** (W7196944040) — \"training-free, data-aware hashing-based sparse attention\" (C1/C2 — hashing to select KV pairs; note: deterministic binary-PCA hashing rather than random-projection LSH); \"3.56× end-to-end decoding throughput over FlashAttention\" (C3).\n- **PyramidInfer** (W4402670433) — retains crucial KVs \"by consistency in attention weights\" (C2); \"2.2× throughput vs Accelerate\" (C3); inference-time method (C1).\n- **IntentKV** (W7166820590) — retains blocks with high cumulative attention (C2); \"6.3× increase in decoding speed\" (C3); purely inference-time analysis (C1).\n- **LongFlow** (W7135185364) — token eviction via attention-derived importance metric (C2); \"11.8× throughput improvement\" (C3); no training described (C1).\n- **ThinKV** (W4414815213) — progressively evicts tokens from less-critical thoughts by attention-derived importance (C2); \"5.8× higher inference throughput\" (C3); no training described (C1).\n- **SmallKV** (W7197051966) — selects critical tokens by attention scores (verified quote \"the same as SmallKV\") (C2); \"1.75–2.56× higher throughput\" (C3); uses off-the-shelf small model, no training (C1).\n\n```json\n{\n  \"recommended_ids\": [\"oa:W7133224090\", \"oa:W4407806278\", \"oa:W4404312786\", \"oa:W4405765355\", \"oa:W7225123882\", \"oa:W4415798413\", \"oa:W4404782921\", \"oa:W4392867129\", \"oa:W7196944040\", \"oa:W4402670433\", \"oa:W7166820590\", \"oa:W7135185364\", \"oa:W4414815213\", \"oa:W7197051966\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W7133244816\", \"reason\": \"Scissorhands: pivotal-token (heavy-hitter) eviction verified, but abstract-only corpus gives no wall-clock throughput/latency numbers (only 5x memory reduction) - C3 unverified\"},\n    {\"paper_id\": \"oa:W4402671799\", \"reason\": \"NACL: attention-score proxy-token eviction verified, but no decoding throughput/latency figure verifiable from abstract - C3 unverified\"},\n    {\"paper_id\": \"oa:W4399414358\", \"reason\": \"PyramidKV: SnapKV-style attention selection + pyramidal budget, but abstract reports only memory/accuracy - C3 unverified\"},\n    {\"paper_id\": \"oa:W4387355950\", \"reason\": \"FastGen: training-free verified, but only GPU memory claims in abstract; mechanism is head-type profiling (local/special/frequency), heavy-hitter eviction only partial - C3 unverified, C2 partial\"},\n    {\"paper_id\": \"oa:W4394661753\", \"reason\": \"SqueezeAttention: 2.2x throughput verified, but the sequence-wise token-selection algorithms it wraps are unnamed in abstract - C2 (heavy-hitter use) unverified\"},\n    {\"paper_id\": \"oa:W4415101136\", \"reason\": \"SAGE-KV: top-k self-attention eviction (C2 ok) but only memory-efficiency figures - C3 unverified\"},\n    {\"paper_id\": \"oa:W7166882967\", \"reason\": \"ContrastKV: ~50% decode latency reduction, but 'contrastive semantic + non-semantic' fusion signal is not clearly attention heavy-hitter - C2 unverified\"},\n    {\"paper_id\": \"oa:W4407128530\", \"reason\": \"FastKV: 2.87x decoding speedup, but 'salient KV entry' selection signal unverified from abstract - C2 unverified\"},\n    {\"paper_id\": \"oa:W7165770469\", \"reason\": \"Nexus Sampling: training-free + decode throughput table verified, but uses weighted reservoir sampling (randomized retention), neither deterministic heavy-hitter top-K nor hashing - C2 borderline/fails\"},\n    {\"paper_id\": \"oa:W4407208976\", \"reason\": \"Twilight: 3.9x per-token latency, but is a top-p budgeting wrapper over sparse-attention selectors; prunes compute rather than evicting cache - C2 borderline\"},\n    {\"paper_id\": \"oa:W7128367917\", \"reason\": \"SOCKET: LSH-based scoring verified, but 'up to ~1.5x higher throughput than FlashAttention' is ambiguous kernel-level vs end-to-end decode - C3 unverified\"},\n    {\"paper_id\": \"oa:W7170150906\", \"reason\": \"Spectral-LSH: training-free SimHash prompt compression; operates pre-model on prompts, and only 'total latency'/prefill trade-offs reported - decode throughput and KV-cache scope unverified\"},\n    {\"paper_id\": \"oa:W7127436493\", \"reason\": \"LASER-KV: Exact-LSH recall verified, but no latency/throughput numbers in abstract - C3 unverified\"},\n    {\"paper_id\": \"oa:W4417105316\", \"reason\": \"Sparse-dLLM: training-free pivotal-token eviction + 10x throughput, but targets non-autoregressive diffusion LLM caching, not standard KV cache - scope borderline\"},\n    {\"paper_id\": \"oa:W4407759163\", \"reason\": \"Tactic: selects tokens by cumulative attention scores via clustering/distribution-fitting - dynamic selection, not heavy-hitter eviction nor hashing - C2 borderline\"},\n    {\"paper_id\": \"oa:W4402857639\", \"reason\": \"LazyLLM: training-free progressive pruning; only prefill TTFT speedup (2.34x) verified, not decode throughput - C3 borderline fails\"},\n    {\"paper_id\": \"oa:W7224245099\", \"reason\": \"AnchorKV: only prefill-latency speedup (2.7x) reported - C3 fails for decoding\"},\n    {\"paper_id\": \"oa:W4404782141\", \"reason\": \"K-Norm (L2-norm eviction): predicts heavy hitters via key norms, not attention/LSH; no speedup verifiable - C2/C3 borderline\"},\n    {\"paper_id\": \"oa:W4415957662\", \"reason\": \"MPCache: accumulated-attention eviction verified, but latency gains are in MPC/cryptographic inference setting and no explicit training-free statement - uncertain\"},\n    {\"paper_id\": \"oa:W7224271966\", \"reason\": \"HachiWare: 9.44-16.5x throughput, but 'semantic-critical' branch-selection mechanism unclear from abstract - C2 unverified\"},\n    {\"paper_id\": \"oa:W4391871644\", \"reason\": \"LESS: add-on constant-size recurrence cache paired with evictors; no speedup numbers - C3 unverified\"},\n    {\"paper_id\": \"oa:W7166844924\", \"reason\": \"HeteroCache: 3x decode speedup, but selection via attention-drift monitors/head weighting, not heavy-hitter or hashing - C2 unverified\"},\n    {\"paper_id\": \"oa:W4406071672\", \"reason\": \"Ada-KV: head-wise budget allocator over prior evictors; no wall-clock results - C3 fails, C2 delegated to other methods\"},\n    {\"paper_id\": \"oa:W4387294617\", \"reason\": \"StreamingLLM: attention-sink + sliding window - no heavy-hitter scoring or hashing - C2 fails\"},\n    {\"paper_id\": \"oa:W4399794499\", \"reason\": \"Quest: query-aware page selection via min-max key metadata - not heavy-hitter eviction nor hashing - C2 fails\"},\n    {\"paper_id\": \"oa:W4389600390\", \"reason\": \"SparQ: top-k selection via approximate dot products - not eviction nor hashing - C2 fails\"},\n    {\"paper_id\": \"oa:W4415797534\", \"reason\": \"MInference: A-shape/vertical-slash sparse patterns - not heavy-hitter eviction nor hashing - C2 fails\"},\n    {\"paper_id\": \"oa:W4414197699\", \"reason\": \"ClusterKV: k-means clustering recall - clustering is not LSH/randomized hashing - C2 fails\"},\n    {\"paper_id\": \"oa:W4412889578\", \"reason\": \"Squeezed Attention: offline k-means centroid prediction - not hashing nor heavy-hitter eviction - C2 fails\"},\n    {\"paper_id\": \"oa:W4404340748\", \"reason\": \"ShadowKV: low-rank key-cache retrieval - not heavy-hitter eviction nor hashing - C2 fails\"},\n    {\"paper_id\": \"oa:W7196977676\", \"reason\": \"KeyDiff: key-similarity eviction, explicitly 'does not rely on attention scores'; no hashing - C2 fails\"},\n    {\"paper_id\": \"oa:W4403571350\", \"reason\": \"DuoAttention: retrieval-head assignment learned via optimization on synthetic data - C1 fails\"},\n    {\"paper_id\": \"oa:W4405627519\", \"reason\": \"HashAttention: uses 'learned mapping functions' for Hamming codes - C1 fails\"},\n    {\"paper_id\": \"oa:W4412944640\", \"reason\": \"HATA: 'trainable' learning-to-hash top-k attention - C1 fails\"},\n    {\"paper_id\": \"oa:W7155164613\", \"reason\": \"DASH-KV: asymmetric deep hashing (learned hash nets) - C1 fails\"},\n    {\"paper_id\": \"oa:W7197011314\", \"reason\": \"AttentionPredictor: learns conv model to predict attention - C1 fails\"},\n    {\"paper_id\": \"oa:W7202188789\", \"reason\": \"DistillCache: RL-trained eviction policy - C1 fails\"},\n    {\"paper_id\": \"oa:W7162449816\", \"reason\": \"IndexMem: learnable indexer - C1 fails\"},\n    {\"paper_id\": \"oa:W4415276756\", \"reason\": \"NOSA: trainable sparse attention - C1 fails\"},\n    {\"paper_id\": \"oa:W7116895983\", \"reason\": \"WG-KV/KV Admission: learned write-gating - C1 fails\"},\n    {\"paper_id\": \"oa:W7214952853\", \"reason\": \"KV-Kaizen: learned per-layer selector - C1 fails\"},\n    {\"paper_id\": \"oa:W4417028084\", \"reason\": \"TRIM-KV: learned retention gates - C1 fails\"},\n    {\"paper_id\": \"oa:W7163707556\", \"reason\": \"SlimKV: low-rank-aware training of beacon projections - C1 fails\"},\n    {\"paper_id\": \"oa:W4416139150\", \"reason\": \"DMS/hyper-scaling: requires 1K training steps - C1 fails\"},\n    {\"paper_id\": \"oa:W4405035770\", \"reason\": \"POD: post-training adaptation - C1 fails\"},\n    {\"paper_id\": \"oa:W2994673210\", \"reason\": \"Reformer: LSH attention is a trained architecture, not a training-free deployment method - C1 fails\"},\n    {\"paper_id\": \"oa:W4417447109\", \"reason\": \"Hold Onto That Thought: benchmarking/assessment study, not an original method\"},\n    {\"paper_id\": \"oa:W4417054401\", \"reason\": \"Rethinking KV Cache Compression: empirical analysis/benchmark, not an original algorithm\"},\n    {\"paper_id\": \"oa:W4414804970\", \"reason\": \"The Pitfalls of KV Cache Compression: analysis study of existing methods\"},\n    {\"paper_id\": \"oa:W4413014966\", \"reason\": \"EMPIRIC: oracle/vision study, not a deployable method\"},\n    {\"paper_id\": \"oa:W4405434119\", \"reason\": \"SCBench: benchmark\"},\n    {\"paper_id\": \"oa:W7218129460\", \"reason\": \"SR-KV: survey + proposal paper\"},\n    {\"paper_id\": \"oa:W7203467034\", \"reason\": \"vToken: memory-management layer, not a selection algorithm\"},\n    {\"paper_id\": \"oa:W7161735677\", \"reason\": \"VeriCache: method-agnostic verification framework, no own heavy-hitter/LSH selection\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W7133224090\": {\"C1\": \"inference-time KV-cache eviction policy applied to pretrained OPT/LLaMA/GPT-NeoX; no learned components or fine-tuning\", \"C2\": \"fulltext: 'a small set of influential tokens... named heavy-hitters'; eviction formulated as dynamic submodular problem\", \"C3\": \"fulltext: 'improve end-to-end throughput and decrease latency in wall-clock'; generation throughput metric; up to 29x throughput, 1.9x lower latency\"},\n    \"oa:W4407806278\": {\"C1\": \"fulltext: 'RocketKV presents a novel, training-free approach to KV cache compression'\", \"C2\": \"stage-1 permanent eviction 'directly adopt[s] SnapKV' = aggregated attention-score token selection (heavy hitter)\", \"C3\": \"abstract: 'end-to-end speedup of up to 3.7x ... in the decode phase on an NVIDIA A100'\"},\n    \"oa:W4404312786\": {\"C1\": \"heterogeneous system built on LSH hash tables + sampling; no learned components (inference-time approximation)\", \"C2\": \"abstract: 'MagicPIG, a heterogeneous system based on Locality Sensitive Hashing (LSH)' to select keys/values\", \"C3\": \"abstract: 'improve decoding throughput by up to 5x across various GPU hardware ... 54ms decoding latency on a single RTX 4090'\"},\n    \"oa:W4405765355\": {\"C1\": \"inference-time eviction algorithm; random Gaussian projections, no training\", \"C2\": \"fulltext: 'Apply Locality-Sensitive Hashing (LSH) to key and query vectors using random projections, compute Hamming distances' for eviction ranking\", \"C3\": \"fulltext: 'we report decoding and prefilling speed in tokens per second'\"},\n    \"oa:W7225123882\": {\"C1\": \"abstract: 'locality-sensitive hashing (LSH) as a lightweight, training-free coarse partitioning layer'\", \"C2\": \"LSH buckets for similarity-preserving organization of global KV entries (select KVs)\", \"C3\": \"abstract: 'significantly reduces end-to-end inference latency'\"},\n    \"oa:W4415798413\": {\"C1\": \"fulltext: 'efficient and fine-tuning-free algorithm'\", \"C2\": \"selects clustered important KV positions via observation-window attention scores (heavy-hitter lineage)\", \"C3\": \"abstract: '3.6x increase in generation speed' on A100-80GB\"},\n    \"oa:W4404782921\": {\"C1\": \"abstract: 'training-free compression policy - Token Omission Via Attention (TOVA)'\", \"C2\": \"omits tokens by attention score = heavy-hitter eviction\", \"C3\": \"abstract: 'translates to 4.8X higher throughput'\"},\n    \"oa:W4392867129\": {\"C1\": \"inference-time score-function approach on GPT-J/Cerebras-GPT/MPT\", \"C2\": \"retains only 'key tokens' holding ~90% of attention weight - heavy-hitter selection\", \"C3\": \"abstract: 'reduces inference latency by 2.1x and improves token generation throughput by 2.4x'\"},\n    \"oa:W7196944040\": {\"C1\": \"abstract: 'training-free, data-aware hashing-based sparse attention ... without requiring gradient-based training'\", \"C2\": \"binary hash codes + hash function select KV pairs (hashing-based selection; PCA-constructed rather than random-projection LSH)\", \"C3\": \"abstract: 'improves end-to-end decoding throughput by 3.56x over the FlashAttention kernel'\"},\n    \"oa:W4402670433\": {\"C1\": \"inference-time layer-wise compression, no training described\", \"C2\": \"retains 'crucial keys and values that influence future generations ... extract[ed] by the consistency in attention weights' - heavy-hitter retention\", \"C3\": \"abstract: 'improves 2.2x throughput compared to Accelerate'\"},\n    \"oa:W7166820590\": {\"C1\": \"eviction method built on attention-distribution analysis only; no training described\", \"C2\": \"picks 'blocks that acquire high cumulative attention' - heavy-hitter-style block eviction\", \"C3\": \"abstract: '6.3x increase in decoding speed and 7.8x enhancement in memory efficiency'\"},\n    \"oa:W7135185364\": {\"C1\": \"importance-estimation metric fused into FlashAttention-style kernel; no training described\", \"C2\": \"token eviction driven by attention-computation intermediate importance - heavy-hitter eviction\", \"C3\": \"abstract: 'up to an 11.8x throughput improvement with 80% KV cache compression'\"},\n    \"oa:W4414815213\": {\"C1\": \"thought-adaptive compression framework + PagedAttention kernel; no training described\", \"C2\": \"progressive eviction of tokens from less-critical thoughts by attention-sparsity-derived importance\", \"C3\": \"abstract: 'up to 5.8x higher inference throughput over state-of-the-art baselines'\"},\n    \"oa:W7197051966\": {\"C1\": \"uses off-the-shelf smaller LLM's attention to guide compression; no training described\", \"C2\": \"fulltext: 'These methods select critical tokens according to their attention scores, which is the same as SmallKV' - heavy-hitter selection\", \"C3\": \"abstract: '1.75-2.56 times higher throughput than baseline methods'\"}\n  },\n  \"notes\": \"14 papers verified against all three conditions. Highest confidence: H2O (canonical heavy-hitter eviction with wall-clock throughput/latency), RocketKV (explicit training-free + SnapKV eviction + 3.7x A100 end-to-end), MagicPIG/HashEvict/LSH-KV/BinaryPC (hashing-based selection with reported decode throughput/latency), SnapKV/TOVA/Keyformer/PyramidInfer (attention-score 'important token' retention with reported speedups). Tail-confidence: IntentKV, LongFlow, ThinKV, SmallKV (abstract-verified; training-freeness inferred from fully-described inference-only methods). Key exclusions: StreamingLLM/Quest/SparQ/MInference/ClusterKV/SqueezedAttention/ShadowKV/KeyDiff fail C2 (no heavy-hitter eviction, no LSH/hashing); DuoAttention/HashAttention/HATA/DASH-KV/AttentionPredictor/DistillCache/IndexMem/NOSA/WG-KV/KV-Kaizen/TRIM-KV/SlimKV/DMS/POD/Reformer fail C1 (learned components or training); Scissorhands/NACL/PyramidKV/FastGen/SqueezeAttention/SAGE-KV/ChunkKV/LASER-KV/MPCache unverifiable on C3 (or C2) from available text; SCBench/Pitfalls/Rethinking-KV/EMPIRIC/SR-KV are benchmarks, analyses, or surveys. Nexus Sampling kept uncertain (reservoir sampling is randomized but neither heavy-hitter top-K nor hashing); Twilight/Tactic kept uncertain (attention-mass selection without eviction); SOCKET uncertain (1.5x claim is vs FlashAttention kernel, end-to-end unclear); Sparse-dLLM uncertain (diffusion-LM caching scope).\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b1_e3_q1_kv_cache_lsh_r1.json",
+    "repeat_index": 1,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 44,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 10,
+      "abstract_fallback": 34,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 1491365,
+    "api_completion_tokens": 60812,
+    "api_total_tokens": 1552177,
+    "api_cached_tokens": 1350208,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 43,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W7133224090",
+      "oa:W4407806278",
+      "oa:W4404312786",
+      "oa:W4405765355",
+      "oa:W7225123882",
+      "oa:W4415798413",
+      "oa:W4404782921",
+      "oa:W4392867129",
+      "oa:W7196944040",
+      "oa:W4402670433",
+      "oa:W7166820590",
+      "oa:W7135185364",
+      "oa:W4414815213",
+      "oa:W7197051966"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W7133244816",
+      "oa:W4402671799",
+      "oa:W4399414358",
+      "oa:W4387355950",
+      "oa:W4394661753",
+      "oa:W4415101136",
+      "oa:W7166882967",
+      "oa:W4407128530",
+      "oa:W7165770469",
+      "oa:W4407208976",
+      "oa:W7128367917",
+      "oa:W7170150906",
+      "oa:W7127436493",
+      "oa:W4417105316",
+      "oa:W4407759163",
+      "oa:W4402857639",
+      "oa:W7224245099",
+      "oa:W4404782141",
+      "oa:W4415957662",
+      "oa:W7224271966",
+      "oa:W4391871644",
+      "oa:W7166844924",
+      "oa:W4406071672",
+      "oa:W4387294617",
+      "oa:W4399794499",
+      "oa:W4389600390",
+      "oa:W4415797534",
+      "oa:W4414197699",
+      "oa:W4412889578",
+      "oa:W4404340748",
+      "oa:W7196977676",
+      "oa:W4403571350",
+      "oa:W4405627519",
+      "oa:W4412944640",
+      "oa:W7155164613",
+      "oa:W7197011314",
+      "oa:W7202188789",
+      "oa:W7162449816",
+      "oa:W4415276756",
+      "oa:W7116895983",
+      "oa:W7214952853",
+      "oa:W4417028084",
+      "oa:W7163707556",
+      "oa:W4416139150",
+      "oa:W4405035770",
+      "oa:W2994673210",
+      "oa:W4417447109",
+      "oa:W4417054401",
+      "oa:W4414804970",
+      "oa:W4413014966",
+      "oa:W4405434119",
+      "oa:W7218129460",
+      "oa:W7203467034",
+      "oa:W7161735677"
+    ],
+    "evidence_by_paper": {
+      "oa:W7133224090": {
+        "C1": "inference-time KV-cache eviction policy applied to pretrained OPT/LLaMA/GPT-NeoX; no learned components or fine-tuning",
+        "C2": "fulltext: 'a small set of influential tokens... named heavy-hitters'; eviction formulated as dynamic submodular problem",
+        "C3": "fulltext: 'improve end-to-end throughput and decrease latency in wall-clock'; generation throughput metric; up to 29x throughput, 1.9x lower latency"
+      },
+      "oa:W4407806278": {
+        "C1": "fulltext: 'RocketKV presents a novel, training-free approach to KV cache compression'",
+        "C2": "stage-1 permanent eviction 'directly adopt[s] SnapKV' = aggregated attention-score token selection (heavy hitter)",
+        "C3": "abstract: 'end-to-end speedup of up to 3.7x ... in the decode phase on an NVIDIA A100'"
+      },
+      "oa:W4404312786": {
+        "C1": "heterogeneous system built on LSH hash tables + sampling; no learned components (inference-time approximation)",
+        "C2": "abstract: 'MagicPIG, a heterogeneous system based on Locality Sensitive Hashing (LSH)' to select keys/values",
+        "C3": "abstract: 'improve decoding throughput by up to 5x across various GPU hardware ... 54ms decoding latency on a single RTX 4090'"
+      },
+      "oa:W4405765355": {
+        "C1": "inference-time eviction algorithm; random Gaussian projections, no training",
+        "C2": "fulltext: 'Apply Locality-Sensitive Hashing (LSH) to key and query vectors using random projections, compute Hamming distances' for eviction ranking",
+        "C3": "fulltext: 'we report decoding and prefilling speed in tokens per second'"
+      },
+      "oa:W7225123882": {
+        "C1": "abstract: 'locality-sensitive hashing (LSH) as a lightweight, training-free coarse partitioning layer'",
+        "C2": "LSH buckets for similarity-preserving organization of global KV entries (select KVs)",
+        "C3": "abstract: 'significantly reduces end-to-end inference latency'"
+      },
+      "oa:W4415798413": {
+        "C1": "fulltext: 'efficient and fine-tuning-free algorithm'",
+        "C2": "selects clustered important KV positions via observation-window attention scores (heavy-hitter lineage)",
+        "C3": "abstract: '3.6x increase in generation speed' on A100-80GB"
+      },
+      "oa:W4404782921": {
+        "C1": "abstract: 'training-free compression policy - Token Omission Via Attention (TOVA)'",
+        "C2": "omits tokens by attention score = heavy-hitter eviction",
+        "C3": "abstract: 'translates to 4.8X higher throughput'"
+      },
+      "oa:W4392867129": {
+        "C1": "inference-time score-function approach on GPT-J/Cerebras-GPT/MPT",
+        "C2": "retains only 'key tokens' holding ~90% of attention weight - heavy-hitter selection",
+        "C3": "abstract: 'reduces inference latency by 2.1x and improves token generation throughput by 2.4x'"
+      },
+      "oa:W7196944040": {
+        "C1": "abstract: 'training-free, data-aware hashing-based sparse attention ... without requiring gradient-based training'",
+        "C2": "binary hash codes + hash function select KV pairs (hashing-based selection; PCA-constructed rather than random-projection LSH)",
+        "C3": "abstract: 'improves end-to-end decoding throughput by 3.56x over the FlashAttention kernel'"
+      },
+      "oa:W4402670433": {
+        "C1": "inference-time layer-wise compression, no training described",
+        "C2": "retains 'crucial keys and values that influence future generations ... extract[ed] by the consistency in attention weights' - heavy-hitter retention",
+        "C3": "abstract: 'improves 2.2x throughput compared to Accelerate'"
+      },
+      "oa:W7166820590": {
+        "C1": "eviction method built on attention-distribution analysis only; no training described",
+        "C2": "picks 'blocks that acquire high cumulative attention' - heavy-hitter-style block eviction",
+        "C3": "abstract: '6.3x increase in decoding speed and 7.8x enhancement in memory efficiency'"
+      },
+      "oa:W7135185364": {
+        "C1": "importance-estimation metric fused into FlashAttention-style kernel; no training described",
+        "C2": "token eviction driven by attention-computation intermediate importance - heavy-hitter eviction",
+        "C3": "abstract: 'up to an 11.8x throughput improvement with 80% KV cache compression'"
+      },
+      "oa:W4414815213": {
+        "C1": "thought-adaptive compression framework + PagedAttention kernel; no training described",
+        "C2": "progressive eviction of tokens from less-critical thoughts by attention-sparsity-derived importance",
+        "C3": "abstract: 'up to 5.8x higher inference throughput over state-of-the-art baselines'"
+      },
+      "oa:W7197051966": {
+        "C1": "uses off-the-shelf smaller LLM's attention to guide compression; no training described",
+        "C2": "fulltext: 'These methods select critical tokens according to their attention scores, which is the same as SmallKV' - heavy-hitter selection",
+        "C3": "abstract: '1.75-2.56 times higher throughput than baseline methods'"
+      }
+    }
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "plain_bm25"
+  ]
+}

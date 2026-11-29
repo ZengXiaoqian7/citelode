@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4402385967",
+  "title": "Citekit: A Modular Toolkit for Large Language Model Citation Generation",
+  "year": 2024,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 123,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Evaluation > 4.3 Settings",
+      "verbatim_quote": "For evaluation of citation quality, we adopt a TRUE model ( Honovich et al., 2022 ) to verify if the cited documents could entail the generated statement."
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Evaluation > 4.1 Baselines and metrics",
+      "verbatim_quote": "We use metrics from ALCE for evaluation, including fluency, correctness, rouge, citation recall, and precision."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Evaluation > 4.3 Settings",
+      "verbatim_quote": "For retrieving documents relevant to the query, we use 5 documents by default."
+    }
+  ],
+  "rationale": "The paper proposes the Citekit citation-generation framework and its own PEEP pipeline, which it evaluates alongside prior methods; it is not solely an overview. Its evaluation reports citation precision and recall and uses a TRUE entailment model to check generated statements against cited documents, while PEEP uses the default retrieved-document setting. Although the toolkit also implements a recitation-augmented baseline, that baseline does not make PEEP a document-ID memorization method.",
+  "judge_model_id": "gpt-6.1-terra"
+}

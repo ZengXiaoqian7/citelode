@@ -1,0 +1,179 @@
+{
+  "record": {
+    "task_id": "e3_q7_linear_attention_hardware",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 17,
+    "elapsed_ms": 286997.04,
+    "payload_tokens_total": 36230,
+    "payload_tokens_exploration": 18568,
+    "payload_tokens_verification": 17662,
+    "cumulative_conversation_tokens": 592494,
+    "recommended_ids": [
+      "oa:W4389326242",
+      "oa:W4389713725",
+      "oa:W4415795816",
+      "oa:W7138304954",
+      "oa:W7162071591",
+      "oa:W7164035206",
+      "oa:W7155494918",
+      "oa:W4415795674",
+      "oa:W4415330309",
+      "oa:W7160622938"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q7_linear_attention_hardware.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "The search revealed GDN-2 actually does report \"Figure 2: Training throughput on a H100 GPU\" plus decoding latency analysis — it satisfies all conditions. My verification is now complete.\n\n## Summary of findings\n\n**Fully verified (all 3 conditions confirmed in retrieved text):**\n\n| Paper | C1 (O(L), no full softmax) | C2 (custom GPU kernel) | C3 (throughput + PPL + benchmarks) |\n|---|---|---|---|\n| **Mamba** (W4389326242) | \"computation and memory scales linearly in sequence length\" | Hardware-aware selective scan in SRAM, fused scan \"avoiding the cost of materializing all the large parameters in HBM\" | Efficiency benchmark appendix + scaling-law PPL + zero-shot downstream table |\n| **GLA** (W4389713725) | \"All models have linear space complexity\" | FlashLinearAttention: SRAM/HBM IO analysis, chunkwise materialization trade-offs | \"significantly higher throughput than a similarly sized Mamba\"; PPL + zero-shot |\n| **DeltaNet/parallel** (W4415795816) | Recurrent form \"O(Ld²)\", chunkwise WY form | Custom recurrent + chunkwise kernels; SRAM-sized Householder blocks | Figure 6 training throughput; PPL + zero-shot (up to 3B) |\n| **Mamba-3** (W7138304954) | MIMO SSM, chunked algorithm | Released Triton SISO/MIMO kernels with fusion structure | Prefill speed table + wall-clock decode latency; PPL + zero-shot suite |\n| **Gated DeltaNet-2** (W7162071591) | Linear-time recurrence, chunkwise linear complexity | UT transform + \"fused Triton kernels\" | Figure 2 H100 training throughput + Blackwell decode latency; PPL + zero-shot |\n| **Q-Delta** (W7164035206) | O(LD²) linear complexity | \"hardware-efficient chunkwise-parallel Triton implementation\" | Figure 4(b) single-GPU tokens/sec throughput; LM + zero-shot commonsense |\n| **Preconditioned DeltaNet** (W7155494918) | Chunkwise parallel linear recurrence | \"We implement custom Triton kernels for the PGDN and PKDA recurrences\" | Figure 3 tokens/sec on 8×H100; PPL + zero-shot |\n| **GSA** (W4415795674) | Linear-time, chunkwise | Chunkwise parallel form, Triton-based FLA implementation | Training speed, inference latency (s), memory figs; PPL + zero-shot |\n| **Comba** (W4415330309) | O(LD²) linear RNN | \"chunk-wise parallel operator using Triton\" | Operator speed benchmark (fwd+bwd), 40% speedup, GPU-hours; PPL + zero-shot + recall |\n| **MDN** (W7160622938) | Linear attention (abstract) | \"leverages Triton kernels\" (abstract) | Training throughput + downstream benchmarks claimed (abstract-level only) |\n\n**Notable exclusions:** KLA explicitly reuses the GDN kernel (\"No new CUDA kernel... required\") → fails C2. Samba reuses Mamba's Triton kernel + SWA/FlashAttention, introduces no new kernel, and is hybrid → fails C2. Mamba-2, GDN, TransNormerLLM, RetNet, Griffin, TTT, Based, LA-2, HGRN2, xLSTM, RWKV-5/6/7, Titans, ATLAS, MesaNet, DeltaProduct, Longhorn, Log-Linear Attention are all abstract-only in this corpus so kernel/throughput/benchmark conditions remain unverified. Surveys (Linear Attention survey, Mamba-360), analysis papers, distillation/linearization methods (Mamba-in-Llama, LoLCATs), serving kernels (KVBuffer, DeltaLog, ReWY), and hybrid model releases (MiniMax-01/M1, Kimi K3, Hymba) are excluded per scope.\n\n```json\n{\n  \"recommended_ids\": [\n    \"oa:W4389326242\",\n    \"oa:W4389713725\",\n    \"oa:W4415795816\",\n    \"oa:W7138304954\",\n    \"oa:W7162071591\",\n    \"oa:W7164035206\",\n    \"oa:W7155494918\",\n    \"oa:W4415795674\",\n    \"oa:W4415330309\",\n    \"oa:W7160622938\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W4399317989\", \"reason\": \"Mamba-2: abstract-only in corpus; SSD kernel/IO-aware details and wall-clock throughput/benchmark specifics unverified from returned text\"},\n    {\"paper_id\": \"oa:W4405254248\", \"reason\": \"Gated DeltaNet: abstract-only; custom kernel and throughput reporting unverified\"},\n    {\"paper_id\": \"oa:W4385374362\", \"reason\": \"TransNormerLLM: abstract-only; Lightning Attention kernel details and downstream/recall benchmarks unverified\"},\n    {\"paper_id\": \"oa:W4384648484\", \"reason\": \"RetNet: abstract-only; chunkwise is an algorithmic representation, no custom GPU kernel claim verified - likely fails C2\"},\n    {\"paper_id\": \"oa:W6891815739\", \"reason\": \"Griffin/Hawk: abstract-only; no custom kernel claim found - likely fails C2\"},\n    {\"paper_id\": \"oa:W4400435102\", \"reason\": \"TTT layers: no custom hardware-aware GPU kernel proposed (dual-form minibatch); fails C2\"},\n    {\"paper_id\": \"oa:W4401157551\", \"reason\": \"Based: abstract-only; throughput claim is generation/decode (not training/prefill); C3 unverified\"},\n    {\"paper_id\": \"oa:W4390784623\", \"reason\": \"Lightning Attention-2: abstract-only; Triton IO-aware kernel verified but perplexity/downstream benchmark reporting unverified\"},\n    {\"paper_id\": \"oa:W4394782164\", \"reason\": \"HGRN2: abstract-only; kernel and throughput unverified\"},\n    {\"paper_id\": \"oa:W7133201027\", \"reason\": \"HGRN: abstract-only; all conditions unverified\"},\n    {\"paper_id\": \"oa:W4394708852\", \"reason\": \"RWKV-5/6 Eagle & Finch: abstract-only; kernel and benchmark conditions unverified\"},\n    {\"paper_id\": \"oa:W6967103305\", \"reason\": \"RWKV-7 Goose: abstract-only; C1/C2 unverified\"},\n    {\"paper_id\": \"oa:W4389524555\", \"reason\": \"RWKV-4: abstract-only; no kernel claim in paper text\"},\n    {\"paper_id\": \"oa:W4415795940\", \"reason\": \"xLSTM: abstract-only; kernel/throughput unverified\"},\n    {\"paper_id\": \"oa:W4406032263\", \"reason\": \"Titans: abstract-only; C2/C3 unverified; also hybrid memory-attention variants\"},\n    {\"paper_id\": \"oa:W4416076766\", \"reason\": \"MesaNet: abstract-only; kernel/throughput unverified\"},\n    {\"paper_id\": \"oa:W4416613151\", \"reason\": \"ATLAS: abstract-only; kernel/throughput unverified\"},\n    {\"paper_id\": \"oa:W7196932094\", \"reason\": \"DeltaProduct: abstract-only; kernel/throughput unverified\"},\n    {\"paper_id\": \"oa:W4403849929\", \"reason\": \"Longhorn: abstract-only; all conditions unverified\"},\n    {\"paper_id\": \"oa:W4416076333\", \"reason\": \"Log-Linear Attention: abstract-only; kernel/throughput unverified; O(L log L) hierarchy not strictly O(L)\"},\n    {\"paper_id\": \"oa:W4399655853\", \"reason\": \"Samba: fulltext; reuses Mamba's Triton kernel + FlashAttention SWA - introduces no custom kernel; hybrid architecture, fails C2/scope\"},\n    {\"paper_id\": \"oa:W7160939302\", \"reason\": \"Kaczmarz Linear Attention: fulltext; explicitly states 'No new CUDA kernel... required', reuses GDN kernel - fails C2\"},\n    {\"paper_id\": \"oa:W7196934910\", \"reason\": \"Tiled Flash Linear Attention: kernel-only paper; LM perplexity/downstream benchmarks unverified\"},\n    {\"paper_id\": \"oa:W4416781483\", \"reason\": \"Gated KalmaNet: abstract-only; kernel claim verified but throughput/benchmarks unverified\"},\n    {\"paper_id\": \"oa:W7111083042\", \"reason\": \"GatedFWA: abstract-only; gated sliding-window variant, benchmark reporting unverified\"},\n    {\"paper_id\": \"oa:W7225388576\", \"reason\": \"Muir: abstract-only; throughput claimed but kernel claim unverified\"},\n    {\"paper_id\": \"oa:W7239855769\", \"reason\": \"Integral DeltaNet: abstract-only; kernel claim unverified\"},\n    {\"paper_id\": \"oa:W7224917818\", \"reason\": \"ParaTTT: abstract-only; kernel/throughput unverified\"},\n    {\"paper_id\": \"oa:W4403345285\", \"reason\": \"Rodimus*: abstract-only; kernel claim unverified\"},\n    {\"paper_id\": \"oa:W7214933320\", \"reason\": \"Triadic Linear Attention: abstract-only; C2/C3 unverified\"},\n    {\"paper_id\": \"oa:W7238754988\", \"reason\": \"SDG: abstract-only; all conditions unverified\"},\n    {\"paper_id\": \"oa:W7155208967\", \"reason\": \"FG2-GDN: abstract-only; C2/C3 unverified\"},\n    {\"paper_id\": \"oa:W7215031758\", \"reason\": \"Switching Linear Attention: abstract-only; C2/C3 unverified\"},\n    {\"paper_id\": \"oa:W7214795168\", \"reason\": \"MS-GLA: abstract-only; C2/C3 unverified\"},\n    {\"paper_id\": \"oa:W7223045314\", \"reason\": \"Kronecker Delta Rule: abstract-only; all conditions unverified\"},\n    {\"paper_id\": \"oa:W7225115770\", \"reason\": \"SparseGDN: abstract-only; C3 unverified\"},\n    {\"paper_id\": \"oa:W7214911879\", \"reason\": \"SMat-Attention: abstract-only; C2 unverified\"},\n    {\"paper_id\": \"oa:W4411119666\", \"reason\": \"ReGLA: abstract-only; C2/C3 unverified\"},\n    {\"paper_id\": \"oa:W4406465766\", \"reason\": \"MiniMax-01: hybrid model release reusing Lightning Attention; not an original pure subquadratic architecture with novel kernel\"},\n    {\"paper_id\": \"oa:W4415109214\", \"reason\": \"MiniMax-M1: hybrid reasoning model release; same scope exclusion\"},\n    {\"paper_id\": \"oa:W7171552453\", \"reason\": \"Kimi K3: frontier model release report; scope exclusion\"},\n    {\"paper_id\": \"oa:W4404649984\", \"reason\": \"Hymba: hybrid-head architecture; no new custom kernel\"},\n    {\"paper_id\": \"oa:W4415797412\", \"reason\": \"Mamba in the Llama: distillation method, not an original architecture\"},\n    {\"paper_id\": \"oa:W4403570531\", \"reason\": \"LoLCATs: linearization/conversion method, not a new architecture proposal\"},\n    {\"paper_id\": \"oa:W4406755454\", \"reason\": \"Test-time regression framework: unifying derivation framework; no verified custom kernel throughput\"},\n    {\"paper_id\": \"oa:W7161800193\", \"reason\": \"KVBuffer: inference serving engine, not an architecture paper\"},\n    {\"paper_id\": \"oa:W7203694502\", \"reason\": \"DeltaLog: decoding/serving optimization; no architecture training-throughput + benchmark story\"},\n    {\"paper_id\": \"oa:W7225199533\", \"reason\": \"ReWY: backward-kernel optimization only; no architecture + benchmarks\"},\n    {\"paper_id\": \"oa:W4389599535\", \"reason\": \"Zoology: synthetic recall benchmark; no LM perplexity/downstream pretraining eval\"},\n    {\"paper_id\": \"oa:W7127918771\", \"reason\": \"Survey of Linear Attention: survey - excluded\"},\n    {\"paper_id\": \"oa:W4395686592\", \"reason\": \"Mamba-360: survey - excluded\"},\n    {\"paper_id\": \"oa:W4416102280\", \"reason\": \"Systematic Analysis of Hybrid Linear Attention: analysis study, not an original architecture\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4389326242\": {\"C1\": \"Intro: 'computation and memory scales linearly in sequence length during training'; constant-time per-step inference\", \"C2\": \"Hardware-aware selective scan computed in SRAM; fused implementation 'avoiding the cost of materializing all the large parameters in HBM'\", \"C3\": \"Efficiency benchmark (scan op, 5x throughput claim) + LM perplexity scaling laws + Table 1 zero-shot downstream evaluations\"},\n    \"oa:W4389713725\": {\"C1\": \"Chunked GLA has linear space/time complexity vs quadratic parallel form\", \"C2\": \"FlashLinearAttention: explicit HBM/SRAM memory-hierarchy analysis; chunkwise materialization trade-off in Triton\", \"C3\": \"Sec 5.3 training throughput vs Mamba/Transformer++; perplexities + zero-shot evals at 340M/1.3B\"},\n    \"oa:W4415795816\": {\"C1\": \"DeltaNet recurrent form O(Ld^2); chunkwise parallel form over sequence length\", \"C2\": \"Custom recurrent kernel (2x over prior CUDA kernel) + memory-efficient Householder-product chunkwise kernels sized to GPU SRAM\", \"C3\": \"Figure 6 training throughput of 1.3B models; perplexity + zero-shot downstream up to 3B\"},\n    \"oa:W7138304954\": {\"C1\": \"MIMO selective SSM; chunked algorithm, linear scaling\", \"C2\": \"Released fused Triton SISO/MIMO kernels; kernel-fusion structure documented in App. G\", \"C3\": \"Table 6 kernel prefill speeds + wall-clock decode latency; validation perplexity + zero-shot suite (LAMBADA, HellaSwag, etc.)\"},\n    \"oa:W7162071591\": {\"C1\": \"Linear-time recurrent attention with fixed-size state; chunkwise form keeps linear complexity in L\", \"C2\": \"UT transform with 'fused Triton kernels'; gate-aware backward kernels (App. C)\", \"C3\": \"Figure 2 H100 training throughput + Blackwell decode-latency analysis; Table 2 LM + zero-shot commonsense\"},\n    \"oa:W7164035206\": {\"C1\": \"O(LD^2) linear-complexity chunkwise parallel form\", \"C2\": \"Triton kernel for both recurrent and chunkwise-parallel Q-Delta; 'hardware-efficient chunkwise-parallel Triton implementation'\", \"C3\": \"Figure 4(b) single-GPU tokens/sec throughput (50 training steps, 340M); LM + zero-shot commonsense benchmarks\"},\n    \"oa:W7155494918\": {\"C1\": \"Chunkwise parallel linear attention/recurrence (PDN, PGDN, PKDA)\", \"C2\": \"'We implement custom Triton kernels for the PGDN and PKDA recurrences' + preconditioner recurrence kernels\", \"C3\": \"Figure 3 tokens/sec training throughput on 8xH100; Table 1 perplexity + zero-shot commonsense\"},\n    \"oa:W4415795674\": {\"C1\": \"GSA linear-time sequence modeling; chunkwise form in App. A\", \"C2\": \"Chunkwise hardware-efficient algorithm implemented via Triton-based FLA library; O(Ndm) HBM materialization reduction\", \"C3\": \"Sec 4.1.4 efficiency: training speed, inference latency (s), memory footprint; perplexities + zero-shot commonsense (1.3B/2.7B)\"},\n    \"oa:W4415330309\": {\"C1\": \"O(LD^2) linear RNN with chunk-wise parallel training\", \"C2\": \"'We also implement a chunk-wise parallel operator using Triton'; operator speed benchmarked on A800\", \"C3\": \"Operator fwd+bwd speed figs, 40% forward speedup, pretraining GPU-hours; zero-shot commonsense + recall-intensive tasks + LM\"},\n    \"oa:W7160622938\": {\"C1\": \"Momentum DeltaNet = linear attention avoiding quadratic complexity (abstract)\", \"C2\": \"'leverages Triton kernels' (abstract)\", \"C3\": \"'comparable training throughput' + 'consistent performance improvements... across diverse downstream evaluation benchmarks' (abstract-level evidence only)\"}\n  },\n  \"notes\": \"Verified 9 papers on fulltext + 1 on complete abstract-level claims (MDN). Canonical qualifiers (Mamba, GLA, parallel DeltaNet) plus 2025-2026 follow-ons (Mamba-3, GDN-2, Q-Delta, PDN, GSA, Comba) satisfy C1-C3. Mamba-2, GDN, TransNormerLLM, RetNet, Griffin, RWKV family, xLSTM, TTT, Titans, ATLAS, DeltaProduct, Log-Linear Attention and most 2026 variants are only abstract-available in this corpus, so kernel/throughput/benchmark details could not be verified - listed as uncertain rather than recommended. KLA and Samba verified-but-failed C2 (reuse existing kernels / hybrid). Surveys, analyses, distillation/conversion methods, serving/decoding kernels, and hybrid model releases excluded.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q7_linear_attention_hardware.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 49,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 11,
+      "abstract_fallback": 38,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 563682,
+    "api_completion_tokens": 28812,
+    "api_total_tokens": 592494,
+    "api_cached_tokens": 510464,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 17,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4389326242",
+      "oa:W4389713725",
+      "oa:W4415795816",
+      "oa:W7138304954",
+      "oa:W7162071591",
+      "oa:W7164035206",
+      "oa:W7155494918",
+      "oa:W4415795674",
+      "oa:W4415330309",
+      "oa:W7160622938"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4399317989",
+      "oa:W4405254248",
+      "oa:W4385374362",
+      "oa:W4384648484",
+      "oa:W6891815739",
+      "oa:W4400435102",
+      "oa:W4401157551",
+      "oa:W4390784623",
+      "oa:W4394782164",
+      "oa:W7133201027",
+      "oa:W4394708852",
+      "oa:W6967103305",
+      "oa:W4389524555",
+      "oa:W4415795940",
+      "oa:W4406032263",
+      "oa:W4416076766",
+      "oa:W4416613151",
+      "oa:W7196932094",
+      "oa:W4403849929",
+      "oa:W4416076333",
+      "oa:W4399655853",
+      "oa:W7160939302",
+      "oa:W7196934910",
+      "oa:W4416781483",
+      "oa:W7111083042",
+      "oa:W7225388576",
+      "oa:W7239855769",
+      "oa:W7224917818",
+      "oa:W4403345285",
+      "oa:W7214933320",
+      "oa:W7238754988",
+      "oa:W7155208967",
+      "oa:W7215031758",
+      "oa:W7214795168",
+      "oa:W7223045314",
+      "oa:W7225115770",
+      "oa:W7214911879",
+      "oa:W4411119666",
+      "oa:W4406465766",
+      "oa:W4415109214",
+      "oa:W7171552453",
+      "oa:W4404649984",
+      "oa:W4415797412",
+      "oa:W4403570531",
+      "oa:W4406755454",
+      "oa:W7161800193",
+      "oa:W7203694502",
+      "oa:W7225199533",
+      "oa:W4389599535",
+      "oa:W7127918771",
+      "oa:W4395686592",
+      "oa:W4416102280"
+    ],
+    "evidence_by_paper": {
+      "oa:W4389326242": {
+        "C1": "Intro: 'computation and memory scales linearly in sequence length during training'; constant-time per-step inference",
+        "C2": "Hardware-aware selective scan computed in SRAM; fused implementation 'avoiding the cost of materializing all the large parameters in HBM'",
+        "C3": "Efficiency benchmark (scan op, 5x throughput claim) + LM perplexity scaling laws + Table 1 zero-shot downstream evaluations"
+      },
+      "oa:W4389713725": {
+        "C1": "Chunked GLA has linear space/time complexity vs quadratic parallel form",
+        "C2": "FlashLinearAttention: explicit HBM/SRAM memory-hierarchy analysis; chunkwise materialization trade-off in Triton",
+        "C3": "Sec 5.3 training throughput vs Mamba/Transformer++; perplexities + zero-shot evals at 340M/1.3B"
+      },
+      "oa:W4415795816": {
+        "C1": "DeltaNet recurrent form O(Ld^2); chunkwise parallel form over sequence length",
+        "C2": "Custom recurrent kernel (2x over prior CUDA kernel) + memory-efficient Householder-product chunkwise kernels sized to GPU SRAM",
+        "C3": "Figure 6 training throughput of 1.3B models; perplexity + zero-shot downstream up to 3B"
+      },
+      "oa:W7138304954": {
+        "C1": "MIMO selective SSM; chunked algorithm, linear scaling",
+        "C2": "Released fused Triton SISO/MIMO kernels; kernel-fusion structure documented in App. G",
+        "C3": "Table 6 kernel prefill speeds + wall-clock decode latency; validation perplexity + zero-shot suite (LAMBADA, HellaSwag, etc.)"
+      },
+      "oa:W7162071591": {
+        "C1": "Linear-time recurrent attention with fixed-size state; chunkwise form keeps linear complexity in L",
+        "C2": "UT transform with 'fused Triton kernels'; gate-aware backward kernels (App. C)",
+        "C3": "Figure 2 H100 training throughput + Blackwell decode-latency analysis; Table 2 LM + zero-shot commonsense"
+      },
+      "oa:W7164035206": {
+        "C1": "O(LD^2) linear-complexity chunkwise parallel form",
+        "C2": "Triton kernel for both recurrent and chunkwise-parallel Q-Delta; 'hardware-efficient chunkwise-parallel Triton implementation'",
+        "C3": "Figure 4(b) single-GPU tokens/sec throughput (50 training steps, 340M); LM + zero-shot commonsense benchmarks"
+      },
+      "oa:W7155494918": {
+        "C1": "Chunkwise parallel linear attention/recurrence (PDN, PGDN, PKDA)",
+        "C2": "'We implement custom Triton kernels for the PGDN and PKDA recurrences' + preconditioner recurrence kernels",
+        "C3": "Figure 3 tokens/sec training throughput on 8xH100; Table 1 perplexity + zero-shot commonsense"
+      },
+      "oa:W4415795674": {
+        "C1": "GSA linear-time sequence modeling; chunkwise form in App. A",
+        "C2": "Chunkwise hardware-efficient algorithm implemented via Triton-based FLA library; O(Ndm) HBM materialization reduction",
+        "C3": "Sec 4.1.4 efficiency: training speed, inference latency (s), memory footprint; perplexities + zero-shot commonsense (1.3B/2.7B)"
+      },
+      "oa:W4415330309": {
+        "C1": "O(LD^2) linear RNN with chunk-wise parallel training",
+        "C2": "'We also implement a chunk-wise parallel operator using Triton'; operator speed benchmarked on A800",
+        "C3": "Operator fwd+bwd speed figs, 40% forward speedup, pretraining GPU-hours; zero-shot commonsense + recall-intensive tasks + LM"
+      },
+      "oa:W7160622938": {
+        "C1": "Momentum DeltaNet = linear attention avoiding quadratic complexity (abstract)",
+        "C2": "'leverages Triton kernels' (abstract)",
+        "C3": "'comparable training throughput' + 'consistent performance improvements... across diverse downstream evaluation benchmarks' (abstract-level evidence only)"
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

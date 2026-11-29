@@ -1,0 +1,94 @@
+{
+  "record": {
+    "task_id": "e3_q4_learned_streaming_sketches",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 11,
+    "elapsed_ms": 298699.84,
+    "payload_tokens_total": 22819,
+    "payload_tokens_exploration": 11087,
+    "payload_tokens_verification": 11732,
+    "cumulative_conversation_tokens": 281246,
+    "recommended_ids": [
+      "oa:W7133241065",
+      "oa:W2909813108"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q4_learned_streaming_sketches_r2.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I now have sufficient evidence to finalize. Here's my assessment:\n\n## Summary of findings\n\n**Verified to satisfy all three conditions:**\n\n1. **`oa:W7133241065` — \"Improved Frequency Estimation Algorithms with and without Predictions\"** (fulltext verified): Explicitly targets \"best of both worlds\" — worst-case bounds even when \"the learned predictions have high error\"; a parsimonious heavy-hitter oracle integrated with hash-sketch counting (analyzed alongside Count-Min/Count-Sketch); experiments plot estimation error vs. fixed sketch size on **CAIDA** (50 min of Tier-1 ISP traffic) and **AOL** query logs plus synthetic Zipf.\n\n2. **`oa:W2909813108` — \"Learning-Based Frequency Estimation Algorithms\" (Hsu et al., ICLR'19)** (abstract-only, but corroborated): Abstract states streaming with \"limited storage,\" that the algorithms \"combine the benefits of machine learning with the formal guarantees available through algorithm theory,\" proving \"lower estimation errors than their non-learning counterparts,\" evaluated \"on two real-world datasets.\" Corpus fulltexts explicitly confirm the mechanism — \"Hsu et al. … utilized known hashing-based algorithms such as Count-Sketch and Count-Min Sketch\" — and the datasets — \"the same two real-world datasets and predictions from [36]: the CAIDA and AOL datasets.\"\n\n**Notable exclusions:**\n- **`oa:W2967227187` (Learned Freq. Est. under Zipfian)**: proves learned CM/CS bounds even with a *noisy* oracle, but its own Section 6 says the empirical evaluation is \"on a synthetic dataset\" → **synthetic-only, fails C3**.\n- **`oa:W4407129651` (Learned Space Saving)** and **`oa:W4407129792` (sliding-window LWCSS)**: real trace experiments + robustness analysis, but built on **counter-based** Space Saving/WCSS; Count-Min appears only in Related Work → fail C2's randomized-hashing-sketch mechanism.\n- **`oa:W3042441546` (learning optimal hashing)**: learns a hash assignment for CMS and evaluates on AOL, but its theorems are optimization reformulations; no verified worst-case bound under imperfect predictions → fails C2's bound component.\n- Neural/post-correction sketches (RatioSketch, LegoSketch, PS-ML, UCL-sketch, SketchBuilder, LLM-Sketch, MetaSketch) either attach an NN corrector rather than integrating predictions into a hashing sketch with proved worst-case bounds, or remain unverifiable from abstract-only text.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W7133241065\", \"oa:W2909813108\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W2967227187\", \"reason\": \"Learned CM/CS with noisy-oracle bounds, but Sec.6 states evaluation is 'on a synthetic dataset' — fails C3 (synthetic-only).\"},\n    {\"paper_id\": \"oa:W3042441546\", \"reason\": \"Learns optimal hashing for CMS; AOL experiments exist, but no verified formal worst-case error bound under imperfect predictions (bounds shown are reformulation/CMS-random-hashing).\"},\n    {\"paper_id\": \"oa:W4407129651\", \"reason\": \"LSS augments counter-based Space Saving; Count-Min/hashing only in Related Work — fails C2 mechanism despite real-data robustness study.\"},\n    {\"paper_id\": \"oa:W4407129792\", \"reason\": \"Sliding-window LWCSS extends counter-based WCSS; hashing sketches cited only as prior work — fails C2 mechanism.\"},\n    {\"paper_id\": \"oa:W4417448198\", \"reason\": \"OptLCMS: partitioned learned CMS + AOL error-vs-memory, but imperfect-prediction worst-case robustness not verified (FT_MISS); CAIDA explicitly not evaluated.\"},\n    {\"paper_id\": \"oa:W7238624529\", \"reason\": \"Abstract-only analysis of Hsu et al.'s LCMS (coverage statistic); real-data experiments and own algorithm's worst-case bounds unverified.\"},\n    {\"paper_id\": \"oa:W7137805936\", \"reason\": \"UCL-sketch: abstract-only; CS-based learned sketch claims provable bound, but hashing-sketch integration and real-stream datasets unverifiable.\"},\n    {\"paper_id\": \"oa:W7196932937\", \"reason\": \"SketchBuilder: abstract-only; learned proactive sketch construction on real traces, but worst-case bound under imperfect predictions unverified.\"},\n    {\"paper_id\": \"oa:W7138442051\", \"reason\": \"RatioSketch: NN correction layer over sketches; no worst-case/robustness bound language; abstract-only.\"},\n    {\"paper_id\": \"oa:W4414586817\", \"reason\": \"LegoSketch: end-to-end neural sketch with hash addressing — not predictor-integrated hashing sketch with worst-case bounds under imperfect predictions.\"},\n    {\"paper_id\": \"oa:W7225078554\", \"reason\": \"PS-ML: zero-modification post-sketch ML correction; no worst-case bound under imperfect predictions.\"},\n    {\"paper_id\": \"oa:W4407424947\", \"reason\": \"LLM-Sketch: abstract-only, no matched evidence; C2 bound unverifiable.\"},\n    {\"paper_id\": \"oa:W3167284867\", \"reason\": \"Learning the Positions in CountSketch: abstract-only with no condition matches; unverifiable.\"},\n    {\"paper_id\": \"oa:W3126867710\", \"reason\": \"Learning-based support (distinct-count) estimation in sublinear time — different task, not streaming memory/heavy hitters.\"},\n    {\"paper_id\": \"oa:W7154994229\", \"reason\": \"Partitioned Learned Space Saving: counter-based (not hashing sketch); abstract-only.\"},\n    {\"paper_id\": \"oa:W7133483237\", \"reason\": \"Learning-augmented moment estimation on time-decay — F-moments, not frequency estimation/heavy hitters.\"},\n    {\"paper_id\": \"oa:W4415083829\", \"reason\": \"Learning-Augmented Frequent Directions — matrix low-rank sketching, not stream frequency/heavy hitters.\"},\n    {\"paper_id\": \"oa:W3127424279\", \"reason\": \"Bayesian nonparametric Count-Min — Bayesian prior, not ML heavy-hitter/frequency predictions.\"},\n    {\"paper_id\": \"MetaSketch\", \"reason\": \"Neural sketch baseline named in RatioSketch; record resolves but no text available — unverifiable.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W7133241065\": {\n      \"C1\": \"Streaming frequency estimation; streams formed from CAIDA IP flows; fixed sketch size comparisons.\",\n      \"C2\": \"Heavy-hitter oracle integrated with sketch counting (learned CM/CS variants analyzed); 'must possess worst case bounds ... even if learned predictions have high error' — best-of-both-worlds guarantee.\",\n      \"C3\": \"Experiments on CAIDA (50 min Tier-1 ISP traffic) + AOL query logs + synthetic Zipf; error vs total sketch size, outperforms Hsu et al. baseline.\"\n    },\n    \"oa:W2909813108\": {\n      \"C1\": \"Abstract: 'elements in a data stream ... process very large data using limited storage' (abstract-only record).\",\n      \"C2\": \"Abstract: 'combine the benefits of machine learning with the formal guarantees ... prove lower estimation errors than their non-learning counterparts'; corpus fulltexts confirm learned Count-Min/Count-Sketch: 'Hsu et al. ... utilized known hashing-based algorithms such as Count-Sketch and Count-Min Sketch.'\",\n      \"C3\": \"Abstract: 'evaluate our algorithms on two real-world datasets'; corroborated as CAIDA + AOL by W7133241065 ('same two real-world datasets and predictions from [36]: the CAIDA and AOL datasets') and OptLCMS citing 'the CAIDA dataset [9].'\"\n    }\n  },\n  \"notes\": \"Only two papers verified on all three conditions: the Hsu et al. ICLR'19 learned Count-Min/Count-Sketch paper (W2909813108; own text abstract-only, mechanism and CAIDA/AOL datasets corroborated by corpus quotes) and the Improved-with/without-Predictions paper (W7133241065; fully verified fulltext). The Zipfian-analysis paper fails C3 (synthetic-only experiments), LSS/LWCSS fail C2 (counter-based, not hashing sketches), and all neural/post-correction sketches lack verified worst-case bounds under imperfect predictions or are abstract-only.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q4_learned_streaming_sketches_r2.json",
+    "repeat_index": 2,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 18,
+    "unavailable_paper_ids": [
+      "arxiv:1811.07333",
+      "MetaSketch",
+      "oa:W2996022682"
+    ],
+    "text_scope_counts": {
+      "fulltext": 7,
+      "abstract_fallback": 11,
+      "unavailable": 3
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 256861,
+    "api_completion_tokens": 24385,
+    "api_total_tokens": 281246,
+    "api_cached_tokens": 203264,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 11,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W7133241065",
+      "oa:W2909813108"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W2967227187",
+      "oa:W3042441546",
+      "oa:W4407129651",
+      "oa:W4407129792",
+      "oa:W4417448198",
+      "oa:W7238624529",
+      "oa:W7137805936",
+      "oa:W7196932937",
+      "oa:W7138442051",
+      "oa:W4414586817",
+      "oa:W7225078554",
+      "oa:W4407424947",
+      "oa:W3167284867",
+      "oa:W3126867710",
+      "oa:W7154994229",
+      "oa:W7133483237",
+      "oa:W4415083829",
+      "oa:W3127424279",
+      "MetaSketch"
+    ],
+    "evidence_by_paper": {
+      "oa:W7133241065": {
+        "C1": "Streaming frequency estimation; streams formed from CAIDA IP flows; fixed sketch size comparisons.",
+        "C2": "Heavy-hitter oracle integrated with sketch counting (learned CM/CS variants analyzed); 'must possess worst case bounds ... even if learned predictions have high error' — best-of-both-worlds guarantee.",
+        "C3": "Experiments on CAIDA (50 min Tier-1 ISP traffic) + AOL query logs + synthetic Zipf; error vs total sketch size, outperforms Hsu et al. baseline."
+      },
+      "oa:W2909813108": {
+        "C1": "Abstract: 'elements in a data stream ... process very large data using limited storage' (abstract-only record).",
+        "C2": "Abstract: 'combine the benefits of machine learning with the formal guarantees ... prove lower estimation errors than their non-learning counterparts'; corpus fulltexts confirm learned Count-Min/Count-Sketch: 'Hsu et al. ... utilized known hashing-based algorithms such as Count-Sketch and Count-Min Sketch.'",
+        "C3": "Abstract: 'evaluate our algorithms on two real-world datasets'; corroborated as CAIDA + AOL by W7133241065 ('same two real-world datasets and predictions from [36]: the CAIDA and AOL datasets') and OptLCMS citing 'the CAIDA dataset [9].'"
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

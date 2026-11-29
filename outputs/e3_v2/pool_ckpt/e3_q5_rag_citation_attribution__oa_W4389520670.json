@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4389520670",
+  "title": "Enabling Large Language Models to Generate Text with Citations",
+  "year": 2023,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 514,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Task Setup and Datasets",
+      "verbatim_quote": "we segment LLMs’ output into statements by sentence boundaries"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Automatic Evaluation > 3.3 Citation Quality",
+      "verbatim_quote": "citation recall , which determines if the output is entirely supported by cited passages, and (2) citation precision , which identifies any irrelevant citations."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Modeling > 4.2 Synthesis > Vanilla .",
+      "verbatim_quote": "We simply provide the model with the top- k ... passages and instruct the model to cite accordingly"
+    }
+  ],
+  "rationale": "This original paper proposes and evaluates ALCE, a benchmark with sentence-level inline citations, and uses an NLI model to measure citation recall and precision, including penalties for irrelevant citations. Its evaluated open-book systems retrieve multiple external passages and provide them in context; the closed-book system is a separate baseline. The precision metric does not require a minimal citation set, so independently supporting redundant citations are not necessarily penalized.",
+  "judge_model_id": "gpt-6.1-terra"
+}

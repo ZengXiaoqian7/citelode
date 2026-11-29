@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4307205430",
+  "title": "FoSR: First-order spectral rewiring for addressing oversquashing in GNNs",
+  "year": 2022,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 263,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction > 1.1 Main contributions",
+      "verbatim_quote": "This paper presents a new framework for rewiring a graph to reduce oversquashing in GNNs while preventing oversmoothing."
+    },
+    {
+      "condition": "C2: discrete graph curvature Ollivier-Ricci Forman or spectral gap effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 FoSR: First order Spectral Rewiring",
+      "verbatim_quote": "we use a first-order approximation of the spectral gap based on matrix perturbation theory."
+    },
+    {
+      "condition": "C3: label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 FoSR: First order Spectral Rewiring",
+      "verbatim_quote": "For each iteration that it runs, FoSR computes an approximation of the second eigenvector x of D^{-1/2}AD^{-1/2} and chooses an edge (u,v) which minimizes ( 6 )."
+    }
+  ],
+  "rationale": "This original research paper proposes FoSR, which adds edges using a first-order spectral-gap approximation, and combines it with a relational message-passing architecture to address the oversquashing–oversmoothing trade-off. Its edge-selection procedure uses graph topology rather than ground-truth class labels; the paper evaluates the method on graph classification tasks and examines the trade-off empirically. Validation labels are used to select the rewiring iteration count, but they are not inputs to the edge-selection step.",
+  "judge_model_id": "gpt-6.1-terra"
+}

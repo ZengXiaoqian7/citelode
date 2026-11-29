@@ -1,0 +1,125 @@
+{
+  "record": {
+    "task_id": "e3_q8_dp_gradient_clipping_memory",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 12,
+    "elapsed_ms": 228849.7,
+    "payload_tokens_total": 28149,
+    "payload_tokens_exploration": 12927,
+    "payload_tokens_verification": 15222,
+    "cumulative_conversation_tokens": 332729,
+    "recommended_ids": [
+      "oa:W3207429447",
+      "oa:W4302010013",
+      "oa:W4417182591",
+      "oa:W7133203040",
+      "oa:W4310822350",
+      "oa:W4388093320"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q8_dp_gradient_clipping_memory_r1.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I've completed a thorough verification pass. Here is my synthesis.\n\n## Recommended papers (all three conditions verified in full text)\n\n1. **Li et al. 2022 — \"Large Language Models Can Be Strong Differentially Private Learners\"** (`oa:W3207429447`): Introduces **ghost clipping** — \"avoids instantiating the per-example gradient even for individual linear layers\"; standard DP-SGD/DP-Adam (ε,δ)-DP with per-example clipping + Gaussian noise; reports ghost clipping is ~3× more memory-efficient than Opacus (GPT-2-large couldn't fit single-example micro-batches under Opacus/JAX on 24GB) and includes throughput analysis on RoBERTa/GPT-2.\n\n2. **Bu et al. 2023 — \"Differentially Private Optimization on Large Model at Small Cost\"** (`oa:W4302010013`): Introduces **book-keeping (BK)** — single backprop pass, computes clipped-gradient sums without materializing per-example gradients (O(BT²) overhead); (ε,δ)-DP via Gaussian mechanism; reports per-model **maximum batch size, Time/Epoch, maximum throughput, memory (GB)** on GPT-2, RoBERTa, BERT, ViT, BEiT.\n\n3. **FlashDP 2025** (`oa:W4417182591`): Fused CUDA/Triton kernels computing per-sample gradient norms via SRAM-tiled reductions (FlashAttention-style), removing the HBM per-sample-gradient bottleneck; DP-SGD with clipping + Gaussian noise (δ=1e-5, ε∈{0.2,0.5,0.8}); tables of **Memory Usage (MB) and Throughput (tokens/sec)** on GPT-2 small/medium/large, incl. DDP and AMP settings.\n\n4. **De et al. 2022 — \"Scalable and Efficient Training of Large Convolutional Neural Networks with DP\"** (`oa:W7133203040`): Proposes **mixed ghost clipping** (\"first method to implement per-sample gradient clipping without per-sample gradients of convolutional layers\"); (ε,δ)-DP; reports Active Memory (GB) + Time/Epoch vs packages, and ViT/BEiT results at ImageNet scale (\"at most 2× slower and 10% more memory… even on BEiT large\") — vision Transformers benchmarked.\n\n5. **Zhang et al. 2023 — \"Exploring the Limits of DP Deep Learning with Group-wise Clipping\"** (`oa:W4310822350`): Adaptive **per-layer/per-device clipping** fused into backprop (\"per-example gradient norms can be cheaply computed without materializing actual per-example gradients\"); (ε,δ)-DP incl. private quantile estimation; reports throughput/run-time comparisons and memory-efficient scaling of DP fine-tuning up to GPT-3-175B, plus RoBERTa and GPT-2.\n\n6. **Bu et al. — \"On the accuracy and efficiency of group-wise clipping in DP optimization\"** (`oa:W4388093320`): Original study+implementation: all group-wise clipping styles implemented via BK at near non-private speed; explicit **peak-memory profiling** (Fact 6.1; peak-memory-GB tables on ViT-large/CIFAR-100 and RoBERTa-base/QNLI; Opacus OOMs >150GB); (ε,δ)-DP preserved by grouping. Ranked last — primarily a clipping-style analysis paper with efficiency contributions.\n\n## Notable exclusions / uncertain\n- **DP-GRAPE** (`oa:W4415334188`), **DP-SGD-JL** (`oa:W3127147911`), **DP-BiTFiT** (`oa:W4302305417`), **Yu et al. PEFT** (`oa:W4399971973`), **DP-ZeRO** (`oa:W4388926279`), **RGP** (`oa:W3170764772`), **GEP** (`oa:W3125098139`): plausible/strong fits but **abstract-only** — mechanism or Transformer-scale memory/throughput reporting unverifiable.\n- **DP-ZO / DPZero / DP-FP / DP-Forward**: formal DP but **no per-example gradient norm clipping** (zeroth-order / forward perturbation) → fail C1 mechanism.\n- **TTLoRA-DP** (`oa:W7124428789`): extends ghost clipping (C1+C2 verified) but no memory/throughput results found → fails C3.\n- **Lee & Kifer fast clipping**, **Subramani JIT-vectorization**, **Opacus**, **DPBayes masked DP-SGD**: speedups but still **materialize per-example gradients** → fail C2.\n- Automatic clipping, DC-SGD, DP-PSASC, GeoClip: threshold-tuning methods, no memory objective → fail C2/C3.\n- Surveys/guides (`oa:W7126372619`, `oa:W4391382837`, `oa:W4385187849`), ImageNet-scale convnet reports (`oa:W4221166069`, `oa:W4225150360`), R+R study (`oa:W4416050554`) excluded per constraints.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W3207429447\", \"oa:W4302010013\", \"oa:W4417182591\", \"oa:W7133203040\", \"oa:W4310822350\", \"oa:W4388093320\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W4415334188\", \"reason\": \"DP-GRAPE: abstract-only; abstract verifies >63% memory reduction on ViT / >70% on RoBERTa-Large vs DP-Adam, but formal (eps,delta) clipping mechanism and throughput details unverifiable\"},\n    {\"paper_id\": \"oa:W3127147911\", \"reason\": \"DP-SGD-JL: abstract-only; JL-projection norm approximation fits C2 but Transformer-scale memory/throughput evaluation unverified (abstract cites IMDb RNN)\"},\n    {\"paper_id\": \"oa:W4302305417\", \"reason\": \"DP-BiTFiT: abstract-only; claims near-zero DP time/space overhead via bias-only training but peak-memory/throughput reporting unverifiable\"},\n    {\"paper_id\": \"oa:W4399971973\", \"reason\": \"Yu et al. DP fine-tuning of LMs: abstract-only; PEFT meta-framework with efficiency claims, C2 mechanism and C3 reporting unverifiable\"},\n    {\"paper_id\": \"oa:W4388926279\", \"reason\": \"DP-ZeRO: abstract-only; distributed sharding of DP training to GPT-100B; per-example-gradient avoidance unverifiable\"},\n    {\"paper_id\": \"oa:W3170764772\", \"reason\": \"RGP low-rank reparametrization: abstract-only; memory reduction claimed but C3 throughput/memory reporting unverifiable\"},\n    {\"paper_id\": \"oa:W3125098139\", \"reason\": \"GEP: abstract-only; low-dim gradient embedding fits C2 spirit but Transformer memory/throughput reporting unverifiable\"},\n    {\"paper_id\": \"oa:W3083528917\", \"reason\": \"Lee & Kifer fast per-example clipping: speeds up clipping but still materializes per-example (clipped) gradients; no peak-memory reporting; only a tiny single-block transformer evaluated\"},\n    {\"paper_id\": \"oa:W4400064859\", \"reason\": \"DPBayes efficient-implementation study: own masked DP-SGD contribution still materializes per-example gradients via vmap; memory-efficient algorithms evaluated (BK/ghost) are prior work\"},\n    {\"paper_id\": \"oa:W4390787097\", \"reason\": \"DP-ZO: explicitly removes per-example gradient clipping (zeroth-order); formal DP but fails C1's clipping+Gaussian-noise mechanism\"},\n    {\"paper_id\": \"oa:W4387723845\", \"reason\": \"DPZero: zeroth-order, no per-example gradient clipping; fails C1 mechanism; abstract-only\"},\n    {\"paper_id\": \"oa:W4225619984\", \"reason\": \"DP-FP: forward-propagation privatization, not DP-SGD per-example clipping; fails C1 mechanism\"},\n    {\"paper_id\": \"oa:W4386755323\", \"reason\": \"DP-Forward: local-DP embedding perturbation (aMGM), not per-example gradient clipping DP-SGD; fails C1 mechanism\"},\n    {\"paper_id\": \"oa:W7124428789\", \"reason\": \"TTLoRA-DP: ghost-clipping extension verified (C1+C2) but no memory-reduction or throughput results found; fails C3\"},\n    {\"paper_id\": \"oa:W3092700804\", \"reason\": \"Subramani et al. JIT/vectorization: still materializes per-example gradients; fails C2; abstract-only\"},\n    {\"paper_id\": \"oa:W3203254411\", \"reason\": \"Opacus: library paper; materializes per-example gradients; fails C2\"},\n    {\"paper_id\": \"oa:W7133245518\", \"reason\": \"Automatic clipping: clipping-threshold elimination, not a memory/throughput method; fails C2/C3\"},\n    {\"paper_id\": \"oa:W4409573684\", \"reason\": \"DC-SGD: dynamic clipping threshold via DP histograms; no memory/throughput objective; fails C2/C3\"},\n    {\"paper_id\": \"oa:W4404404097\", \"reason\": \"DP-PSASC: adaptive scaling gradient weight; not memory-focused; fails C2/C3\"},\n    {\"paper_id\": \"oa:W4417119036\", \"reason\": \"GeoClip: geometry-aware clipping-threshold selection; not a memory/throughput method; fails C2/C3; abstract-only\"},\n    {\"paper_id\": \"oa:W4221166069\", \"reason\": \"Kurakin et al. ImageNet-scale DP training: engineering-lessons report on convnets; abstract-only; fails C3 (no Transformer benchmarks verifiable)\"},\n    {\"paper_id\": \"oa:W4225150360\", \"reason\": \"Unlocking high-accuracy DP image classification: NFNet convnets, not Transformers; fails C3 model-type constraint\"},\n    {\"paper_id\": \"oa:W7126372619\", \"reason\": \"Survey on DP natural language models; excluded per survey constraint\"},\n    {\"paper_id\": \"oa:W4391382837\", \"reason\": \"Review/position article on DP deployment; excluded per survey constraint\"},\n    {\"paper_id\": \"oa:W4385187849\", \"reason\": \"Practical guide to DP ML; excluded per survey/tutorial constraint\"},\n    {\"paper_id\": \"oa:W4416050554\", \"reason\": \"Reproducibility/replicability study of 11 DPML techniques; does not propose a new algorithm\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W3207429447\": {\n      \"C1\": \"Standard DP-SGD/DP-Adam with (eps,delta)-DP Definition 1; per-example clipping + Gaussian noise; ghost clipping performs identical clipping\",\n      \"C2\": \"Ghost clipping 'avoids instantiating the per-example gradient even for individual linear layers' (Sec. 4)\",\n      \"C3\": \"Fig.4: ghost clipping ~3x more memory efficient than Opacus on GPT-2 family; Opacus/JAX OOM even on single-example micro-batches for GPT-2-large on 24GB; dedicated Throughput subsection; RoBERTa/GPT-2 experiments\"\n    },\n    \"oa:W4302010013\": {\n      \"C1\": \"(eps,delta)-DP via Gaussian mechanism (sigma_DP = sigma*R); DP-SGD/Adam/LAMB; eps=3 reported on GPT-2 E2E\",\n      \"C2\": \"Book-keeping algorithm computes clipped-gradient sums in one backprop pass 'without explicitly calculating the per-example gradients'\",\n      \"C3\": \"Tables of Maximum batch size / Time-per-Epoch / Maximum throughput / Speedup-by-BK; memory (GB) comparisons (ghost vs Opacus 40GB vs 2.5GB); models incl. BERT, RoBERTa, GPT-2, ViT/BEiT\"\n    },\n    \"oa:W4417182591\": {\n      \"C1\": \"DP-SGD workflow with per-sample clipping (C=100) and Gaussian noise N(0,sigma^2 C^2 I); delta=1e-5, eps in {0.2,0.5,0.8}\",\n      \"C2\": \"Adaptive kernel does intra-block HRA norm reduction in shared memory; removes HBM materialization of per-sample gradients\",\n      \"C3\": \"Experiments report Memory Usage (MB) and Throughput (tokens/sec) on GPT-2 small/medium/large, AMP fp16/bf16 and DDP settings\"\n    },\n    \"oa:W7133203040\": {\n      \"C1\": \"(eps,delta)-DP Definition 2.1; Gaussian mechanism = per-sample clipping + noise addition\",\n      \"C2\": \"Mixed ghost clipping: 'first method that can implement per-sample gradient clipping without per-sample gradients' for conv layers, via ghost norms\",\n      \"C3\": \"Tables: Active Memory (GB) and Time(sec)/Epoch vs Opacus/JAX; Appendix D ViT memory tables; 'at most 2x slower and 10% more memory... even on BEiT large' at ImageNet scale\"\n    },\n    \"oa:W4310822350\": {\n      \"C1\": \"Per-layer/per-device clipping DP-SGD with Gaussian mechanism; private quantile estimation preserves (eps,delta)-DP; eps=1 GPT-3 LoRA fine-tune\",\n      \"C2\": \"Per-example gradient norms 'cheaply computed without materializing actual per-example gradients in memory'; clip+sum fused into backprop\",\n      \"C3\": \"Throughput figure and run-time appendix comparing clipping approaches; memory-efficient scaling to GPT-3-175B pipeline-parallel fine-tuning; RoBERTa GLUE + GPT-2 generation\"\n    },\n    \"oa:W4388093320\": {\n      \"C1\": \"(eps,delta)-DP preliminaries; grouping preserves noise-to-sensitivity ratio so guarantee unaffected\",\n      \"C2\": \"All group-wise clipping implemented via BK algorithm (no per-example gradient materialization); Opacus OOMs >150GB on ViT-large\",\n      \"C3\": \"Explicit peak-memory profile (Fact 6.1) and peak-memory-GB tables on ViT-large/CIFAR-100 and RoBERTa-base/QNLI; near non-private training speed\"\n    }\n  },\n  \"notes\": \"Six papers verified in full text satisfy all three conditions: the ghost-clipping paper (Li et al.), the book-keeping paper (Bu et al.), FlashDP (fused kernels), mixed ghost clipping incl. ViT/BEiT (De et al.), group-wise clipping (Zhang et al.), and the group-wise efficiency/memory-profiling study (Bu et al.). Strong but abstract-only candidates (DP-GRAPE, DP-BiTFiT, DP-SGD-JL, DP-ZeRO, RGP, GEP, Yu et al.) were placed in uncertain per precision-first rules. Zeroth-order/forward-perturbation methods (DP-ZO, DPZero, DP-FP, DP-Forward) fail C1's per-example-gradient-clipping requirement; Opacus/JIT-vectorization/Lee&Kifer fail C2; threshold-selection papers fail C2/C3; surveys and convnet-only scale reports excluded.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q8_dp_gradient_clipping_memory_r1.json",
+    "repeat_index": 1,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 24,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 10,
+      "abstract_fallback": 14,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 308293,
+    "api_completion_tokens": 24436,
+    "api_total_tokens": 332729,
+    "api_cached_tokens": 273920,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 12,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W3207429447",
+      "oa:W4302010013",
+      "oa:W4417182591",
+      "oa:W7133203040",
+      "oa:W4310822350",
+      "oa:W4388093320"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4415334188",
+      "oa:W3127147911",
+      "oa:W4302305417",
+      "oa:W4399971973",
+      "oa:W4388926279",
+      "oa:W3170764772",
+      "oa:W3125098139",
+      "oa:W3083528917",
+      "oa:W4400064859",
+      "oa:W4390787097",
+      "oa:W4387723845",
+      "oa:W4225619984",
+      "oa:W4386755323",
+      "oa:W7124428789",
+      "oa:W3092700804",
+      "oa:W3203254411",
+      "oa:W7133245518",
+      "oa:W4409573684",
+      "oa:W4404404097",
+      "oa:W4417119036",
+      "oa:W4221166069",
+      "oa:W4225150360",
+      "oa:W7126372619",
+      "oa:W4391382837",
+      "oa:W4385187849",
+      "oa:W4416050554"
+    ],
+    "evidence_by_paper": {
+      "oa:W3207429447": {
+        "C1": "Standard DP-SGD/DP-Adam with (eps,delta)-DP Definition 1; per-example clipping + Gaussian noise; ghost clipping performs identical clipping",
+        "C2": "Ghost clipping 'avoids instantiating the per-example gradient even for individual linear layers' (Sec. 4)",
+        "C3": "Fig.4: ghost clipping ~3x more memory efficient than Opacus on GPT-2 family; Opacus/JAX OOM even on single-example micro-batches for GPT-2-large on 24GB; dedicated Throughput subsection; RoBERTa/GPT-2 experiments"
+      },
+      "oa:W4302010013": {
+        "C1": "(eps,delta)-DP via Gaussian mechanism (sigma_DP = sigma*R); DP-SGD/Adam/LAMB; eps=3 reported on GPT-2 E2E",
+        "C2": "Book-keeping algorithm computes clipped-gradient sums in one backprop pass 'without explicitly calculating the per-example gradients'",
+        "C3": "Tables of Maximum batch size / Time-per-Epoch / Maximum throughput / Speedup-by-BK; memory (GB) comparisons (ghost vs Opacus 40GB vs 2.5GB); models incl. BERT, RoBERTa, GPT-2, ViT/BEiT"
+      },
+      "oa:W4417182591": {
+        "C1": "DP-SGD workflow with per-sample clipping (C=100) and Gaussian noise N(0,sigma^2 C^2 I); delta=1e-5, eps in {0.2,0.5,0.8}",
+        "C2": "Adaptive kernel does intra-block HRA norm reduction in shared memory; removes HBM materialization of per-sample gradients",
+        "C3": "Experiments report Memory Usage (MB) and Throughput (tokens/sec) on GPT-2 small/medium/large, AMP fp16/bf16 and DDP settings"
+      },
+      "oa:W7133203040": {
+        "C1": "(eps,delta)-DP Definition 2.1; Gaussian mechanism = per-sample clipping + noise addition",
+        "C2": "Mixed ghost clipping: 'first method that can implement per-sample gradient clipping without per-sample gradients' for conv layers, via ghost norms",
+        "C3": "Tables: Active Memory (GB) and Time(sec)/Epoch vs Opacus/JAX; Appendix D ViT memory tables; 'at most 2x slower and 10% more memory... even on BEiT large' at ImageNet scale"
+      },
+      "oa:W4310822350": {
+        "C1": "Per-layer/per-device clipping DP-SGD with Gaussian mechanism; private quantile estimation preserves (eps,delta)-DP; eps=1 GPT-3 LoRA fine-tune",
+        "C2": "Per-example gradient norms 'cheaply computed without materializing actual per-example gradients in memory'; clip+sum fused into backprop",
+        "C3": "Throughput figure and run-time appendix comparing clipping approaches; memory-efficient scaling to GPT-3-175B pipeline-parallel fine-tuning; RoBERTa GLUE + GPT-2 generation"
+      },
+      "oa:W4388093320": {
+        "C1": "(eps,delta)-DP preliminaries; grouping preserves noise-to-sensitivity ratio so guarantee unaffected",
+        "C2": "All group-wise clipping implemented via BK algorithm (no per-example gradient materialization); Opacus OOMs >150GB on ViT-large",
+        "C3": "Explicit peak-memory profile (Fact 6.1) and peak-memory-GB tables on ViT-large/CIFAR-100 and RoBERTa-base/QNLI; near non-private training speed"
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

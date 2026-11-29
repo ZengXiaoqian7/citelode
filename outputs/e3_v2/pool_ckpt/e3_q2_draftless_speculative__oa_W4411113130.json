@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4411113130",
+  "title": "Lossless Acceleration of Large Language Models with Hierarchical Drafting based on Temporal Locality in Speculative Decoding",
+  "year": 2025,
+  "venue": "Findings of the Association for Computational Linguistics: NAACL",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "we propose Hierarchy Drafting (HD), a novel lossless drafting approach"
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "organizes various token sources into multiple databases in a hierarchical framework"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "experiments on Spec-Bench using LLMs with 7B and 13B parameters"
+    }
+  ],
+  "rationale": "The abstract presents HD as the authors' own method and calls it lossless, but does not establish exact output-distribution matching or specify all drafting sources and training requirements. It reports inference speedups without naming LLaMA or Vicuna, so the required model-family evaluation cannot be confirmed.",
+  "judge_model_id": "gpt-6.1-terra"
+}

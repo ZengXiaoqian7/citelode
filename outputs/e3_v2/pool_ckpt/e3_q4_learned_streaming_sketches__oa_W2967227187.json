@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q4_learned_streaming_sketches",
+  "paper_id": "oa:W2967227187",
+  "title": "(Learned) Frequency Estimation Algorithms under Zipfian Distribution",
+  "year": 2019,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 295,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: sublinear memory space streaming frequency estimation or heavy hitters",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Preliminaries > Learning Augmented Sketching Algorithms for Frequency Estimation.",
+      "verbatim_quote": "the rest of items are fed to the given (sketching) algorithm \\operatorname{\\textsc{SketchAlg}} using the remaining B-B_{h} buckets"
+    },
+    {
+      "condition": "C2: learned predictions with Count-Min or Count-Sketch worst-case error bound",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction > 1.1 Our results",
+      "verbatim_quote": "Assuming that the frequencies follow a Zipfian law"
+    },
+    {
+      "condition": "C3: empirical error-memory evaluation on real network traffic CAIDA or AOL query streams",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "An empirical evaluation, on networking and query log data sets, shows that this approach can reduce the overall estimation error."
+    }
+  ],
+  "rationale": "This original paper analyzes learned sketches from prior work and proves its own expected-error bounds for Zipfian frequencies, including a noisy-oracle bound, but does not establish the required worst-case bound over arbitrary streams. Its mention of networking and query-log experiments describes prior work; the paper states that its own empirical evaluation uses a synthetic dataset, triggering the synthetic-only exclusion.",
+  "judge_model_id": "gpt-6.1-terra"
+}

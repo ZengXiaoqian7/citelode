@@ -1,0 +1,110 @@
+{
+  "record": {
+    "task_id": "e3_q8_dp_gradient_clipping_memory",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 20,
+    "elapsed_ms": 216894.99,
+    "payload_tokens_total": 34677,
+    "payload_tokens_exploration": 14579,
+    "payload_tokens_verification": 20098,
+    "cumulative_conversation_tokens": 549320,
+    "recommended_ids": [
+      "oa:W3207429447",
+      "oa:W4302010013",
+      "oa:W4417182591",
+      "oa:W4310822350"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q8_dp_gradient_clipping_memory.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I now have enough evidence to make final decisions. Let me summarize the verification results.\n\n## Summary of findings\n\n**Verified recommended papers (all three conditions confirmed via full-text evidence):**\n\n1. **Li et al. (ICLR 2022) — Ghost Clipping** (`oa:W3207429447`): Proposes *ghost clipping* — computes per-example gradient norms \"without instantiating the per-example gradient even for individual linear layers\" for Transformers. Formal (ε,δ)-DP via clipping + Gaussian noise (RDP accounting). §4.2 directly reports \"(a) Memory\" and \"(b) Throughput\" benchmarks on GPT-2 fine-tuning.\n\n2. **Bu et al. (ICML 2023) — Book-Keeping** (`oa:W4302010013`): BK computes per-sample gradient norms via a second backpropagation — \"Not store per-sample gradient using a second back-propagation\". Reports \"saving the memory up to 10× and boosting the speed by 30%~5×\" with max-batch-size/time/throughput tables on large vision and language models incl. vision transformers.\n\n3. **FlashDP (2025)** (`oa:W4417182591`): FlashAttention-style fused per-layer DP-SGD kernel — clipping and Gaussian noise addition `N(0,σ²C²I)` performed \"without storing the intermediate states\". Reports memory usage and throughput (tokens/sec) on GPT-2 small/medium/large vs Opacus/GhostClip/BK, δ=1e-5.\n\n4. **Bu et al. (ICLR 2023) — Group-wise/per-layer clipping** (`oa:W4310822350`): Fused per-layer clipping during backprop — \"private training that is as memory-efficient as non-private training since per-example gradients are not instantiated\"; formal (ε,δ)-DP with privatized clipping fraction; \"(a) Memory\"/\"(b) Throughput\" figures on GPU + RoBERTa/GPT-2 experiments. (Minor residual uncertainty on which architecture the §3.1 figure uses.)\n\n**Key exclusions:** Masked DP-SGD (materializes per-sample grads via vmap — fails C2); JIT/vectorization fast-dpsgd, Opacus (materialize per-example grads); DP-SGD-JL (RNN only, no transformers); DP-Forward/DP-FP/DP-ZO/DPZero (no per-example gradient norm clipping mechanism — fails C1); CNN/ResNet scaling papers and hardware accelerators (no transformers); analysis studies and abstract-only papers (DP-GRAPE, GEP, DP-BiTFiT, DP-ZeRO, Phantom Clipping papers) where experimental/method details remain unverified.\n\n```json\n{\n  \"recommended_ids\": [\n    \"oa:W3207429447\",\n    \"oa:W4302010013\",\n    \"oa:W4417182591\",\n    \"oa:W4310822350\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W3083528917\", \"reason\": \"Book-keeping/loss-reweighting two-pass clipping (Lee & Kifer) with a Transformer among benchmarks and 54-94x speedups, but GPU memory reported only via largest-feasible-batch-size proxy (~25% overhead estimate); peak-memory reduction on the Transformer itself not directly verified.\"},\n    {\"paper_id\": \"oa:W4400064859\", \"reason\": \"Masked DP-SGD (JAX) improves throughput by avoiding recompilation but computes per-sample gradients via vmap (materializes them); fails C2. Authors note memory-reducing implementations are separate works.\"},\n    {\"paper_id\": \"oa:W3127147911\", \"reason\": \"DP-SGD-JL avoids exact per-sample gradient computation via JL projections, but experiments are on RNN (IMDb) — no Transformer; fails C3. Abstract-only.\"},\n    {\"paper_id\": \"oa:W4399971973\", \"reason\": \"GEP/reparameterized perturbation plausibly satisfies C1-C3 on RoBERTa/GPT-2, but abstract-only; throughput and peak-memory measurements unverified.\"},\n    {\"paper_id\": \"oa:W4302305417\", \"reason\": \"DP-BiTFiT abstract claims 2-30x faster and 2-8x less memory on language/vision tasks, but the per-example-gradient-materialization mechanism and metric details are unverifiable from abstract.\"},\n    {\"paper_id\": \"oa:W4415334188\", \"reason\": \"DP-GRAPE abstract reports >63%/>70% memory reduction on ViT pre-training/RoBERTa fine-tuning, but clipping+Gaussian mechanism details and wall-clock throughput numbers unverifiable from abstract.\"},\n    {\"paper_id\": \"oa:W4388926279\", \"reason\": \"DP-ZeRO (ZeRO-sharded DP training to GPT-100B) is abstract-only; clipping mechanism and empirical memory/throughput reporting unverified.\"},\n    {\"paper_id\": \"oa:W4378767032\", \"reason\": \"DPFormer's Phantom Clipping is an efficient clipping method for Transformers; abstract-only, memory/throughput reporting unverified.\"},\n    {\"paper_id\": \"oa:W4399197724\", \"reason\": \"Delving into DP Transformer proposes Phantom Clipping; abstract-only, experimental memory/throughput details unverified.\"},\n    {\"paper_id\": \"oa:W4388093320\", \"reason\": \"Provides peak-memory profiling (Fact 6.1) on ViT/RoBERTa/GPT-2 but is an analysis/study of group-wise clipping styles using the prior BK algorithm rather than proposing a new memory-efficient method.\"},\n    {\"paper_id\": \"oa:W3092700804\", \"reason\": \"JIT/vectorization DP-SGD speeds up training but still materializes per-example gradients via vmap; fails C2.\"},\n    {\"paper_id\": \"oa:W4386755323\", \"reason\": \"DP-Forward perturbs embedding matrices in forward pass — not per-example gradient norm clipping + Gaussian noise; fails C1 mechanism.\"},\n    {\"paper_id\": \"oa:W4390787097\", \"reason\": \"DP-ZO removes per-example gradient clipping (zeroth-order); fails C1 mechanism and reports no wall-clock throughput gains.\"},\n    {\"paper_id\": \"oa:W4387723845\", \"reason\": \"DPZero: zeroth-order, no backpropagation/per-example gradient clipping; fails C1 mechanism.\"},\n    {\"paper_id\": \"oa:W7143480358\", \"reason\": \"DP zeroth-order methods; no per-example gradient clipping; abstract-only.\"},\n    {\"paper_id\": \"oa:W4225619984\", \"reason\": \"DP-FP clips representations in forward propagation, not gradient-norm clipping in SGD; fails C1 mechanism.\"},\n    {\"paper_id\": \"oa:W4417414060\", \"reason\": \"DPQuant targets quantization scheduling; does not avoid materializing per-example gradients; abstract-only.\"},\n    {\"paper_id\": \"oa:W4308083850\", \"reason\": \"DiVa is a systolic-array hardware accelerator, not a GPU DP-SGD algorithm on Transformers; fails C3.\"},\n    {\"paper_id\": \"oa:W2995192490\", \"reason\": \"Efficient per-example gradient computation for CNNs only; no Transformer experiments; fails C3.\"},\n    {\"paper_id\": \"oa:W7133203040\", \"reason\": \"Scalable DP training of large CNNs (ResNet/VGG); no Transformer models; fails C3.\"},\n    {\"paper_id\": \"oa:W4221166069\", \"reason\": \"ImageNet-scale DP training uses NFNet convnets; no Transformers; fails C3.\"},\n    {\"paper_id\": \"oa:W3203254411\", \"reason\": \"Opacus library materializes per-example gradients; fails C2.\"},\n    {\"paper_id\": \"oa:W4385187849\", \"reason\": \"Practical guide/survey-style paper; not an original efficiency algorithm.\"},\n    {\"paper_id\": \"oa:W4391382837\", \"reason\": \"Review article; excluded as survey.\"},\n    {\"paper_id\": \"oa:W4416050554\", \"reason\": \"Reproducibility/replicability study of existing techniques, not a proposed algorithm.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W3207429447\": {\n      \"C1\": \"Formal (ε,δ)-DP via per-example clipping + Gaussian noise; RDP-based accounting (App. B); DP-SGD/DP-Adam fine-tuning.\",\n      \"C2\": \"Ghost clipping (Sec. 4): computes per-example gradient norms 'without instantiating the per-example gradient even for individual linear layers' for sequential Transformer data.\",\n      \"C3\": \"Sec. 4.2 reports '(a) Memory' and '(b) Throughput' benchmarks (torch.profiler timing) for ghost clipping vs Opacus-style baselines on GPT-2 fine-tuning.\"\n    },\n    \"oa:W4302010013\": {\n      \"C1\": \"Implements existing DP optimizers (DP-SGD/DP-Adam) with (ε,δ)-DP guarantees — same clipped-gradient + Gaussian-noise mechanism.\",\n      \"C2\": \"Book-Keeping (BK): per-sample gradient norms via a second back-propagation; 'Not store per-sample gradient using a second back-propagation'; O(BT^2) overhead.\",\n      \"C3\": \"Claims 'saving the memory up to 10x and boosting the speed by 30%~5x'; Appendix F tables report Maximum batch size / Time per Epoch / Maximum throughput / Speedup by BK on large vision and language models incl. vision transformers; throughput measured at 40GB memory.\"\n    },\n    \"oa:W4417182591\": {\n      \"C1\": \"Standard DP-SGD mechanism: clipped per-sample gradients + Gaussian noise N(0,sigma^2 C^2 I); utility experiments with delta=1e-5.\",\n      \"C2\": \"Cache-friendly fused per-layer DP-SGD: clip, noise-add and aggregate in one kernel pass, 'performed without storing the intermediate states' — no materialized per-sample gradients.\",\n      \"C3\": \"Figures report memory usage and throughput (tokens/sec, 0=OOM) for GPT-2 small/medium/large vs Opacus/GhostClip/BK, incl. DDP and AMP settings.\"\n    },\n    \"oa:W4310822350\": {\n      \"C1\": \"DP-SGD with per-layer/group-wise clipping + Gaussian noise multiplier; formal (ε,δ)-DP including privatized clipping-fraction statistic (Prop. 3.1).\",\n      \"C2\": \"Fused per-layer clipping during backprop: 'private training that is as memory-efficient as non-private training since per-example gradients are not instantiated'.\",\n      \"C3\": \"Sec. 3.1 reports '(a) Memory' and '(b) Throughput' on A6000 GPU; experiments fine-tune RoBERTa-base/large (GLUE) and GPT-2 (E2E/DART); residual uncertainty on the specific architecture used in the Fig-1 benchmark.\"\n    }\n  },\n  \"notes\": \"Four papers fully verified: the ghost-clipping paper (Li et al., ICLR'22), the Book-Keeping paper (Bu et al., ICML'23), FlashDP (fused-kernel DP-SGD, 2025), and the group-/per-layer-clipping efficiency paper (ICLR'23). Major near-misses: Lee & Kifer's two-pass clipping (memory reported only via max-batch-size proxy; transformer memory results unverified) and several promising abstract-only works (GEP, DP-BiTFiT, DP-GRAPE, DP-ZeRO, Phantom Clipping) that could not be fully verified. Excluded per rules: vmap/JIT/Opacus implementations that materialize per-example gradients (fail C2); forward-pass/zeroth-order mechanisms lacking per-example gradient norm clipping (fail C1); CNN-only and hardware-accelerator papers (fail C3); surveys and analysis-only studies.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q8_dp_gradient_clipping_memory.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 23,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 8,
+      "abstract_fallback": 15,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 519045,
+    "api_completion_tokens": 30275,
+    "api_total_tokens": 549320,
+    "api_cached_tokens": 480576,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 20,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W3207429447",
+      "oa:W4302010013",
+      "oa:W4417182591",
+      "oa:W4310822350"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3083528917",
+      "oa:W4400064859",
+      "oa:W3127147911",
+      "oa:W4399971973",
+      "oa:W4302305417",
+      "oa:W4415334188",
+      "oa:W4388926279",
+      "oa:W4378767032",
+      "oa:W4399197724",
+      "oa:W4388093320",
+      "oa:W3092700804",
+      "oa:W4386755323",
+      "oa:W4390787097",
+      "oa:W4387723845",
+      "oa:W7143480358",
+      "oa:W4225619984",
+      "oa:W4417414060",
+      "oa:W4308083850",
+      "oa:W2995192490",
+      "oa:W7133203040",
+      "oa:W4221166069",
+      "oa:W3203254411",
+      "oa:W4385187849",
+      "oa:W4391382837",
+      "oa:W4416050554"
+    ],
+    "evidence_by_paper": {
+      "oa:W3207429447": {
+        "C1": "Formal (ε,δ)-DP via per-example clipping + Gaussian noise; RDP-based accounting (App. B); DP-SGD/DP-Adam fine-tuning.",
+        "C2": "Ghost clipping (Sec. 4): computes per-example gradient norms 'without instantiating the per-example gradient even for individual linear layers' for sequential Transformer data.",
+        "C3": "Sec. 4.2 reports '(a) Memory' and '(b) Throughput' benchmarks (torch.profiler timing) for ghost clipping vs Opacus-style baselines on GPT-2 fine-tuning."
+      },
+      "oa:W4302010013": {
+        "C1": "Implements existing DP optimizers (DP-SGD/DP-Adam) with (ε,δ)-DP guarantees — same clipped-gradient + Gaussian-noise mechanism.",
+        "C2": "Book-Keeping (BK): per-sample gradient norms via a second back-propagation; 'Not store per-sample gradient using a second back-propagation'; O(BT^2) overhead.",
+        "C3": "Claims 'saving the memory up to 10x and boosting the speed by 30%~5x'; Appendix F tables report Maximum batch size / Time per Epoch / Maximum throughput / Speedup by BK on large vision and language models incl. vision transformers; throughput measured at 40GB memory."
+      },
+      "oa:W4417182591": {
+        "C1": "Standard DP-SGD mechanism: clipped per-sample gradients + Gaussian noise N(0,sigma^2 C^2 I); utility experiments with delta=1e-5.",
+        "C2": "Cache-friendly fused per-layer DP-SGD: clip, noise-add and aggregate in one kernel pass, 'performed without storing the intermediate states' — no materialized per-sample gradients.",
+        "C3": "Figures report memory usage and throughput (tokens/sec, 0=OOM) for GPT-2 small/medium/large vs Opacus/GhostClip/BK, incl. DDP and AMP settings."
+      },
+      "oa:W4310822350": {
+        "C1": "DP-SGD with per-layer/group-wise clipping + Gaussian noise multiplier; formal (ε,δ)-DP including privatized clipping-fraction statistic (Prop. 3.1).",
+        "C2": "Fused per-layer clipping during backprop: 'private training that is as memory-efficient as non-private training since per-example gradients are not instantiated'.",
+        "C3": "Sec. 3.1 reports '(a) Memory' and '(b) Throughput' on A6000 GPU; experiments fine-tune RoBERTa-base/large (GLUE) and GPT-2 (E2E/DART); residual uncertainty on the specific architecture used in the Fig-1 benchmark."
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

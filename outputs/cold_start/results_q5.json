@@ -1,0 +1,308 @@
+[
+  {
+    "task": "q5",
+    "cache_policy": "empty_temporary_sqlite",
+    "measured_operation": "expand_by_coupling_only",
+    "elapsed_seconds": 139.83011283399537,
+    "http_attempts": 55,
+    "http_log": [
+      {
+        "attempt": 1,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 2,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 3,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 4,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 5,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 6,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 7,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 8,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 9,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 10,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 11,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 12,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 13,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 14,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 15,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 16,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 17,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 18,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 19,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 20,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 21,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 22,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 23,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 24,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 25,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 26,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 27,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 28,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 29,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 30,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 31,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 32,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 33,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 34,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 35,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 36,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 37,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 38,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 39,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 40,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 41,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 42,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 43,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 44,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 45,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 46,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 47,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 48,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 49,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 50,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 51,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 52,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 53,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 54,
+        "host": "api.openalex.org",
+        "status": 200
+      },
+      {
+        "attempt": 55,
+        "host": "api.openalex.org",
+        "status": 200
+      }
+    ],
+    "options": {
+      "bridge_reference_limit": 10,
+      "exclude_above_cited_by_count": 10000,
+      "citing_limit": 40,
+      "degree_penalty": true,
+      "aggregation": "sqrt_sum_squared",
+      "continuation_probability": 0.75,
+      "tolerance": 1e-12,
+      "max_iterations": 300,
+      "normalization": "salton",
+      "hub_ref_max_candidates": 150,
+      "collapse_sibling_chapters": true,
+      "sibling_min_references": 8,
+      "sibling_jaccard": 0.9,
+      "survey_penalty": 0.5,
+      "time_budget_s": 45.0,
+      "group_page_by_relation": true,
+      "min_coupling_share": 0.0
+    },
+    "status": "failed",
+    "error": "RuntimeError",
+    "candidates": []
+  }
+]

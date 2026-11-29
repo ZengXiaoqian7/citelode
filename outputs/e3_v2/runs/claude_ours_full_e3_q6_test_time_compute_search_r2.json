@@ -1,0 +1,181 @@
+{
+  "record": {
+    "task_id": "e3_q6_test_time_compute_search",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 18,
+    "elapsed_ms": 357584.39,
+    "payload_tokens_total": 40476,
+    "payload_tokens_exploration": 19146,
+    "payload_tokens_verification": 21330,
+    "cumulative_conversation_tokens": 642666,
+    "recommended_ids": [
+      "oa:W4401307656",
+      "oa:W4407359482",
+      "oa:W4406492615",
+      "oa:W4407764390",
+      "oa:W7204971452",
+      "oa:W4417299931",
+      "oa:W4411119350",
+      "oa:W4416113464",
+      "oa:W7165400744",
+      "oa:W7163894506"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q6_test_time_compute_search_r2.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I've gathered enough verified evidence across three rounds of searching and four verification passes. Here is my assessment.\n\n## Summary of findings\n\n**Recommended (all three conditions verified in fulltext):**\n- **Inference Scaling Laws (Wu et al.)** — \"inference compute (FLOPs) of a fixed model\"; reward-model-guided tree search (REBASE); accuracy vs. FLOPs on GSM8K/MATH/MBPP.\n- **Rethinking Compute-Optimal TTS (Liu et al.)** — off-the-shelf frozen policy models + PRMs; PRM-guided beam search and DVTS; accuracy vs. compute-budget/FLOPs curves on MATH-500/AIME24.\n- **Snell et al. (Scaling LLM Test-Time Compute)** — PRM step-wise reward guiding beam/lookahead search on MATH with compute-optimal analysis; the verifier-search arm uses the frozen PaLM 2-S* base proposer (the separately fine-tuned revision-model arm is a secondary contribution — see notes).\n- **ETS** — trained-PRM-guided tree search over a frozen generator; GSM8K accuracy vs. efficiency budget.\n- **Maximin PRM-guided search** — \"without fine-tuning or online adaptation, using the same off-the-shelf generators and PRMs\"; step-level PRM aggregation; GSM8K/MATH-500/AIME under different inference budgets.\n- **VG-Search (verification granularity)** — off-the-shelf generator + verifier; beam search with variable-granularity PRM verification; compute-budget tables on MATH-250 and HumanEval.\n- **LLaMA-Berry** — MCTS with pairwise process reward; base LLaMA-3.1-8B \"without any additional training\"; GSM8K/MATH/AIME + token-overhead scaling study.\n- **AB-MCTS (Wider or Deeper)** — adaptive-branching MCTS \"without further training\"; accuracy vs. generation budget on LiveCodeBench (code) and MLE-Bench.\n- **GRACE** — adaptive verification-granularity policy; PRM beam search; accuracy across compute budgets on MATH-500/GSM8K/AIME.\n- **ReSCALE** — abstract explicitly verifies all three (Gumbel/SH MCTS \"without changes to the model or its training\"; budget scaling on GSM8K).\n\n**Key exclusions:** RL/training-loop papers (ReST-MCTS*, rStar-Math, TreeRL, Agent Q, VGPO-MCTS) violate C1; surveys/position papers excluded; flat BoN/self-consistency and outcome-only verifier-scaling papers fail C2; abstract-only papers with unverifiable conditions (rStar, Q*, MindStar, LE-MCTS, RAP, DPTS, RPM-MCTS, BG-MCTS, ReProbe, etc.) go to uncertain; diffusion-LM search papers are out of scope.\n\n```json\n{\n  \"recommended_ids\": [\n    \"oa:W4401307656\",\n    \"oa:W4407359482\",\n    \"oa:W4406492615\",\n    \"oa:W4407764390\",\n    \"oa:W7204971452\",\n    \"oa:W4417299931\",\n    \"oa:W4411119350\",\n    \"oa:W4416113464\",\n    \"oa:W7165400744\",\n    \"oa:W7163894506\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W4402387391\", \"reason\": \"rStar: C1 ('without fine-tuning') and C2 (MCTS + discriminator) verified in abstract, but abstract-only and accuracy-vs-compute-budget curves unverified\"},\n    {\"paper_id\": \"oa:W4399911690\", \"reason\": \"Q*: C1 and step-level Q-value heuristic verified in abstract, but abstract-only and compute-budget scaling curves unverified\"},\n    {\"paper_id\": \"oa:W4399115472\", \"reason\": \"MindStar: abstract-only; step-level reward guidance (C2) and budget curves (C3) not explicitly verified\"},\n    {\"paper_id\": \"oa:W4411119342\", \"reason\": \"LE-MCTS: PRM-guided tree search verified in abstract; frozen-generator claim and scaling curves unverified (abstract only)\"},\n    {\"paper_id\": \"oa:W4412945401\", \"reason\": \"DPTS: abstract-only; C2 (reward/verifier-guided step selection) not verifiable from abstract\"},\n    {\"paper_id\": \"oa:W7138371828\", \"reason\": \"RPM-MCTS: MCTS + retrieval-PRM + execution feedback verified; C1 and budget-scaling curves unverified; also reports a separate base-model fine-tuning experiment\"},\n    {\"paper_id\": \"oa:W7128626926\", \"reason\": \"BG-MCTS: token-budget-aligned tree search verified; named benchmarks and frozen-generator claim unverified (abstract only)\"},\n    {\"paper_id\": \"oa:W7104893258\", \"reason\": \"ReProbe: frozen LLM + step-level probe verification verified; benchmark names and scaling curves unverified\"},\n    {\"paper_id\": \"oa:W4389520747\", \"reason\": \"RAP: MCTS + task rewards verified; named math benchmark and accuracy-vs-budget curves unverified\"},\n    {\"paper_id\": \"oa:W4387294204\", \"reason\": \"TS-LLM: framework explicitly performs iterative LLM training in addition to decoding; C1 violated under strict reading\"},\n    {\"paper_id\": \"oa:W4403365357\", \"reason\": \"Rewarding Progress (PAV): search-vs-PAV arm plausibly compliant, but paper's core contribution is verifier design and includes RL updates to the generator; C1 mixed\"},\n    {\"paper_id\": \"oa:W7133217386\", \"reason\": \"Self-Evaluation Guided Beam Search: stepwise self-eval beam search on GSM8K verified; 'comparable computational budgets' suggests but does not confirm accuracy-vs-budget curves; C1 implicit only\"},\n    {\"paper_id\": \"oa:W4404571147\", \"reason\": \"Reward-guided Tree Search: abstract-only; C2 and C3 details unverified\"},\n    {\"paper_id\": \"oa:W4399696137\", \"reason\": \"MCTSr: abstract-only; C1 and scaling-curve evidence unverified\"},\n    {\"paper_id\": \"oa:W4405354907\", \"reason\": \"Forest-of-Thought: step-level reward guidance (C2) not verified in available text\"},\n    {\"paper_id\": \"oa:W4405917290\", \"reason\": \"SC-MCTS: abstract-only; benchmarks/scaling curves unverified\"},\n    {\"paper_id\": \"oa:W4407692897\", \"reason\": \"Robust Search UAVM: abstract-only; C1/C2 mechanism details unverified\"},\n    {\"paper_id\": \"oa:W4411165341\", \"reason\": \"Every Rollout Counts: abstract-only; step-level reward mechanism (C2) unverified\"},\n    {\"paper_id\": \"oa:W7140128666\", \"reason\": \"THROW: PRM beam search on MATH500 verified; C1 and budget-scaling curves unverified\"},\n    {\"paper_id\": \"oa:W4417536763\", \"reason\": \"SPECS: latency-focused; C1 and accuracy-vs-budget curves unverified\"},\n    {\"paper_id\": \"oa:W4414592689\", \"reason\": \"Latency/Token-aware TTC: method-allocation framework; step-level guidance and curves unverified\"},\n    {\"paper_id\": \"oa:W4414803857\", \"reason\": \"Chain-in-Tree: plug-in branching scheduler; step-level reward guidance is inherited from host methods; own C2 contribution uncertain\"},\n    {\"paper_id\": \"oa:W7166891078\", \"reason\": \"Dual-phase framework: abstract-only; named benchmarks and scaling curves unverified\"},\n    {\"paper_id\": \"oa:W7128368359\", \"reason\": \"UATS: abstract-only; benchmarks and budget curves unverified\"},\n    {\"paper_id\": \"oa:W7224609165\", \"reason\": \"ASE-MCTS: abstract-only; benchmarks unverified\"},\n    {\"paper_id\": \"oa:W7148618815\", \"reason\": \"Adaptive Parallel MCTS: systems/latency optimization; accuracy-vs-budget curves unverified\"},\n    {\"paper_id\": \"oa:W7166879125\", \"reason\": \"Contract-checked graph editing: verifier-guided recombination verified; scaling curves as a function of compute budget not confirmed (matched-budget comparisons)\"},\n    {\"paper_id\": \"oa:W4416245178\", \"reason\": \"Limits of PRM-Guided Tree Search: primarily empirical analysis on 23 problems; does not use MATH/GSM8K benchmark sets; marginal method contribution\"},\n    {\"paper_id\": \"oa:W4407123355\", \"reason\": \"Scaling Flaws of Verifier-Guided Search: analysis paper, no proposed compliant search method\"},\n    {\"paper_id\": \"oa:W7138075993\", \"reason\": \"PRM math-to-code generalization: analysis study, not a proposed search method\"},\n    {\"paper_id\": \"oa:W4417231837\", \"reason\": \"When To Solve/Verify: compares outcome-level GenRM vs self-consistency; fails C2 (no step-level guided search)\"},\n    {\"paper_id\": \"oa:W4407759093\", \"reason\": \"'TTS Without Verification or RL is Suboptimal': theoretical/empirical analysis; compliant method not clearly proposed\"},\n    {\"paper_id\": \"oa:W4416155395\", \"reason\": \"Multi-Agent Verification: outcome-level verifier scaling, no intermediate step scoring; fails C2\"},\n    {\"paper_id\": \"oa:W7215098467\", \"reason\": \"Provable beam search uses model log-likelihood for intermediate scoring with reward model only at output; fails C2\"},\n    {\"paper_id\": \"oa:W7138910657\", \"reason\": \"GenPRM: PRM training paper; verification applied in flat BoN-style ranking; fails C2\"},\n    {\"paper_id\": \"oa:W4415067244\", \"reason\": \"ThinkPRM: PRM training paper; best-of-N style verification, not tree/beam search; fails C2\"},\n    {\"paper_id\": \"oa:W4399597391\", \"reason\": \"Math-Shepherd: trains PRM and reranks complete solutions (BoN); no step-guided tree/beam search; fails C2\"},\n    {\"paper_id\": \"oa:W4415797351\", \"reason\": \"ReST-MCTS*: reinforced self-training updates the generator; violates C1\"},\n    {\"paper_id\": \"oa:W4406231568\", \"reason\": \"rStar-Math: self-evolved iterative training of policy; violates C1\"},\n    {\"paper_id\": \"oa:W4412945254\", \"reason\": \"TreeRL: on-policy RL training framework; violates C1 / RL-only\"},\n    {\"paper_id\": \"oa:W4402427562\", \"reason\": \"Agent Q: MCTS combined with DPO fine-tuning; violates C1 and web-agent benchmarks fail C3\"},\n    {\"paper_id\": \"oa:W4414756980\", \"reason\": \"ReST-RL: RL policy-value training; violates C1\"},\n    {\"paper_id\": \"oa:W7154736616\", \"reason\": \"VGPO-MCTS: search-and-distillation training framework; violates C1\"},\n    {\"paper_id\": \"oa:W7204907974\", \"reason\": \"Survey/systematic view of inference-as-search; excluded\"},\n    {\"paper_id\": \"oa:W7162681532\", \"reason\": \"Survey of test-time compute; excluded\"},\n    {\"paper_id\": \"oa:W4405627094\", \"reason\": \"Roadmap/perspective paper on search+learning; not an original compliant method\"},\n    {\"paper_id\": \"oa:W4417132894\", \"reason\": \"SELT: benchmarks are MMLU/Seal-Tools, not MATH/GSM8K/code; fails C3\"},\n    {\"paper_id\": \"oa:W4412886918\", \"reason\": \"BPP-Search: mathematical modeling problems, not MATH/GSM8K/code benchmarks; fails C3\"},\n    {\"paper_id\": \"oa:W4416245577\", \"reason\": \"SolverLLM: optimization problems, not required benchmarks; fails C3\"},\n    {\"paper_id\": \"oa:W4412945517\", \"reason\": \"Think&Cite: attributed text generation, wrong domain/benchmarks; fails C3\"},\n    {\"paper_id\": \"oa:W7152411621\", \"reason\": \"S3: verifier-guided search but for diffusion language models (denoising), not standard LLM policy; out of scope\"},\n    {\"paper_id\": \"oa:W4417448099\", \"reason\": \"Diffusion LM MCTS: non-AR generator; out of scope\"},\n    {\"paper_id\": \"oa:W7238572769\", \"reason\": \"DiffuReason: diffusion LM; out of scope\"},\n    {\"paper_id\": \"oa:W7131832694\", \"reason\": \"Reward-guided stitching for diffusion LMs; out of scope\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4401307656\": {\"C1\": \"'inference compute (FLOPs) of a fixed model' — fixed policy model paired with a reward model; no parameter updates\", \"C2\": \"tree-search approaches (REBASE) with a process reward model outputting scalar reward per step\", \"C3\": \"compute-optimal inference curves vs. FLOPs/samples on GSM8K, MATH (easy/hard split) and MBPP\"},\n    \"oa:W4407359482\": {\"C1\": \"off-the-shelf policy models (Llama-3.2, Qwen2.5, DS-R1-Distill) and off-the-shelf PRMs; inference-only\", \"C2\": \"PRM-guided beam search and Diverse Verifier Tree Search (DVTS) with step-wise scoring\", \"C3\": \"accuracy vs. compute budget N and FLOPs comparisons on MATH-500 and AIME24\"},\n    \"oa:W4406492615\": {\"C1\": \"verifier-search uses frozen PaLM 2-S* base model; only the separate revision-model arm is fine-tuned (caveat)\", \"C2\": \"beam search and lookahead search scored by PRM's step-wise reward-to-go estimates\", \"C3\": \"compute-optimal scaling analysis of test-time FLOPs on MATH\"},\n    \"oa:W4407764390\": {\"C1\": \"inference-time tree search over fixed LLM (e.g., Llama-3.2-1B-Instruct); only the verifier is trained\", \"C2\": \"PRM provides reward scores for partial trajectories guiding REBASE-style tree search\", \"C3\": \"accuracy vs. efficiency budget (FLOPs/model calls) on GSM8K and math tasks\"},\n    \"oa:W7204971452\": {\"C1\": \"'without fine-tuning or online adaptation, using the same off-the-shelf generators and PRMs'\", \"C2\": \"maximin aggregation of step-level PRM values for guided search; early pruning of low-value trajectories\", \"C3\": \"benchmark results across inference budgets on GSM8K, MATH-500, AIME'24/'25\"},\n    \"oa:W4417299931\": {\"C1\": \"sampling-based TTS with off-the-shelf proposer (Llama-3.2-3B, Qwen) and verifier (Skywork-o1-1.5B); no offline tuning\", \"C2\": \"beam search with variable-granularity step verification (VG-Search)\", \"C3\": \"compute-budget-scaled results on MATH-250 and HumanEval pass@1 per budget n\"},\n    \"oa:W4411119350\": {\"C1\": \"'LLaMA-3.1-8B-Instruct ... as the base model for SR-MCTS, without any additional training'\", \"C2\": \"MCTS with pairwise process reward model (PPRM) scoring intermediate reasoning steps\", \"C3\": \"GSM8K/MATH/AIME24 results; Appendix E scaling study of inference-time token overheads\"},\n    \"oa:W4416113464\": {\"C1\": \"test-time search 'without further training' over fixed LLMs (GPT-4o, etc.)\", \"C2\": \"adaptive branching MCTS; per-node score evaluation (execution/environment feedback) guiding expansion\", \"C3\": \"performance vs. generation budget on LiveCodeBench (code) and MLE-Bench; ARC-AGI larger-budget curves\"},\n    \"oa:W7165400744\": {\"C1\": \"test-time compute 'without additional training'; off-the-shelf generators/verifiers\", \"C2\": \"adaptive verification granularity policy over PRM-guided beam search\", \"C3\": \"accuracy across different compute budgets on MATH-500, GSM8K, AIME\"},\n    \"oa:W7163894506\": {\"C1\": \"'restoring monotonic scaling without changes to the model or its training'\", \"C2\": \"Gumbel AlphaZero MCTS with value-guided selection (PUCT->Gumbel/Sequential Halving)\", \"C3\": \"accuracy vs. search budget curves on GSM8K (and Game24); verified at abstract level only\"}\n  },\n  \"notes\": \"Coverage: ~460 unique papers scanned across 5 search rounds; 10 papers verified against all three conditions via fulltext (or, for ReSCALE, explicit abstract claims). Canonical fits are the compute-optimal TTS triad (Snell, Wu, Liu) plus PRM/value-guided search methods (ETS, maximin, VG-Search, LLaMA-Berry, AB-MCTS, GRACE, ReSCALE). Main caveats: Snell et al. and PAV-style papers include a secondary fine-tuned-generator arm — the recommended PRM-search method itself is fully frozen; Snell retained since the verifier-search is its flagship contribution (PAV excluded as primarily verifier-training with an RL arm). Excluded: all self-training/RL search papers (ReST-MCTS*, rStar-Math, TreeRL, Agent Q, VGPO-MCTS), surveys/roadmaps, flat BoN/self-consistency or outcome-only verification (ThinkPRM, GenPRM, Math-Shepherd, Multi-Agent Verification, provable-loglik beam search), wrong-benchmark papers (SELT, BPP-Search, SolverLLM, Think&Cite), diffusion-LM search, and ~20 abstract-only candidates (notably rStar, Q*, MindStar, LE-MCTS, DPTS, RPM-MCTS, RAP) where at least one condition could not be verified.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q6_test_time_compute_search_r2.json",
+    "repeat_index": 2,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 44,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 9,
+      "abstract_fallback": 35,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 611408,
+    "api_completion_tokens": 31258,
+    "api_total_tokens": 642666,
+    "api_cached_tokens": 553984,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 18,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4401307656",
+      "oa:W4407359482",
+      "oa:W4406492615",
+      "oa:W4407764390",
+      "oa:W7204971452",
+      "oa:W4417299931",
+      "oa:W4411119350",
+      "oa:W4416113464",
+      "oa:W7165400744",
+      "oa:W7163894506"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4402387391",
+      "oa:W4399911690",
+      "oa:W4399115472",
+      "oa:W4411119342",
+      "oa:W4412945401",
+      "oa:W7138371828",
+      "oa:W7128626926",
+      "oa:W7104893258",
+      "oa:W4389520747",
+      "oa:W4387294204",
+      "oa:W4403365357",
+      "oa:W7133217386",
+      "oa:W4404571147",
+      "oa:W4399696137",
+      "oa:W4405354907",
+      "oa:W4405917290",
+      "oa:W4407692897",
+      "oa:W4411165341",
+      "oa:W7140128666",
+      "oa:W4417536763",
+      "oa:W4414592689",
+      "oa:W4414803857",
+      "oa:W7166891078",
+      "oa:W7128368359",
+      "oa:W7224609165",
+      "oa:W7148618815",
+      "oa:W7166879125",
+      "oa:W4416245178",
+      "oa:W4407123355",
+      "oa:W7138075993",
+      "oa:W4417231837",
+      "oa:W4407759093",
+      "oa:W4416155395",
+      "oa:W7215098467",
+      "oa:W7138910657",
+      "oa:W4415067244",
+      "oa:W4399597391",
+      "oa:W4415797351",
+      "oa:W4406231568",
+      "oa:W4412945254",
+      "oa:W4402427562",
+      "oa:W4414756980",
+      "oa:W7154736616",
+      "oa:W7204907974",
+      "oa:W7162681532",
+      "oa:W4405627094",
+      "oa:W4417132894",
+      "oa:W4412886918",
+      "oa:W4416245577",
+      "oa:W4412945517",
+      "oa:W7152411621",
+      "oa:W4417448099",
+      "oa:W7238572769",
+      "oa:W7131832694"
+    ],
+    "evidence_by_paper": {
+      "oa:W4401307656": {
+        "C1": "'inference compute (FLOPs) of a fixed model' — fixed policy model paired with a reward model; no parameter updates",
+        "C2": "tree-search approaches (REBASE) with a process reward model outputting scalar reward per step",
+        "C3": "compute-optimal inference curves vs. FLOPs/samples on GSM8K, MATH (easy/hard split) and MBPP"
+      },
+      "oa:W4407359482": {
+        "C1": "off-the-shelf policy models (Llama-3.2, Qwen2.5, DS-R1-Distill) and off-the-shelf PRMs; inference-only",
+        "C2": "PRM-guided beam search and Diverse Verifier Tree Search (DVTS) with step-wise scoring",
+        "C3": "accuracy vs. compute budget N and FLOPs comparisons on MATH-500 and AIME24"
+      },
+      "oa:W4406492615": {
+        "C1": "verifier-search uses frozen PaLM 2-S* base model; only the separate revision-model arm is fine-tuned (caveat)",
+        "C2": "beam search and lookahead search scored by PRM's step-wise reward-to-go estimates",
+        "C3": "compute-optimal scaling analysis of test-time FLOPs on MATH"
+      },
+      "oa:W4407764390": {
+        "C1": "inference-time tree search over fixed LLM (e.g., Llama-3.2-1B-Instruct); only the verifier is trained",
+        "C2": "PRM provides reward scores for partial trajectories guiding REBASE-style tree search",
+        "C3": "accuracy vs. efficiency budget (FLOPs/model calls) on GSM8K and math tasks"
+      },
+      "oa:W7204971452": {
+        "C1": "'without fine-tuning or online adaptation, using the same off-the-shelf generators and PRMs'",
+        "C2": "maximin aggregation of step-level PRM values for guided search; early pruning of low-value trajectories",
+        "C3": "benchmark results across inference budgets on GSM8K, MATH-500, AIME'24/'25"
+      },
+      "oa:W4417299931": {
+        "C1": "sampling-based TTS with off-the-shelf proposer (Llama-3.2-3B, Qwen) and verifier (Skywork-o1-1.5B); no offline tuning",
+        "C2": "beam search with variable-granularity step verification (VG-Search)",
+        "C3": "compute-budget-scaled results on MATH-250 and HumanEval pass@1 per budget n"
+      },
+      "oa:W4411119350": {
+        "C1": "'LLaMA-3.1-8B-Instruct ... as the base model for SR-MCTS, without any additional training'",
+        "C2": "MCTS with pairwise process reward model (PPRM) scoring intermediate reasoning steps",
+        "C3": "GSM8K/MATH/AIME24 results; Appendix E scaling study of inference-time token overheads"
+      },
+      "oa:W4416113464": {
+        "C1": "test-time search 'without further training' over fixed LLMs (GPT-4o, etc.)",
+        "C2": "adaptive branching MCTS; per-node score evaluation (execution/environment feedback) guiding expansion",
+        "C3": "performance vs. generation budget on LiveCodeBench (code) and MLE-Bench; ARC-AGI larger-budget curves"
+      },
+      "oa:W7165400744": {
+        "C1": "test-time compute 'without additional training'; off-the-shelf generators/verifiers",
+        "C2": "adaptive verification granularity policy over PRM-guided beam search",
+        "C3": "accuracy across different compute budgets on MATH-500, GSM8K, AIME"
+      },
+      "oa:W7163894506": {
+        "C1": "'restoring monotonic scaling without changes to the model or its training'",
+        "C2": "Gumbel AlphaZero MCTS with value-guided selection (PUCT->Gumbel/Sequential Halving)",
+        "C3": "accuracy vs. search budget curves on GSM8K (and Game24); verified at abstract level only"
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

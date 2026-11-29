@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4402670433",
+  "title": "PyramidInfer: Pyramid KV Cache Compression for High-throughput LLM Inference",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "we propose PyramidInfer, a method that compresses the KV cache by layer-wise retaining crucial context"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "we can extract them by the consistency in attention weights"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "PyramidInfer improves 2.2x throughput compared to Accelerate"
+    }
+  ],
+  "rationale": "The abstract presents PyramidInfer as the paper's own method and reports a throughput improvement, but it does not establish that the method is training-free or that its selection mechanism is heavy-hitter eviction or hashing. It also does not specify whether the reported throughput is end-to-end wall-clock GPU decoding throughput, so all required conditions cannot be confirmed from the abstract alone.",
+  "judge_model_id": "gpt-6.1-terra"
+}

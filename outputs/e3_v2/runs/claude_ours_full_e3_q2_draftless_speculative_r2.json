@@ -1,0 +1,132 @@
+{
+  "record": {
+    "task_id": "e3_q2_draftless_speculative",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 15,
+    "elapsed_ms": 295444.5,
+    "payload_tokens_total": 29710,
+    "payload_tokens_exploration": 17317,
+    "payload_tokens_verification": 12393,
+    "cumulative_conversation_tokens": 430542,
+    "recommended_ids": [
+      "oa:W4402672007",
+      "oa:W4403345584",
+      "oa:W4412889646",
+      "oa:W4401043440",
+      "oa:W4415910141",
+      "oa:W4412945338",
+      "oa:W4412945522"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_ours_full_e3_q2_draftless_speculative_r2.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "All evidence gathered. Let me consolidate the verification results.\n\n## Summary of findings\n\n**Fully verified (all three conditions confirmed in retrieved text):**\n\n| Paper | C1 (lossless) | C2 (draft-free, training-free) | C3 (LLaMA/Vicuna speedup) |\n|---|---|---|---|\n| Draft & Verify (W4402672007) | \"output remains identical to that produced by the unaltered LLM\" | \"without the need for an auxiliary model... no additional neural network training\" (layer-skipping self-draft) | \"LLaMA-2 and its variants... speedup up to 1.99×\" |\n| SWIFT (W4403345584) | \"preserving the original output distribution of the target LLM\" | \"does not require auxiliary models or additional training\" (dynamic layer sparsity) | \"LLaMA-2 and CodeLLaMA... 1.3×–1.6× wall-clock time speedup\" |\n| CLaSp (W4412889646) | \"without altering the original distribution of the generated text\" | \"no additional drafting modules or extra training\" (in-context layer skip) | \"1.3×–1.7× on LLaMA3 series models\" |\n| ANPD (W4401043440) | \"an innovative and lossless approach\" | \"eliminates the need for retraining or extra GPU memory\" (n-gram module) | \"LLaMA and its fine-tuned variants... speed improvements up to 3.67×\" |\n| CAS-Spec (W4415910141) | \"All experiments ensure lossless decoding... identical to standard autoregressive decoding\" | self-speculative cascade, \"training-free,\" \"without training multiple draft models\" | \"Llama-2-7B and Vicuna-v1.3 family,\" Spec-Bench speedup table |\n| SAM-Decoding (W4412945338) | standard verification \"accept those aligned with the output distribution of the LLM\" | model-free suffix-automaton drafting, no trained drafter | Vicuna-7B/13B/33B Spec-Bench throughput; Llama3-8B |\n| Token Recycling (W4412945522) | target-model tree-attention verification, \"without sacrificing quality\" | \"train-free, retrieval-based method\" (adjacency-matrix n-gram pool) | Vicuna Spec-Bench + Code Llama MBPP, >1.75× |\n\n**Key exclusions:** Ouroboros (typical-acceptance risk + abstract-only), REST/Lookahead/AdaDecode/UniSpec/SubSpec (abstract-only; model family or losslessness unverified), TriForce/HSDDW (use separate smaller models → C2 fail), Kangaroo/LayerSkip/PaSS (trained adapter/heads/embeddings → C2 fail), QuantSpec (quantized target KV, no losslessness claim), Medusa/EAGLE-family (trained heads, per constraint), surveys.\n\n```json\n{\n  \"recommended_ids\": [\"oa:W4402672007\", \"oa:W4403345584\", \"oa:W4412889646\", \"oa:W4401043440\", \"oa:W4415910141\", \"oa:W4412945338\", \"oa:W4412945522\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W4401042997\", \"reason\": \"REST: abstract-only; losslessness (C1) and evaluated model family (C3) not verifiable from returned text\"},\n    {\"paper_id\": \"oa:W4391590701\", \"reason\": \"Lookahead Decoding: abstract-only; 'exact' and 'without auxiliary models' verified, but LLaMA/Vicuna evaluation (C3) not in abstract\"},\n    {\"paper_id\": \"oa:W4404782823\", \"reason\": \"Ouroboros: abstract-only; uses typical-acceptance-style verification (approximate risk for C1); model family unverified\"},\n    {\"paper_id\": \"oa:W4416073653\", \"reason\": \"AdaDecode: output parity + no aux model verified, but benchmarked model family (C3) unverified from abstract\"},\n    {\"paper_id\": \"oa:W7166829382\", \"reason\": \"UniSpec: C1+C2 verified in abstract; evaluated model family (C3) unverified\"},\n    {\"paper_id\": \"oa:W4416390716\", \"reason\": \"SubSpec: lossless+training-free verified, but abstract reports only Qwen2.5 evaluation — LLaMA/Vicuna (C3) not verified\"},\n    {\"paper_id\": \"oa:W4416036245\", \"reason\": \"N-gram Trie SD: Vicuna/LLaMA speedups verified, but C1 only 'without compromising accuracy' — explicit lossless claim unverified (abstract-only)\"},\n    {\"paper_id\": \"oa:W4364385701\", \"reason\": \"Inference with Reference (LLMA): identical-to-greedy output verified, but training-free status and evaluated model family unverified (abstract-only)\"},\n    {\"paper_id\": \"oa:W4394973219\", \"reason\": \"TriForce: hierarchy includes a smaller separate model as top-level drafter — violates C2\"},\n    {\"paper_id\": \"oa:W4411120344\", \"reason\": \"HSDDW: 'leverages the capabilities of models of different sizes' — hosts separate draft models, violates C2\"},\n    {\"paper_id\": \"oa:W4396570304\", \"reason\": \"Kangaroo: trains an additional early-exit adapter head (~67M extra params) — violates C2\"},\n    {\"paper_id\": \"oa:W4402671987\", \"reason\": \"LayerSkip: requires a training recipe (layer dropout + early-exit loss) — violates C2\"},\n    {\"paper_id\": \"oa:W4388963896\", \"reason\": \"PaSS: requires training of look-ahead input embeddings; other conditions unverified (abstract-only)\"},\n    {\"paper_id\": \"oa:W4407683611\", \"reason\": \"QuantSpec: quantized KV for both draft and target; no losslessness claim located (INT8 target KV alters distribution) — C1 likely violated\"},\n    {\"paper_id\": \"oa:W4402670288\", \"reason\": \"SPACE: lossless claim verified, but training-free status (C2) and LLaMA/Vicuna eval (C3) unverified (abstract-only)\"},\n    {\"paper_id\": \"oa:W4412945270\", \"reason\": \"SPECTRA: training-free verified; explicit losslessness and evaluated model family unverified (abstract-only)\"},\n    {\"paper_id\": \"oa:W4411120561\", \"reason\": \"PLD+: tuning-free verified; lossless guarantee and model family unverified (abstract-only)\"},\n    {\"paper_id\": \"oa:W7197028610\", \"reason\": \"SuffixDecoding: model-free retrieval drafting, but lossless guarantee and LLaMA/Vicuna eval unverified (abstract-only)\"},\n    {\"paper_id\": \"oa:W4402683901\", \"reason\": \"Survey of speculative decoding — excluded per survey constraint\"},\n    {\"paper_id\": \"oa:W4404648869\", \"reason\": \"Survey — excluded per survey constraint\"},\n    {\"paper_id\": \"oa:W4391335474\", \"reason\": \"EAGLE: trained draft head — excluded per constraint\"},\n    {\"paper_id\": \"oa:W4391124766\", \"reason\": \"Medusa: trained extra decoding heads — excluded per constraint\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W4402672007\": {\"C1\": \"'final output remains identical to that produced by the unaltered LLM' (abstract)\", \"C2\": \"self-speculative layer-skipping draft; 'without the need for an auxiliary model... no additional neural network training and no extra memory footprint'\", \"C3\": \"'Benchmarks with LLaMA-2 and its variants demonstrated a speedup up to 1.99×'\"},\n    \"oa:W4403345584\": {\"C1\": \"'preserving the original output distribution of the target LLM'; 'lossless LLM inference acceleration'\", \"C2\": \"'does not require auxiliary models or additional training' — on-the-fly layer sparsity self-draft\", \"C3\": \"'experiments using LLaMA-2 and CodeLLaMA... 1.3×~1.6× wall-clock time speedup'\"},\n    \"oa:W4412889646\": {\"C1\": \"'without altering the original distribution of the generated text'\", \"C2\": \"'does not require additional drafting modules or extra training... skipping intermediate layers of the verify model'\", \"C3\": \"'speedup of 1.3×~1.7× on LLaMA3 series models'\"},\n    \"oa:W4401043440\": {\"C1\": \"'an innovative and lossless approach'\", \"C2\": \"n-gram module, 'eliminates the need for retraining or extra GPU memory'\", \"C3\": \"'LLaMA and its fine-tuned variants have shown speed improvements up to 3.67×'\"},\n    \"oa:W4415910141\": {\"C1\": \"'All experiments ensure lossless decoding, meaning that the output is identical to that of standard autoregressive decoding'\", \"C2\": \"'inherently training-free... without training multiple draft models' — cascade of self-speculative strategies\", \"C3\": \"'Llama-2-7B and Vicuna-v1.3 family'; Spec-Bench speedup tables (Vicuna-7/13/33B)\"},\n    \"oa:W4412945338\": {\"C1\": \"draft verified by target LLM accepting tokens 'aligned with the output distribution of the LLM' — standard lossless verification (model-free draft source)\", \"C2\": \"model-free suffix-automaton drafting; contrasted with methods needing 'one or more small-sized draft models'\", \"C3\": \"Spec-Bench speedup table on Vicuna-7B; throughput for Vicuna-13B/33B on MT-bench; Llama3-8B-instruct results\"},\n    \"oa:W4412945522\": {\"C1\": \"target-model tree-attention verification; 'decoding steps... shortened without sacrificing quality' (standard verify, not approximate acceptance)\", \"C2\": \"'TR is a train-free, retrieval-based method' — adjacency-matrix candidate pool, no trained drafter\", \"C3\": \"Spec-Bench on Vicuna and MBPP on Code Llama at 7B/13B/33B; 'over 1.75x speedup across all model sizes'\"}\n  },\n  \"notes\": \"Recommended = draft-free/self-drafting (layer-skip, n-gram/retrieval pools) methods with verified lossless verification and verified LLaMA/Vicuna wall-clock speedups. SAM-Decoding and Token Recycling recommended with slightly lower confidence: losslessness is via the standard target-model distribution-aligned verification they describe rather than an explicit equivalence theorem in retrieved snippets. Many recent methods (SubSpec, UniSpec, AdaDecode, LogitSpec, RACER, Oilbird, SuffixDecoding, REST, Lookahead, PLD+) are abstract-only here and miss at least one verifiable condition — listed as uncertain rather than recommended. Excluded on principle: Medusa/EAGLE/Hydra (trained heads), Kangaroo/LayerSkip/PaSS (trained adapter/embeddings), TriForce/HSDDW (separate draft models), QuantSpec (quantized target, approximate), Ouroboros (typical-acceptance, C1 risk), and all surveys.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_ours_full_e3_q2_draftless_speculative_r2.json",
+    "repeat_index": 2,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 37,
+    "unavailable_paper_ids": [
+      "arxiv:2404.14233",
+      "arxiv:2407.05908",
+      "arxiv:2310.09560"
+    ],
+    "text_scope_counts": {
+      "fulltext": 5,
+      "abstract_fallback": 32,
+      "unavailable": 3
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 408474,
+    "api_completion_tokens": 22068,
+    "api_total_tokens": 430542,
+    "api_cached_tokens": 350720,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 15,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W4402672007",
+      "oa:W4403345584",
+      "oa:W4412889646",
+      "oa:W4401043440",
+      "oa:W4415910141",
+      "oa:W4412945338",
+      "oa:W4412945522"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4401042997",
+      "oa:W4391590701",
+      "oa:W4404782823",
+      "oa:W4416073653",
+      "oa:W7166829382",
+      "oa:W4416390716",
+      "oa:W4416036245",
+      "oa:W4364385701",
+      "oa:W4394973219",
+      "oa:W4411120344",
+      "oa:W4396570304",
+      "oa:W4402671987",
+      "oa:W4388963896",
+      "oa:W4407683611",
+      "oa:W4402670288",
+      "oa:W4412945270",
+      "oa:W4411120561",
+      "oa:W7197028610",
+      "oa:W4402683901",
+      "oa:W4404648869",
+      "oa:W4391335474",
+      "oa:W4391124766"
+    ],
+    "evidence_by_paper": {
+      "oa:W4402672007": {
+        "C1": "'final output remains identical to that produced by the unaltered LLM' (abstract)",
+        "C2": "self-speculative layer-skipping draft; 'without the need for an auxiliary model... no additional neural network training and no extra memory footprint'",
+        "C3": "'Benchmarks with LLaMA-2 and its variants demonstrated a speedup up to 1.99×'"
+      },
+      "oa:W4403345584": {
+        "C1": "'preserving the original output distribution of the target LLM'; 'lossless LLM inference acceleration'",
+        "C2": "'does not require auxiliary models or additional training' — on-the-fly layer sparsity self-draft",
+        "C3": "'experiments using LLaMA-2 and CodeLLaMA... 1.3×~1.6× wall-clock time speedup'"
+      },
+      "oa:W4412889646": {
+        "C1": "'without altering the original distribution of the generated text'",
+        "C2": "'does not require additional drafting modules or extra training... skipping intermediate layers of the verify model'",
+        "C3": "'speedup of 1.3×~1.7× on LLaMA3 series models'"
+      },
+      "oa:W4401043440": {
+        "C1": "'an innovative and lossless approach'",
+        "C2": "n-gram module, 'eliminates the need for retraining or extra GPU memory'",
+        "C3": "'LLaMA and its fine-tuned variants have shown speed improvements up to 3.67×'"
+      },
+      "oa:W4415910141": {
+        "C1": "'All experiments ensure lossless decoding, meaning that the output is identical to that of standard autoregressive decoding'",
+        "C2": "'inherently training-free... without training multiple draft models' — cascade of self-speculative strategies",
+        "C3": "'Llama-2-7B and Vicuna-v1.3 family'; Spec-Bench speedup tables (Vicuna-7/13/33B)"
+      },
+      "oa:W4412945338": {
+        "C1": "draft verified by target LLM accepting tokens 'aligned with the output distribution of the LLM' — standard lossless verification (model-free draft source)",
+        "C2": "model-free suffix-automaton drafting; contrasted with methods needing 'one or more small-sized draft models'",
+        "C3": "Spec-Bench speedup table on Vicuna-7B; throughput for Vicuna-13B/33B on MT-bench; Llama3-8B-instruct results"
+      },
+      "oa:W4412945522": {
+        "C1": "target-model tree-attention verification; 'decoding steps... shortened without sacrificing quality' (standard verify, not approximate acceptance)",
+        "C2": "'TR is a train-free, retrieval-based method' — adjacency-matrix candidate pool, no trained drafter",
+        "C3": "Spec-Bench on Vicuna and MBPP on Code Llama at 7B/13B/33B; 'over 1.75x speedup across all model sizes'"
+      }
+    }
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

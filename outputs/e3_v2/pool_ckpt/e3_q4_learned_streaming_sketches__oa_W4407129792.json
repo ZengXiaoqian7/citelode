@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q4_learned_streaming_sketches",
+  "paper_id": "oa:W4407129792",
+  "title": "Learning-Augmented Frequency Estimation in Sliding Windows",
+  "year": 2024,
+  "venue": "IEEE International Conference on Network Protocols (ICNP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 81,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: sublinear memory space streaming frequency estimation or heavy hitters",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Sliding Window Algorithms",
+      "verbatim_quote": "These algorithms aim to avoid storing the entire window sequence"
+    },
+    {
+      "condition": "C2: learned predictions with Count-Min or Count-Sketch worst-case error bound",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "Hsu et al [ 12 ] introduced learning-based frequency estimation ... They utilized known hashing-based algorithms such as Count-Sketch and Count-Min Sketch"
+    },
+    {
+      "condition": "C3: empirical error-memory evaluation on real network traffic CAIDA or AOL query streams",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Evaluation > 5.1 Accuracy Comparison",
+      "verbatim_quote": "Figure 4 shows the accuracy (RMSE) as a function of memory for WCSS and LWCSS ... This evaluation includes three real datasets: Chicago, NY, and SJ"
+    }
+  ],
+  "rationale": "The paper proposes LWCSS, a learned sliding-window frequency estimator, and evaluates its error-memory trade-off on real CAIDA traces. However, its own method combines next-arrival predictions with Space Saving and a Bloom filter; the learning-augmented Count-Min and Count-Sketch methods are attributed to prior work, so C2 is not satisfied.",
+  "judge_model_id": "gpt-6.1-terra"
+}

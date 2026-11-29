@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7103188877",
+  "title": "Kimi Linear: An Expressive, Efficient Attention Architecture",
+  "year": 2025,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 301,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention, evaluating the pure subquadratic architecture",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 The Kimi Linear Model Architecture > Hybrid model architecture",
+      "verbatim_quote": "we therefore hybridize KDA with a small number of full global - attention (Full MLA) layers"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Kimi Delta Attention: Improving Delta Rule with Fine-grained Gating > 3.1 Hardware-Efficient Chunkwise Algorithm > UT transform.",
+      "verbatim_quote": "we adopt an inter-block recurrent and intra-block parallel strategy to maximize matrix multiplication throughput"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Experiments > 5.6 Efficiency Comparison > Prefilling & Decoding speed",
+      "verbatim_quote": "Kimi Linear outperforming MLA by a factor of 2.3 for 512k sequences and 2.9 for 1M sequences"
+    }
+  ],
+  "rationale": "This is original research proposing KDA, but the language-model perplexity and prefill experiments use a hybrid containing full global-attention layers; the supplied text does not report a pure KDA language-model evaluation. It describes a hardware-aware chunkwise algorithm and released kernels, but does not establish a Triton or CUDA implementation or its SRAM/HBM behavior; it also reports prefill timing and perplexity without identifying GPU hardware for the timing in the supplied passages.",
+  "judge_model_id": "gpt-6.1-terra"
+}

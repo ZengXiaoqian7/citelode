@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W7152411621",
+  "title": "$S^3$: Stratified Scaling Search for Test-Time in Diffusion Language Models",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 226,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology",
+      "verbatim_quote": "an inference-time search procedure over denoising trajectories that requires no retraining and operates on a fixed diffusion decoding schedule"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.3 Verifier-weighted resampling with Srinivasan Sampling Process (SSP) > Remark 2 .",
+      "verbatim_quote": "Each denoising step thus applies an expand–score–resample update: expansion proposes Nb continuations under p_θ(·|x_t,e); scoring evaluates clean-prediction quality x̂_0 through the verifier; and SSP resampling reallocates the particle budget toward more promising trajectory regions."
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH, GSM8K, or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Evaluation and Results > 4.1 Scaling with Inference-Time Compute and Block-Length Analysis",
+      "verbatim_quote": "Figure 3 (top row) shows accuracy vs. NFE across multiple (N,b) configurations. S³ surpasses the BoK Pareto frontier at matched NFE on MATH-500, GSM8K, and TruthfulQA"
+    }
+  ],
+  "rationale": "This original research paper proposes S³ as a no-retraining search method over a fixed diffusion language model. Its own method scores and resamples candidate trajectories at intermediate denoising steps, so its final majority vote is not flat self-consistency; its own experiments also report accuracy versus model-evaluation compute on MATH-500 and GSM8K.",
+  "judge_model_id": "gpt-6.1-terra"
+}

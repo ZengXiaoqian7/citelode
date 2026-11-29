@@ -1,0 +1,121 @@
+{
+  "record": {
+    "task_id": "e3_q8_dp_gradient_clipping_memory",
+    "arm": "b0",
+    "driver": "claude",
+    "backend_name": "snapshot",
+    "completed": true,
+    "turns": 25,
+    "elapsed_ms": 426343.53,
+    "payload_tokens_total": 360532,
+    "payload_tokens_exploration": 26512,
+    "payload_tokens_verification": 334020,
+    "cumulative_conversation_tokens": 948676,
+    "recommended_ids": [
+      "oa:W3207429447",
+      "oa:W4302010013",
+      "oa:W4310822350",
+      "oa:W7133203040",
+      "oa:W4417182591",
+      "oa:W4302305417"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b0_e3_q8_dp_gradient_clipping_memory.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I now have sufficient evidence. Here's my synthesis.\n\n## Findings\n\n**Recommended (all three conditions verified from tool-returned text):**\n\n1. **Li et al., \"Large Language Models Can Be Strong Differentially Private Learners\" (ICLR 2022)** — The ghost-clipping paper. Abstract explicitly states a \"memory saving technique that allows clipping in DP-SGD to run without instantiating per-example gradients for any linear layer\" (C2), formal DP-SGD fine-tuning of GPT-2 under a stated privacy budget (C1), and \"almost the same memory cost as non-private training at a modest run-time overhead\" on Transformers (C3).\n2. **Bu et al., \"Differentially Private Optimization on Large Model at Small Cost\" (ICML 2023)** — The book-keeping (BK) two-pass norm trick. Implements existing DP optimizers exactly (C1), achieves DP training \"roughly as fast and memory-saving as the standard training\" — i.e., no per-example gradient materialization (C2) — with explicit numbers: <1% memory overhead and 0.83× non-private speed on GPT-2 (C3).\n3. **He et al., \"Exploring the Limits of Differentially Private Deep Learning with Group-wise Clipping\" (ICLR 2023)** — Per-layer clipping fused into backpropagation (C2) preserving formal DP-SGD guarantees (C1), \"as memory-efficient and almost as fast per training update as non-private learning,\" verified on GPT-2 fine-tuning and 175B GPT-3 (C3).\n4. **Bu, Mao & Xu, \"Scalable and Efficient Training of Large CNNs with Differential Privacy\" (NeurIPS 2022)** — Mixed ghost clipping (C2), formal DP with reported ε=1 results (C1), 1–10% memory overhead and <2× slowdown measured on Vision Transformers/BEiT, 3× faster than Opacus (C3).\n5. **Wang et al., \"FlashDP\" (2025)** — Cache-friendly fused single-pass per-layer DP-SGD: \"does not increase memory demands,\" ~50% less memory movement, ~90% of non-DP throughput on 4×A100 Llama-13B pre-training (C2, C3), with parity to standard per-layer clipped DP-SGD (C1).\n6. **Bu et al., \"DP-BiTFiT\" (ICML 2024)** — Trains only ~0.1% of parameters (bias terms), so full-parameter per-example gradients are never materialized (C2 under the literal \"full-parameter\" reading); formal (ε,δ)-DP (C1); reports 2–8× less memory and 2–30× faster than DP full fine-tuning on language/vision transformer tasks (C3). Lowest confidence due to the PEFT-based (rather than implicit-norm) C2 mechanism.\n\n**Key exclusions:** Opacus, GEP, fast-dpsgd (Subramani), DP-BERT (Anil), De et al. — all materialize explicit per-example gradients (fail C2). DP-ZO/DPZero/DP-ZOSO — zeroth-order, no per-example gradient clipping (fail C1 as specified). DP-SGD-JL and Lee & Kifer — no Transformer benchmarks (fail C3). DP-GRAPE, TTLoRA-DP, Yu et al. — promising but conditions unverifiable from abstract-only text.\n\n```json\n{\n  \"recommended_ids\": [\n    \"oa:W3207429447\",\n    \"oa:W4302010013\",\n    \"oa:W4310822350\",\n    \"oa:W7133203040\",\n    \"oa:W4417182591\",\n    \"oa:W4302305417\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W3083528917\", \"reason\": \"Lee & Kifer fast per-example clipping (norm tricks avoiding gradient materialization) with formal DP, but experiments are on CNN/RNN/attention models — no Transformer LM/ViT benchmark verified; explicit peak-memory reporting unverified (fails C3).\"},\n    {\"paper_id\": \"oa:W3127147911\", \"reason\": \"DP-SGD-JL uses JL projections to approximate per-sample norms (memory-efficient, f-DP analysis), but experiments are RNN/IMDb — no Transformer models (fails C3).\"},\n    {\"paper_id\": \"oa:W3203254411\", \"reason\": \"Opacus library explicitly 'computes batched per-sample gradients', i.e., materializes per-example gradients (fails C2); library paper, not a new clipping algorithm.\"},\n    {\"paper_id\": \"oa:W3125098139\", \"reason\": \"GEP requires computing per-example gradients first, then projecting into an anchor subspace — full per-example gradients are materialized (fails C2); no Transformer memory/throughput benchmarks.\"},\n    {\"paper_id\": \"oa:W3092700804\", \"reason\": \"fast-dpsgd (Subramani et al.) accelerates DP-SGD via JAX/TF vectorization but still materializes per-example gradients via vmap (fails C2).\"},\n    {\"paper_id\": \"oa:W3188505388\", \"reason\": \"Large-Scale DP BERT (Anil et al.) builds on JAX/XLA per-example gradient computation that materializes per-example gradients; efficiency comes from mega-batching, not a clipping-memory mechanism (fails C2).\"},\n    {\"paper_id\": \"oa:W4225150360\", \"reason\": \"De et al. is an accuracy-at-scale study; per-example gradients materialized via JAX vmap; no memory-avoidance mechanism proposed (fails C2).\"},\n    {\"paper_id\": \"oa:W4390787097\", \"reason\": \"DP-ZO is zeroth-order: privatizes a scalar step size, performs no per-example gradient norm clipping of backpropagated gradients (fails C1 as specified), despite memory efficiency.\"},\n    {\"paper_id\": \"oa:W4387723845\", \"reason\": \"DPZero: zeroth-order private fine-tuning without backpropagation — memory-efficient but not DP-SGD with per-example gradient clipping (fails C1 as specified).\"},\n    {\"paper_id\": \"oa:W7143480358\", \"reason\": \"DP-ZOSO/DP-ZOPO zeroth-order methods; no per-example gradient norm clipping (fails C1 as specified).\"},\n    {\"paper_id\": \"oa:W7239404875\", \"reason\": \"AutoClip-DPZO: clipping-threshold selection for zeroth-order DP fine-tuning; no per-example gradient clipping mechanism (fails C1).\"},\n    {\"paper_id\": \"oa:W4400064859\", \"reason\": \"Benchmarking/implementation study of DP-SGD with Poisson subsampling; its own JAX implementation materializes per-example gradients; the memory-efficient clipping (ghost clipping) evaluated is prior work, not its proposed algorithm (fails C2 as own contribution).\"},\n    {\"paper_id\": \"oa:W7133245518\", \"reason\": \"Automatic Clipping removes the clipping-threshold hyperparameter but proposes no memory-avoidance mechanism; claims computational parity, not memory/throughput improvement (not a memory-efficiency contribution).\"},\n    {\"paper_id\": \"oa:W4388093320\", \"reason\": \"Analysis/empirical study of clipping styles (flat vs group-wise) rather than a newly proposed algorithm; group-wise clipping mechanism originates in He et al. — uncertain eligibility.\"},\n    {\"paper_id\": \"oa:W7124428789\", \"reason\": \"TTLoRA-DP extends ghost clipping to tensor-train cores on GPT-2 (C1/C2 likely satisfied), but no peak-GPU-memory or wall-clock-throughput measurements verified from available text — focus is MIA/utility (C3 unverified).\"},\n    {\"paper_id\": \"oa:W4399971973\", \"reason\": \"Yu et al. DP fine-tuning via PEFT (LoRA/adapters): formal (ε,δ) and reduces trainable parameters, but per-example gradients over trainable params still materialized and explicit peak-memory/throughput reporting unverified from abstract-only text (C2/C3 uncertain).\"},\n    {\"paper_id\": \"oa:W4415334188\", \"reason\": \"DP-GRAPE random-projection DP training reports large memory reductions on ViT/RoBERTa/OPT, but abstract-only: per-example clipping+calibrated-Gaussian-noise details and wall-clock throughput could not be verified (uncertain, likely qualifies).\"},\n    {\"paper_id\": \"oa:W2995192490\", \"reason\": \"Rochette et al. efficiently computes per-example gradients but materializes them; CNN experiments only (fails C2 and C3).\"},\n    {\"paper_id\": \"oa:W7215102747\", \"reason\": \"Weight-tying study under DP-SGD is an empirical analysis leveraging existing ghost clipping, not a new memory-efficient DP algorithm.\"},\n    {\"paper_id\": \"oa:W4417414060\", \"reason\": \"DPQuant improves throughput via dynamic quantization on ResNet/DenseNet — no Transformer models and no clipping-memory mechanism (fails C3).\"},\n    {\"paper_id\": \"oa:W4286962317\", \"reason\": \"NanoBatch Privacy targets Graphcore IPU microbatching; not Transformer models; no verified memory/throughput on transformers.\"},\n    {\"paper_id\": \"oa:W4409573684\", \"reason\": \"DC-SGD adaptively tunes clipping threshold; no mechanism avoiding per-example gradient materialization (fails C2).\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W3207429447\": {\"C1\": \"DP-SGD fine-tuning with per-example clipping and calibrated Gaussian noise; results reported under formal privacy budget ε (paper uses (ε,δ) accounting)\", \"C2\": \"Ghost clipping: 'clipping in DP-SGD ... without instantiating per-example gradients for any linear layer' (abstract)\", \"C3\": \"GPT-2 fine-tuning experiments report memory ≈ non-private and modest run-time overhead (memory and speed tables on Transformers)\"},\n    \"oa:W4302010013\": {\"C1\": \"Book-Keeping exactly implements existing DP optimizers (per-sample clipping + Gaussian noise), 'achieving the same accuracy' and same DP guarantee\", \"C2\": \"Two-pass BK trick computes per-example norms then clipped gradient sums — DP training 'roughly as ... memory-saving as the standard training' while prior DP 'incapable of training due to memory error'\", \"C3\": \"On GPT-2: <1% memory overhead, 0.83× non-private training speed, 1.36× the fastest prior DP implementation; also vision tasks\"},\n    \"oa:W4310822350\": {\"C1\": \"Group-wise clipped DP-SGD: clips per-example gradients per layer/device and noises averages; formal ε reported (GPT-3 at ε=1)\", \"C2\": \"Per-layer clipping 'performed in conjunction with backpropagation' — never instantiates per-example gradients (intro frames avoiding instantiation cost)\", \"C3\": \"'As memory-efficient and almost as fast per training update as non-private learning'; wall-clock and memory measured on GPT-2/GPT-3-175B fine-tuning\"},\n    \"oa:W7133203040\": {\"C1\": \"DP training with per-sample gradient clipping and noise; strong DP guarantee with ε=1 accuracy results on BEiT\", \"C2\": \"Mixed ghost clipping for conv/linear layers — norms computed without materializing per-example gradients; 'eases private training in time and space complexities'\", \"C3\": \"Reports 1–10% memory overhead, <2× slowdown, 3× faster than Opacus with 18× larger max batch; experiments on ViT/BEiT (vision Transformers) plus ResNet/VGG\"},\n    \"oa:W4417182591\": {\"C1\": \"Fused per-layer DP-SGD: 'clipping gradients per sample and adding noise'; parity claimed with standard per-layer clipped DP-SGD (formal DP)\", \"C2\": \"Single fused pass computes gradients once — no per-sample gradient storage (explicitly contrasts Opacus storage and GhostClip recomputation)\", \"C3\": \"Up to 50% less memory movement, 20% fewer redundant computations, ~90% of non-DP throughput on 4×A100 Llama-13B pre-training\"},\n    \"oa:W4302305417\": {\"C1\": \"DP-BiTFiT = bias-term-only training with standard DP-SGD clipping+noise; strong privacy constraint / (ε,δ) reported\", \"C2\": \"Only ~0.1% of parameters trained — full-parameter per-example gradients never materialized (PEFT-style parameter restriction; caveat: mechanism is parameter subset, not an implicit-norm trick)\", \"C3\": \"2–30× faster and 2–8× less memory than DP full fine-tuning on language (RoBERTa-scale) and vision transformer tasks\"}\n  },\n  \"notes\": \"Six papers satisfy all three conditions with explicit textual support: ghost clipping (Li et al.), book-keeping two-pass norm trick (Bu et al.), group-wise/per-layer clipped DP-SGD fused into backprop (He et al.), mixed ghost clipping for CNNs+ViTs (Bu/Mao/Xu), fused single-pass per-layer DP-SGD (FlashDP), and bias-term-only DP fine-tuning (DP-BiTFiT, admitted under the literal 'full-parameter' C2 reading). Excluded: baseline-mention/library/systems works that materialize per-example gradients (Opacus, GEP, fast-dpsgd, DP-BERT, De et al., Rochette, BackPACK-style approaches); zeroth-order DP methods lacking per-example gradient clipping (DP-ZO, DPZero, DP-ZOSO, AutoClip-DPZO); methods without Transformer memory/throughput evidence (DP-SGD-JL, Lee & Kifer); threshold-tuning-only methods (automatic clipping, DC-SGD, GeoClip); and abstract-only candidates with unverifiable conditions (DP-GRAPE, TTLoRA-DP, Yu et al. PEFT, group-wise analysis). Some full texts exceeded tool limits, so a subset of verifications rests on detailed abstracts plus introductory passages rather than complete experimental sections.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b0_e3_q8_dp_gradient_clipping_memory.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 13,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 10,
+      "abstract_fallback": 3,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 910899,
+    "api_completion_tokens": 37777,
+    "api_total_tokens": 948676,
+    "api_cached_tokens": 848896,
+    "api_reasoning_tokens": 0,
+    "api_usage_turns_covered": 25,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W3207429447",
+      "oa:W4302010013",
+      "oa:W4310822350",
+      "oa:W7133203040",
+      "oa:W4417182591",
+      "oa:W4302305417"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3083528917",
+      "oa:W3127147911",
+      "oa:W3203254411",
+      "oa:W3125098139",
+      "oa:W3092700804",
+      "oa:W3188505388",
+      "oa:W4225150360",
+      "oa:W4390787097",
+      "oa:W4387723845",
+      "oa:W7143480358",
+      "oa:W7239404875",
+      "oa:W4400064859",
+      "oa:W7133245518",
+      "oa:W4388093320",
+      "oa:W7124428789",
+      "oa:W4399971973",
+      "oa:W4415334188",
+      "oa:W2995192490",
+      "oa:W7215102747",
+      "oa:W4417414060",
+      "oa:W4286962317",
+      "oa:W4409573684"
+    ],
+    "evidence_by_paper": {
+      "oa:W3207429447": {
+        "C1": "DP-SGD fine-tuning with per-example clipping and calibrated Gaussian noise; results reported under formal privacy budget ε (paper uses (ε,δ) accounting)",
+        "C2": "Ghost clipping: 'clipping in DP-SGD ... without instantiating per-example gradients for any linear layer' (abstract)",
+        "C3": "GPT-2 fine-tuning experiments report memory ≈ non-private and modest run-time overhead (memory and speed tables on Transformers)"
+      },
+      "oa:W4302010013": {
+        "C1": "Book-Keeping exactly implements existing DP optimizers (per-sample clipping + Gaussian noise), 'achieving the same accuracy' and same DP guarantee",
+        "C2": "Two-pass BK trick computes per-example norms then clipped gradient sums — DP training 'roughly as ... memory-saving as the standard training' while prior DP 'incapable of training due to memory error'",
+        "C3": "On GPT-2: <1% memory overhead, 0.83× non-private training speed, 1.36× the fastest prior DP implementation; also vision tasks"
+      },
+      "oa:W4310822350": {
+        "C1": "Group-wise clipped DP-SGD: clips per-example gradients per layer/device and noises averages; formal ε reported (GPT-3 at ε=1)",
+        "C2": "Per-layer clipping 'performed in conjunction with backpropagation' — never instantiates per-example gradients (intro frames avoiding instantiation cost)",
+        "C3": "'As memory-efficient and almost as fast per training update as non-private learning'; wall-clock and memory measured on GPT-2/GPT-3-175B fine-tuning"
+      },
+      "oa:W7133203040": {
+        "C1": "DP training with per-sample gradient clipping and noise; strong DP guarantee with ε=1 accuracy results on BEiT",
+        "C2": "Mixed ghost clipping for conv/linear layers — norms computed without materializing per-example gradients; 'eases private training in time and space complexities'",
+        "C3": "Reports 1–10% memory overhead, <2× slowdown, 3× faster than Opacus with 18× larger max batch; experiments on ViT/BEiT (vision Transformers) plus ResNet/VGG"
+      },
+      "oa:W4417182591": {
+        "C1": "Fused per-layer DP-SGD: 'clipping gradients per sample and adding noise'; parity claimed with standard per-layer clipped DP-SGD (formal DP)",
+        "C2": "Single fused pass computes gradients once — no per-sample gradient storage (explicitly contrasts Opacus storage and GhostClip recomputation)",
+        "C3": "Up to 50% less memory movement, 20% fewer redundant computations, ~90% of non-DP throughput on 4×A100 Llama-13B pre-training"
+      },
+      "oa:W4302305417": {
+        "C1": "DP-BiTFiT = bias-term-only training with standard DP-SGD clipping+noise; strong privacy constraint / (ε,δ) reported",
+        "C2": "Only ~0.1% of parameters trained — full-parameter per-example gradients never materialized (PEFT-style parameter restriction; caveat: mechanism is parameter subset, not an implicit-norm trick)",
+        "C3": "2–30× faster and 2–8× less memory than DP full fine-tuning on language (RoBERTa-scale) and vision transformer tasks"
+      }
+    }
+  },
+  "tools": [
+    "raw_search",
+    "raw_citations",
+    "raw_fulltext"
+  ]
+}

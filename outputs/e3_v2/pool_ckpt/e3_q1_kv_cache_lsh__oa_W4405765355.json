@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4405765355",
+  "title": "HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing",
+  "year": 2024,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 355,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 HashEvict : A Locality-Sensitive Eviction Strategy",
+      "verbatim_quote": "Entries at index e_{t} from the \\mathcal{K} and \\mathcal{V} are evicted and \\mathcal{H} is updated"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "HashEvict ... dynamically determines token eviction pre-attention via locality-sensitive hashing (LSH)"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.5 Throughput",
+      "verbatim_quote": "30 | HashEvict | 0.180 | 22.880 | 20293.524"
+    }
+  ],
+  "rationale": "This is original research proposing HashEvict's own LSH-based eviction policy; the described method uses random projections and cache updates without a training step. Its MultiNews experiments report decoding throughput on GPU, with 22.880 tokens per second at the 30% cache budget versus 16.071 for the full cache; H2O is a comparison baseline, not the source of the qualifying method.",
+  "judge_model_id": "gpt-6.1-terra"
+}

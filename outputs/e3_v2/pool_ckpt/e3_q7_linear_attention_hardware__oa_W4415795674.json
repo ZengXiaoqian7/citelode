@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4415795674",
+  "title": "Gated Slot Attention for Efficient Linear-Time Sequence Modeling",
+  "year": 2024,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 211,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.2 Gated Slot Attention ( GSA ): ABC with gating mechanism",
+      "verbatim_quote": "For each memory slot, the update rule is a simple gated RNN"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.2 Gated Slot Attention ( GSA ): ABC with gating mechanism > GSA as two-pass GLA.",
+      "verbatim_quote": "we can adapt GLA’s hardware-efficient chunkwise training algorithm for GSA training"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.1 Language Modeling > 4.1.3 Ablation",
+      "verbatim_quote": "32, 64, and 128 slots result in training throughputs of 46.7K, 44.1K, and 37.1K tokens/s"
+    }
+  ],
+  "rationale": "This original paper proposes GSA as a bounded-state causal recurrent architecture and evaluates models trained from scratch, including perplexity, zero-shot reasoning and recall benchmarks. Its GSA-specific chunkwise forward and backward procedures adapt GLA’s hardware-efficient implementation; the paper identifies a GSA kernel, uses the Triton-based FLA library and reports training throughput on an H800 GPU.",
+  "judge_model_id": "gpt-6.1-terra"
+}
