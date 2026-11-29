@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4405254248",
+  "title": "Gated Delta Networks: Improving Mamba2 with Delta Rule",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 184,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Gated Delta Networks > 3.4 Gated Delta Networks and Hybrid Models > Token mixer block.",
+      "verbatim_quote": "The basic Gated DeltaNet follows Llama’s macro architecture, stacking token mixer layers with SwiGLU MLP layers, but replaces self-attention with gated delta rule token mixing."
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Gated Delta Networks > 3.3 Algorithm: Hardware-efficient Chunkwise training",
+      "verbatim_quote": "In this subsection, we derive a hardware-efficient chunkwise algorithm for training Gated DeltaNet."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > Throughput Comparison.",
+      "verbatim_quote": "Figure 3: Training throughput comparison of 1.3B models on a single H100 GPU."
+    }
+  ],
+  "rationale": "This original paper proposes and evaluates a pure recurrent Gated DeltaNet, including GPU training throughput, language modeling perplexity, zero-shot reasoning, and recall benchmarks. Its own fixed-state recurrence and chunkwise algorithm support linear scaling with sequence length for fixed model and chunk dimensions. However, the supplied text does not identify a custom Triton or CUDA kernel or establish its SRAM/HBM IO behavior, so C2 is not directly verified.",
+  "judge_model_id": "gpt-6.1-terra"
+}

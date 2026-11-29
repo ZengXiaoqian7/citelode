@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4415330309",
+  "title": "Comba: Improving Bilinear RNNs with Closed-loop Control",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 189,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Bilinear RNNs in Closed-loop Control > 3.2 Comba with Chunk-wise Parallel",
+      "verbatim_quote": "Comba can be implemented recursively, enabling constant memory usage and \\mathcal{O}(1) time complexity during the inference stage"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "We further develop a hardware-friendly implementation of Comba using chunk-wise parallelism in Triton"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Experiments > 4.1 Operator Efficiency Analysis",
+      "verbatim_quote": "Comba shows nearly 40% speed improvement in the forward process over Gated-DeltaNet"
+    }
+  ],
+  "rationale": "Comba is original research, and its own recurrent architecture and pure-model language experiments address C1; the paper also reports perplexity and zero-shot and recall results. Its own Triton kernel is chunkwise and hardware-oriented, but the supplied text does not establish SRAM IO-aware behavior. The supplied operator benchmark reports relative speed, while the training setup gives duration and token count; it does not directly report training or prefill throughput.",
+  "judge_model_id": "gpt-6.1-terra"
+}

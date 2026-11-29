@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4407208976",
+  "title": "Twilight: Adaptive Attention Sparsity with Hierarchical Top-$p$ Pruning",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 185,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Twilight > 4.1 Hierarchical Pruning with a Select-then-Prune Architecture",
+      "verbatim_quote": "We first capture the base algorithm into a black-box Token Selector"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "2 Related Work",
+      "verbatim_quote": "MagicPIG [ 30 ] uses locality-sensitive hash (LSH) sampling"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Evaluation > 5.2 Efficiency Evaluation",
+      "verbatim_quote": "Quest-Twi achieves up to a 3.9\\times speedup compared with FlashInfer, and a 1.35\\times speedup compared to Quest without Twilight."
+    }
+  ],
+  "rationale": "Twilight is original research whose described inference procedure requires no fine-tuning or learned router, and its own experiments report end-to-end decoding speedups on an A100 GPU. Its own method selects tokens using hierarchical top-p attention pruning, however, rather than heavy-hitter eviction or LSH; LSH appears in the description of MagicPIG, a baseline.",
+  "judge_model_id": "gpt-6.1-terra"
+}

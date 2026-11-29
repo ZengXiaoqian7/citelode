@@ -1,0 +1,5 @@
+arm,sessions,repeats,strict_precision_mean,strict_precision_std,micro_strict_precision_mean,precision_at_5_mean,precision_at_5_std,misattribution_trap_rate_mean,misattribution_trap_rate_std,pooled_recall_mean,pooled_recall_std,strict_f1_mean,strict_f1_std,blind_spot_valid_count_mean,blind_spot_valid_count_std,blind_spot_recall_mean,blind_spot_recall_std,completion_rate_mean,avg_turns_mean,avg_payload_tokens_mean,avg_api_tokens_mean,api_tokens_per_strict_valid_mean
+b0,24,3,0.2454,0.103,0.5978,0.2729,0.1335,0.0083,0.0144,0.1968,0.0614,0.2098,0.0751,3.0,1.7321,0.2426,0.1315,0.4583,39.2917,243498.6667,1169752.3333,937993.9583
+b1,24,3,0.3253,0.1997,0.6264,0.3347,0.2214,0.0258,0.0286,0.379,0.2214,0.3276,0.194,3.0,2.6458,0.237,0.2071,0.5417,31.625,83124.7083,1181577.5,699210.7601
+ours_no_sec_weight,24,3,0.5982,0.0415,0.6583,0.6361,0.0488,0.0665,0.036,0.6176,0.113,0.5695,0.0665,5.3333,1.1547,0.4185,0.1174,0.9583,15.0833,30796.5,423828.0833,98096.5383
+ours_full,24,3,0.6072,0.074,0.6736,0.6042,0.0691,0.0768,0.024,0.6424,0.0429,0.5837,0.0251,5.6667,1.5275,0.463,0.1568,0.9583,16.1667,35796.4583,528410.4583,121959.4446

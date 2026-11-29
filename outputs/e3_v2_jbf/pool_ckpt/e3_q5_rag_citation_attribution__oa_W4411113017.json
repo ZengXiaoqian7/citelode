@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4411113017",
+  "title": "Ground Every Sentence: Improving Retrieval-Augmented LLMs with Interleaved Reference-Claim Generation",
+  "year": 2025,
+  "venue": "Findings of the Association for Computational Linguistics: NAACL",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 147,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.1 ReClaim : Interleaving Reference and Claim",
+      "verbatim_quote": "Each reference r_i serves as a substantiation of claim c_i"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Protocol > 4.2 Evaluation Metrics > Citation Quality",
+      "verbatim_quote": "We use the NLI Honovich et al. (2022) model to compute the entailment relationship between each reference part and the corresponding claim part"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Protocol > 4.1 Evaluation Datasets > EXPERTQA",
+      "verbatim_quote": "using BM25 to retrieve the top-100 passages, then re-ranking them to select the top 5 passages"
+    }
+  ],
+  "rationale": "ReClaim is original research that generates interleaved citation text and claims from retrieved passages. Its own evaluation uses NLI-based CAS for citation recall and CRS for citation precision, including redundancy; the appendix explicitly identifies their correspondence to those metrics. Its experiments include multiple externally retrieved passages, and the described method selects source text rather than memorized document IDs.",
+  "judge_model_id": "gpt-6.1-terra"
+}

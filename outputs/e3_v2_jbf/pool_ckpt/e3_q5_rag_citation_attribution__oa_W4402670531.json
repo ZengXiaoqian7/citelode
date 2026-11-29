@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4402670531",
+  "title": "Learning Fine-Grained Grounded Citations for Attributed Large Language Models",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 297,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Task Formulation and Methodology > 3.2 Two-Stage Training Recipe > 3.2.1 Grounding Guided Generation",
+      "verbatim_quote": "Each statement s_{i} cites a list of passages"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Settings > 4.2 Evaluation Metrics > Citation Quality.",
+      "verbatim_quote": "Citation Recall , determining if the output is entirely supported by the cited documents, and (2) Citation Precision , assessing if each citation supports its corresponding statement. Evaluation is conducted by TRUE"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Task Formulation and Methodology > 3.2 Two-Stage Training Recipe > 3.2.1 Grounding Guided Generation",
+      "verbatim_quote": "when given a query q and the top-5 retrieved documents \\mathcal{D} as input"
+    }
+  ],
+  "rationale": "FRONT is an original training framework that generates supporting quotes and statement-level inline citations from retrieved documents. Its own ALCE experiments report citation precision and recall using the NLI-based TRUE entailment model; the document identifiers refer to supplied retrieved sources rather than memorized closed-book document IDs.",
+  "judge_model_id": "gpt-6.1-terra"
+}

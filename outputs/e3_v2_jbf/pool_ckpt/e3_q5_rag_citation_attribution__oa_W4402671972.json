@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4402671972",
+  "title": "Training Language Models to Generate Text with Citations via Fine-grained Rewards",
+  "year": 2024,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 258,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Problem Definition and Methods",
+      "verbatim_quote": "citations (such as [1], [1][2], etc.) that refer to passages \\mathcal{C}_{i}\\subseteq\\mathcal{D} to provide evidence for each sentence s_{i}"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix C Additional Training Details > NLI model",
+      "verbatim_quote": "a T5-11B model for NLI, to measure entailment for correctness recall on ELI5, and citation recall and precision across our datasets."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Experiment Setup > 3.1 Datasets",
+      "verbatim_quote": "we use GTR Ni et al. (2022) or BM25 to retrieve the top-5 passages from the corresponding corpus for each question"
+    }
+  ],
+  "rationale": "This is original research proposing and evaluating a fine-grained reward training framework, rather than a survey. Its own experiments assess sentence-level citation recall and citation precision using NLI, including whether a citation is necessary to support a sentence. The models condition on externally retrieved passages; the described method does not use parametric document ID memorization.",
+  "judge_model_id": "gpt-6.1-terra"
+}

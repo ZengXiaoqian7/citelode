@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W7133203040",
+  "title": "Scalable and Efficient Training of Large Convolutional Neural Networks with Differential Privacy",
+  "year": 2022,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 372,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Preliminaries > 2.1 Differential privacy",
+      "verbatim_quote": "Algorithmically speaking, the Gaussian mechanism can be decomposed into two parts: the per-sample gradient clipping and the Gaussian noise addition."
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping book-keeping or sketching",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Mixed Ghost Clipping: To be a ghost or not, that is the question",
+      "verbatim_quote": "mixed ghost clipping method in Algorithm 1, which applies the ghost clipping or non-ghost clipping by a layerwise decision."
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix D ViT details",
+      "verbatim_quote": "There are two types of memory: active memory (left) and total memory (right)."
+    }
+  ],
+  "rationale": "The paper proposes an exact implementation of clipped, Gaussian-noised DP training; its mixed method avoids full-model per-example gradient materialization, although it instantiates per-example gradients for selected layers. It reports ViT memory and time per epoch, but the supplied ViT comparisons are against non-private training, where mixed clipping uses more memory; they do not demonstrate a peak GPU memory reduction against another DP method on a Transformer.",
+  "judge_model_id": "gpt-6.1-terra"
+}

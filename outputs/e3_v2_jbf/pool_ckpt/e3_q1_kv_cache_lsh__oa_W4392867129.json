@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4392867129",
+  "title": "Keyformer: KV Cache Reduction through Key Tokens Selection for Efficient Generative Inference",
+  "year": 2024,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 178,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "7 Conclusion",
+      "verbatim_quote": "Keyformer can be applied to LLMs at inference time, without requiring fine-tuning"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Keyformer: Intuition and Design > 3.4 Keyformer Algorithm",
+      "verbatim_quote": "The top-( k-w ) tokens from the n-w window are selected based on the Keyformer score function."
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Evaluation > 4.2 Performance Results",
+      "verbatim_quote": "increasing token generation throughput by 2 × with the same batch size and 2.4 × with a bigger batch size"
+    }
+  ],
+  "rationale": "Keyformer is original research that applies its cache-reduction method at inference without fine-tuning. Its own algorithm accumulates importance scores across decoding steps and evicts lower-scoring tokens while retaining a recent window, making it a heavy-hitter-style eviction method; its GPU evaluation reports generation-throughput and inference-latency improvements. Some evaluated base models were previously fine-tuned, but the supplied text states that applying Keyformer itself requires no fine-tuning.",
+  "judge_model_id": "gpt-6.1-terra"
+}

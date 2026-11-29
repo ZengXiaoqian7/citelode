@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W4417182591",
+  "title": "FlashDP: Private Training Large Language Models with Efficient DP-SGD",
+  "year": 2025,
+  "venue": "King Abdullah University of Science and Technology Repository (King Abdullah University of Science and Technology)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 180,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 FlashDP Algorithm Design > 4.1 Algorithmic Enhancements in FlashDP",
+      "verbatim_quote": "Immediately after clipping, Gaussian noise based on the noise scale \\sigma and the clipping threshold is added to each gradient block."
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping book-keeping or sketching",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 FlashDP Algorithm Design > 4.1 Algorithmic Enhancements in FlashDP",
+      "verbatim_quote": "Within the GPU’s SRAM, FlashDP simultaneously computes the per-sample gradients block and their norms square"
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Experiments > 5.2 Results of Batch Size & Micro Batch Size",
+      "verbatim_quote": "FlashDP utilized approximately 38% less memory than Opacus and nearly matched the NonDP configuration while processing the GPT-2 large model at a batch size of 1."
+    }
+  ],
+  "rationale": "FlashDP is original research and its own fused implementation computes gradient blocks on-chip without materializing full per-example parameter gradients. The supplied text describes clipping and Gaussian noise and reports experimental epsilon and delta values, but does not provide a formal privacy proof or accounting showing that FlashDP's per-layer, blockwise noise yields those guarantees. Its Transformer experiments report memory usage and throughput, but do not identify the memory measurements as peak GPU memory.",
+  "judge_model_id": "gpt-6.1-terra"
+}

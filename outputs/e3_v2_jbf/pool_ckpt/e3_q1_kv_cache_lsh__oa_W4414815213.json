@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4414815213",
+  "title": "ThinKV: Thought-Adaptive KV Cache Compression for Efficient Reasoning Models",
+  "year": 2026,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 336,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 ThinKV Methodology > 4.1 Attention Sparsity Guided Construction of \\phi",
+      "verbatim_quote": "During generation, \\phi is approximated by averaging sparsity over \\mathcal{L}^{*} and comparing with thresholds \\Theta to determine the thought type."
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "Appendix B Extended Related Works",
+      "verbatim_quote": "H2O ( Zhang et al. (2023) ), MorphKV ( Ghadia et al. (2025) ), and KIVI ( Liu et al. (2024b) ) reduce memory through attention sinks, probabilistic retention, heavy-hitter selection, sliding windows, and uniform quantization, respectively."
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Evaluation > 6.2 Main Results",
+      "verbatim_quote": "ThinKV’s hybrid scheme attains a higher compression ratio, supporting up to 3\\times larger batch sizes than R-KV and yielding throughput gains of up to 5.8\\times over R-KV (seq)"
+    }
+  ],
+  "rationale": "ThinKV is original research and reports GPU throughput gains, with a calibration-and-inference procedure that does not describe fine-tuning or learned router training. However, its own eviction selects retained keys using K-means clustering within thought segments, not heavy-hitter selection or LSH; heavy-hitter selection appears in the discussion of prior work, so the paper falls into the misattribution trap.",
+  "judge_model_id": "gpt-6.1-terra"
+}

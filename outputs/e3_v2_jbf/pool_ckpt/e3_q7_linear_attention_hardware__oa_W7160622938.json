@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7160622938",
+  "title": "MDN: Parallelizing Stepwise Momentum for Delta Linear Attention",
+  "year": 2026,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 336,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.3 Neural Architecture",
+      "verbatim_quote": "MDN implements the momentum delta rule, using the chunkwise parallel algorithm for training and the recurrent formulation (Eq. ( 4 )–( 5 )) for autoregressive decoding."
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.1 Linear Attention with Stepwise Momentum Rule > Practical Considerations.",
+      "verbatim_quote": "During the forward pass, we compute the inter-chunk output and \\widetilde{\\mathbf{V}}_{[t]} without storing the full states \\mathbf{S}_{[t]} or \\mathbf{M}_{[t]} ."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Efficiency and Ablation Analysis > Efficiency Analysis.",
+      "verbatim_quote": "Training throughput comparison of 1.3B models on a single H100 GPU with Triton."
+    }
+  ],
+  "rationale": "This original paper proposes MDN's causal recurrent architecture and fixed-size chunkwise algorithm, and implements its own chunkwise and recurrent forms in Triton; the chunkwise formulation uses C×C matrices rather than a full L×L attention matrix. Its own experiments report H100 training throughput in Figure 6, MDN perplexity and downstream reasoning and retrieval results in Table 2, and associative recall results on MQAR.",
+  "judge_model_id": "gpt-6.1-terra"
+}

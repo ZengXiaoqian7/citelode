@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4415798413",
+  "title": "SnapKV: LLM Knows What You are Looking for Before Generation",
+  "year": 2024,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 104,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "we develop an efficient and fine-tuning-free algorithm, SnapKV"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 SnapKV",
+      "verbatim_quote": "aggregating these weights to highlight the prefix positions that are considered most significant"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.1 Benchmarks on LWM-Text-Chat-1M > 5.1.2 Decoding Speed and Memory Bound",
+      "verbatim_quote": "the decoding time consistently remains below 40 ms, achieving approximately a 3.6x speedup"
+    }
+  ],
+  "rationale": "SnapKV is an original, fine-tuning-free method that selects high-aggregate-attention prompt positions per head and retains their clustered neighbors in a compressed KV cache, satisfying the heavy-hitter eviction condition through its own method. Its own A100 GPU experiments report decoding latency and a speedup; H2O is separately identified as prior work and a comparison baseline.",
+  "judge_model_id": "gpt-6.1-terra"
+}

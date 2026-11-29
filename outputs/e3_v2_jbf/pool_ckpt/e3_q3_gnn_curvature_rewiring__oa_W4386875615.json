@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4386875615",
+  "title": "Mitigating Over-Smoothing and Over-Squashing using Augmentations of Forman-Ricci Curvature",
+  "year": 2024,
+  "venue": "Proceedings of Machine Learning Research",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 139,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 \\mathcal{AF}_{3} - and \\mathcal{AF}_{4} -based Rewiring > 4.1 AFR-3 and AFR-4",
+      "verbatim_quote": "we propose AFR - k , a novel algorithm for graph rewiring that, like the ORC-based BORF, can address over-smoothing and over-squashing simultaneously"
+    },
+    {
+      "condition": "C2: discrete graph curvature Ollivier-Ricci Forman or spectral gap effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 \\mathcal{AF}_{3} - and \\mathcal{AF}_{4} -based Rewiring > 4.1 AFR-3 and AFR-4",
+      "verbatim_quote": "we first compute \\mathcal{AF}_{3}(e) for all e\\in E . Then, we sort the the edges by curvature from lowest to highest."
+    },
+    {
+      "condition": "C3: label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 \\mathcal{AF}_{3} - and \\mathcal{AF}_{4} -based Rewiring > 4.1 AFR-3 and AFR-4",
+      "verbatim_quote": "Finally, we remove the l edges with the highest curvature values from E . We return the rewired graph G^{\\prime}=(V,E^{\\prime})"
+    }
+  ],
+  "rationale": "This original research paper proposes AFR-3 and AFR-4, using augmented Forman-Ricci curvature to add edges around low-curvature bottlenecks and remove high-curvature edges, addressing both phenomena in message-passing GNNs. The described rewiring uses graph structure and curvature rather than ground-truth labels; the paper also evaluates the resulting preprocessing with GCN and GIN models, including experiments using topology-based heuristics.",
+  "judge_model_id": "gpt-6.1-terra"
+}

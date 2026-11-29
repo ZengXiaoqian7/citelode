@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4412889646",
+  "title": "CLaSp: In-Context Layer Skip for Self-Speculative Decoding",
+  "year": 2025,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 103,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > Performance Metrics.",
+      "verbatim_quote": "CLaSp is essentially still speculative sampling, which has been proven to enable lossless acceleration"
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "CLaSp does not require additional drafting modules or extra training. Instead, it employs a plug-and-play mechanism by skipping intermediate layers of the verify model"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "We evaluate CLaSp on the LLaMA3 series models using Spec-Bench"
+    }
+  ],
+  "rationale": "This original research paper proposes CLaSp, a training-free self-speculative method that constructs its draft from skipped layers of the verifier. The paper identifies its decoding as lossless speculative sampling and reports its own empirical wall-clock speedups on LLaMA3 models; the approximate dynamic programming concerns layer selection rather than the stated output-distribution guarantee.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W7204971452",
+  "title": "Mitigating Over-Optimization in PRM-Guided Search in Mathematical Reasoning by Optimizing the Guide",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 284,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Related Work > Step-level guidance with PRMs.",
+      "verbatim_quote": "we seek search procedures that remain less sensitive to the PRM error under a fixed generator and fixed PRM."
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "At each pruning step, the LLM first generates candidate reasoning trajectories, then a PRM assigns step-level scores."
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH, GSM8K, or code generation",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix D Experimental details",
+      "verbatim_quote": "In Table 1 , we list the average accuracy for AIME datasets."
+    }
+  ],
+  "rationale": "The paper proposes its own training-free, step-level PRM-guided search under a fixed generator and verifier. The supplied text does not report a compute-accuracy scaling curve on MATH, GSM8K, or a code generation benchmark; its visible experimental results instead concern AIME datasets.",
+  "judge_model_id": "gpt-6.1-terra"
+}

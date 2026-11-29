@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q3_gnn_curvature_rewiring",
+  "paper_id": "oa:W4415799026",
+  "title": "Spectral Graph Pruning Against Over-Squashing and Over-Smoothing",
+  "year": 2024,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 401,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1 jointly addresses over-squashing and over-smoothing trade-off in message passing",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Theoretical insights into spectral rewiring",
+      "verbatim_quote": "While adding edges can accelerate the rate of smoothing, pruning strikingly aids in reducing over-smoothing —and still reduces over-squashing by increasing the spectral gap."
+    },
+    {
+      "condition": "C2 guides edge addition or removal using discrete curvature, spectral gap, or effective resistance",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Braess-inspired graph rewiring",
+      "verbatim_quote": "In every iteration, we rank candidate edges according to a proxy of the spectral gap change that would be induced by the considered rewiring operation"
+    },
+    {
+      "condition": "C3 label-free topological graph rewiring without ground-truth supervision",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.1 Long Range Graph Benchmark > Pruning for graph lottery tickets.",
+      "verbatim_quote": "our method does not take any feature information into account and prunes purely based on the graph structure"
+    }
+  ],
+  "rationale": "This original research paper proposes and evaluates its own spectral graph rewiring algorithms for message-passing GNNs, supported by a theoretical example and experiments examining both over-squashing and over-smoothing. Its edge selection uses graph spectral properties rather than class labels; labels are used in downstream evaluation and validation tuning, but are not inputs to the rewiring criterion.",
+  "judge_model_id": "gpt-6.1-terra"
+}

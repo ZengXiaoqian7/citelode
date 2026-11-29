@@ -1,0 +1,41 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7155494918",
+  "title": "Preconditioned DeltaNet: Curvature-aware Sequence Modeling for Linear Recurrences",
+  "year": 2026,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 557,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Preconditioning linear recurrences > 3.5 Improving the trainability of the preconditioner",
+      "verbatim_quote": "The recurrences for PGDN and PKDA are derived by simply replacing S_{t-1} with α_t S_{t-1} and α_t S_{t-1} in Eq. (9), respectively."
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Empirical study > 4.1 Efficiency analysis",
+      "verbatim_quote": "We implement custom Triton kernels for the PGDN and PKDA recurrences by modifying the GDN and KDA kernels from the flash-linear-attention (FLA) repository ( Yang & Zhang, 2024 ) using the chunkwise parallel form presented in Eq. ( 6 )."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Empirical study > 4.1 Efficiency analysis",
+      "verbatim_quote": "Throughput results measuring tokens-per-second during training on 8-H100s using DDP."
+    },
+    {
+      "condition": "C3: language modeling perplexity and downstream zero-shot/recall benchmarks",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Empirical study > 4.3 Experimental results > 4.3.2 Large-scale language modeling",
+      "verbatim_quote": "In Table 1 , we present the language modeling perplexity and zero-shot accuracy on commonsense reasoning benchmarks for models pretrained with 340M and 1B parameters."
+    }
+  ],
+  "rationale": "The paper is original research: its own preconditioned recurrent models use fixed-size per-token state updates, giving linear sequence complexity for fixed model dimensions, and are evaluated as language models without full-sequence softmax attention. The authors implement custom chunkwise Triton kernels and report GPU training throughput, perplexity, zero-shot tasks, and recall benchmarks for their own models.",
+  "judge_model_id": "gpt-6.1-terra"
+}

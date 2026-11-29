@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4389518954",
+  "title": "Evaluating Verifiability in Generative Search Engines",
+  "year": 2023,
+  "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 261,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Human Evaluation of Fluency, Perceived Utility, and Verifiability > 2.1 Task Formulation",
+      "verbatim_quote": "In this work, the segmentation S is set of sentences in the response r."
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Evaluation Setup > 3.3 Human Evaluation Protocol > Annotation process.",
+      "verbatim_quote": "the second and third step provide the judgments necessary to measure citation recall (§ 2.3) and precision (§ 2.4)"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Evaluation Setup > 3.1 Evaluated Generative Search Engines",
+      "verbatim_quote": "generate responses by conditioning large language models on the input query and retrieved content (e.g., search results from a conventional search engine)"
+    }
+  ],
+  "rationale": "This original empirical study contributes citation precision and recall metrics, query distributions, and a human evaluation protocol; its own experiments apply them to sentence-level inline citations in four retrieval-grounded search engines. The precision metric penalizes irrelevant citations, and the evaluation considers support from multiple cited webpages; the supplied text does not describe parametric document ID memorization.",
+  "judge_model_id": "gpt-6.1-terra"
+}

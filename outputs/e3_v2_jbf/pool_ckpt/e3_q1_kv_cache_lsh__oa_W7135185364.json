@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W7135185364",
+  "title": "LongFlow: Efficient KV Cache Compression for Reasoning Models",
+  "year": 2026,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 161,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.1 A Lightweight Design Philosophy",
+      "verbatim_quote": "Our method implements this principle by deriving the importance metric directly from an intermediate value of the standard attention forward pass"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "4 Experiments > 4.1 Experimental Setup",
+      "verbatim_quote": "For H2O and VATP, this budget is evenly split between heavy-hitter tokens and recent tokens."
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.4 Throughput and Memory Analysis",
+      "verbatim_quote": "LongFlow outperforms FullKV by a remarkable 11.8 times and is approximately 4.0 times faster than other methods."
+    }
+  ],
+  "rationale": "LongFlow's own inference-time method evicts tokens using a current-query attention-and-value contribution score, with no fine-tuning or learned router described, and reports GPU throughput speedups. The specified heavy-hitter policy appears for baselines; LongFlow instead explicitly avoids historical importance aggregation, and no LSH or randomized hashing is described for its own method.",
+  "judge_model_id": "gpt-6.1-terra"
+}

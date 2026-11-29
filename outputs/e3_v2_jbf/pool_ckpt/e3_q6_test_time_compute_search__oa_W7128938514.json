@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W7128938514",
+  "title": "A*-Decoding: Token-Efficient Inference Scaling",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 75,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology: Inference-Time Scaling with A* > 3.2 Language Model Inference as State Space Search",
+      "verbatim_quote": "we sample a set of k candidate continuations C(s) from the model policy"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology: Inference-Time Scaling with A* > 3.3 A process supervision definition for the A* heuristic",
+      "verbatim_quote": "an external reward function r(s):S→[0,1] that assigns a normalized quality score to each partial trajectory"
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH GSM8K or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "Body",
+      "verbatim_quote": "Token cost-performance frontier on MATH500. A*-decoding (ours) consistently achieves higher or equal accuracy compared to alternatives with lower token usage."
+    }
+  ],
+  "rationale": "The paper proposes its own inference-time A* search, sampling continuations from the generator and using a process reward model to score partial trajectories; its described method contains no generator weight updates or policy RL fine-tuning. Its own MATH500 experiments report accuracy against token cost across multiple generation budgets, satisfying the compute-scaling requirement.",
+  "judge_model_id": "gpt-6.1-terra"
+}

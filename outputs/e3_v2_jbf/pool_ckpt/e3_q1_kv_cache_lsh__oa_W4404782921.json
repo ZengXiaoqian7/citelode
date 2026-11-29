@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4404782921",
+  "title": "Transformers are Multi-State RNNs",
+  "year": 2024,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 179,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 TOVA: Token Omission Via Attention",
+      "verbatim_quote": "We introduce TOVA—a novel, training-free policy for doing so"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "5 Experimental Setup > 5.1 Baseline Compression Policies > H 2 O",
+      "verbatim_quote": "aggregating the attention scores throughout the sequence, and keeping the ones with the highest aggregated scores"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "7 Analysis > 7.1 TOVA is Time- and Memory-Efficient",
+      "verbatim_quote": "a corresponding speedup of 4.8X compared to the full model"
+    }
+  ],
+  "rationale": "TOVA is an original, training-free cache policy with a reported GPU decoding throughput speedup. Its own policy evicts the token with the lowest current attention score; the supplied text attributes eviction based on aggregated attention scores, the heavy-hitter mechanism, to the H2O baseline, and does not describe TOVA as using LSH.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7239855769",
+  "title": "Integral DeltaNet: Improved Linear Attention with Adaptive Memory Integration",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 226,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Integral DeltaNet > 3.1 Delta States and Integral States",
+      "verbatim_quote": "Our Integral DeltaNet consists of a fast delta state S_t and a slower integral state X_t"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Integral DeltaNet > 3.2 Hardware Efficient Training",
+      "verbatim_quote": "We implement Integral DeltaNet kernels using this chunkwise form and FlashLinearAttention"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > Training Throughput and Memory Cost.",
+      "verbatim_quote": "We measure training throughput and activation memory of 1.3B models on a B300"
+    }
+  ],
+  "rationale": "This original paper proposes a causal fixed-state recurrence and evaluates its own Integral variants on perplexity, zero-shot reasoning, retrieval, and GPU training throughput. Although it implements its own chunkwise kernels using FlashLinearAttention, the supplied text does not establish that those kernels are written in Triton or CUDA or describe their SRAM/HBM IO behavior, so C2 is not fully supported.",
+  "judge_model_id": "gpt-6.1-terra"
+}

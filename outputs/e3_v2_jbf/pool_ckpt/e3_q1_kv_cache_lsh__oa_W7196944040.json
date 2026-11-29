@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W7196944040",
+  "title": "Training-Free Hashing-Based Attention via Binary Principal Components",
+  "year": 2026,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 337,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "BinaryPC derives hash codes and projections in a single forward pass without gradient-based training."
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive / randomized hashing to select keys and values",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 BinaryPC > 3.2 BinaryPC",
+      "verbatim_quote": "given a randomly sampled vector \\mathbf{v}^{\\ast} ... We use \\mathbf{u}=\\text{sign}(\\mathbf{R}{\\mathbf{v}^{\\ast}}^{\\top})"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.2 Efficiency Evaluation",
+      "verbatim_quote": "Figure 5 reports the end-to-end decoding throughput across context lengths from 8K to 2M tokens."
+    }
+  ],
+  "rationale": "This original paper proposes a training-free sparse attention method whose randomized, data-aware binary decomposition constructs hash codes and projections; it selects top-scoring keys for sparse attention. Its own GPU experiments report end-to-end decoding throughput improvements over FlashAttention-2, including up to 3.56× under small-batch settings. BinaryPC is distinct from the LSH baseline MagicPIG: its qualifying hashing procedure uses randomly sampled vectors to construct data-aware codes rather than data-independent LSH projections.",
+  "judge_model_id": "gpt-6.1-terra"
+}

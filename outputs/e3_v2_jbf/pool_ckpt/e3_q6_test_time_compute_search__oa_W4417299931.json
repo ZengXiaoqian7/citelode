@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W4417299931",
+  "title": "Rethinking Optimal Verification Granularity for Compute-Efficient Test-Time Scaling",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 222,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Exploring Verification Granularity for Reasoning > 2.2 Variable-Granularity Search",
+      "verbatim_quote": "For each of the B_{1} selected beams, produce g-1 generation steps using \\mathcal{G} ."
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Exploring Verification Granularity for Reasoning > 2.2 Variable-Granularity Search",
+      "verbatim_quote": "Evaluate B_{1}\\times B_{2} candidates using \\mathcal{V} , and retain the top B_{1} beams."
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH, GSM8K, or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Understanding the Limits of the Verification Granularity Convention > 4.1 Test-Time Scaling Law with Verification Granularity",
+      "verbatim_quote": "To explore different operating points on the accuracy-compute trade-off curve (Figure 3 ), we vary g and adjust the number of generations n to modulate the total compute budget."
+    }
+  ],
+  "rationale": "The paper proposes VG-Search as a sampling-based inference procedure using existing generators, with no generator weight updates or policy RL in its described algorithm; prior fine-tuning of some generator checkpoints does not violate the inference-time requirement. Its own experiments use process reward models to select intermediate beams and report accuracy versus FLOPs, including on MATH-500. Final majority voting does not make the method flat sampling because verifier-guided pruning occurs during generation.",
+  "judge_model_id": "gpt-6.1-terra"
+}

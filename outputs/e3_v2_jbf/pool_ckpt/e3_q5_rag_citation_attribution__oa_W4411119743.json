@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4411119743",
+  "title": "ALiiCE: Evaluating Positional Fine-grained Citation Generation",
+  "year": 2025,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 198,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 ALiiCE: Automatic LLMs’ Positional Fine-grained Citation Evaluation > 3.2 Parsing Pipeline",
+      "verbatim_quote": "we extract groups of citation marks \\left\\{\\mathcal{C}_{i}\\right\\} from difference positions"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 ALiiCE: Automatic LLMs’ Positional Fine-grained Citation Evaluation > 3.3 Metrics for Citation Quality > 3.3.2 Positional Fine-grained Citation Precision",
+      "verbatim_quote": "We compute citation precision only when the citation recall of \\mathcal{C}_{i} is 1"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Setup > Datasets",
+      "verbatim_quote": "we use the Generalizable T5-based dense Retriever ( Ni et al., 2022 , GTR;) to retrieve relevant passages for queries from Wikipedia corpus snapshot dated 2018-12-20."
+    }
+  ],
+  "rationale": "This original paper proposes ALiiCE to parse citation-linked atomic claims and evaluate their citation recall and precision, including redundant citations. Its experiments use an NLI entailment model and human judgments on answers generated from multiple retrieved Wikipedia passages, with no document-ID memorization mechanism described.",
+  "judge_model_id": "gpt-6.1-terra"
+}

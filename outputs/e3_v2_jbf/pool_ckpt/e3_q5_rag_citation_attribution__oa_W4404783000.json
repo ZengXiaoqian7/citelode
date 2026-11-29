@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4404783000",
+  "title": "Advancing Large Language Model Attribution through Self-Improving",
+  "year": 2024,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 149,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Problem Formulation and Methodology",
+      "verbatim_quote": "Each statement s_i cites a list of passage C_i"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.2 Evaluation > Automatic Evaluation.",
+      "verbatim_quote": "we calculate the citation precision, citation recall, and its harmonic mean citation F1"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix B Details of evaluation datasets",
+      "verbatim_quote": "we use the dense retriever GTR ( Ni et al., 2022 ) for Wikipedia and the sparse retriever BM25 for Sphere"
+    }
+  ],
+  "rationale": "START is an original attribution training framework evaluated on statement-level inline citations to retrieved documents. Its own experiments report citation precision and recall using an NLI model; Appendix C defines precision to penalize irrelevant citations. Evaluation uses external Wikipedia or Sphere sources with retrievers, while the closed-book generation described in the paper is confined to synthetic training-data construction rather than document ID memorization.",
+  "judge_model_id": "gpt-6.1-terra"
+}

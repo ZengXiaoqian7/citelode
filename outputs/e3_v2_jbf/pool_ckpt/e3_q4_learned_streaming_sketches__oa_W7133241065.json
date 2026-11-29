@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q4_learned_streaming_sketches",
+  "paper_id": "oa:W7133241065",
+  "title": "Improved Frequency Estimation Algorithms with and without Predictions",
+  "year": 2023,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 326,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: sublinear memory space streaming frequency estimation or heavy hitters",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction > 1.2 Summary of Main Results and Paper Outline",
+      "verbatim_quote": "Our (Learned version) | O\\left(\\frac{1}{B\\log n}\\right) | Yes | Theorem 3.1"
+    },
+    {
+      "condition": "C2: learned predictions with Count-Min or Count-Sketch worst-case error bound",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Improved Learning-Augmented Algorithm > 3.2 Algorithm variant with worst case guarantees > Remark 3.1 .",
+      "verbatim_quote": "The learned version of the algorithm automatically inherits any worst case guarantees from the unlearned (without predictions) version."
+    },
+    {
+      "condition": "C3: empirical error-memory evaluation on real network traffic CAIDA or AOL query streams",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > Results",
+      "verbatim_quote": "comprehensive experiments of the performance of the algorithms across the CAIDA and AOL datasets with varying space and for both weighted and unweighted error"
+    }
+  ],
+  "rationale": "This original research paper proposes its own space-budgeted learning-augmented frequency estimator using heavy-hitter predictions and Count-Sketch tables. Its robust variant has a worst-case expected-error guarantee inherited by the learned version even when predictions are imperfect, while its stronger Zipfian bound assumes a correct oracle. The paper also evaluates its own algorithm's error across memory budgets on real CAIDA traffic and AOL query streams.",
+  "judge_model_id": "gpt-6.1-terra"
+}

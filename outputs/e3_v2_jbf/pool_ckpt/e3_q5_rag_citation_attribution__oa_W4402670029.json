@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4402670029",
+  "title": "CaLM: Contrasting Large and Small Language Models to Verify Grounded Generation",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 182,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1 fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Problem Statement",
+      "verbatim_quote": "Each statement s_{i} cites a list of passages"
+    },
+    {
+      "condition": "C2 citation precision and citation recall via NLI entailment or human annotation",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Experimental Setup > 5.1 The ASQA dataset",
+      "verbatim_quote": "we calculate citation recall and citation precision using the scripts provided by Gao et al. (2023b)"
+    },
+    {
+      "condition": "C3 retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 CaLM Framework",
+      "verbatim_quote": "CaLM starts by selecting a ranked pool of trustworthy passages p for a given query q using a retriever."
+    }
+  ],
+  "rationale": "CaLM is an original inference framework for statement-level attribution over retrieved passages, and its experiments report both citation precision and recall. However, the supplied text does not establish that the citation scores use NLI or human annotation: it says NLI can assess citation fidelity and explicitly uses TRUE NLI for ELI5 answer correctness, but identifies the citation evaluation only by reference to external scripts.",
+  "judge_model_id": "gpt-6.1-terra"
+}

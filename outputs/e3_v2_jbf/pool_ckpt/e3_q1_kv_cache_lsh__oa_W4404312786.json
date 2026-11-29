@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4404312786",
+  "title": "MagicPIG: LSH Sampling for Efficient LLM Generation",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 289,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix E Selection of hyper-parameter (K, L) > E.5 How to select (K, L)",
+      "verbatim_quote": "K=8-10 is manually determined by ablations on small-scale tasks and found to be effective across various models and tasks; then, we adjust L to obtain the wanted computation cost/budget."
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 MagicPIG > 4.3 Algorithm Design",
+      "verbatim_quote": "MagicPIG leverages SimHash ... that draws with K×L random vectors."
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Evaluation > 5.2 MagicPIG Shows Impressive Efficiency across Various Hardware Settings",
+      "verbatim_quote": "A100: 1.5×, L20: 5.0×, RTX 4090: 3.3×"
+    }
+  ],
+  "rationale": "MagicPIG is an original sparse-attention system whose own algorithm uses random SimHash projections and manually selected hyperparameters; the described method requires no fine-tuning or learned router. Its end-to-end evaluation reports decoding throughput improvements on A100 and L20 systems against GPU full attention. The RTX 4090 configuration is simulated using an L20 memory limit, with a theoretically estimated CPU-attention baseline.",
+  "judge_model_id": "gpt-6.1-terra"
+}

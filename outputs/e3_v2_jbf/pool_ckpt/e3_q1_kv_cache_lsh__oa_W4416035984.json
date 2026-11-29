@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4416035984",
+  "title": "TokenSelect: Efficient Long-Context Inference and Length Extrapolation for LLMs via Dynamic Token-Level KV Cache Selection",
+  "year": 2025,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 305,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "we propose TokenSelect , a training-free approach that utilizes token-level selective sparse attention"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "Appendix E Comparison with Token Eviction-based Methods ( e.g. , H 2 O)",
+      "verbatim_quote": "although both our method and H 2 O employ token-level criticality estimation, they fall under two entirely different taxonomies"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Experiments > 6.3 Ablation Studies > Similarity threshold of the Selection Cache \\theta .",
+      "verbatim_quote": "for a 7B-parameter model operating on 128K-token sequences, each cache hit reduces per-step latency by approximately 0.5 ms"
+    }
+  ],
+  "rationale": "TokenSelect is original, training-free research, and its experiments report a per-step decoding latency reduction on a selection-cache hit. Its own selection mechanism uses query-key dot products and head soft voting, not heavy-hitter eviction or LSH; heavy-hitter eviction appears in the comparison with H2O, so the paper is a misattribution trap.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W4416113464",
+  "title": "Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 238,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "This approach enhances the LLM’s problem-solving abilities on-the-fly, without further training"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.2 Adaptive Branching MCTS",
+      "verbatim_quote": "the new answer refines the answer associated with N , using external feedback"
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH GSM8K or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.2 Results",
+      "verbatim_quote": "Figure 4 : Performance comparison on LiveCodeBench, CodeContest, and ARC-AGI. We compare the six methods using GPT-4o by plotting the success rate against the generation budget."
+    }
+  ],
+  "rationale": "This original paper proposes AB-MCTS as an inference-time search method without further generator training; its nodes are complete solutions refined and selected using external execution feedback, rather than individual reasoning steps. Its own experiments report success-rate curves against generation budget on the LiveCodeBench and CodeContest code-generation benchmarks.",
+  "judge_model_id": "gpt-6.1-terra"
+}

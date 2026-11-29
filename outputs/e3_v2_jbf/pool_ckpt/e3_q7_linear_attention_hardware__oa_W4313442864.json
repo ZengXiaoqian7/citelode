@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4313442864",
+  "title": "Hungry Hungry Hippos: Towards Language Modeling with State Space Models",
+  "year": 2022,
+  "venue": "arXiv (Cornell University)",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 351,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Hungry Hungry Hippos Layer to Model Discrete Sequences > 3.2 H3 Layer > Efficiency",
+      "verbatim_quote": "We show that H3 scales as O(N\\log N) with sequence length N"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 FlashConv : Efficiently Training SSMs > 4.2 State-Passing",
+      "verbatim_quote": "We use FFTConv to compute each chunk and use a recurrence to connect the chunks."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "6 FlashConv Evaluation > Benchmark H3 Against Attention",
+      "verbatim_quote": "We benchmark the time to run the forward and backward pass of H3 with FlashConv against attention."
+    }
+  ],
+  "rationale": "This is original research proposing and evaluating pure H3 and FlashConv, but its stated H3 complexity is O(N log N), while the chunked implementation is described as nearly linear rather than proved O(N). FlashConv is an SRAM-aware fused GPU kernel, but the supplied text does not identify it as Triton or CUDA; it reports relative forward/backward speedups and perplexity, but no explicit training or prefill throughput, while the reported tokens-per-second figures concern hybrid-model generation.",
+  "judge_model_id": "gpt-6.1-terra"
+}

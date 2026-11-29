@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7162071591",
+  "title": "Gated DeltaNet-2: Decoupling Erase and Write in Linear Attention",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 475,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Gated DeltaNet-2 > 3.5 Block design and hybrid models > Model families.",
+      "verbatim_quote": "The recurrent model stacks Gated DeltaNet-2 token mixers and MLPs under the standard residual block, isolating the fixed-state memory of Eq. 10."
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Gated DeltaNet-2 > 3.3 Chunkwise parallel training",
+      "verbatim_quote": "The rest of the computation is a triangular solve and dense matrix multiplication over fixed-size chunks. We use the UT transform [ 22 ] and implement these equations with fused Triton kernels [ 23 ]."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > Throughput comparison.",
+      "verbatim_quote": "Fig. 2 reports single H100 training throughput for the hybrid 1.3B models under a fixed token budget."
+    }
+  ],
+  "rationale": "This original paper proposes and evaluates its own fixed-state recurrent model, including a recurrent-only language model, and implements its fixed-size chunkwise algorithm in fused Triton kernels. It reports WikiText and LAMBADA perplexity, zero-shot and recall results, and H100 training throughput; the reported throughput measurement is for the hybrid model.",
+  "judge_model_id": "gpt-6.1-terra"
+}

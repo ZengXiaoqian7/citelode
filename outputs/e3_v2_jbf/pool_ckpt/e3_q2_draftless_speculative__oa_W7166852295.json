@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W7166852295",
+  "title": "Double: Breaking the Acceleration Limit via Double Retrieval Speculative Parallelism",
+  "year": 2026,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 262,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix D More Experimental Results and Discussions > D.2 Proof of Lossless Acceleration > D.2.1 Theoretical Guarantee > Stochastic Sampling ( T>0 )",
+      "verbatim_quote": "When a draft token x_{i} is rejected, we sample a correction x^{\\prime}_{i} from the residual distribution p(x)-q(x) rather than deterministically selecting the top- 1 token."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Experiments > 5.2 Main Results",
+      "verbatim_quote": "LLaMA-3.1-8B serves as the draft model for LLaMA-3.3-70B."
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.2 Main Results",
+      "verbatim_quote": "On models (LLaMA-3.3, Qwen3-32B), it attains speedups of 5.33\\times and 2.84\\times on HumanEval, respectively."
+    }
+  ],
+  "rationale": "Double is original research and provides its own losslessness argument and empirical speedup results, with wall-time speedup specified as an experimental metric. However, its own method uses a separate draft model alongside the target model, explicitly violating C2 even though the method is training-free.",
+  "judge_model_id": "gpt-6.1-terra"
+}

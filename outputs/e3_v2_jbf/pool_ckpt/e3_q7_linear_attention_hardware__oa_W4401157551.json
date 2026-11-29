@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W4401157551",
+  "title": "Simple linear attention language models balance the recall-throughput tradeoff",
+  "year": 2024,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 884,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 The Based Architecture > 4.2 Local Exact Attention with Small Sliding Windows",
+      "verbatim_quote": "This enables \\mathcal{O}(Nw) time and space complexity for linear scaling in sequence length N"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "we provide hardware-efficient CUDA algorithms for liner attention generation prefill ( Algorithm 1 ) and decoding ( Algorithm 2 )"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Results",
+      "verbatim_quote": "Based | 1.35b/50b | 161.71 | 24.28 | 6.30 | 1.71 | 6.82 | 64.45 | 30.40 | 41.62 | 53.81"
+    }
+  ],
+  "rationale": "Based is an original causal language model combining global linear attention, fixed-width local attention and short convolutions; its evaluated architecture does not rely on full-sequence softmax attention. Its own CUDA kernel processes fixed-size tiles and keeps the recurrent KV state in registers, avoiding a full quadratic attention matrix in HBM. The paper reports H100 prefill throughput, Pile perplexity and zero-shot recall benchmarks for Based.",
+  "judge_model_id": "gpt-6.1-terra"
+}

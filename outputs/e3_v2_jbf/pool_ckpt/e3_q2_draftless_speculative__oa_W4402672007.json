@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4402672007",
+  "title": "Draft& Verify: Lossless Large Language Model Acceleration via Self-Speculative Decoding",
+  "year": 2024,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 243,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix J Exploration of Output Quality > J.2 Qualitative Analysis",
+      "verbatim_quote": "in the sampling setting, the results generated are from the same distribution as those for autoregressive decoding."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "it utilizes one LLM for both drafting and verification stages"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Evaluation > 4.6 Breakdown of Computation",
+      "verbatim_quote": "Latency * | 56.3 \\pm 1.23 ms | 36.8 \\pm 3.23 ms"
+    }
+  ],
+  "rationale": "The paper proposes its own self-speculative decoder and explicitly states that its sampling output has the same distribution as autoregressive decoding, citing the earlier mathematical proof for speculative decoding. Its main method uses layer skipping without neural network training, and its LLaMA-2-13B experiments report lower per-token latency; the separately explored fine-tuned aggressive-skip variant is not required by the main method.",
+  "judge_model_id": "gpt-6.1-terra"
+}

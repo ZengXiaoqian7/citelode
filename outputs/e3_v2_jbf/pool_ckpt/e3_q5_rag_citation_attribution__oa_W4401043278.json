@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4401043278",
+  "title": "Effective Large Language Model Adaptation for Improved Grounding and Citation Generation",
+  "year": 2024,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 236,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Problem & Background",
+      "verbatim_quote": "we segment LLMs’ output into statements by sentences and require each of the sentences to cite a set of passages from the corpus."
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation, with precision penalizing irrelevant or redundant citations",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Experiments > 5.1 Setup > Metrics",
+      "verbatim_quote": "we report the citation recall (rec) and citation precision (pre) on all the evaluation datasets."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 AGREE Framework > 4.2 Test-time adaptation",
+      "verbatim_quote": "the adapted LLM that is able to answer a query based on a set of given passages retrieved from the corpus"
+    }
+  ],
+  "rationale": "AGREE is an original adaptation framework that generates sentence-level citations to retrieved passages and evaluates its own outputs using citation recall and precision. Although the paper says its citation-quality evaluation uses an NLI model, the supplied text does not define citation precision or directly establish that it penalizes redundant citations, so C2 cannot be fully verified.",
+  "judge_model_id": "gpt-6.1-terra"
+}

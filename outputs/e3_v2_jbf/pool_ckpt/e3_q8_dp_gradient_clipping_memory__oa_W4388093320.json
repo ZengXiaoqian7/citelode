@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W4388093320",
+  "title": "On the accuracy and efficiency of group-wise clipping in differentially private optimization",
+  "year": 2023,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 266,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Uniform v.s. non-uniform design of grouping",
+      "verbatim_quote": "each group-wise clipping is equally (\\epsilon,\\delta) -DP if \\sigma_{\\text{DP}} is fixed in ( 1 )"
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping book-keeping or sketching",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Algorithm for group-wise clipping",
+      "verbatim_quote": "the output gradients are book-kept until all layers in the current group have been back-propagated"
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Peak memory profiling > 6.1 Maximum peak memory of uniform grouping",
+      "verbatim_quote": "Figure 5: Peak memory and throughput of ViT-large-patch16-224 using fixed batch size."
+    }
+  ],
+  "rationale": "This is original research proposing uniform and non-uniform group-wise clipping and extending the existing book-keeping algorithm to implement it. Its own method combines bounded per-example group gradients with Gaussian noise and an (epsilon, delta)-DP guarantee; its ViT experiments report peak memory and throughput, with the experiments performed on an Nvidia A100 GPU.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W4302305417",
+  "title": "Differentially Private Bias-Term Fine-tuning of Foundation Models",
+  "year": 2024,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 403,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Differentially private Bias-Term Fine-Tuning",
+      "verbatim_quote": "We propose DP-BiTFiT, to privately train only the bias terms in a neural network by combining Equation 3 and Equation 1."
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping, book-keeping, or sketching",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix B Implementation of DP-BiTFiT",
+      "verbatim_quote": "the attribute grad_sample stores the \\mathbb{R}^{B\\times p} per-sample gradient of bias."
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Differentially private Bias-Term Fine-Tuning > 3.3 Scalability of DP algorithms > 3.3.1 Efficiency v.s. feature dimension",
+      "verbatim_quote": "we measure the time and GPU memory for a fixed batch size"
+    }
+  ],
+  "rationale": "DP-BiTFiT is original work using the clipped Gaussian private-gradient mechanism, and its experiments report Transformer memory savings and throughput. However, its own implementation explicitly stores per-sample gradients for the trainable biases, while GhostClip is used for the full-fine-tuning baseline; the supplied text also does not explicitly identify the measured GPU memory as peak memory.",
+  "judge_model_id": "gpt-6.1-terra"
+}

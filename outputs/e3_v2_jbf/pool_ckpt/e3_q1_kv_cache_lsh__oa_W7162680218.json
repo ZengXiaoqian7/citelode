@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W7162680218",
+  "title": "UNIQUE: Universal Top-k Sparse Attention for Training-free Inference and Sparsity-aware Training",
+  "year": 2026,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 146,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology",
+      "verbatim_quote": "a page-level top- k sparse attention framework that performs sparse decoding without any training"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "2 Related Work > 2.1 KV Cache Reduction",
+      "verbatim_quote": "H2O Zhang et al. (2023) evicts KV entries with low accumulated attention scores"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.4 Decoding Efficiency > End-to-end speedup.",
+      "verbatim_quote": "At 32 K context UNIQUE reaches up to 5.3× end-to-end speedup over dense attention."
+    }
+  ],
+  "rationale": "UNIQUE is original research with a training-free deployment mode and reports an end-to-end decoding speedup on an H100. Its own method selects pages using query scores derived from key means and standard deviations, rather than heavy-hitter eviction or hashing; the qualifying eviction mechanism appears only in its discussion of the H2O baseline.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7164035206",
+  "title": "Q-Delta: Beyond Key-Value Associative State Evolution",
+  "year": 2026,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 297,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Conclusion",
+      "verbatim_quote": "we propose Q-Delta, a query-aware delta rule that injects this prediction error into state evolution while preserving linear-time efficiency"
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 State Beyond Key–Value Association > 3.3 Q-Delta: Query-Aware Delta Rule > 3.3.2 Chunkwise parallel form.",
+      "verbatim_quote": "We also provide a Triton ( Tillet et al., 2019 ) kernel specific to both fully recurrent and chunkwise parallelized Q-Delta."
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.1 Experimental Setup",
+      "verbatim_quote": "Throughput is measured as tokens processed per second by running 50 training steps on a single GPU"
+    }
+  ],
+  "rationale": "Q-Delta is the paper's own recurrent linear-time method; its causal chunkwise formulation uses chunk-sized interactions and a Q-Delta-specific Triton kernel rather than a full sequence-length attention matrix. The authors report single-GPU training throughput and Q-Delta perplexities in Table 2, alongside zero-shot reasoning and retrieval results.",
+  "judge_model_id": "gpt-6.1-terra"
+}

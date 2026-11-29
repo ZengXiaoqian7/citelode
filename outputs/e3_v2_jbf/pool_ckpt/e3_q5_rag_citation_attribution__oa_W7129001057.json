@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W7129001057",
+  "title": "C 2 -Cite: Contextual-Aware Citation Generation for Attributed Large Language Models",
+  "year": 2026,
+  "venue": "ACM International Conference on Web Search and Data Mining (WSDM)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 150,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "3. Methodology > 3.1. Problem Definition",
+      "verbatim_quote": "generate a response to the query that contains sentences with corresponding citations from the document corpus"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4. Experiment > 4.1. Experiment Setting > 4.1.2. Evaluation Metrics.",
+      "verbatim_quote": "citation Recall , assessed via a natural language inference model called TRUE [ 13 ] , to determine if citations sufficiently support statements and citation Precision (to check for irrelevant inclusions)"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "3. Methodology > 3.3. Contextual-Aware Embedding",
+      "verbatim_quote": "we compute the contextual embedding from the corresponding document d_{[i]} to replace its symbolic embedding"
+    }
+  ],
+  "rationale": "This original paper proposes and evaluates a framework that generates sentence-level citations grounded in pre-retrieved documents, using document content to construct citation representations. Its experiments report both citation precision and recall, but the supplied text explicitly identifies NLI only for recall and does not establish that precision is measured using NLI or human annotation.",
+  "judge_model_id": "gpt-6.1-terra"
+}

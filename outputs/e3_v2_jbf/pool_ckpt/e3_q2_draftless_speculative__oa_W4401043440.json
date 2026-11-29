@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4401043440",
+  "title": "Lossless Acceleration of Large Language Model via Adaptive N-gram Parallel Decoding",
+  "year": 2024,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 62,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Method > 3.1 Adaptive N-gram Parallel Decoding",
+      "verbatim_quote": "this guarantees that our ANPD method is lossless, maintaining consistency with the original LLM’s generated content."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "without necessitating retraining or the integration of an auxiliary small language model"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Main Results",
+      "verbatim_quote": "for the LLaMA-7B model, ANPD can speed up the inference speed over 2.0"
+    }
+  ],
+  "rationale": "ANPD is the paper’s own adaptive n-gram method, requires no retraining or auxiliary small language model, and reports inference-time speedups on LLaMA models. Although the paper claims losslessness and consistency of generated content, the supplied method text does not establish mathematically that its acceptance procedure preserves the full autoregressive output distribution, so C1 is not directly verified.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W7138028612",
+  "title": "FineRef: Fine-Grained Error Reflection and Correction for Long-Form Generation with Citations",
+  "year": 2026,
+  "venue": "Proceedings of the AAAI Conference on Artificial Intelligence",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 115,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "Task Formulation",
+      "verbatim_quote": "each generated sentence s_{i} is expected to cite one or more relevant passages C_{i}⊆P"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Experiments > Datasets & Metrics",
+      "verbatim_quote": "citation F1 (assessed using an NLI-trained T5-11B model)"
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "MET_OWN_WORK",
+      "section_title": "Method > Behavioral Pattern Learning > Behavior Data Construction.",
+      "verbatim_quote": "given a question q and a set of retrieved passages P=\\{p_{1},\\dots,p_{m}\\}, we prompt the model F to generate an answer with citations"
+    }
+  ],
+  "rationale": "FineRef is an original training framework that generates sentence-level citations to retrieved passages and evaluates its own results on ALCE. Its experiments report NLI-assessed citation F1, and the method describes F1 as the harmonic mean of precision and recall; however, the supplied text does not explicitly report both component measures or define how evaluation precision penalizes redundant citations. C2 therefore cannot be established from the supplied full text.",
+  "judge_model_id": "gpt-6.1-terra"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q8_dp_gradient_clipping_memory",
+  "paper_id": "oa:W4302010013",
+  "title": "Differentially Private Optimization on Large Model at Small Cost",
+  "year": 2023,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 358,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: formal epsilon-delta differential privacy with per-example gradient clipping and Gaussian noise",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction > 1.3 Preliminaries",
+      "verbatim_quote": "the private gradient is the addition of Gaussian noise to the sum of clipped per-sample gradients, which guarantees the DP protection through the privacy accounting theorems"
+    },
+    {
+      "condition": "C2: avoids instantiating explicit per-example parameter gradients via ghost clipping, book-keeping, or sketching",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Book-keeping: Efficient DP training in low dimension > 2.1 Book-keeping algorithms",
+      "verbatim_quote": "BK algorithms in their base forms are built on GhostClip and especially the ghost norm trick, so as to avoid instantiating the memory costly per-sample gradients"
+    },
+    {
+      "condition": "C3: empirical GPU peak memory reduction and training throughput on Transformer models",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix F Additional plots and tables",
+      "verbatim_quote": "Model | Algorithm | Maximum batch size | Time/Epoch | Maximum throughput | Speedup by BK"
+    }
+  ],
+  "rationale": "This original paper proposes BK as an implementation of the clipped Gaussian private gradient and uses ghost norms to avoid materializing per-example parameter gradients in its base algorithm. Its Transformer experiments report wall-clock time and throughput, and the supplied text mentions memory comparisons, but it does not provide an empirical peak GPU memory reduction for a Transformer model; the reported maximum batch sizes and theoretical space complexity do not directly establish that measurement.",
+  "judge_model_id": "gpt-6.1-terra"
+}

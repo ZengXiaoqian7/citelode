@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q7_linear_attention_hardware",
+  "paper_id": "oa:W7169835299",
+  "title": "Kernelized Linear Attention: Breaking the Capacity Wall with Symmetric Cones",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 549,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: linear O(L) sequence complexity causal language modeling without full LxL attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Hardware-Aligned Implementation > 4.3 Synthetic induction and hardware microbenchmarks > Kernel latency and throughput ratios.",
+      "verbatim_quote": "The exact linear-state PSD kernel instead trades an m²×d_v recurrent state, with m=d/g, for O(T) compute."
+    },
+    {
+      "condition": "C2: hardware-aware chunkwise parallel SRAM IO-aware Triton or CUDA kernel",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Hardware-Aligned Implementation > 4.2 Tree-scan inter-chunk reduction",
+      "verbatim_quote": "Our forward decomposes into three Triton kernels dispatched in series: a per-chunk state kernel ... a cumulative pass ... and a per-chunk output kernel"
+    },
+    {
+      "condition": "C3: empirical GPU training or prefill throughput and language modeling perplexity",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction > Contributions.",
+      "verbatim_quote": "KATA-M2 ... reaches ~11× FlashAttention-2’s forward throughput at 131 k; ... We then pretrain matched 340M-parameter language models ... The PSD variants remain broadly comparable on zero-shot accuracy while showing a meaningful perplexity spread"
+    }
+  ],
+  "rationale": "This original paper proposes KATA’s causal linear-state recurrence and custom Triton implementations, reports H100 forward throughput for the exact O(T) PSD kernel, and evaluates KATA language models on perplexity, zero-shot tasks, and recall. The parallel tree scan is limited to the linear feature rather than the PSD recurrence, but the paper separately implements and benchmarks the O(T) PSD kernel; the qualifying evidence is its own work, not a baseline.",
+  "judge_model_id": "gpt-6.1-terra"
+}

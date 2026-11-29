@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q2_draftless_speculative",
+  "paper_id": "oa:W4411113130",
+  "title": "Lossless Acceleration of Large Language Models with Hierarchical Drafting based on Temporal Locality in Speculative Decoding",
+  "year": 2025,
+  "venue": "Findings of the Association for Computational Linguistics: NAACL",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 121,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: lossless exact output distribution matching autoregressive decoding",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Setup > Implementation Detail",
+      "verbatim_quote": "To adopt a sampling strategy, we exploit speculative sampling Chen et al. (2023a) by setting draft probability as 1.0."
+    },
+    {
+      "condition": "C2: no separate external draft model and no auxiliary draft head training",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.2 Hierarchy Drafting > Hierarchical Access",
+      "verbatim_quote": "we retrieve draft token sequence ... from the three databases"
+    },
+    {
+      "condition": "C3: empirical wall-clock decoding speedup on LLaMA or Vicuna",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Setup > Model",
+      "verbatim_quote": "HD (Ours) | 2.17 | 75.21 | 2.38 | 1.51x"
+    }
+  ],
+  "rationale": "This original paper proposes hierarchical database drafting, uses target-model verification and speculative sampling, and describes the approach as fully lossless without parameter updates. Its own experiments report a 1.51× speedup on Vicuna-7B and a 1.64× speedup on Llama-2-7B over autoregressive decoding; speedup is measured using tokens per second.",
+  "judge_model_id": "gpt-6.1-terra"
+}

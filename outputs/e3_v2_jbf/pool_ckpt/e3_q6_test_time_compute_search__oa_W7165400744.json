@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W7165400744",
+  "title": "Granularity-Regulated Adaptive Computational Efficiency for Optimal Verification in Test-Time Scaling",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 98,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Experiments > 4.1 Experimental Setup",
+      "verbatim_quote": "We use Qwen2.5-7B-Instruct as the generator"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "4 Experiments > 4.1 Experimental Setup",
+      "verbatim_quote": "Baselines. We compare against: Best-of-N (ORM) [ 11 ] , Beam Search (PRM) [ 7 ]"
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH GSM8K or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Verification of the Phase Transition (Theorem 2 )",
+      "verbatim_quote": "Table 2 : Accuracy (%) by problem difficulty and compute budget on MATH-500"
+    }
+  ],
+  "rationale": "GRACE-Adapt is original work and reports its own MATH-500 accuracy at two compute budgets, but the supplied setup does not explicitly establish that the generator remains frozen without policy fine-tuning. Its framework applies verification at intermediate granularities to candidate chains, yet the supplied algorithm contains no steps showing verification guiding tree search, beam search, or lookahead selection; beam search is identified as a baseline.",
+  "judge_model_id": "gpt-6.1-terra"
+}

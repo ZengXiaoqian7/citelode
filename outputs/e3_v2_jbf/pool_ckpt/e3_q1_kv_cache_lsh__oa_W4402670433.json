@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W4402670433",
+  "title": "PyramidInfer: Pyramid KV Cache Compression for High-throughput LLM Inference",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 98,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Layer-wise PvC Selection > 4.1 Method > Prefill Phase",
+      "verbatim_quote": "we first calculate the ensemble attention weights by weightedly averaging the attention weights of S_{r}"
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Layer-wise PvC Selection > 4.1 Method > Prefill Phase",
+      "verbatim_quote": "we layer-wise select the keys and values with top- p weights as the PvC"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Evaluation > 5.1 Basic Evaluation > Efficiency Result",
+      "verbatim_quote": "PyramidInfer showcases 2.24x throughput than full cache using Accelerate with 54.6% less GPU memory in the KV cache."
+    }
+  ],
+  "rationale": "PyramidInfer is an original method that selects high-attention keys and values using inference-time attention weights and updates the retained cache during generation; its described procedure requires no fine-tuning or learned router. Its own A100 GPU evaluation reports measured throughput improvements, while H2O is a comparison baseline rather than the source of the qualifying mechanism.",
+  "judge_model_id": "gpt-6.1-terra"
+}

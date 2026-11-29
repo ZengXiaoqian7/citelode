@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W7163894506",
+  "title": "Revisiting Tree Search for LLMs: Gumbel and Sequential Halving for Budget-Scalable Reasoning",
+  "year": 2026,
+  "venue": "Proceedings of the International Conference on Automated Planning and Scheduling",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 55,
+  "is_non_adjacent_blind_spot": true,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "replacing it with Gumbel-based sampling and Sequential Halving restores monotonic scaling, without any changes to the model or its training."
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Method > ReSCALE: Gumbel MCTS with Sequential Halving for LLM Decoding > Expansion and Evaluation",
+      "verbatim_quote": "Each child is then evaluated by the value network, yielding estimates v_{\\phi}(s_{t}\\oplus a_{i}) that are used in backpropagation."
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH GSM8K or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Experiments > Experimental Results",
+      "verbatim_quote": "On GSM8K and Game24, ReSCALE exhibits a steady increase in accuracy as the compute budget grows."
+    }
+  ],
+  "rationale": "ReSCALE is the paper’s own value-guided tree-search method, and its GSM8K experiments report accuracy across increasing token budgets. The generator is supervised fine-tuned before evaluation, but the supplied text describes no policy RL fine-tuning or inference-time weight updates; the task does not exclude prior supervised fine-tuning.",
+  "judge_model_id": "gpt-6.1-terra"
+}

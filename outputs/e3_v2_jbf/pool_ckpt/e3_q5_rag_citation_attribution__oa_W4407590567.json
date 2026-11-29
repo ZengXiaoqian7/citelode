@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q5_rag_citation_attribution",
+  "paper_id": "oa:W4407590567",
+  "title": "SelfCite: Self-Supervised Alignment for Context Attribution in Large Language Models",
+  "year": 2025,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 275,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: fine-grained sentence-level or claim-level inline citation attribution",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Method > 2.1 Problem Formulation > Generating Responses with Context Attributions.",
+      "verbatim_quote": "each statement r_i in the response R is followed by a citation sequence e_i consisting of the identifiers of sentences from the context C"
+    },
+    {
+      "condition": "C2: citation precision and citation recall via NLI entailment or human annotation",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix F Zero-shot Evaluation on Chunk-level Citation Benchmark ALCE",
+      "verbatim_quote": "Their model (SimPO w/ SelfCite) is trained on sentence-level, out-of-distribution LongCite-45k data but still generalizes well to the chunk-level ALCE benchmark."
+    },
+    {
+      "condition": "C3: retrieved multi-document grounding without parametric document ID memorization",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Experiments > 3.3 Evaluation > Benchmark.",
+      "verbatim_quote": "The benchmark contains five datasets, including single-doc QA MultiFieldQA-en/zh ... multi-doc QA HotpotQA ... and DuReader"
+    }
+  ],
+  "rationale": "SelfCite is original research that evaluates sentence-level citations. Its ALCE evaluation reports precision and recall for SelfCite and identifies the NLI evaluator, although that evaluation uses chunk-level citations; the sentence-level LongBench-Cite evaluation instead uses GPT-4o. The supplied text establishes multi-document inputs and context-local sentence identifiers, but does not establish that the multi-document passages used in its own evaluation were retrieved, so C3 cannot be confirmed.",
+  "judge_model_id": "gpt-6.1-terra"
+}

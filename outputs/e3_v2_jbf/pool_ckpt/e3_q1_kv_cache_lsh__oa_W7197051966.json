@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q1_kv_cache_lsh",
+  "paper_id": "oa:W7197051966",
+  "title": "SmallKV: Small Model Assisted Compensation of KV Cache Compression for Efficient LLM Inference",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 192,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: training-free inference without fine-tuning or learned router training",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "Our work focuses on eviction-based methods, which identify and retain only the critical tokens to reduce KV cache consumption while minimizing performance degradation in a training-free manner."
+    },
+    {
+      "condition": "C2: heavy-hitter token eviction or locality-sensitive hashing sparse attention",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 SmallKV Method",
+      "verbatim_quote": "SmallKV maintains the full cache of SLM C^{s}_{all} , and performs eviction for the i cache of LLM based on the f(i) -th (full) cache of SLM and the eviction policy"
+    },
+    {
+      "condition": "C3: wall-clock GPU decoding throughput or token generation latency speedup",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.3 Efficiency Results",
+      "verbatim_quote": "SmallKV (20%) | 36.3 | 2.71 | 195.50 (3.14x)"
+    }
+  ],
+  "rationale": "SmallKV is original research: its own training-free method selects critical tokens using accumulated attention scores from an assisted small model and evicts less important entries from the large model's GPU cache, migrating them to CPU memory. Its own A100 experiments report end-to-end throughput and decoding time per output token, including small-model overhead; throughput exceeds the evaluated baselines, although decoding latency is higher than H2O's.",
+  "judge_model_id": "gpt-6.1-terra"
+}

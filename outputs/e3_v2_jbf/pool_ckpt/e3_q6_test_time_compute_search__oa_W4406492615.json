@@ -1,0 +1,35 @@
+{
+  "task_id": "e3_q6_test_time_compute_search",
+  "paper_id": "oa:W4406492615",
+  "title": "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 123,
+  "is_non_adjacent_blind_spot": false,
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: frozen generator LLM weights at inference without policy RL fine-tuning",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Scaling Test-Time Compute via Verifiers > 5.2 Search Methods Against a PRM",
+      "verbatim_quote": "We study three search approaches that sample outputs from a few-shot prompted base LLM"
+    },
+    {
+      "condition": "C2: step-level process reward verification or tree/beam search beyond flat majority voting",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Scaling Test-Time Compute via Verifiers > 5.2 Search Methods Against a PRM",
+      "verbatim_quote": "Beam search optimizes the PRM by searching over its per-step predictions."
+    },
+    {
+      "condition": "C3: compute-accuracy scaling curve on MATH GSM8K or code generation",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Scaling Test-Time Compute via Verifiers > 5.3 Analysis Results: Test-Time Scaling for Search with Verifiers",
+      "verbatim_quote": "we visualize the “compute-optimal” scaling trend, as represented by the best performing search strategy at each difficulty level in Figure 4"
+    }
+  ],
+  "rationale": "The paper’s own PRM search experiments use a few-shot prompted base generator, scoring intermediate steps with a separately trained verifier and applying beam or lookahead search; the search procedure does not update the generator or apply policy RL. Its own experiments use MATH and report search performance across generation budgets. The separately fine-tuned revision-model experiments do not negate the qualifying base-model search branch.",
+  "judge_model_id": "gpt-6.1-terra"
+}
