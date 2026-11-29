@@ -1807,6 +1807,27 @@ def export_comparison_tables(
 # --- Multi-Arm Orchestrator ---
 
 
+def build_latin_square_work_items(
+    selected_arms: Sequence[ArmName],
+    task_list: Sequence[AgenticTaskSpec],
+    repeats: int,
+) -> List[Tuple[int, ArmName, int, AgenticTaskSpec]]:
+    """Interleave arms within each task, alternating arm order by task/repeat."""
+    work_items: List[Tuple[int, ArmName, int, AgenticTaskSpec]] = []
+    idx_counter = 0
+    for repeat_index in range(repeats):
+        for task_index, task in enumerate(task_list):
+            arm_order = (
+                list(selected_arms)
+                if (task_index + repeat_index) % 2 == 0
+                else list(reversed(selected_arms))
+            )
+            for arm in arm_order:
+                work_items.append((idx_counter, arm, repeat_index, task))
+                idx_counter += 1
+    return work_items
+
+
 def evaluate_four_arms(
     arms: Optional[Sequence[ArmName]] = None,
     backend_spec: Optional[str] = None,
@@ -1904,13 +1925,7 @@ def evaluate_four_arms(
             },
         )
 
-    work_items: List[Tuple[int, ArmName, int, AgenticTaskSpec]] = []
-    idx_counter = 0
-    for arm in selected_arms:
-        for repeat_index in range(repeats):
-            for task in task_list:
-                work_items.append((idx_counter, arm, repeat_index, task))
-                idx_counter += 1
+    work_items = build_latin_square_work_items(selected_arms, task_list, repeats)
 
     total_jobs = len(work_items)
     progress_lock = threading.Lock()

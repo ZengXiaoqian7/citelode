@@ -9,6 +9,7 @@ from eval.run_agentic import (
     ConfigError,
     _build_isolated_mcp_server_spec,
     _parse_claude_stream_json_output,
+    build_latin_square_work_items,
     evaluate_four_arms,
     run_host_cli_arm_task,
 )
@@ -182,3 +183,16 @@ def test_ours_full_product_prompt_includes_citelode_skill(tmp_path):
     assert "search_and_cluster" in prompt_arg
     allowed_arg = cmd[cmd.index("--allowedTools") + 1]
     assert "mcp__citelode__search_and_cluster" in allowed_arg
+
+
+def test_latin_square_interleaves_arms_within_tasks():
+    tasks = FIXTURE_CLOSED_LOOP_QUERIES[:3]
+    items = build_latin_square_work_items(["bare_agent", "ours_full"], tasks, 1)
+    assert [(item[1], item[3].task_id) for item in items] == [
+        ("bare_agent", tasks[0].task_id),
+        ("ours_full", tasks[0].task_id),
+        ("ours_full", tasks[1].task_id),
+        ("bare_agent", tasks[1].task_id),
+        ("bare_agent", tasks[2].task_id),
+        ("ours_full", tasks[2].task_id),
+    ]
