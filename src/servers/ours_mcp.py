@@ -367,7 +367,7 @@ class OursMCPService(MCPServiceBase):
                 description=(
                     "Locate relevant original quotes across several papers. Returns at most two "
                     "nonredundant complete-sentence windows per (paper, condition), with full heading "
-                    "paths and a preference for different top-level sections. HIT is a lexical match; "
+                    "paths in pure BM25 score order. HIT is a lexical match; "
                     "FT_MISS is no match in fulltext, ABS_MISS is no match in abstract only, "
                     "NO_TEXT is unavailable. You must judge subject, negation and claim support "
                     "yourself, including baseline and survey mentions. Misses are not proof of absence. "

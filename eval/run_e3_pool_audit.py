@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import json
 import math
 import os
@@ -464,19 +465,29 @@ def _paired_bootstrap_ci(
 ) -> Dict[str, Any]:
     clean = [float(d) for d in deltas if d is not None and math.isfinite(float(d))]
     if not clean:
-        return {"mean_delta": None, "ci95": [None, None], "n_units": 0}
+        return {"mean_delta": None, "ci95": [None, None], "n_units": 0, "exact_signflip_p": None}
     m = mean(clean)
     if len(clean) == 1:
-        return {"mean_delta": round(m, 4), "ci95": [round(m, 4), round(m, 4)], "n_units": 1}
+        return {"mean_delta": round(m, 4), "ci95": [round(m, 4), round(m, 4)], "n_units": 1, "exact_signflip_p": 1.0}
     rng = random.Random(seed)
     n = len(clean)
     boot = sorted(mean(clean[rng.randrange(n)] for _ in range(n)) for _ in range(samples))
     lo = boot[int(0.025 * (samples - 1))]
     hi = boot[int(0.975 * (samples - 1))]
+    exact_p = None
+    if n <= 20:
+        observed = abs(sum(clean) / n)
+        extreme = 0
+        for signs in itertools.product((1.0, -1.0), repeat=n):
+            stat = abs(sum(sign * d for sign, d in zip(signs, clean)) / n)
+            if stat >= observed - 1e-12:
+                extreme += 1
+        exact_p = extreme / (2 ** n)
     return {
         "mean_delta": round(m, 4),
         "ci95": [round(lo, 4), round(hi, 4)],
         "n_units": n,
+        "exact_signflip_p": exact_p,
     }
 
 
@@ -1077,18 +1088,20 @@ def _export_e3_summary_tables(
     lines.extend(
         [
             "",
-            "## 3. Paired Task-Level Ablation Deltas (Right minus Left, 2000-sample Bootstrap 95% CI)",
+            "## 3. Paired Task-Level Ablation Deltas (Right minus Left, Bootstrap CI + exact sign-flip p)",
             "",
-            "| Ablation Step | Metric | Mean Delta | 95% CI | Tasks |",
-            "| :--- | :--- | ---: | :--- | ---: |",
+            "| Ablation Step | Metric | Mean Delta | 95% CI | Exact sign-flip p | Tasks |",
+            "| :--- | :--- | ---: | :--- | ---: | ---: |",
         ]
     )
     for d in paired_deltas:
         if d["mean_delta"] is None:
             continue
+        exact_p = d.get("exact_signflip_p")
+        exact_p_text = f"{exact_p:.4f}" if exact_p is not None else "n/a"
         lines.append(
             f"| `{d['pair']}` | `{d['metric']}` | {d['mean_delta']:+.4f} | "
-            f"[{d['ci95'][0]:+.4f}, {d['ci95'][1]:+.4f}] | {d['n_units']} |"
+            f"[{d['ci95'][0]:+.4f}, {d['ci95'][1]:+.4f}] | {exact_p_text} | {d['n_units']} |"
         )
     (out_path / "e3_v2_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

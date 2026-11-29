@@ -13,6 +13,7 @@
 | **`eval.run_agentic`** | 运行受控四臂端到端评测（支持 `claude`、`codex` 与 `scripted` 驱动，支持 `--neutral-system-prompt`、`--repeats` 与双口径 Token 记账） | `.venv/bin/python -m eval.run_agentic --driver claude --backend snapshot --snapshot-dir data/snapshots/e3_agentic_v2 --arms b0 b1 ours_no_sec_weight ours_full --neutral-system-prompt --max-turns 25 --repeats 3` |
 | **`eval.run_e3_pool_audit`** | 对 E3 v2 多臂推荐并集执行物理隔离的跨模型全文盲态 Cranfield 真值审计与配对 Bootstrap 统计汇总 | `.venv/bin/python -m eval.run_e3_pool_audit --agentic-summary outputs/e3_v2/agentic_summary.json --tasks-file data/snapshots/e3_agentic_v2/tasks.jsonl --snapshot-dir data/snapshots/e3_agentic_v2 --output-dir outputs/e3_v2` |
 | **`eval.run_dedup_eval`** | 多源异构文献去重 3 变体压力消融（`--mode stress`）与 30 题真实多源候选对审计导出（`--mode live`） | `.venv/bin/python -m eval.run_dedup_eval --mode stress --output-dir outputs/dedup_eval` |
+| **`eval.freeze_e4_tasks`** | 校验并冻结 E4 naturalistic task suite 的 provenance、E3 overlap、schema 与 deterministic manifest | `.venv/bin/python -m eval.freeze_e4_tasks --check` |
 
 ## 2. 公开基准历史支线归档说明
 

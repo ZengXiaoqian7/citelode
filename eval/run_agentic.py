@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import random
@@ -583,6 +584,7 @@ def run_scripted_arm_task(
     log_dir: Path,
     neutral_system_prompt: bool = False,
     repeat_index: int = 0,
+    system_prompt_text: Optional[str] = None,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Execute a deterministic multi-turn agent trajectory for `arm`
@@ -601,7 +603,7 @@ def run_scripted_arm_task(
 
     svc, tool_names = _build_arm_service(arm, backend, b_name, log_dir, sess_id)
     messages: List[Dict[str, str]] = [
-        {"role": "system", "content": (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else AGENT_SYSTEM_PROMPT)},
+        {"role": "system", "content": (system_prompt_text or (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else AGENT_SYSTEM_PROMPT))},
         {"role": "user", "content": task.prompt},
     ]
     cum_conv_tokens = 0
@@ -1199,6 +1201,7 @@ def run_host_cli_arm_task(
     timeout_sec: float = 600.0,
     neutral_system_prompt: bool = False,
     repeat_index: int = 0,
+    system_prompt_text: Optional[str] = None,
 ) -> Tuple[TaskRunRecord, Tuple[str, ...]]:
     """
     Execute a genuine isolated `codex` or `claude` CLI session in a fresh empty temporary
@@ -1213,8 +1216,8 @@ def run_host_cli_arm_task(
         trace_file.unlink()
 
     payload_method = detect_payload_token_count_method()
-    arm_instructions = (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt
-                        else load_arm_skill_instructions(arm))
+    arm_instructions = (system_prompt_text or (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt
+                        else load_arm_skill_instructions(arm)))
     mcp_cmd, mcp_args, mcp_env, tool_names = _build_isolated_mcp_server_spec(
         arm, task, settings, log_dir, sess_id, env_map
     )
@@ -1577,6 +1580,7 @@ def evaluate_four_arms(
     evaluation_config_path: Optional[str | Path] = None,
     environ: Optional[Mapping[str, str]] = None,
     neutral_system_prompt: bool = False,
+    system_prompt_text: Optional[str] = None,
     snapshot_dir: Optional[str | Path] = None,
     repeats: int = 1,
     workers: int = 1,
@@ -1706,6 +1710,7 @@ def evaluate_four_arms(
                 eff_log_dir,
                 neutral_system_prompt=neutral_system_prompt,
                 repeat_index=repeat_index,
+                system_prompt_text=system_prompt_text,
             )
         else:
             rec, t_names = run_host_cli_arm_task(
@@ -1720,6 +1725,7 @@ def evaluate_four_arms(
                 timeout_sec=timeout_sec,
                 neutral_system_prompt=neutral_system_prompt,
                 repeat_index=repeat_index,
+                system_prompt_text=system_prompt_text,
             )
         rec.repeat_index = repeat_index
         ckpt_path.write_text(
@@ -1854,8 +1860,15 @@ def evaluate_four_arms(
         and all_runs
         and all(r.conversation_token_count_method == "provider_api_usage" for r in all_runs)
     )
+    uniform_system_prompt = system_prompt_text or (NEUTRAL_SYSTEM_PROMPT if neutral_system_prompt else None)
     report = {
         "neutral_system_prompt": neutral_system_prompt,
+        "max_turns": max_turns,
+        "system_prompt_sha256": (
+            hashlib.sha256(uniform_system_prompt.encode("utf-8")).hexdigest()
+            if uniform_system_prompt is not None
+            else None
+        ),
         "repeats": repeats,
         "backend": effective_mode,
         "driver": driver,
@@ -2043,6 +2056,12 @@ def main(
         action="store_true",
         help="Use byte-identical neutral instructions in every arm; omit arm skill text.",
     )
+    parser.add_argument(
+        "--system-prompt-file",
+        type=Path,
+        default=None,
+        help="UTF-8 file containing the exact byte-identical system prompt for every arm.",
+    )
     parser.add_argument("--snapshot-dir", default=None)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--max-turns", type=int, default=12)
@@ -2064,6 +2083,13 @@ def main(
         help="Reuse completed per-session checkpoints from `<output-dir>/runs/`.",
     )
     args = parser.parse_args(argv)
+    if args.system_prompt_file is not None and args.neutral_system_prompt:
+        parser.error("Use either --neutral-system-prompt or --system-prompt-file, not both.")
+    system_prompt_text = (
+        args.system_prompt_file.read_text(encoding="utf-8")
+        if args.system_prompt_file is not None
+        else None
+    )
 
     env_map = os.environ if environ is None else environ
     q_file = args.queries_file or args.queries_jsonl
@@ -2087,6 +2113,7 @@ def main(
             evaluation_config_path=args.evaluation_config,
             environ=env_map,
             neutral_system_prompt=args.neutral_system_prompt,
+            system_prompt_text=system_prompt_text,
             snapshot_dir=args.snapshot_dir,
             repeats=args.repeats,
             workers=args.workers,

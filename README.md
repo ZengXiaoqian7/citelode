@@ -131,19 +131,19 @@ Evaluations run over leak-free frozen SQLite snapshots (`SnapshotBackend`) and i
 
 | Arm | 25-Turn Completion | Macro Strict Precision | Non-Adjacent Blind-Spot Recall | API Tokens / Valid Paper |
 | :--- | :--- | :--- | :--- | :--- |
-| `B0` · Raw Search + Citations + Fulltext | `█████░░░░░` 45.8% | `███░░░░░░░` 14.8% | `███░░░░░░░` 16.7% | 2,371,825 (`1.0×`) |
-| `B1` · Raw Search + Citations + Flat BM25 | `█████░░░░░` 54.2% | `█████░░░░░` 27.3% | `██████░░░░` 29.6% | 870,485 (`2.7× lower`) |
-| `CiteLode` *(No Section Path)* | `██████████` **95.8%** | `██████████` **55.3%** | `██████████` **59.3%** | **108,072 (`21.9× lower`)** |
-| **`CiteLode (Full)`** | `██████████` **95.8%** | `██████████` **54.6%** *(9.4× lower F1 σ)* | `█████████░` **51.9%** | **136,729 (`17.3× lower`)** |
+| `B0` · Raw Search + Citations + Fulltext | `█████░░░░░` 45.8% | `█████░░░░░` 24.5% | `███░░░░░░░` 16.7% | 937,994 (`1.0×`) |
+| `B1` · Raw Search + Citations + Flat BM25 | `█████░░░░░` 54.2% | `██████░░░░` 32.5% | `██████░░░░` 29.6% | 327,655 (`2.9× lower`) |
+| `CiteLode` *(No Section Path)* | `██████████` **95.8%** | `██████████` **59.8%** | `██████████` **59.3%** | **71,204 (`13.2× lower`)** |
+| **`CiteLode (Full)`** | `██████████` **95.8%** | `██████████` **60.7%** | `█████████░` **51.9%** | **119,353 (`7.9× lower`)** |
 
-> Enabling `citelode-html-v2` hierarchical section paths (`CiteLode Full` vs. `NoSecWeight`) reduces full-text misjudgments (`MISATTRIBUTION_TRAP + PARTIAL_ONLY`) by **16%** (`50 → 42`) and reduces cross-repeat `Strict F1` standard deviation by **9.4×** (`0.095 → 0.010`).
+> These are exploratory pooled-judge results, not confirmatory evidence: only 8 synthetic tasks, task-level effective sample sizes are small, completion/starvation is part of the precision contrast, and `ours_full` vs. `ours_no_sec_weight` is not statistically significant end-to-end.
 
 ### 2. Component Ablations (`E1`, `E2 v2`, and Multi-Source Deduplication)
 
 | Benchmark | Setup | Summary |
 | :--- | :--- | :--- |
 | **E1 · Reference Completion** | 20 target papers (2024–2026), **75,502-node** temporal snapshot, 2,000-sample paired bootstrap | **`20×`–`55×` non-adjacent recall** over 1-hop citations (`0.03% → 0.61%@20 / 1.67%@50`); Salton normalization + hub pruning improves `nDCG@20` by **`+81%`** |
-| **E2 v2 · Quote Attribution** | **38 full-HTML papers** (6 surveys + 32 method papers), 152 shuffled rows, blind Codex judge | **`-63.6%` Context Ambiguity Trap Rate** (`14.47% → 5.26%`, 95% CI `[-17.1%, -1.3%]`); survey trap rate drops from **`30.0%` to `0.0%`** |
+| **E2 v3 · Quote Attribution** | **38 full-HTML papers**, 76 frozen units per arm, dual independent blind judges | Section-path labels reduce trap rate by **14.47 percentage points** (`18.42% → 3.95%`, 95% CI `[-21.05%, -6.58%]`); the retired cross-section diversity mechanism had no measurable benefit |
 | **Multi-Source Deduplication** | 30 pools / 150 records with `v1/v2`, `Part I/II`, `Llama 2/3`, and cross-year title traps | **`100.0%` merge precision (`0` false merges)** at `86.7%` pair recall (`F1 = 0.9286`), compared with `55.6%–66.7%` false merges without version/identity guards |
 
 ---

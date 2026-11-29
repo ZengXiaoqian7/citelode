@@ -37,3 +37,9 @@ Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图�
 
 ## D11：证据定位结构开关解绑与机制归因测量
 原 `enable_section_weights` 布尔量把两个独立机制捆绑在同一消融变量中——(a) 引用是否附带完整章节路径标签，(b) 第二条引用是否启用跨顶层大节多样性择优——导致 E2 v2 的收益无法归因。现将接口解绑为 `section_labels` 与 `section_diversity` 两个独立开关（`ours_full` 服务配置语义不变），并以三臂（`flat` / `labels` / `labels_diversity`）在同一冻结样本上重测归因。E2 v3 双独立裁判一致裁定：误归因防护收益几乎全部来自章节路径标签（主裁判 Trap Rate −14.47%，$p=0.007$）；多样性择优虽真实改变 13.2% 单元的输出，但对 Hit@2 与 Trap Rate 均无可见收益（$p \geq 0.375$）。依据该裁决，多样性择优机制已删除：`locate_evidence` 收敛为扁平 BM25 纯分数序 Top-2（保留 ≥40% 分数门槛与 4-shingle 去重的资格过滤）加章节路径标签，`ours_full` 服务语义随之等于"仅标签"；服务层与配置层的 `enable_section_weights` / `section_weighting` 为臂连续性保留的遗留命名，实际仅控制标签显隐。E2 v3 测量证据存档于 `outputs/e2_v3/`；重新生成该三臂盲审包需检出删除前提交 `4bee15f`（两臂 `flat`/`labels` 在当前代码下仍可逐字节复现）。
+
+### D12 — 把 E1–E3 降级为探索性 pilot，并以 E4 naturalistic track 重新冻结确认性协议（2026-11-29）
+
+独立复核认定：E3 的 8 道人工三条件题无预冻结真值且被反复用于开发循环；pooled recall 分母来自推荐并集而非完整候选宇宙；空输出计 0 的全会话 precision 与完成率强混杂；`b0` 更像成本压力参照而非现代公平 baseline；轮数统计、LLM 裁判人工校准与快照 oracle 取样风险尚未闭合。因此，E1–E3 的数字保留为历史测量与 pilot 证据，不再作为“端到端效果已确证”的依据。
+
+作为纠正路径，已冻结 `eval/e4_naturalistic_tasks.jsonl`（16 道 LitSearch naturalistic lookup 任务，四个上游分层各 4 题，逐字保留用户 prompt）与 `eval/e4_system_prompt.txt`，并新增 `eval/freeze_e4_tasks.py` 校验 provenance、E3 overlap、schema 与 deterministic manifest。E4 的完整预注册见 `docs/e4_preregistration.md`；在隔离 live-cache/任务盲快照、轮数口径、人工裁判校准与 exact sign-flip 统计实施完成前，只能运行 pilot，不得宣称 confirmatory E4。

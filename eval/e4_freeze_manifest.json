@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "freeze_date": "2026-11-29",
+  "tasks_file": "eval/e4_naturalistic_tasks.jsonl",
+  "tasks_file_sha256": "78962f088bdf49f6b18630ab49ddbf7c547fc7c5d1e1f1b375283732bf76eec4",
+  "task_count": 16,
+  "selection_protocol": "LitSearch query config rows with quality=2 and specificity=1; four tasks per query_set stratum (manual_acl, manual_iclr, inline_acl, inline_nonacl); exact user prompt preserved; E3-overlap screen token Jaccard <= 0.35.",
+  "tasks": [
+    {
+      "task_id": "e4_n01_singable_lyrics_melody",
+      "prompt_sha256": "9fa8c43a506032191b5f4afaf0659fde40fc4b36adb8b8ff3b0e12f94ef89fc7",
+      "canonical_row_sha256": "2455082c506c5ca8348deebbc298b8540bc653e621aac418f6decbdb4d573f46",
+      "upstream": {
+        "query_set": "manual_acl",
+        "row_index": 493,
+        "gold_corpusids": [
+          259370722
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n02_long_history_reading_comprehension",
+      "prompt_sha256": "a2b52ff0b71345dacef97f4703d58ce23d7758cd410f22ca45a8086cd44ec01a",
+      "canonical_row_sha256": "b8054bd381ff22e83ae0aada40549d206a1a11d342768abab7680ed020f9339f",
+      "upstream": {
+        "query_set": "manual_acl",
+        "row_index": 420,
+        "gold_corpusids": [
+          258740758
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n03_multi_constraint_retrieval_queries",
+      "prompt_sha256": "aaa9be453492f937730a148af6138b179b3c6df52f3e0a7f0b46dfade62aca13",
+      "canonical_row_sha256": "03d6ec2f73fc8724466ce0c2d2e326a6cdc38d650c4d2f395c88b00479512b7d",
+      "upstream": {
+        "query_set": "manual_acl",
+        "row_index": 489,
+        "gold_corpusids": [
+          258822815
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n04_tokenizer_free_byte_lm",
+      "prompt_sha256": "c5bc0183f0c7bd84b9bcb6613e8591ba19104a58ac85b4e001cbc6af3eef5287",
+      "canonical_row_sha256": "4ec92fa598cac3ef50cbf98413bcb157ea0ff163174cc04fb03f67fc8db6d4ef",
+      "upstream": {
+        "query_set": "manual_acl",
+        "row_index": 364,
+        "gold_corpusids": [
+          254877406
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n05_sequential_solver_configuration",
+      "prompt_sha256": "1fdfbf5acc745ad88e7f6c9c25e228c2ab53213997d83428431337b1424b6daa",
+      "canonical_row_sha256": "241f99f044d5d125a7225a24b44b0ab2bc0889dd5fd2630f430bf447ce1b7802",
+      "upstream": {
+        "query_set": "manual_iclr",
+        "row_index": 512,
+        "gold_corpusids": [
+          263609239
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n06_retrieved_code_position_completion",
+      "prompt_sha256": "92338a0015be039c95c0305edeae48efda715ff2d66d0bdb42b8b25f278fe040",
+      "canonical_row_sha256": "a61edbdcf803fa59f097da7709559a1ffc757a8a3baefe85acc90f7fb33f4f9e",
+      "upstream": {
+        "query_set": "manual_iclr",
+        "row_index": 553,
+        "gold_corpusids": [
+          259075246
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n07_lipschitz_dynamics_model",
+      "prompt_sha256": "08e6a51573b20d228023d246ffb8d4e011bbf23e38074d3e930addd56ed97f81",
+      "canonical_row_sha256": "4ac294c9331a4bd3fe3739ed7dac1194a515675162cfe4042f3423217d54dc96",
+      "upstream": {
+        "query_set": "manual_iclr",
+        "row_index": 533,
+        "gold_corpusids": [
+          264306002
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n08_emulated_tool_execution_agent_risk",
+      "prompt_sha256": "54d5358582945d886248e401a3f7eb8576e64bfc8d0265a30ce37fcc02a02bf9",
+      "canonical_row_sha256": "51e1d7591fec274c35639baafecf293f6501a7239ccf17e4cb0d97cf9028564c",
+      "upstream": {
+        "query_set": "manual_iclr",
+        "row_index": 584,
+        "gold_corpusids": [
+          262944419
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n09_rl_multihop_spurious_success",
+      "prompt_sha256": "236c17b73446988ccdefa8282d72f8922dfa2fefaf51f80769d4495b7eb1640b",
+      "canonical_row_sha256": "072772d441957ae8a0ff1a4b562884974eaf1f180a758b70da81f7f3c97878c3",
+      "upstream": {
+        "query_set": "inline_acl",
+        "row_index": 62,
+        "gold_corpusids": [
+          9268430
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n10_contrastive_sentence_false_negatives",
+      "prompt_sha256": "893fa2fb1f324165885ff510fa6f7c3b0f501ed0329e01b719e1f73f32572c54",
+      "canonical_row_sha256": "f0a196eb3ce5b25ad01260415a3489a7b6b69f63b1081618e02723664bedf05d",
+      "upstream": {
+        "query_set": "inline_acl",
+        "row_index": 13,
+        "gold_corpusids": [
+          235187266,
+          233296292
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+      "prompt_sha256": "b9da88d84ff56818c0b81686042ec1a43b6019a3c2a8712e38840dcde4b43c52",
+      "canonical_row_sha256": "01cc7335fd2efadeacf94a1c261a730b1ae2ef8b2f8853401a25b47d9087c26e",
+      "upstream": {
+        "query_set": "inline_acl",
+        "row_index": 72,
+        "gold_corpusids": [
+          246015393
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n12_open_ie_beyond_verbs",
+      "prompt_sha256": "5052a61a9a543797380f09dd3f9cdb6304a970d13bcc3a7212b24fde942275d2",
+      "canonical_row_sha256": "9bdb0a37088976920824d708aa02b613c6b174c42c56b076d4a7c1aa42202d7c",
+      "upstream": {
+        "query_set": "inline_acl",
+        "row_index": 97,
+        "gold_corpusids": [
+          74065
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n13_incontext_example_order",
+      "prompt_sha256": "6b6b13f7766b466c9191604fda647e8afcca0b767e5d7395a4b3b716eb396b98",
+      "canonical_row_sha256": "606d190de6fe8a7734ae28a88336a8fcc531993835427d8143d7d6b7fcf7e72a",
+      "upstream": {
+        "query_set": "inline_nonacl",
+        "row_index": 214,
+        "gold_corpusids": [
+          233296494
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n14_backdoor_epochs_accuracy_tradeoff",
+      "prompt_sha256": "70e3c77350224a7678131fe16fc5296aebe5c4296693dc3093a4b44ceb7090de",
+      "canonical_row_sha256": "192487b54105c01a35325009608fec500de9762784fe3fd13d53c3c31bbbdbc1",
+      "upstream": {
+        "query_set": "inline_nonacl",
+        "row_index": 347,
+        "gold_corpusids": [
+          233230124
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n15_integrated_gradients_interpolation",
+      "prompt_sha256": "2810235c25ce4bc132fc5aa6bb1c97ef2090c8854539afd3753e866530645c2a",
+      "canonical_row_sha256": "2aef4a8dfeec847bf20f622f499cc88db0ea6beda2e78061d70179771cd2f0a9",
+      "upstream": {
+        "query_set": "inline_nonacl",
+        "row_index": 256,
+        "gold_corpusids": [
+          237363853
+        ]
+      }
+    },
+    {
+      "task_id": "e4_n16_relaxed_l0_structured_pruning",
+      "prompt_sha256": "957231ef28613e9290e53a9be497dfdac22ed3e6e6818424406e2fb75e30af43",
+      "canonical_row_sha256": "3aa01ac631c302ac312f2640ae53d6ced6d353726f35a1b5f0eae7be198c436b",
+      "upstream": {
+        "query_set": "inline_nonacl",
+        "row_index": 154,
+        "gold_corpusids": [
+          247922354
+        ]
+      }
+    }
+  ],
+  "system_prompt_file": "eval/e4_system_prompt.txt",
+  "system_prompt_sha256": "a9a8aa8357c809208438fe75128fd11780c4664a26c7f8590f075ca123b15ace"
+}
