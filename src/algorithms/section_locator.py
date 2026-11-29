@@ -11,7 +11,7 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from src.contracts import (
     ConditionEvidenceResult,
@@ -445,6 +445,47 @@ def locate_evidence(
     # Fetch passages across the batch first, separating fulltext / abstract_fallback / no_text / error
     paper_records: List[Tuple[str, str, str, Optional[PaperNode], Sequence[SectionPassage]]] = []
 
+    # Pre-fetch passages in bounded-concurrency waves when the backend is thread-safe
+    # (per-paper HTML round trips overlap); results are consumed in input order below,
+    # so output is identical to the serial fetch. Exceptions are captured per paper and
+    # re-raised at the exact position the serial loop would have raised them.
+    fetch_plan: List[str] = []
+    for raw_pid in clean_pids:
+        if raw_pid in meta_errors:
+            continue
+        meta = batch_meta.get(raw_pid) or resolved_fallback.get(raw_pid)
+        canonical_pid = meta.paper_id if meta else raw_pid
+        if canonical_pid not in fetch_plan:
+            fetch_plan.append(canonical_pid)
+    prefetched: Dict[str, Any] = {}
+    prefetch_errors: Dict[str, Exception] = {}
+    if fetch_plan:
+        workers = (
+            min(4, len(fetch_plan))
+            if getattr(backend, "thread_safe_acquisition", False)
+            else 1
+        )
+        if workers > 1:
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(
+                max_workers=workers, thread_name_prefix="citelode-passages"
+            ) as pool:
+                futures = {
+                    pid: pool.submit(backend.get_paper_passages, pid) for pid in fetch_plan
+                }
+                for pid in fetch_plan:
+                    try:
+                        prefetched[pid] = futures[pid].result()
+                    except Exception as exc:
+                        prefetch_errors[pid] = exc
+        else:
+            for pid in fetch_plan:
+                try:
+                    prefetched[pid] = backend.get_paper_passages(pid)
+                except Exception as exc:
+                    prefetch_errors[pid] = exc
+
     for raw_pid in clean_pids:
         if raw_pid in meta_errors:
             exc = meta_errors[raw_pid]
@@ -485,7 +526,9 @@ def locate_evidence(
         )
 
         try:
-            passage_res = backend.get_paper_passages(canonical_pid)
+            if canonical_pid in prefetch_errors:
+                raise prefetch_errors[canonical_pid]
+            passage_res = prefetched[canonical_pid]
         except Exception as exc:
             if first_exc is None:
                 first_exc = exc

@@ -23,6 +23,9 @@ Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图�
 ## D07：文献耦合度惩罚、Salton 归一化与多源聚合
 每个合格低度基石独立拉取施引者以防万引综述挤占采样窗口。传播图对共享引文施加 $1/\ln(e+d)$ 度惩罚，对局部超高频共引枢纽（默认 `>150`）剪枝，并对直接引用边与文献耦合边统一施加 Salton 余弦归一化（除以 $\sqrt{|R(u)|\cdot|R(v)|}$），消除长参考文献综述吸走随机游走概率质量的偏差；逐种子 PPR（$c=0.75$）经 $(\sum_s \sqrt{\pi_s})^2$ 聚合突出多源共识，显式标注 `coupling_only` 非直连盲区候选。
 
+## D07b：并发采集波次与确定性合并
+官方速率限制约束请求发起速率而非在途数量，因此限速器仅在锁内盖章起点时戳、网络往返跨线程重叠。`expand_by_coupling` 的基石施引与度数补全查询以有界并发波次执行（`acquisition_workers`，默认 6），`locate_evidence` 的多篇段落抓取同理（至多 4 并发）；仅在声明 `thread_safe_acquisition` 的后端（LiveBackend）启用，其余后端退化为逐字串行语义。所有采集结果按提交计划序在主线程合并，输出在任何 worker 数下逐字节一致；预算检查与错误中断发生在每次新提交之前，语义与串行版逐条对齐。
+
 ## D08：双口径 Token 诚实记账与防泄漏快照
 严格区分工具返回文本净荷（`tiktoken:cl100k_base`）与宿主 CLI 真实模型账单（`provider_api_usage`）。离线评测使用 `SnapshotBackend`（SQLite `mode=ro` + `query_only=ON`），物理移除目标论文及其预印本别名分身并严格执行 `pub_date < cutoff_date` 过滤。
 

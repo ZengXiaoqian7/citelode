@@ -21,10 +21,11 @@ import threading
 import time
 import uuid
 from collections import Counter, OrderedDict, defaultdict
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from itertools import combinations
-from typing import Callable, Mapping, Optional, Sequence
+from typing import Any, Callable, Mapping, Optional, Sequence
 from urllib.parse import unquote
 from weakref import ReferenceType, ref
 
@@ -201,6 +202,12 @@ class CouplingOptions:
       time_budget_s=45  wall-clock acquisition budget. Once exceeded, no further
           foundations (nor the shared-reference degree lookup) are fetched; the
           partial ranking is returned with exactly one truncation note. None disables.
+      acquisition_workers=6  maximum concurrent citing/degree acquisition tasks.
+          Only honored when the backend declares `thread_safe_acquisition` (the
+          live network backend does); otherwise acquisition degenerates to exact
+          serial order. Independent foundation citing queries overlap their network
+          round trips instead of accumulating serially; results are always merged
+          in deterministic plan order, so output is identical across worker counts.
     Graph weighting:
       degree_penalty  w(r)=1/log(e+global_degree(r)) (False: w=1).
       normalization="salton"  coupling-channel weight between u and v is divided by
@@ -242,6 +249,7 @@ class CouplingOptions:
     prioritize_shared_foundations: bool = True
     group_page_by_relation: bool = True
     min_coupling_share: float = 0.0
+    acquisition_workers: int = 6
 
     def __post_init__(self) -> None:
         _integer(self.bridge_reference_limit, "bridge_reference_limit")
@@ -271,6 +279,7 @@ class CouplingOptions:
         if self.max_shared_degree_lookups is not None:
             _integer(self.max_shared_degree_lookups, "max_shared_degree_lookups", 1)
         _integer(self.sibling_min_references, "sibling_min_references", 1)
+        _integer(self.acquisition_workers, "acquisition_workers", 1)
         _real(self.sibling_jaccard, "sibling_jaccard")
         if not 0 < self.sibling_jaccard <= 1:
             raise ValueError("sibling_jaccard must be in (0, 1]")
@@ -513,25 +522,90 @@ class _CountingBackend:
         self.backend = backend
         self.counts: Counter[str] = Counter()
         self.batch_ids = 0
+        self._lock = threading.Lock()
+
+    @property
+    def thread_safe_acquisition(self) -> bool:
+        return bool(getattr(self.backend, "thread_safe_acquisition", False))
 
     @property
     def total(self) -> int:
         return sum(self.counts.values())
 
     def resolve_papers(self, identifiers: Sequence[str]) -> dict[str, PaperNode]:
-        self.counts["resolve"] += 1
+        with self._lock:
+            self.counts["resolve"] += 1
         return self.backend.resolve_papers(identifiers)
 
     def get_papers_batch(self, paper_ids: Sequence[str]) -> dict[str, PaperNode]:
-        self.counts["batch"] += 1
-        self.batch_ids += len(paper_ids)
+        with self._lock:
+            self.counts["batch"] += 1
+            self.batch_ids += len(paper_ids)
         return self.backend.get_papers_batch(paper_ids)
 
     def get_citing_papers(
         self, paper_ids: Sequence[str], limit: int
     ) -> PagedResult[PaperNode]:
-        self.counts["citing"] += 1
+        with self._lock:
+            self.counts["citing"] += 1
         return self.backend.get_citing_papers(paper_ids, limit=limit)
+
+
+def _run_acquisition_waves(
+    plan: Sequence[tuple[str, Callable[[], Any]]],
+    workers: int,
+    over_budget: Callable[[], bool],
+) -> tuple[dict[str, Any], dict[str, Exception]]:
+    """Execute acquisition callables in deterministic plan order with bounded concurrency.
+
+    Returns ``(results, errors)`` keyed by plan key. Submission order is always the
+    plan order; a further task is submitted only while fewer than ``workers`` tasks
+    are in flight, no error has been recorded, and ``over_budget()`` is false
+    (the first task is always submitted, mirroring the unconditional seed query).
+    In-flight tasks always run to completion. With ``workers <= 1`` this degenerates
+    to the exact legacy serial semantics: stop at the first error or budget breach.
+    Callers process ``results`` in plan order, so merged output is independent of
+    completion order and identical across worker counts.
+    """
+    results: dict[str, Any] = {}
+    errors: dict[str, Exception] = {}
+    if workers <= 1 or len(plan) <= 1:
+        for idx, (key, fn) in enumerate(plan):
+            if idx and (errors or over_budget()):
+                break
+            try:
+                results[key] = fn()
+            except Exception as exc:
+                errors[key] = exc
+        return results, errors
+
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="citelode-acq") as pool:
+        in_flight: dict[Any, str] = {}
+        next_pos = 0
+
+        def try_submit() -> None:
+            nonlocal next_pos
+            while (
+                next_pos < len(plan)
+                and len(in_flight) < workers
+                and not errors
+                and (next_pos == 0 or not over_budget())
+            ):
+                key, fn = plan[next_pos]
+                in_flight[pool.submit(fn)] = key
+                next_pos += 1
+
+        try_submit()
+        while in_flight:
+            done, _pending = wait(tuple(in_flight), return_when=FIRST_COMPLETED)
+            for future in done:
+                key = in_flight.pop(future)
+                try:
+                    results[key] = future.result()
+                except Exception as exc:
+                    errors[key] = exc
+            try_submit()
+    return results, errors
 
 
 @dataclass
@@ -646,12 +720,7 @@ def _collect_corpus(
             "eligible references"
         )
 
-    def accept_citing(targets: Sequence[str], label: str) -> list[str]:
-        if not targets:
-            return []
-        page: PagedResult[PaperNode] = backend.get_citing_papers(
-            targets, limit=options.citing_limit
-        )
+    def process_citing_page(page: PagedResult[PaperNode], label: str) -> list[str]:
         if (
             page.truncated
             or page.next_cursor
@@ -671,27 +740,55 @@ def _collect_corpus(
             accepted.append(node.paper_id)
         return accepted
 
+    # Query foundations separately: a busy reference must not consume another
+    # foundation's entire union page and hide its low-citation peers. Independent
+    # citing queries run in bounded-concurrency waves when the backend is thread-safe
+    # (network round trips overlap); merging happens here in deterministic plan order,
+    # so the observed corpus is identical across worker counts.
+    workers = (
+        min(options.acquisition_workers, 1 + len(foundations))
+        if getattr(backend, "thread_safe_acquisition", False)
+        else 1
+    )
+    citing_plan: list[tuple[str, Callable[[], Any]]] = [
+        (
+            "seed_citations",
+            lambda: backend.get_citing_papers(canonical_seeds, limit=options.citing_limit),
+        )
+    ]
+    citing_plan.extend(
+        (
+            f"bridge_citations[{reference}]",
+            lambda reference=reference: backend.get_citing_papers(
+                (reference,), limit=options.citing_limit
+            ),
+        )
+        for reference in foundations
+    )
+    citing_results, citing_errors = _run_acquisition_waves(citing_plan, workers, over_budget)
+
     expanded = 0
     budget_hit = False
     live_interrupted: Optional[LiveRequestError] = None
-    try:
-        seed_citers.update(accept_citing(canonical_seeds, "seed_citations"))
-    except LiveRequestError as exc:
-        live_interrupted = exc
-
-    # Query foundations separately: a busy reference must not consume another
-    # foundation's entire union page and hide its low-citation peers.
-    if live_interrupted is None:
-        for reference in foundations:
-            if over_budget():
-                budget_hit = True
-                break
-            try:
-                accept_citing((reference,), f"bridge_citations[{reference}]")
-                expanded += 1
-            except LiveRequestError as exc:
+    for key, _fn in citing_plan:
+        if key in citing_errors:
+            exc = citing_errors[key]
+            if not isinstance(exc, LiveRequestError):
+                raise exc
+            if live_interrupted is None:
                 live_interrupted = exc
-                break
+            continue
+        if key not in citing_results:
+            # Never submitted. Submission is in plan order, so unsubmitted tasks form
+            # a suffix; absent any recorded error the wave was stopped by the budget.
+            if live_interrupted is None:
+                budget_hit = True
+            continue
+        accepted = process_citing_page(citing_results[key], key)
+        if key == "seed_citations":
+            seed_citers.update(accepted)
+        else:
+            expanded += 1
 
     # Cost control: a reference's global degree only matters when it becomes a
     # coupling edge, i.e. when >= 2 observed papers cite it (and it is not a
@@ -723,24 +820,44 @@ def _collect_corpus(
             budget_hit = True
             skipped_lookup = len(needed)
         else:
-            for start_idx in range(0, len(capped_needed), 100):
-                if over_budget():
-                    budget_hit = True
-                    skipped_lookup = (len(capped_needed) - start_idx) + capped_dropped
-                    break
-                chunk = capped_needed[start_idx : start_idx + 100]
-                try:
-                    accept(backend.get_papers_batch(chunk), candidates=False)
-                except LiveRequestError as exc:
-                    live_interrupted = exc
-                    skipped_lookup = (len(capped_needed) - start_idx) + capped_dropped
-                    break
-            else:
-                if capped_dropped:
-                    info_notes.append(
-                        f"max_shared_degree_lookups={cap_lookup}: skipped degree lookup "
-                        f"for {capped_dropped} low-multiplicity shared references"
-                    )
+            chunks = [
+                capped_needed[start_idx : start_idx + 100]
+                for start_idx in range(0, len(capped_needed), 100)
+            ]
+            degree_plan: list[tuple[str, Callable[[], Any]]] = [
+                (
+                    f"degree_chunk[{chunk_idx}]",
+                    lambda chunk=chunk: backend.get_papers_batch(chunk),
+                )
+                for chunk_idx, chunk in enumerate(chunks)
+            ]
+            degree_results, degree_errors = _run_acquisition_waves(
+                degree_plan, workers, over_budget
+            )
+            fetched_items = 0
+            for (key, _fn), chunk in zip(degree_plan, chunks):
+                if key in degree_errors:
+                    exc = degree_errors[key]
+                    if not isinstance(exc, LiveRequestError):
+                        raise exc
+                    if live_interrupted is None:
+                        live_interrupted = exc
+                    continue
+                if key not in degree_results:
+                    if live_interrupted is None:
+                        budget_hit = True
+                    continue
+                accept(degree_results[key], candidates=False)
+                fetched_items += len(chunk)
+            incomplete = len(capped_needed) - fetched_items
+            if incomplete <= 0 and capped_dropped:
+                info_notes.append(
+                    f"max_shared_degree_lookups={cap_lookup}: skipped degree lookup "
+                    f"for {capped_dropped} low-multiplicity shared references"
+                )
+            if incomplete > 0 or capped_dropped:
+                if live_interrupted is not None or budget_hit:
+                    skipped_lookup = incomplete + capped_dropped
     if live_interrupted is not None:
         message = (
             f"live_request_interrupted ({live_interrupted}): expanded "

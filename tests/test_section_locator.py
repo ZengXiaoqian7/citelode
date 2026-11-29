@@ -317,5 +317,22 @@ def test_scholarly_abbreviation_does_not_split_sentence_subject_from_quote():
     assert all(s.text.startswith("Unlike Jones et al.") for s in result.snippets)
 
 
+class _ThreadSafeFixture(FixtureBackend):
+    thread_safe_acquisition = True
+
+
+class TestParallelPassagePrefetch(unittest.TestCase):
+    def test_parallel_prefetch_output_identical_to_serial(self):
+        ids = ["oa:W_H2O_CONF", "oa:W_IEEE_LEGACY"]
+        conds = ["training-free KV cache eviction", "on-chip SRAM eviction"]
+        serial = locate_evidence(FixtureBackend(default_citing_cap=6), ids, conds)
+        parallel = locate_evidence(_ThreadSafeFixture(default_citing_cap=6), ids, conds)
+        self.assertEqual(serial.formatted_text, parallel.formatted_text)
+        self.assertEqual(
+            [(r.paper_id, r.condition, r.status) for r in serial.results],
+            [(r.paper_id, r.condition, r.status) for r in parallel.results],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

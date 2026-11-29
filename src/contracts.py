@@ -256,7 +256,15 @@ class ConditionEvidenceResult:
 class CorpusBackend(ABC):
     """
     Unified data access contract shared across LiveBackend, SnapshotBackend, and FixtureBackend.
+
+    `thread_safe_acquisition`: when True, the acquisition methods below (`get_citing_papers`,
+    `get_papers_batch`, `get_paper_passages`, `resolve_papers`) may be invoked concurrently
+    from multiple threads. Backends default to False, in which case callers must serialize
+    acquisition. Read-only local backends gain nothing from concurrency; the flag exists for
+    network-bound backends whose round trips dominate wall-clock time.
     """
+
+    thread_safe_acquisition: bool = False
 
     @abstractmethod
     def search_papers(

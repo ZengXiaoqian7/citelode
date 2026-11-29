@@ -161,12 +161,15 @@ def request_slot(url: str):
     with _PACER_LOCK:
         lock = _HOST_LOCKS.setdefault(family, threading.Lock())
     # Shared across backend instances in this process; one connection per family.
+    # The lock serializes only the start-time stamping critical section: official
+    # rate limits constrain request *start* rates, so network round trips are
+    # allowed to overlap in flight across threads once their slots are stamped.
     with lock:
         delay = interval - (time.monotonic() - _LAST_REQUEST.get(family, float("-inf")))
         if delay > 0:
             time.sleep(delay)
         _LAST_REQUEST[family] = time.monotonic()
-        yield
+    yield
 
 
 class LiveStore:

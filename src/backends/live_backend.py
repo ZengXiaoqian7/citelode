@@ -480,6 +480,9 @@ def normalize_arxiv_html(
 
 class LiveBackend(CorpusBackend):
     skip_zero_citation_foundations = True
+    # Store access is serialized by LiveStore.lock and request pacing is
+    # thread-safe, so independent acquisition calls may overlap in flight.
+    thread_safe_acquisition = True
 
     def __init__(
         self,

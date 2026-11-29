@@ -35,7 +35,7 @@ with LiveBackend(**settings.backend_kwargs()) as backend:
 - [OpenAlex 认证](https://help.openalex.org/api/authentication/)：支持匿名基础查询；key 通过 Bearer header 发送，不放查询 URL。错误密钥／权限错误直接报告，不静默改用匿名身份。
 - [分页](https://help.openalex.org/api/paging/)：使用支持的 per_page≤100；初始 cursor=*，后续 cursor 页需要 key。未配置 key 时保留第一页并明确截断，不擅自绕过认证续取。
 - [过滤](https://help.openalex.org/api/filtering/) 与 [单条查询](https://help.openalex.org/api/get-single-entities/)：OR 最多 100 值，支持 DOI、arXiv ID lookup；本实现的列表查询明确使用 corpus=all。
-- [arXiv API](https://info.arxiv.org/help/api/user-manual.html) 和 [请求频率](https://info.arxiv.org/help/api/tou.html)：Atom 元数据由官方 endpoint 获取；默认客户端在本进程内按来源域名族独立限速——`export.arxiv.org` 串行且间隔至少 `3.0` 秒，`arxiv.org` 静态 HTML 间隔 `1.0` 秒，`ar5iv.labs.arxiv.org` 间隔 `0.5` 秒，`api.openalex.org` 间隔 `0.12` 秒，并统一处理 `429`／`Retry-After`。
+- [arXiv API](https://info.arxiv.org/help/api/user-manual.html) 和 [请求频率](https://info.arxiv.org/help/api/tou.html)：Atom 元数据由官方 endpoint 获取；默认客户端在本进程内按来源域名族独立限速——`export.arxiv.org` 串行且间隔至少 `3.0` 秒，`arxiv.org` 静态 HTML 间隔 `1.0` 秒，`ar5iv.labs.arxiv.org` 间隔 `0.5` 秒，`api.openalex.org` 间隔 `0.12` 秒，并统一处理 `429`／`Retry-After`。限速约束的是请求**发起速率**：起点时戳在锁内串行盖章后网络往返允许跨线程在途重叠，因此 `expand_by_coupling` 的逐基石施引查询与 `locate_evidence` 的多篇 HTML 抓取可在并发波次中执行（`CouplingOptions.acquisition_workers`，仅在后端声明 `thread_safe_acquisition` 时启用），采集结果始终按确定性计划序合并，输出与串行完全一致。
 - 缓存存储透明使用双射帧头 `zlib` 压缩（`\x00CLZ1:`）保存大于 256 B 的 `http_body`，兼容读取旧版未压缩 BLOB；可通过 `python -m src.backends.live_http --compact` 原地无损压缩旧缓存库。
 - [ar5iv](https://ar5iv.labs.arxiv.org/)：只提供单个修订版本，不能保证与指定 vN 一致。指定修订时只接受最终 URL 确认该版本的 native HTML；不使用 ar5iv 充当指定版本。
 

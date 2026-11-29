@@ -19,6 +19,7 @@ from src.algorithms.coupling_ppr import (
     personalized_pagerank,
 )
 from src.backends.fixture_backend import FixtureBackend
+from src.backends.live_http import LiveRequestError
 from src.contracts import CorpusBackend, PagedResult, PaperNode, merge_paper_nodes
 
 
@@ -1367,5 +1368,120 @@ def test_multiple_lower_bound_degree_notes_collapse_preserving_hub_and_sibling_d
     assert "sibling_collapse: 1" in res.formatted_text
 
 
+class _ThreadSafeCountingBackend(_CountingBackend):
+    """MemoryBackend variant opting into concurrent acquisition (no artificial clock)."""
+
+    thread_safe_acquisition = True
+
+
+class _DelayedThreadSafeBackend(_ThreadSafeCountingBackend):
+    """Adds controllable per-call latency to prove in-flight overlap."""
+
+    def __init__(self, papers, delay=0.0):
+        super().__init__(papers)
+        self.delay = delay
+
+    def get_citing_papers(self, paper_ids, limit=100, date_to=None):
+        if self.delay:
+            import time as _time
+
+            _time.sleep(self.delay)
+        return super().get_citing_papers(paper_ids, limit=limit, date_to=date_to)
+
+
+def _wave_corpus(n_foundations=6):
+    papers = [
+        _w1_paper("oa:S", [f"oa:F{i}" for i in range(n_foundations)]),
+        *[_w1_paper(f"oa:F{i}", degree=5 + i) for i in range(n_foundations)],
+    ]
+    for i in range(n_foundations):
+        papers.append(
+            _w1_paper(f"oa:C{i}", [f"oa:F{i}", "oa:F0"] if i else ["oa:F0"], degree=2)
+        )
+    return papers
+
+
+class TestWaveAcquisition(unittest.TestCase):
+    def test_parallel_output_identical_to_serial(self):
+        papers = _wave_corpus()
+        serial = CouplingExpander(
+            _ThreadSafeCountingBackend(papers),
+            CouplingOptions(time_budget_s=None, acquisition_workers=1),
+        ).expand(["oa:S"], limit=20)
+        parallel = CouplingExpander(
+            _ThreadSafeCountingBackend(papers),
+            CouplingOptions(time_budget_s=None, acquisition_workers=6),
+        ).expand(["oa:S"], limit=20)
+        self.assertEqual(serial.formatted_text, parallel.formatted_text)
+        self.assertEqual(
+            [c.node.paper_id for c in serial.items],
+            [c.node.paper_id for c in parallel.items],
+        )
+
+    def test_parallel_overlap_bounds_wall_clock(self):
+        import time as _time
+
+        papers = _wave_corpus(n_foundations=6)
+        backend = _DelayedThreadSafeBackend(papers, delay=0.25)
+        start = _time.monotonic()
+        CouplingExpander(
+            backend,
+            CouplingOptions(time_budget_s=None, acquisition_workers=6),
+        ).expand(["oa:S"], limit=20)
+        elapsed = _time.monotonic() - start
+        # 7 independent citing queries x 0.25 s would exceed 1.7 s serialized;
+        # overlapping them must finish well below that bound.
+        self.assertLess(elapsed, 1.2)
+
+        serial_backend = _DelayedThreadSafeBackend(papers, delay=0.1)
+        serial_start = _time.monotonic()
+        CouplingExpander(
+            serial_backend,
+            CouplingOptions(time_budget_s=None, acquisition_workers=1),
+        ).expand(["oa:S"], limit=20)
+        self.assertGreaterEqual(_time.monotonic() - serial_start, 0.6)
+
+    def test_wave_error_keeps_successful_foundations(self):
+        papers = _wave_corpus()
+        backend = _ThreadSafeCountingBackend(papers)
+        original = MemoryBackend.get_citing_papers
+
+        def flaky(self, paper_ids, limit=100, date_to=None):
+            if tuple(paper_ids) == ("oa:F2",):
+                raise LiveRequestError("openalex", 429, None)
+            return original(self, paper_ids, limit=limit, date_to=date_to)
+
+        backend.get_citing_papers = flaky.__get__(backend, type(backend))
+        res = CouplingExpander(
+            backend,
+            CouplingOptions(time_budget_s=None, acquisition_workers=6),
+        ).expand(["oa:S"], limit=20)
+        self.assertTrue(res.truncated)
+        self.assertTrue(any("live_request_interrupted" in n for n in res.truncation_notes))
+        # Successful foundations still contribute candidates despite the interruption.
+        self.assertIn("oa:C0", [c.node.paper_id for c in res.items])
+
+    def test_serial_wave_degenerates_to_legacy_budget_semantics(self):
+        clock = [0.0]
+        papers = [
+            _w1_paper("oa:S", ["oa:F1", "oa:F2", "oa:F3"]),
+            *[_w1_paper(f"oa:F{i}", degree=i) for i in (1, 2, 3)],
+            *[_w1_paper(f"oa:C{i}", [f"oa:F{i}", "oa:Z"]) for i in (1, 2, 3)],
+        ]
+        backend = _CountingBackend(papers, clock=clock, citing_cost=20)
+        backend.thread_safe_acquisition = True
+        result = CouplingExpander(
+            backend,
+            CouplingOptions(time_budget_s=30, acquisition_workers=1),
+            clock=lambda: clock[0],
+        ).expand(["oa:S"], limit=100)
+        citing = [c[1] for c in backend.calls if c[0] == "citing"]
+        self.assertEqual(citing, [("oa:S",), ("oa:F1",)])
+        budget = [n for n in result.truncation_notes if "time_budget_s" in n]
+        self.assertEqual(len(budget), 1)
+        self.assertIn("expanded 1/3 foundations", budget[0])
+
+
 if __name__ == "__main__":
     unittest.main()
+
