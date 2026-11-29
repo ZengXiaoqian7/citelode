@@ -7,6 +7,8 @@
 
 **修正案 A2（最终拍板）**：E4 改为 **2 臂产品级对比**，回答是否安装 CiteLode 插件的真实产品收益，不再进行内部单变量消融阶梯。`b0`、`b1`、`ours_no_sec_weight` 不进入 E4；它们的机制归因已由 E2/E3 的 pilot 证据承担。
 
+**修正案 A3（全量启动前）**：首轮全量覆盖运行改为 16 题 × 2 臂 × **1 repeat**（32 次会话）。推断单元仍是任务；repeat-1 不产生任务内重复测量。若后续增加 repeat，必须作为新的预先登记批次，不得覆盖首轮原始记录。
+
 ## 1. 不可变 artifacts
 
 | Artifact | SHA-256 / 说明 |
@@ -50,7 +52,7 @@ E4 回答：**在相同的自然文献查找任务、相同宿主模型、相同
 ## 6. Pilot 与全量样本量
 
 1. **Pilot**：1 题 × 2 臂 × 1 repeat，默认任务 `e4_n01_singable_lyrics_melody`。只用于检查：命令可运行、原生工具流解析、MCP trace、cache 隔离、token/耗时记账、final JSON 解析。若 `ours_full` 完全未调用 MCP，则说明产品面/ Skill 注入失败，该 pilot 只能作为 harness debug，不能作为产品 pilot。Pilot 结果不作为效果证据。
-2. **全量**：16 题 × 2 臂 × 2 repeats = **64 次宿主会话**。
+2. **全量首轮**：16 题 × 2 臂 × 1 repeat = **32 次宿主会话**（修正案 A3）。原计划的第 2 repeat 只有另行登记后才运行。
 3. 推断单元是任务；repeat 只在任务内取均值/中位数，不作为独立任务样本。
 
 全量运行顺序使用固定种子随机化/Latin square 平衡；默认低并发，避免 provider rate limit 造成臂间不对称。
@@ -108,7 +110,7 @@ Pilot：
 全量（Pilot 审核通过后）：
 
 ```bash
-.venv/bin/python -m eval.run_e4_product --repeats 2 --workers 1 --resume
+.venv/bin/python -m eval.run_e4_product --repeats 1 --workers 1 --resume
 ```
 
 ## 12. 已知剩余威胁
