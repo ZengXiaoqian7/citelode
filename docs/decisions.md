@@ -34,3 +34,6 @@ Louvain 社区导电率 $\phi(C)$（`compute_conductance`，连通分量全图�
 
 ## D10：公开基准清洗与离线向量底座独立分支归档
 前期面向 LitSearch（64,183 篇）与 DORIS-MAE 构建的跨源元数据审计管线（`eval/litsearch_prep/`）及 `BenchBackend` 严格坚守「未决全局被引数保留 `null`（11,007 篇 `papers.incomplete.jsonl`）、绝不补零伪造」原则。为保持主干仓库零冗余依赖与高信噪比，该支线完整冻结于永久归档分支 [`archive/litsearch-bench-v1`](https://github.com/ZengXiaoqian7/citelode/tree/archive/litsearch-bench-v1)（提交 `c95f722`），主线聚焦 `LiveBackend` + `SnapshotBackend` + `FixtureBackend` 三底座闭环。
+
+## D11：证据定位结构开关解绑与机制归因测量
+原 `enable_section_weights` 布尔量把两个独立机制捆绑在同一消融变量中——(a) 引用是否附带完整章节路径标签，(b) 第二条引用是否启用跨顶层大节多样性择优——导致 E2 v2 的收益无法归因。现将接口解绑为 `section_labels` 与 `section_diversity` 两个独立开关（`ours_full` 服务配置语义不变），并以三臂（`flat` / `labels` / `labels_diversity`）在同一冻结样本上重测归因。E2 v3 双独立裁判一致裁定：误归因防护收益几乎全部来自章节路径标签（主裁判 Trap Rate −14.47%，$p=0.007$）；多样性择优虽真实改变 13.2% 单元的输出，但对 Hit@2 与 Trap Rate 均无可见收益（$p \geq 0.375$）。机制存留裁决见 `outputs/e2_v3/` 与实验报告第 3 节。

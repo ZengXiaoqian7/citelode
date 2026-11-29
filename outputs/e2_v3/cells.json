@@ -1,0 +1,268 @@
+[
+  {
+    "paper_id": "oa:W4405902850",
+    "conditions": [
+      "heavy-hitter KV cache eviction algorithm",
+      "wall-clock GPU decoding throughput speedup"
+    ]
+  },
+  {
+    "paper_id": "oa:W4402683901",
+    "conditions": [
+      "draftless self-speculative layer skipping",
+      "lossless speculative acceptance rate speedup"
+    ]
+  },
+  {
+    "paper_id": "oa:W4404988934",
+    "conditions": [
+      "Ollivier-Ricci curvature graph rewiring method",
+      "spectral gap expansion over-squashing bound"
+    ]
+  },
+  {
+    "paper_id": "oa:W4416050934",
+    "conditions": [
+      "sentence-level inline citation precision recall",
+      "NLI entailment attribution faithfulness evaluation"
+    ]
+  },
+  {
+    "paper_id": "oa:W4415025609",
+    "conditions": [
+      "process reward model guided tree search",
+      "test-time compute scaling accuracy on MATH"
+    ]
+  },
+  {
+    "paper_id": "oa:W4406784489",
+    "conditions": [
+      "per-example gradient clipping Gaussian noise DP-SGD",
+      "ghost clipping memory reduction Transformer training"
+    ]
+  },
+  {
+    "paper_id": "oa:W7133224090",
+    "conditions": [
+      "accumulated attention score heavy-hitter eviction",
+      "end-to-end GPU decoding throughput latency"
+    ]
+  },
+  {
+    "paper_id": "oa:W4405765355",
+    "conditions": [
+      "pre-attention locality-sensitive hashing SimHash eviction",
+      "heavy-hitter attention score accumulation H2O"
+    ]
+  },
+  {
+    "paper_id": "oa:W4404340748",
+    "conditions": [
+      "low-rank key cache SVD CPU offloading",
+      "heavy-hitter token eviction KV cache pruning"
+    ]
+  },
+  {
+    "paper_id": "oa:W4403571350",
+    "conditions": [
+      "retrieval heads and streaming attention sinks",
+      "training-free heavy-hitter KV cache eviction"
+    ]
+  },
+  {
+    "paper_id": "oa:W4403345584",
+    "conditions": [
+      "on-the-fly self-speculative layer skipping",
+      "separate trained draft model distillation"
+    ]
+  },
+  {
+    "paper_id": "oa:W4412945338",
+    "conditions": [
+      "suffix automaton retrieval draft tokens",
+      "wall-clock decoding speedup on LLaMA"
+    ]
+  },
+  {
+    "paper_id": "oa:W4404782770",
+    "conditions": [
+      "context-aware dynamic draft tree expansion",
+      "training-free retrieval without draft model training"
+    ]
+  },
+  {
+    "paper_id": "oa:W7148990043",
+    "conditions": [
+      "training-free anisotropic speculation token trees",
+      "feature-level autoregression trained draft head"
+    ]
+  },
+  {
+    "paper_id": "oa:W4310509726",
+    "conditions": [
+      "Ollivier-Ricci positive negative curvature rewiring",
+      "over-smoothing and over-squashing trade-off"
+    ]
+  },
+  {
+    "paper_id": "oa:W4386875615",
+    "conditions": [
+      "Forman-Ricci curvature graph augmentation rewiring",
+      "Ollivier-Ricci optimal transport Wasserstein cost"
+    ]
+  },
+  {
+    "paper_id": "oa:W4307205430",
+    "conditions": [
+      "first-order spectral gap edge addition",
+      "Ricci curvature negative bottleneck edges"
+    ]
+  },
+  {
+    "paper_id": "oa:W4403920174",
+    "conditions": [
+      "Cayley graph expander propagation message passing",
+      "spectral gap or curvature edge rewiring preprocessing"
+    ]
+  },
+  {
+    "paper_id": "oa:W4417448198",
+    "conditions": [
+      "domain partitioning parameter optimization learned sketch",
+      "frequency estimation error memory trade-off"
+    ]
+  },
+  {
+    "paper_id": "oa:W2967227187",
+    "conditions": [
+      "heavy-hitter oracle Zipfian frequency estimation",
+      "CAIDA network traffic AOL query log evaluation"
+    ]
+  },
+  {
+    "paper_id": "oa:W7133241065",
+    "conditions": [
+      "Count-Sketch concentration bound with predictions",
+      "sublinear space heavy hitter error guarantee"
+    ]
+  },
+  {
+    "paper_id": "oa:W4399657365",
+    "conditions": [
+      "differentially private sketch sliding window stream",
+      "machine-learned heavy-hitter frequency oracle"
+    ]
+  },
+  {
+    "paper_id": "oa:W4389520670",
+    "conditions": [
+      "sentence-level citation precision and citation recall",
+      "NLI entailment verification long-form QA"
+    ]
+  },
+  {
+    "paper_id": "oa:W4404783000",
+    "conditions": [
+      "self-improving preference optimization attribution",
+      "fine-grained citation precision recall evaluation"
+    ]
+  },
+  {
+    "paper_id": "oa:W4412888613",
+    "conditions": [
+      "sentence-level fine-grained citation long-context QA",
+      "post-hoc retrieval citation attribution baseline"
+    ]
+  },
+  {
+    "paper_id": "oa:W4412673546",
+    "conditions": [
+      "citation faithfulness versus answer correctness",
+      "reinforcement learning fine-tuning citation generation"
+    ]
+  },
+  {
+    "paper_id": "oa:W4406492615",
+    "conditions": [
+      "process reward verifier search test-time compute",
+      "inference FLOPs scaling vs model parameter scaling"
+    ]
+  },
+  {
+    "paper_id": "oa:W4407764390",
+    "conditions": [
+      "compute-aware tree search linear programming",
+      "Monte Carlo tree search rollout overhead"
+    ]
+  },
+  {
+    "paper_id": "oa:W4416113464",
+    "conditions": [
+      "adaptive branching tree search Thomson sampling",
+      "step-level process reward model training supervision"
+    ]
+  },
+  {
+    "paper_id": "oa:W4414281281",
+    "conditions": [
+      "group relative policy optimization reinforcement learning",
+      "Monte Carlo tree search process reward model"
+    ]
+  },
+  {
+    "paper_id": "oa:W4389713725",
+    "conditions": [
+      "data-dependent gating chunkwise parallel Triton kernel",
+      "GPU training throughput and language modeling perplexity"
+    ]
+  },
+  {
+    "paper_id": "oa:W4415795816",
+    "conditions": [
+      "Householder WY representation chunkwise parallel delta rule",
+      "sliding-window softmax attention hybrid layers"
+    ]
+  },
+  {
+    "paper_id": "oa:W4389326242",
+    "conditions": [
+      "input-dependent selective state space hardware-aware scan",
+      "FlashAttention quadratic softmax attention baseline"
+    ]
+  },
+  {
+    "paper_id": "oa:W4399655853",
+    "conditions": [
+      "hybrid Mamba sliding window attention architecture",
+      "pure linear attention without softmax layers"
+    ]
+  },
+  {
+    "paper_id": "oa:W4302010013",
+    "conditions": [
+      "book-keeping ghost norm without per-sample gradients",
+      "Transformer peak GPU memory and training throughput"
+    ]
+  },
+  {
+    "paper_id": "oa:W4417182591",
+    "conditions": [
+      "fused operator per-sample gradient clipping DP-SGD",
+      "two-pass ghost clipping extra backward pass"
+    ]
+  },
+  {
+    "paper_id": "oa:W4388093320",
+    "conditions": [
+      "group-wise gradient clipping memory convergence",
+      "zeroth-order gradient-free perturbation DP"
+    ]
+  },
+  {
+    "paper_id": "oa:W4390787097",
+    "conditions": [
+      "zeroth-order forward-pass perturbation private fine-tuning",
+      "per-sample backpropagation gradient clipping memory"
+    ]
+  }
+]

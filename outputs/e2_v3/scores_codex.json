@@ -1,0 +1,160 @@
+{
+  "flat": {
+    "Own-Section Hit@2": {
+      "value": 0.27631578947368424,
+      "positive": 21,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    },
+    "Context Ambiguity Trap Rate": {
+      "value": 0.2631578947368421,
+      "positive": 20,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    }
+  },
+  "labels": {
+    "Own-Section Hit@2": {
+      "value": 0.34210526315789475,
+      "positive": 26,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    },
+    "Context Ambiguity Trap Rate": {
+      "value": 0.11842105263157894,
+      "positive": 9,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    }
+  },
+  "labels_diversity": {
+    "Own-Section Hit@2": {
+      "value": 0.3026315789473684,
+      "positive": 23,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    },
+    "Context Ambiguity Trap Rate": {
+      "value": 0.13157894736842105,
+      "positive": 10,
+      "valid_denominator": 76,
+      "total_items": 76,
+      "unevaluated": 0
+    }
+  },
+  "paired_inference": {
+    "Own-Section Hit@2 [labels_minus_flat]": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "flat_rate": 0.2763,
+      "labels_rate": 0.3421,
+      "mean_delta": 0.0658,
+      "paper_cluster_bootstrap_ci95": [
+        0.0,
+        0.1447
+      ],
+      "mcnemar_contingency": {
+        "flat_only": 1,
+        "labels_only": 6,
+        "both_1": 20,
+        "both_0": 49
+      },
+      "mcnemar_exact_p": 0.125
+    },
+    "Context Ambiguity Trap Rate [labels_minus_flat]": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "flat_rate": 0.2632,
+      "labels_rate": 0.1184,
+      "mean_delta": -0.1447,
+      "paper_cluster_bootstrap_ci95": [
+        -0.25,
+        -0.0526
+      ],
+      "mcnemar_contingency": {
+        "flat_only": 13,
+        "labels_only": 2,
+        "both_1": 7,
+        "both_0": 54
+      },
+      "mcnemar_exact_p": 0.007385
+    },
+    "Own-Section Hit@2 [labels_diversity_minus_labels]": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "labels_rate": 0.3421,
+      "labels_diversity_rate": 0.3026,
+      "mean_delta": -0.0395,
+      "paper_cluster_bootstrap_ci95": [
+        -0.1053,
+        0.0132
+      ],
+      "mcnemar_contingency": {
+        "labels_only": 4,
+        "labels_diversity_only": 1,
+        "both_1": 22,
+        "both_0": 49
+      },
+      "mcnemar_exact_p": 0.375
+    },
+    "Context Ambiguity Trap Rate [labels_diversity_minus_labels]": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "labels_rate": 0.1184,
+      "labels_diversity_rate": 0.1316,
+      "mean_delta": 0.0132,
+      "paper_cluster_bootstrap_ci95": [
+        -0.0658,
+        0.0921
+      ],
+      "mcnemar_contingency": {
+        "labels_only": 4,
+        "labels_diversity_only": 5,
+        "both_1": 5,
+        "both_0": 62
+      },
+      "mcnemar_exact_p": 1.0
+    },
+    "Own-Section Hit@2 [labels_diversity_minus_flat]": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "flat_rate": 0.2763,
+      "labels_diversity_rate": 0.3026,
+      "mean_delta": 0.0263,
+      "paper_cluster_bootstrap_ci95": [
+        -0.0395,
+        0.0921
+      ],
+      "mcnemar_contingency": {
+        "flat_only": 2,
+        "labels_diversity_only": 4,
+        "both_1": 19,
+        "both_0": 51
+      },
+      "mcnemar_exact_p": 0.6875
+    },
+    "Context Ambiguity Trap Rate [labels_diversity_minus_flat]": {
+      "paired_units": 76,
+      "paired_papers": 38,
+      "flat_rate": 0.2632,
+      "labels_diversity_rate": 0.1316,
+      "mean_delta": -0.1316,
+      "paper_cluster_bootstrap_ci95": [
+        -0.2368,
+        -0.0263
+      ],
+      "mcnemar_contingency": {
+        "flat_only": 13,
+        "labels_diversity_only": 3,
+        "both_1": 7,
+        "both_0": 53
+      },
+      "mcnemar_exact_p": 0.021271
+    }
+  }
+}

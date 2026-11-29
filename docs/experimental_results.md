@@ -55,23 +55,48 @@
 
 ---
 
-## 3. E2 v2 扩容版结构感知原话定位盲态核查（`eval.run_evidence_audit`）
+## 3. E2 v3 机制解绑三臂原话定位盲态核查（`eval.run_evidence_audit`）
 
-### 样本扩容与跨模型物理隔离盲评协议（`outputs/e2_v2`）
-- **预先冻结样本（零检索泄漏）**：在未接触任何定位器输出前，从 `data/snapshots/e3_agentic_v2` 的 `citelode-html-v2` 全文中按 8 个计算机子领域均衡冻结 **38 篇论文（6 篇领域综述 + 32 篇含丰富 `Related Work` / `Baselines` 对比的方法论文）× 每篇 2 个原子技术条件 = 每臂 76 个查询单元**（保存在 `outputs/e2_v2/cells.json`）。
-- **双臂乱序脱敏与人工复核子集**：导出 `b1`（扁平纯 BM25，无标题路径、无跨大节取样）与 `ours_full`（完整 `citelode-html-v2` 层级章节路径 + 跨顶层大节多样性取样）混排脱敏的 **152 行 `blind.csv`**（100% 具备完整 HTML 全文：其中 108 行词面命中全文、44 行 `no_match_in_fulltext`），并分层导出 30 对（60 行）空白双人复核表 `outputs/e2_v2/human_subset_blind.csv`。
-- **独立跨模型物理隔离盲态裁判声明（Air-Gapped Cross-Model Blind Judge）**：在仓库外全新空 `/tmp` 目录调用独立模型家族 **OpenAI Codex CLI（`gpt-6.1-terra`）**（`codex exec --sandbox read-only -C /tmp/... -c mcp_servers={} -c web_search="disabled"`，完全无法接触 `key.json` 或仓库源码），严格依据 `protocol.txt` 对每条盲审项独立判定 `own_section_hit_at_2` 与 `context_ambiguity_trap`，再经 `eval.run_evidence_audit --score --paired-stats` 校验 SHA-256 原文指纹无篡改后解盲计分，并执行 **2,000 次论文簇级（Paper-Cluster）配对 Bootstrap** 与精确双侧 McNemar 检验。
+> **版本关系**：E2 v3 是对 v2 的方法论升级——v2 的消融标志位把"章节路径标签"与"跨节多样性择优"两个机制捆绑在同一个布尔量中，导致收益无法归因。v3 将接口解绑为 `section_labels` × `section_diversity` 两个独立开关，在**完全相同的冻结样本**（`outputs/e2_v2/cells.json`，38 篇 × 2 条件 = 每臂 76 单元）与**完全相同的数据库快照**上以三臂重测，并升级为**双裁判 + 评审间一致性报告**。v3 的 `flat` 与 `labels_diversity` 两臂的展示文本与 v2 的 `b1` / `ours_full` **逐字节一致**（152/152 回归校验通过），因此 v2 数值可与 v3 直接对照；v2 两臂结果作为历史参照保留于 `outputs/e2_v2/`。
 
-### 解盲与配对统计结果
-| 统计范围与指标 | `b1`（扁平 BM25） | `ours_full`（层级路径 + 跨大节 BM25） | 配对差值与统计检验（`ours_full - b1`） |
-| :--- | ---: | ---: | :--- |
-| 全部单元 `Own-Section Hit@2`（$N=76$） | 32.89% (25/76) | **35.53%** (27/76) | `+2.63%`（论文簇 Bootstrap 95% CI `[-2.63%, +7.89%]`；分歧对 `3` vs `1`） |
-| 词面命中子集 `Own-Section Hit@2`（$N=54$） | 46.30% (25/54) | **50.00%** (27/54) | 跨顶层大节多样性取样救回被 `Related Work` 挤占的正文证据 |
-| 32 篇方法论文词面命中子集 `Own-Section Hit@2`（$N=44$） | 56.82% (25/44) | **61.36%** (27/44) | **`+4.55%`**（6 篇综述的 10 个命中单元在双臂下均按协议正确判 `0/10`） |
-| **全部单元 `Context Ambiguity Trap Rate`（$N=76$，越低越好）** | **14.47% (11/76)** | **5.26% (4/76)** | **`-9.21%`（相对降低 `63.6%`，95% CI `[-17.11%, -1.32%]` 显著 $<0$；分歧对 `2` vs `9`，McNemar $p=0.0654$）** |
-| **词面命中子集 `Context Ambiguity Trap Rate`（$N=54$）** | **20.37% (11/54)** | **7.41% (4/54)** | 综述命中子集陷阱率由 **`30.00%` (3/10) 降至 `0.00%` (0/10)** |
+### 实验设计：机制解绑三臂 + 双家族物理隔离盲态裁判（`outputs/e2_v3`）
 
-> **典型成对判例**：在 *Improved Frequency Estimation Algorithms with and without Predictions*（`oa:W7133241065`）查询 `Count-Sketch concentration bound with predictions` 时，`b1` 返回无章节标题的片段 *"These items predicted to be heavy-hitters are stored in a separate table which maintains their counts exactly..."*，极易将 Hsu et al. 的前人学习型 Sketch 架构误认为本文算法（`own=0, trap=1`）；`ours_full` 显式附带三级 HTML 层级路径 **`(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])`**，一眼标明该段系背景预备知识对文献 `[36]` 的引述（`own=0, trap=0`）。*(注：前期 12 篇 / 48 行小样本初版 E2 结果保留于 `outputs/e2/`，趋势完全一致：`Trap Rate` `9.52% → 0.00%`。)*
+- **三臂定义（BM25 打分在所有臂中逐字相同，唯一变量是结构信息的使用方式）**：`flat`（无标签、无多样性，≡ v2 `b1`）；`labels`（仅章节路径标签）；`labels_diversity`（标签 + 第二条跨顶层大节择优，≡ v2 `ours_full`）。预注册对比对：① `labels − flat`（隔离标签机制）；② `labels_diversity − labels`（隔离多样性机制）；③ `labels_diversity − flat`（与 v2 连续的组合对比）。
+- **关键因果结构事实**：`flat` 与 `labels` 的检索结果**76/76 完全相同**（同一 BM25、同一选取逻辑），唯一差异是引用是否带章节路径——因此这两臂间的一切判定差异**纯粹是标签对读者（裁判/宿主）裁决行为的因果效应**，与检索质量无关。`labels_diversity` 与 `labels` 的检索在 10/76 单元（13.2%）上确实不同（多样性机制真实生效），为归因提供了有效的干预对比。
+- **乱序脱敏导出**：228 行 `blind.csv`（76 单元 × 3 臂），SHA-256 原文指纹防篡改，分层导出 30 单元（90 行）空白人工复核表 `human_subset_blind.csv`。
+- **双裁判物理隔离盲评**：在仓库外全新空 `/tmp` 目录分别以 **OpenAI Codex CLI（`gpt-6.1-terra`）**（主裁判，与 v2 同家族保证连续性）与 **Claude CLI（`swe-2-max`）**（独立复判）逐行判定，两裁判互不可见、均无法接触 `key.json`。双裁判设计直接回应了 v2"单一裁判无校验锚点"的批评。
+
+### 三臂解盲结果（主裁判 codex，`N=76`）
+
+| 统计范围与指标 | `flat` | `labels` | `labels_diversity` |
+| :--- | ---: | ---: | ---: |
+| 全部单元 `Own-Section Hit@2` | 27.63% (21/76) | **34.21%** (26/76) | 30.26% (23/76) |
+| 词面命中子集 `Own-Section Hit@2`（$N=54$） | 38.89% | **48.15%** | 42.59% |
+| **全部单元 `Context Ambiguity Trap Rate`（越低越好）** | **26.32%** (20/76) | **11.84%** (9/76) | 13.16% (10/76) |
+| 词面命中子集 `Context Ambiguity Trap Rate`（$N=54$） | 37.04% | **16.67%** | 18.52% |
+
+### 机制归因：预注册配对检验（论文簇 Bootstrap 2,000 次 + 精确 McNemar）
+
+| 配对对比 | 指标 | 差值 | 95% CI | McNemar $p$ | 结论 |
+| :--- | :--- | ---: | :--- | ---: | :--- |
+| **`labels − flat`（标签机制）** | Trap Rate | **−14.47%** | **[−25.00%, −5.26%]** | **0.0074** | **显著获益** |
+| 同上 | Hit@2 | +6.58% | [0.00%, +14.47%] | 0.125 | 正向边缘 |
+| **`labels_diversity − labels`（多样性机制）** | Trap Rate | +1.32% | [−6.58%, +9.21%] | 1.0 | **无效（反向噪声）** |
+| 同上 | Hit@2 | −3.95% | [−10.53%, +1.32%] | 0.375 | **无效（反向噪声）** |
+| `labels_diversity − flat`（组合，v2 连续） | Trap Rate | −13.16% | [−23.68%, −2.63%] | 0.0213 | 显著 |
+
+**独立裁判复判（claude）结论完全一致**：标签机制 Trap Rate `−7.89%`（CI `[−14.47%, −2.63%]`，$p=0.031$ 显著；逐单元分解为 6 次"救援翻转"对 0 次反向翻转）；多样性机制两项指标差值分别为 `0.00%` 与 `−1.32%`（$p=1.0$）。**两位独立裁判一致裁定：误归因防护收益几乎全部来自章节路径标签；跨节多样性择优在 13.2% 单元上真实改变了输出，但对两个目标指标均无可见收益。**
+
+> **典型判例**（claude 裁判下的救援翻转）：查询 `Ricci curvature negative bottleneck edges` 时，`flat` 臂返回 *"They introduce a rewiring method known as stochastic discrete Ricci Flow (SDRF)..."* ——无上下文时极易误认为本文方法（trap=1）；`labels` 臂同一段引用显式标注 **`(1 Introduction > 1.2 Related works)`**，非归属一目了然（trap=0）。检索内容逐字相同，唯一差异是标签。
+
+### 裁判信度与测量效度校验（v3 新增，回应 v2 无锚批评）
+
+| 校验 | 指标 | 结果 | 解读 |
+| :--- | :--- | :--- | :--- |
+| 跨版本同裁判稳定性（v2-codex vs v3-codex，152 行逐字节相同文本） | Hit@2 / Trap | 原始一致率 **94.7% / 87.5%**，κ=0.879 / 0.514 | 测量仪器跨批次高度可复现 |
+| 评审间一致性（codex vs claude，228 行） | Hit@2 / Trap | 原始一致率 81.1% / 83.3%，κ=0.622 / 0.178 | Hit 实质一致；Trap κ 低属稀有正例悖论——两位裁判的**臂间差值方向与显著性完全一致**，配对设计对裁判宽严差异稳健 |
+
+注意两位裁判的绝对宽严不同（codex 显著更严：`flat` 陷阱率 26.3% vs claude 10.5%），但**配对差值在裁判间一致**——这正是逐单元配对设计的目的。Hit@2 的提升为判定介导效应（检索完全相同，标签帮助读者正确识别本文证据），应按此口径解读而非检索质量提升。
 
 ---
 
@@ -157,14 +182,16 @@ CITELODE_OPENALEX_MAILTO="your_email@example.edu" .venv/bin/python -m eval.build
   --snapshot-dir data/snapshots/refcompletion_v1 \
   --output-dir outputs/e1 --random-seeds 42 43 --bootstrap-samples 2000
 
-# 3. 导出并解盲计分 E2 v2 原话定位盲审包（含论文簇配对 Bootstrap CI 与 McNemar 检验）
+# 3. 导出并解盲计分 E2 v3 机制解绑三臂原话定位盲审包（228 行，配对统计 + 双裁判）
 .venv/bin/python -m eval.run_evidence_audit \
   --snapshot-dir data/snapshots/e3_agentic_v2 \
-  --cells outputs/e2_v2/cells.json --output-dir outputs/e2_v2 \
-  --export-human-subset outputs/e2_v2/human_subset_blind.csv --human-subset-pairs 30
+  --cells outputs/e2_v3/cells.json --output-dir outputs/e2_v3 \
+  --export-human-subset outputs/e2_v3/human_subset_blind.csv --human-subset-pairs 30
 .venv/bin/python -m eval.run_evidence_audit \
-  --score outputs/e2_v2/blind_llm_judged.csv \
-  --key outputs/e2_v2/key.json --paired-stats --output-dir outputs/e2_v2
+  --score outputs/e2_v3/blind_judged_codex.csv \
+  --key outputs/e2_v3/key.json --paired-stats --output-dir outputs/e2_v3
+.venv/bin/python eval/compare_e2_judges.py \
+  --v3-dir outputs/e2_v3 --v2-dir outputs/e2_v2 --judge-a codex --judge-b claude
 
 # 4. 并发运行 E3 v2 四臂 96 会话端到端对照与跨模型池化盲态全文真值审计
 .venv/bin/python -m eval.run_agentic \

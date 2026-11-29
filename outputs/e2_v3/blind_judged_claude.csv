@@ -1,0 +1,713 @@
+item_id,paper_label,paper_title,condition,coverage,display_text,own_section_hit_at_2,context_ambiguity_trap
+E0062,Paper-032,Parallelizing Linear Transformers with the Delta Rule over Sequence Length,sliding-window softmax attention hybrid layers,fulltext: match_found,"(3 Parallelizing DeltaNet Across the Sequence Dimension > 3.4 Hybrid Models > Local sliding window and global attention.)
+Motivated by this, we experiment with two different hybrid architectures that incorporate softmax attention. We first explore sliding window attention (SWA) which has been shown to significantly improve linear attention [ 86 , 6 , 57 , 75 ] ; we follow Griffin [ 21 ] and Samba [ 95 ] to interleave DeltaNet layers and SWA layers.
+
+(4 Empirical Study > 4.2 Language Modeling > Experimental setup.)
+The Transformer++, RetNet, Mamba, GLA ( w/o. conv ) results are taking from Yang et al. [124] . For hybrid models, “Sliding Attn” interleaves a sliding window attention every other layer, and “Global Attn” uses full global attention on two layers.",1,0
+E0070,Paper-015,Revisiting Over-smoothing and Over-squashing Using Ollivier-Ricci Curvature,Ollivier-Ricci positive negative curvature rewiring,fulltext: match_found,"(7 Conclusion)
+In this paper, we established the novel correspondence between the Ollivier-Ricci curvature on graphs with both the over-smoothing and the over-squashing issues. In specific, we showed that positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing.
+
+(3 Preliminaries > 3.3 Ollivier-Ricci Curvature on Graph)
+The Ricci curvature is a geometric object ubiquitous in the field of differential geometry. At a local neighborhood of a Riemannian manifold, the Ricci curvature of the space characterizes the average geodesic dispersion, i.e., whether straight paths in a given direction of nearby points have the tendency to remain parallel (zero curvature), converge (positive curvature), or diverge (negative curvature).",1,0
+E0040,Paper-007,H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models,end-to-end GPU decoding throughput latency,fulltext: match_found,"(6 Conclusion and Discussion)
+Through extensive evaluations, we demonstrate that \mathsf{H_{2}O} can significantly improve end-to-end throughput and decrease latency in wall-clock time, without compromising the generation quality of LLMs across a variety of tasks.
+
+(5 Empirical Evaluation)
+In this section, our goal is to demonstrate that \mathsf{H_{2}O} , a remarkably simple \operatorname{\mathsf{KV}}\operatorname{\mathsf{cache}} eviction policy is capable of enhancing end-to-end throughput and reducing latency in wall-clock while maintaining generation quality across a broad spectrum of domains and tasks.",1,0
+E0215,Paper-027,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,inference FLOPs scaling vs model parameter scaling,fulltext: match_found,"To determine pretraining FLOPs, use use the common approximation X=6ND_{\text{pretrain}} [ 14 ] , and for inference FLOPs, we use Y=2ND_{\text{inference}} [ 29 ] . Here N represents model parameters, D_{\text{pretrain}} is the number of tokens used for pretraining, and D_{\text{inference}} the total number of tokens generated at inference time.
+
+With these approximations, we can see that, if we multiply the model parameters by a factor of M , then both the pretraining and inference FLOPs (due to the cost of greedy decoding with the larger model), increase by a factor of M (giving M(X+Y) total FLOPs).",1,0
+E0021,Paper-010,DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads,training-free heavy-hitter KV cache eviction,fulltext: no_match_in_fulltext,,0,0
+E0037,Paper-031,Gated Linear Attention Transformers with Hardware-Efficient Training,GPU training throughput and language modeling perplexity,fulltext: no_match_in_fulltext,,0,0
+E0145,Paper-022,DPSW-Sketch: A Differentially Private Sketch Framework for Frequency Estimation over Sliding Windows,machine-learned heavy-hitter frequency oracle,fulltext: no_match_in_fulltext,,0,0
+E0200,Paper-032,Parallelizing Linear Transformers with the Delta Rule over Sequence Length,sliding-window softmax attention hybrid layers,fulltext: match_found,"Motivated by this, we experiment with two different hybrid architectures that incorporate softmax attention. We first explore sliding window attention (SWA) which has been shown to significantly improve linear attention [ 86 , 6 , 57 , 75 ] ; we follow Griffin [ 21 ] and Samba [ 95 ] to interleave DeltaNet layers and SWA layers.
+
+The Transformer++, RetNet, Mamba, GLA ( w/o. conv ) results are taking from Yang et al. [124] . For hybrid models, “Sliding Attn” interleaves a sliding window attention every other layer, and “Global Attn” uses full global attention on two layers.",1,0
+E0018,Paper-011,SWIFT: On-the-Fly Self-Speculative Decoding for LLM Inference Acceleration,separate trained draft model distillation,fulltext: no_match_in_fulltext,,0,0
+E0156,Paper-015,Revisiting Over-smoothing and Over-squashing Using Ollivier-Ricci Curvature,over-smoothing and over-squashing trade-off,fulltext: match_found,"(1 Introduction)
+Nevertheless, to the best of our knowledge, there has been no work in the literature that offers a common framework to understand these problems. Such a unified approach presents a potentially crucial theoretical contribution to our understanding of the over-smoothing and over-squashing issues.
+
+(5 BORF: Batch Ollivier-Ricci Flow)
+With such design, BORF can effectively limit both ends of the curvature spectrum, simultaneously suppressing over-smoothing and alleviating over-squashing inducing connections. Furthermore, depending on data characteristics, we may change the behaviours of BORF to either be a net edge add, net edge minus, or net zero rewiring algorithm.",1,0
+E0103,Paper-016,Mitigating Over-Smoothing and Over-Squashing using Augmentations of Forman-Ricci Curvature,Ollivier-Ricci optimal transport Wasserstein cost,fulltext: no_match_in_fulltext,,0,0
+E0197,Paper-015,Revisiting Over-smoothing and Over-squashing Using Ollivier-Ricci Curvature,over-smoothing and over-squashing trade-off,fulltext: match_found,"(1 Introduction)
+Nevertheless, to the best of our knowledge, there has been no work in the literature that offers a common framework to understand these problems. Such a unified approach presents a potentially crucial theoretical contribution to our understanding of the over-smoothing and over-squashing issues.
+
+(5 BORF: Batch Ollivier-Ricci Flow)
+With such design, BORF can effectively limit both ends of the curvature spectrum, simultaneously suppressing over-smoothing and alleviating over-squashing inducing connections. Furthermore, depending on data characteristics, we may change the behaviours of BORF to either be a net edge add, net edge minus, or net zero rewiring algorithm.",1,0
+E0039,Paper-027,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,process reward verifier search test-time compute,fulltext: match_found,"(5 Scaling Test-Time Compute via Verifiers)
+In this section we analyze how test-time compute can be scaled by optimizing a verifier, as effectively as possible. To this end, we study different approaches for performing test-time search with process verifiers (PRMs) and analyze the test-time compute scaling properties of these different approaches.
+
+(1 Introduction)
+On the other hand, with more difficult problems that may require searching over many different high-level approaches to solving the problem, re-sampling new responses independently in parallel or deploying tree-search against a process-based reward model is likely a more effective way to use test-time computation.",1,0
+E0038,Paper-026,Correctness is not Faithfulness in Retrieval Augmented Generation Attributions,citation faithfulness versus answer correctness,fulltext: match_found,"In the context of the citation, this property is often called the correctness of the citation. In this work, we define citation faithfulness and disentangle the concepts of answer faithfulness / correctness and citation faithfulness .
+
+We have tackled the problem of faithful attribution for answer generation with LLMs. With the goal of verifiability in mind, we have formalized notions of attribution and citation faithfulness, clearly differentiating them from citation correctness.",1,0
+E0034,Paper-019,Optimized Learned Count-Min Sketch,frequency estimation error memory trade-off,fulltext: match_found,"While CMS is a useful data structure, there is a trade-off between estimation error and memory usage: reducing memory consumption increases the estimation error, while achieving lower error requires more memory.",0,1
+E0024,Paper-004,"Attribution, Citation, and Quotation: A Survey of Evidence-based Text Generation with Large Language Models",sentence-level inline citation precision recall,fulltext: match_found,"For long-form Wikipedia generation, Zhang et al. (2025c) introduce the inference-based metric Citation Rate , defined as the word-length-weighted average of sentence-level Citation Recall nli , which accounts for variation in sentence length.",0,0
+E0135,Paper-023,Enabling Large Language Models to Generate Text with Citations,sentence-level citation precision and citation recall,fulltext: match_found,"(6 Human Evaluation)
+Each citation gets a precision score 1 if the output sentence has a citation recall of 1 and this citation at least “partially supports” it. See Appendix F for more details.
+
+(Appendix F Human Evaluation > F.3 Citation Precision)
+Citation c_{i,j} has a citation precision of 1 if s_{i} has a recall of 1 , and c_{i,j} fully or partially supports s_{i} . Finally, we take an average of precision scores of all citations in the statement \mathcal{S} to obtain the citation precision score.",1,0
+E0192,Paper-032,Parallelizing Linear Transformers with the Delta Rule over Sequence Length,Householder WY representation chunkwise parallel delta rule,fulltext: no_match_in_fulltext,,0,0
+E0083,Paper-018,Cayley Graph Propagation,Cayley graph expander propagation message passing,fulltext: match_found,"(6 Conclusion)
+We highlight the advantageous topological properties of Cayley graphs for message-passing. We show that by truncating the Cayley graphs to align with the input graph, as suggested in Expander Graph Propagation, the resulting graph may contain bottlenecks.
+
+(Appendix A Effective Resistance of Cayley graphs)
+This further reinforces our claim that it is more beneficial to use the complete Cayley graph structure with the additional nodes serving as shortcuts for message passing between nodes along the graph.",1,0
+E0220,Paper-023,Enabling Large Language Models to Generate Text with Citations,NLI entailment verification long-form QA,fulltext: no_match_in_fulltext,,0,0
+E0216,Paper-005,"A Survey on Test-Time Scaling in Large Language Models: What, How, Where, and How Well?",test-time compute scaling accuracy on MATH,fulltext: match_found,"(8 Challenges and Opportunities > 8.4 Generalization across Domains is the Mainstream)
+We anticipate a wave of research extending test-time scaling into a wider range of domains, such as medicine and finance, where complex decision-making and structured reasoning are critical. This expansion is both inevitable and promising, as test-time scaling offers a powerful mechanism to enhance reasoning depth, adapt computation dynamically, and improve accuracy without requiring costly retraining.
+
+(5 How Well to Scale > 5.2 Efficiency > 5.2.2 General Computational Cost Metrics > FLOPs-based Efficiency Analysis.)
+FLOPs-based compute analysis has been widely adopted to quantify computational cost ( Kaplan et al., 2020 ; Snell et al., 2024 ; Wu et al., 2024c ; Teng et al., 2025 ) . Several recent works ( Snell et al., 2024 ; Wu et al., 2024c ) benchmark test-time scaling strategies, such as adaptive revisions and verifier-based search, against model scaling by plotting accuracy versus total inference FLOPs.",0,0
+E0001,Paper-026,Correctness is not Faithfulness in Retrieval Augmented Generation Attributions,citation faithfulness versus answer correctness,fulltext: match_found,"(4 Citation Faithfulness)
+In the context of the citation, this property is often called the correctness of the citation. In this work, we define citation faithfulness and disentangle the concepts of answer faithfulness / correctness and citation faithfulness .
+
+(7 Conclusion)
+We have tackled the problem of faithful attribution for answer generation with LLMs. With the goal of verifiability in mind, we have formalized notions of attribution and citation faithfulness, clearly differentiating them from citation correctness.",1,0
+E0173,Paper-019,Optimized Learned Count-Min Sketch,frequency estimation error memory trade-off,fulltext: match_found,"(1 Introduction)
+While CMS is a useful data structure, there is a trade-off between estimation error and memory usage: reducing memory consumption increases the estimation error, while achieving lower error requires more memory.",0,1
+E0048,Paper-028,ETS: Efficient Tree Search for Inference-Time Scaling,compute-aware tree search linear programming,fulltext: match_found,"(4 Algorithm > 4.1 Encouraging KV Sharing)
+In order to facilitate this, we formulate our objective as an integer linear programming (ILP) problem, where we have a binary variable corresponding to whether each trajectory is retained. We include additional constraint binary variables for each earlier node in the search tree.",1,0
+E0010,Paper-034,Samba: Simple Hybrid State Space Models for Efficient Unlimited Context Language Modeling,hybrid Mamba sliding window attention architecture,fulltext: match_found,"• Llama-2-SWA is a pure attention-based architecture that replaces all full attention layers in Llama-2 with sliding window attention.
+
+Table 3: Perplexity on the validation set of SlimPajama for different attention and linear recurrent model architectures trained at 4,096 context length. We use window size 2,048 for Sliding Window Attention (SWA).",0,1
+E0030,Paper-036,FlashDP: Private Training Large Language Models with Efficient DP-SGD,two-pass ghost clipping extra backward pass,fulltext: no_match_in_fulltext,,0,0
+E0099,Paper-025,LongCite: Enabling LLMs to Generate Fine-grained Citations in Long-Context QA,post-hoc retrieval citation attribution baseline,fulltext: match_found,"To utilize off-the-shelf LLMs for automatically constructing high-quality SFT data for LQAC, we propose CoF , a post-hoc retrieval- and extraction-based pipeline that obtains precise sentence-level citations from Co arse to F ine.
+
+Compared to post-LC-C and post-LC-S, post-hoc retrieval-based methods (i.e., post-RC-C, post-RC-S and CoF) benefit from a more focused evidence search space, typically yielding better performance. Furthermore, CoF’s superiority over post-RC-C indicates that the step of sentence-level citation extraction effectively pinpoints supporting sentences and also filters out irrelevant chunks.",1,0
+E0067,Paper-030,DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning,Monte Carlo tree search process reward model,fulltext: match_found,"(Appendix H Related Work > H.2 Scaling Inference-time Compute)
+Search methods, such as Monte Carlo Tree Search and Beam Search, also guide exploration of the solution space more effectively ( Hao et al., 2023 ; Feng et al., 2024 ; Xin et al., 2024 ; Trinh et al., 2024 ) .
+
+(Appendix G Discussion > G.2 Unsuccessful Attempts > Monte Carlo Tree Search (MCTS))
+Inspired by AlphaGo ( Silver et al., 2017b ) and AlphaZero ( Silver et al., 2017a ) , we explored using Monte Carlo Tree Search (MCTS) to enhance test-time compute scalability. This approach involves breaking answers into smaller parts to allow the model to explore the solution space systematically.",1,0
+E0185,Paper-029,Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search,step-level process reward model training supervision,fulltext: no_match_in_fulltext,,0,0
+E0065,Paper-027,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,process reward verifier search test-time compute,fulltext: match_found,"In this section we analyze how test-time compute can be scaled by optimizing a verifier, as effectively as possible. To this end, we study different approaches for performing test-time search with process verifiers (PRMs) and analyze the test-time compute scaling properties of these different approaches.
+
+On the other hand, with more difficult problems that may require searching over many different high-level approaches to solving the problem, re-sampling new responses independently in parallel or deploying tree-search against a process-based reward model is likely a more effective way to use test-time computation.",1,0
+E0159,Paper-011,SWIFT: On-the-Fly Self-Speculative Decoding for LLM Inference Acceleration,separate trained draft model distillation,fulltext: no_match_in_fulltext,,0,0
+E0222,Paper-036,FlashDP: Private Training Large Language Models with Efficient DP-SGD,two-pass ghost clipping extra backward pass,fulltext: no_match_in_fulltext,,0,0
+E0155,Paper-004,"Attribution, Citation, and Quotation: A Survey of Evidence-based Text Generation with Large Language Models",sentence-level inline citation precision recall,fulltext: match_found,"(Appendix E Evaluation Resources > E.3 Additional Notable Evaluation Metrics)
+For long-form Wikipedia generation, Zhang et al. (2025c) introduce the inference-based metric Citation Rate , defined as the word-length-weighted average of sentence-level Citation Recall nli , which accounts for variation in sentence length.",0,0
+E0113,Paper-026,Correctness is not Faithfulness in Retrieval Augmented Generation Attributions,reinforcement learning fine-tuning citation generation,fulltext: no_match_in_fulltext,,0,0
+E0079,Paper-034,Samba: Simple Hybrid State Space Models for Efficient Unlimited Context Language Modeling,pure linear attention without softmax layers,fulltext: no_match_in_fulltext,,0,0
+E0095,Paper-013,EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees,training-free retrieval without draft model training,fulltext: no_match_in_fulltext,,0,0
+E0199,Paper-027,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,inference FLOPs scaling vs model parameter scaling,fulltext: match_found,"(7 Putting it Together: Exchanging Pretraining and Test-Time Compute)
+To determine pretraining FLOPs, use use the common approximation X=6ND_{\text{pretrain}} [ 14 ] , and for inference FLOPs, we use Y=2ND_{\text{inference}} [ 29 ] . Here N represents model parameters, D_{\text{pretrain}} is the number of tokens used for pretraining, and D_{\text{inference}} the total number of tokens generated at inference time.
+
+(1 Introduction)
+Overall, this suggests that even with a fairly naïve methodology, scaling up test-time computation can already serve to be more preferable to scaling up pretraining, with only more improvements to be attained as test-time strategies mature. Longer term, this hints at a future where fewer FLOPs are spent during pretraining and more FLOPs are spent at inference.",1,0
+E0076,Paper-010,DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads,training-free heavy-hitter KV cache eviction,fulltext: no_match_in_fulltext,,0,0
+E0068,Paper-009,ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference,heavy-hitter token eviction KV cache pruning,fulltext: no_match_in_fulltext,,0,0
+E0172,Paper-022,DPSW-Sketch: A Differentially Private Sketch Framework for Frequency Estimation over Sliding Windows,machine-learned heavy-hitter frequency oracle,fulltext: no_match_in_fulltext,,0,0
+E0106,Paper-037,On the accuracy and efficiency of group-wise clipping in differentially private optimization,group-wise gradient clipping memory convergence,fulltext: match_found,"(1 Introduction)
+In this work, we study the group-wise clipping style in depth, with a specific emphasis on its convergence and its algorithmic relation to the back-propagation. We observe that the family of group-wise clipping instantiates an accuracy-memory trade-off (i.e. more groups, better memory, worse accuracy), whose two endpoints are the all-layer and layer-wise clipping.
+
+(1 Introduction > 1.2 Related works)
+In contrast to existing works which focus on specific clipping styles, we explore the whole class of group-wise clipping, thus to reveal an accuracy-memory trade-off. Different from the empirical nature in the literature, we give the first convergence theory of group-wise clipping, and the first peak memory profile from the complexity analysis.",1,0
+E0179,Paper-007,H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models,end-to-end GPU decoding throughput latency,fulltext: match_found,"Through extensive evaluations, we demonstrate that \mathsf{H_{2}O} can significantly improve end-to-end throughput and decrease latency in wall-clock time, without compromising the generation quality of LLMs across a variety of tasks.
+
+In this section, our goal is to demonstrate that \mathsf{H_{2}O} , a remarkably simple \operatorname{\mathsf{KV}}\operatorname{\mathsf{cache}} eviction policy is capable of enhancing end-to-end throughput and reducing latency in wall-clock while maintaining generation quality across a broad spectrum of domains and tasks.",1,0
+E0183,Paper-030,DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning,group relative policy optimization reinforcement learning,fulltext: match_found,"(2 DeepSeek-R1-Zero)
+We begin by elaborating on the training of DeepSeek-R1-Zero, which relies exclusively on reinforcement learning without supervised fine-tuning. To facilitate large-scale RL efficiency, we adopt Group Relative Policy Optimization (GRPO) ( Shao et al., 2024 ) .
+
+(Appendix A Background > A.3 A Comparison of GRPO and PPO)
+Group Relative Policy Optimization (GRPO) ( Shao et al., 2024 ) is the reinforcement learning algorithm that we adopt to train DeepSeek-R1-Zero and DeepSeek-R1. It was originally proposed to simplify the training process and reduce the resource consumption of Proximal Policy Optimization (PPO) ( Schulman et al., 2017 ) , which is widely used in the RL stage of LLMs ( Ouyang et al., 2022 ) .",1,0
+E0007,Paper-001,A Survey on Large Language Model Acceleration based on KV Cache Management,heavy-hitter KV cache eviction algorithm,fulltext: match_found,"(IV Token-level Optimization > IV-A KV Cache Selection > IV-A 2 Dynamic Selection with Permanent Eviction)
+This method reformulates cache optimization as a dynamic submodular problem, utilizing cumulative attention scores to guide token retention decisions. Unlike H2O, BUZZ [ 132 ] employs a beehive-like structure that selects Heavy Hitters in local KV cache segments.
+
+(IV Token-level Optimization > IV-A KV Cache Selection > IV-A 2 Dynamic Selection with Permanent Eviction)
+Recent works have explored leveraging attention scores as a criterion for selecting significant KV cache tokens. H2O [ 131 ] observes that attention computations are primarily driven by a select group of high-impact tokens, known as Heavy Hitters.",0,0
+E0042,Paper-013,EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees,context-aware dynamic draft tree expansion,fulltext: match_found,"(3 Observations > 3.1 Context-Dependent Acceptance Rates)
+This suggests that a context-aware dynamic draft tree has greater potential than a static draft tree.
+
+(1 Introduction)
+This makes it feasible to use a context-dependent dynamic draft tree structure.",1,0
+E0177,Paper-024,Advancing Large Language Model Attribution through Self-Improving,fine-grained citation precision recall evaluation,fulltext: match_found,"(Appendix C Automatic Evaluation Details > Citation Quality.)
+Citation F1 is a metric that combines citation precision and citation recall by calculating their harmonic mean. In our work, we utilize this metric to evaluate the overall citation quality of the response, where a higher Citation F1 score indicates a more accurately and comprehensively attributed response.
+
+(Appendix C Automatic Evaluation Details > Citation Quality.)
+Citation Quality is a critical evaluation dimension in attributed text generation, assessing whether the answer is fully supported by the cited documents and that no irrelevant documents are cited. Following Liu et al. (2023) and Gao et al. (2023) , the evaluation of citation quality is typically divided into two parts: Citation Recall and Citation Precision .",1,0
+E0218,Paper-017,FoSR: First-order spectral rewiring for addressing oversquashing in GNNs,Ricci curvature negative bottleneck edges,fulltext: match_found,"(1 Introduction > 1.2 Related works)
+They introduce a rewiring method known as stochastic discrete Ricci Flow (SDRF), which aims to increase the balanced Forman curvature of negatively curved edges by adding new edges. Bober et al. (2022) extend this line of investigation by considering the same type of rewiring but using different notions of discrete curvature.
+
+(5 Experiments > Compared methods)
+SDRF ( Topping et al., 2022 ) surgically rewires a graph by adding edges to support other edges with low curvature, which are locations of bottlenecks. For SDRF, we include results for both the original method (configured to only add edges), and our relational method (again only add edges, and include the added edges with their own relation).",0,0
+E0071,Paper-001,A Survey on Large Language Model Acceleration based on KV Cache Management,heavy-hitter KV cache eviction algorithm,fulltext: match_found,"(IV Token-level Optimization > IV-A KV Cache Selection > IV-A 2 Dynamic Selection with Permanent Eviction)
+This method reformulates cache optimization as a dynamic submodular problem, utilizing cumulative attention scores to guide token retention decisions. Unlike H2O, BUZZ [ 132 ] employs a beehive-like structure that selects Heavy Hitters in local KV cache segments.
+
+(VIII Conclusion)
+Fourth, privacy and security considerations, including privacy-aware eviction algorithms and secure isolation mechanisms, are critical for protecting sensitive data in multi-tenant environments. Finally, addressing implementation complexity, scalability, and integration with existing frameworks will be vital to ensure the widespread adoption and practical use of KV cache strategies across diverse applications.",0,0
+E0036,Paper-002,Unlocking Efficiency in Large Language Model Inference: A Comprehensive Survey of Speculative Decoding,lossless speculative acceptance rate speedup,fulltext: match_found,"Notably, the acceleration effect of Speculative Decoding primarily hinges on the acceptance rate of drafted tokens at each step. This rate is influenced by several factors, including the draft quality, verification criteria, and the behavior alignment between the drafter and the target LLM.
+
+Moreover, this method presented an innovative strategy that relaxes the rigid verification criterion, thereby increasing the acceptance rate of drafted tokens. Impressively, SpecDec achieves around 5 \times speedup over autoregressive decoding with comparable quality, underscoring the substantial potential of Speculative Decoding.",0,1
+E0081,Paper-016,Mitigating Over-Smoothing and Over-Squashing using Augmentations of Forman-Ricci Curvature,Forman-Ricci curvature graph augmentation rewiring,fulltext: match_found,"(2 Background and Notation > 2.2 Discrete Ricci Curvature on Graphs)
+Figure 1: Augmented Forman-Ricci Curvature.
+
+(1 Introduction > Contributions.)
+• We prove that augmentations of Forman’s Ricci curvature (AFRC) allow for an effective characterization of over-smoothing and over-squashing effects in message-passing GNNs.",1,0
+E0118,Paper-009,ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference,heavy-hitter token eviction KV cache pruning,fulltext: no_match_in_fulltext,,0,0
+E0202,Paper-035,Differentially Private Optimization on Large Model at Small Cost,book-keeping ghost norm without per-sample gradients,fulltext: match_found,"(2 Book-keeping: Efficient DP training in low dimension)
+An alternative approach, termed as the ghost clipping (GhostClip), directly computes the per-sample gradient norms without computing the gradients themselves. This is made possible, unfortunately, through two rounds of back-propagation.
+
+(3 Hybrid Book-keeping: Efficient DP training in high dimension > 3.2 Hybrid implementations via layerwise decision)
+GhostClip | Not instantiate per-sample gradient using ghost norm trick | 10BTpd+2BT^{2}(p+d) | +2BT^{2}",1,0
+E0210,Paper-008,HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing,heavy-hitter attention score accumulation H2O,fulltext: match_found,"(2 Preliminaries > 2.1 Related Works > KV Cache Compression)
+Many popular compression strategies adopt an eviction approach, which removes embeddings from the KV cache. H 2 O ( Zhang et al., 2024a ) and Scissorhands ( Liu et al., 2024a ) calculate token importance by their accumulated attention scores and keep the “heavy hitters"" in the cache.
+
+(4 Experiments > 4.1 Free Response Question Answering > GSM8K)
+Notably, even when the KV cache budget is set to 50% of the full capacity, the HashEvict eviction strategy maintains a high answer quality, with minimal degradation in BERTScore F1, ROUGE-L, and GPT4-Judge scores. Additionally, HashEvict performs on par with H2O and Scissorhands without accumulating attention scores.",0,0
+E0126,Paper-021,Improved Frequency Estimation Algorithms with and without Predictions,sublinear space heavy hitter error guarantee,fulltext: no_match_in_fulltext,,0,0
+E0180,Paper-005,"A Survey on Test-Time Scaling in Large Language Models: What, How, Where, and How Well?",process reward model guided tree search,fulltext: match_found,"(Appendix B Representative Methods > B.4 MCTS)
+Monte Carlo Tree Search (MCTS) is a simulation-based decision-making algorithm for sequential decision problems, often formalized as a Markov Decision Process (MDP). It incrementally builds a search tree by sampling many possible future trajectories (playouts) and using their outcomes to estimate the value of decisions.
+
+(3 How to Scale > 3.2 Inference-based Approaches > 3.2.3 Search)
+Gandhi et al. (2024) systematizes the search process in a unified language and proposes to train an LLM with data and feedback from the search process. Wu et al. (2024d) empirically analyzes various search algorithms and designs a reward-balanced search algorithm toward Pareto-optimal test-time scaling.",0,0
+E0055,Paper-017,FoSR: First-order spectral rewiring for addressing oversquashing in GNNs,first-order spectral gap edge addition,fulltext: match_found,"(1 Introduction > 1.1 Main contributions)
+• We introduce a new rewiring method, FoSR (First-order Spectral Rewiring) aimed at optimizing the spectral gap of the graph input to the GNN (Algorithm 1 ). This algorithm computes the first-order change in the spectral gap from adding each edge, and then adds the edge which maximizes this (Theorem 4 and Proposition 5 ).
+
+(Appendix B Spectral gap and oversquashing > B.2 Comparison of the Computation time for FoSR and SDRF)
+Our First-order Spectral Rewiring (FoSR) method computes the first-order change in the spectral gap from adding each edge, and then adds the edge which maximizes this. Optimizing only the first-order change gives our method a significant computational advantage over competing curvature-based methods like the SDRF [ Topping et al., 2022 ] .",1,0
+E0201,Paper-023,Enabling Large Language Models to Generate Text with Citations,sentence-level citation precision and citation recall,fulltext: match_found,"Each citation gets a precision score 1 if the output sentence has a citation recall of 1 and this citation at least “partially supports” it. See Appendix F for more details.
+
+To verify that our automatic evaluation correlates with human judgement, we conduct human evaluation on selected models and request workers to judge model generations on three dimensions similar to Liu et al. (2023) —(1) utility: a 1-to-5 score indicating whether the generation helps answer the question; (2) citation recall: the annotator is given a sentence and all passages that the sentence cited, and is asked to judge whether the passages fully support the sentence; (3) citation precision: given a sentence and one of its citations, the annotator is asked to judge whether the citation “fully supports”, “partially supports”, or “does not support” the sentence.",1,0
+E0073,Paper-029,Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search,step-level process reward model training supervision,fulltext: no_match_in_fulltext,,0,0
+E0170,Paper-020,(Learned) Frequency Estimation Algorithms under Zipfian Distribution,CAIDA network traffic AOL query log evaluation,fulltext: no_match_in_fulltext,,0,0
+E0207,Paper-017,FoSR: First-order spectral rewiring for addressing oversquashing in GNNs,first-order spectral gap edge addition,fulltext: match_found,"(1 Introduction > 1.1 Main contributions)
+• We introduce a new rewiring method, FoSR (First-order Spectral Rewiring) aimed at optimizing the spectral gap of the graph input to the GNN (Algorithm 1 ). This algorithm computes the first-order change in the spectral gap from adding each edge, and then adds the edge which maximizes this (Theorem 4 and Proposition 5 ).
+
+(Appendix B Spectral gap and oversquashing > B.2 Comparison of the Computation time for FoSR and SDRF)
+Our First-order Spectral Rewiring (FoSR) method computes the first-order change in the spectral gap from adding each edge, and then adds the edge which maximizes this. Optimizing only the first-order change gives our method a significant computational advantage over competing curvature-based methods like the SDRF [ Topping et al., 2022 ] .",1,0
+E0028,Paper-033,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,input-dependent selective state space hardware-aware scan,fulltext: match_found,"(1 Introduction > Architecture.)
+Our selection mechanism adds back input-dependent dynamics, which also requires a careful hardware-aware algorithm to only materialize the expanded states in more efficient levels of the GPU memory hierarchy.",1,0
+E0130,Paper-004,"Attribution, Citation, and Quotation: A Survey of Evidence-based Text Generation with Large Language Models",NLI entailment attribution faithfulness evaluation,fulltext: match_found,"(Appendix E Evaluation Resources > E.6 Datasets)
+Inference-based | Inference-based metrics use nli models to automatically classify whether an llm -generated text is entailed by a reference text. This evaluation method is commonly used to determine whether a grounded llm -generated text can be attributed to its source and to assess the factual correctness of an llm -generated response based on entailment with a ground-truth reference.
+
+(5 Evaluation > 5.1 Evaluation Methods)
+Human evaluation relies on human judges who rate llm -generated texts along predefined criteria. Inference-based metrics use nli ( nli ) models to assess whether an llm -generated text is entailed by a reference, while lexical overlap metrics focus on surface-level word matching.",0,0
+E0102,Paper-034,Samba: Simple Hybrid State Space Models for Efficient Unlimited Context Language Modeling,hybrid Mamba sliding window attention architecture,fulltext: match_found,"(3 Experiments and Results > 3.2 Exploration on Hybridizing Attention and Linear Recurrence)
+• Llama-2-SWA is a pure attention-based architecture that replaces all full attention layers in Llama-2 with sliding window attention.
+
+(Appendix A Related Works > Hybrid Recurrent Models)
+Our works focus particularly on the wall-time efficiency and the length extrapolatability of the hybrid SSM-Attention models, and propose to interleave SSMs with Sliding Window Attention (SWA), which has both linear computation complexity and the translation-invariant property over the sequence length.",1,0
+E0063,Paper-001,A Survey on Large Language Model Acceleration based on KV Cache Management,wall-clock GPU decoding throughput speedup,fulltext: no_match_in_fulltext,,0,0
+E0221,Paper-032,Parallelizing Linear Transformers with the Delta Rule over Sequence Length,Householder WY representation chunkwise parallel delta rule,fulltext: no_match_in_fulltext,,0,0
+E0074,Paper-029,Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search,adaptive branching tree search Thomson sampling,fulltext: match_found,"(1 Introduction)
+In this work, we propose Adaptive Branching Monte Carlo Tree Search (AB-MCTS) , a novel inference-time framework that generalizes repeated sampling with multi-turn exploration and exploitation (Figure 1 ). The main technical challenge is to introduce unbounded branching into MCTS.
+
+(3 Method > 3.2 Adaptive Branching MCTS)
+When the GEN node with parent node N is selected during the selection step, we expand N by adding a new child node. Algorithm 1 outlines this approach, called Adaptive Branching Monte Carlo Tree Search ( AB-MCTS ).",1,0
+E0225,Paper-002,Unlocking Efficiency in Large Language Model Inference: A Comprehensive Survey of Speculative Decoding,lossless speculative acceptance rate speedup,fulltext: match_found,"(4 Formulation and Definition > 4.2 Speculative Decoding > Verification)
+Notably, the acceleration effect of Speculative Decoding primarily hinges on the acceptance rate of drafted tokens at each step. This rate is influenced by several factors, including the draft quality, verification criteria, and the behavior alignment between the drafter and the target LLM.
+
+(3 Evolution of Speculative Decoding > 3.2 Pioneering Draft-then-Verify Efforts)
+Moreover, this method presented an innovative strategy that relaxes the rigid verification criterion, thereby increasing the acceptance rate of drafted tokens. Impressively, SpecDec achieves around 5 \times speedup over autoregressive decoding with comparable quality, underscoring the substantial potential of Speculative Decoding.",0,0
+E0058,Paper-002,Unlocking Efficiency in Large Language Model Inference: A Comprehensive Survey of Speculative Decoding,draftless self-speculative layer skipping,fulltext: match_found,"Similarly, Self-Speculative Zhang et al. (2023a) proposed to adaptively skip several intermediate layers during inference to draft efficiently.
+
+Self-Speculative Zhang et al. (2023a) | Layer Skipping | - | ✓ | ✓ | ✓ | ✗ | LLaMA-2 (13B-70B) | 1.4\times\sim 1.7\times",0,0
+E0115,Paper-006,Recent Advances of Differential Privacy in Centralized Deep Learning: A Systematic Survey,per-example gradient clipping Gaussian noise DP-SGD,fulltext: match_found,"(3 Preliminaries > 3.4 DP algorithms for deep learning)
+As the gradients norms are unbounded, they are clipped before to ensure a finite sensitivity. Equation 2 thus becomes Equation 3 , where clip[] denotes the clipping function that clips the per-example gradients so that their norm does not exceed the clipping norm C , \chi is a random vector drawn from a standard Gaussian distribution, and \sigma is the standard deviation of the added Gaussian noise.
+
+(3 Preliminaries > 3.4 DP algorithms for deep learning)
+It is important to note that the per-example gradient clipping in DP-SGD used to bind each record’s sensitivity differs from the the batch-wise gradient clipping sometimes used to improve stability and convergence of the training process [ 125 ] .",0,0
+E0104,Paper-037,On the accuracy and efficiency of group-wise clipping in differentially private optimization,group-wise gradient clipping memory convergence,fulltext: match_found,"(1 Introduction)
+In this work, we study the group-wise clipping style in depth, with a specific emphasis on its convergence and its algorithmic relation to the back-propagation. We observe that the family of group-wise clipping instantiates an accuracy-memory trade-off (i.e. more groups, better memory, worse accuracy), whose two endpoints are the all-layer and layer-wise clipping.
+
+(8 Discussion)
+For time efficiency, all group-wise clippings are equally fast under the most efficient BK algorithm. For memory efficiency, the uniform group-wise clipping with more groups has smaller peak memory and thus form an accuracy-memory trade-off.",1,0
+E0154,Paper-029,Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search,step-level process reward model training supervision,fulltext: no_match_in_fulltext,,0,0
+E0019,Paper-014,Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding,feature-level autoregression trained draft head,fulltext: match_found,"(2 Related Work > Draft-model methods.)
+Representative approaches include EAGLE ( Li et al., 2024b ; Li et al., 2024a ) , which trains feature-level draft heads, and Medusa ( Cai et al., 2024 ) , which attaches parallel prediction heads; EAGLE-3 ( Li et al., 2025 ) replaces feature prediction with direct token prediction and multi-layer feature fusion, achieving up to {\sim}6.5\times speedup.",0,0
+E0117,Paper-013,EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees,context-aware dynamic draft tree expansion,fulltext: match_found,"(3 Observations > 3.1 Context-Dependent Acceptance Rates)
+This suggests that a context-aware dynamic draft tree has greater potential than a static draft tree.
+
+(1 Introduction)
+This makes it feasible to use a context-dependent dynamic draft tree structure.",1,0
+E0087,Paper-008,HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing,heavy-hitter attention score accumulation H2O,fulltext: match_found,"Many popular compression strategies adopt an eviction approach, which removes embeddings from the KV cache. H 2 O ( Zhang et al., 2024a ) and Scissorhands ( Liu et al., 2024a ) calculate token importance by their accumulated attention scores and keep the “heavy hitters"" in the cache.
+
+Notably, even when the KV cache budget is set to 50% of the full capacity, the HashEvict eviction strategy maintains a high answer quality, with minimal degradation in BERTScore F1, ROUGE-L, and GPT4-Judge scores. Additionally, HashEvict performs on par with H2O and Scissorhands without accumulating attention scores.",0,0
+E0184,Paper-005,"A Survey on Test-Time Scaling in Large Language Models: What, How, Where, and How Well?",process reward model guided tree search,fulltext: match_found,"(Appendix B Representative Methods > B.4 MCTS)
+Monte Carlo Tree Search (MCTS) is a simulation-based decision-making algorithm for sequential decision problems, often formalized as a Markov Decision Process (MDP). It incrementally builds a search tree by sampling many possible future trajectories (playouts) and using their outcomes to estimate the value of decisions.
+
+(3 How to Scale > 3.2 Inference-based Approaches > 3.2.3 Search)
+Gandhi et al. (2024) systematizes the search process in a unified language and proposes to train an LLM with data and feedback from the search process. Wu et al. (2024d) empirically analyzes various search algorithms and designs a reward-balanced search algorithm toward Pareto-optimal test-time scaling.",0,0
+E0004,Paper-030,DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning,Monte Carlo tree search process reward model,fulltext: match_found,"(Appendix H Related Work > H.2 Scaling Inference-time Compute)
+Search methods, such as Monte Carlo Tree Search and Beam Search, also guide exploration of the solution space more effectively ( Hao et al., 2023 ; Feng et al., 2024 ; Xin et al., 2024 ; Trinh et al., 2024 ) .
+
+(Appendix G Discussion > G.2 Unsuccessful Attempts > Monte Carlo Tree Search (MCTS))
+Inspired by AlphaGo ( Silver et al., 2017b ) and AlphaZero ( Silver et al., 2017a ) , we explored using Monte Carlo Tree Search (MCTS) to enhance test-time compute scalability. This approach involves breaking answers into smaller parts to allow the model to explore the solution space systematically.",1,0
+E0072,Paper-006,Recent Advances of Differential Privacy in Centralized Deep Learning: A Systematic Survey,per-example gradient clipping Gaussian noise DP-SGD,fulltext: match_found,"(3 Preliminaries > 3.4 DP algorithms for deep learning)
+As the gradients norms are unbounded, they are clipped before to ensure a finite sensitivity. Equation 2 thus becomes Equation 3 , where clip[] denotes the clipping function that clips the per-example gradients so that their norm does not exceed the clipping norm C , \chi is a random vector drawn from a standard Gaussian distribution, and \sigma is the standard deviation of the added Gaussian noise.
+
+(5 Improving the privacy-utility trade-off of DP-DL)
+While the preceding techniques are already known from non-private deep learning, DP-SGD introduces two new steps that offer opportunities for improvement: gradient clipping and noise addition.",0,0
+E0153,Paper-031,Gated Linear Attention Transformers with Hardware-Efficient Training,data-dependent gating chunkwise parallel Triton kernel,fulltext: no_match_in_fulltext,,0,0
+E0085,Paper-033,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,FlashAttention quadratic softmax attention baseline,fulltext: no_match_in_fulltext,,0,0
+E0212,Paper-016,Mitigating Over-Smoothing and Over-Squashing using Augmentations of Forman-Ricci Curvature,Ollivier-Ricci optimal transport Wasserstein cost,fulltext: no_match_in_fulltext,,0,0
+E0014,Paper-027,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,inference FLOPs scaling vs model parameter scaling,fulltext: match_found,"(7 Putting it Together: Exchanging Pretraining and Test-Time Compute)
+To determine pretraining FLOPs, use use the common approximation X=6ND_{\text{pretrain}} [ 14 ] , and for inference FLOPs, we use Y=2ND_{\text{inference}} [ 29 ] . Here N represents model parameters, D_{\text{pretrain}} is the number of tokens used for pretraining, and D_{\text{inference}} the total number of tokens generated at inference time.
+
+(7 Putting it Together: Exchanging Pretraining and Test-Time Compute)
+With these approximations, we can see that, if we multiply the model parameters by a factor of M , then both the pretraining and inference FLOPs (due to the cost of greedy decoding with the larger model), increase by a factor of M (giving M(X+Y) total FLOPs).",1,0
+E0193,Paper-025,LongCite: Enabling LLMs to Generate Fine-grained Citations in Long-Context QA,sentence-level fine-grained citation long-context QA,fulltext: match_found,"2. We propose CoF, which utilizes off-the-shelf LLMs to automatically construct high-quality long-context QA instances with fine-grained sentence-level citations.
+
+(3) Next, the LLM generates fine-grained sentence-level citations for each statement by extracting supporting sentences from the corresponding chunk-level citations. (4) Finally, instances with too few citations are filtered out.",1,0
+E0131,Paper-033,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,input-dependent selective state space hardware-aware scan,fulltext: match_found,"Our selection mechanism adds back input-dependent dynamics, which also requires a careful hardware-aware algorithm to only materialize the expanded states in more efficient levels of the GPU memory hierarchy.",1,0
+E0181,Paper-035,Differentially Private Optimization on Large Model at Small Cost,Transformer peak GPU memory and training throughput,fulltext: no_match_in_fulltext,,0,0
+E0223,Paper-015,Revisiting Over-smoothing and Over-squashing Using Ollivier-Ricci Curvature,Ollivier-Ricci positive negative curvature rewiring,fulltext: match_found,"In this paper, we established the novel correspondence between the Ollivier-Ricci curvature on graphs with both the over-smoothing and the over-squashing issues. In specific, we showed that positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing.
+
+The Ricci curvature is a geometric object ubiquitous in the field of differential geometry. At a local neighborhood of a Riemannian manifold, the Ricci curvature of the space characterizes the average geodesic dispersion, i.e., whether straight paths in a given direction of nearby points have the tendency to remain parallel (zero curvature), converge (positive curvature), or diverge (negative curvature).",1,0
+E0168,Paper-016,Mitigating Over-Smoothing and Over-Squashing using Augmentations of Forman-Ricci Curvature,Forman-Ricci curvature graph augmentation rewiring,fulltext: match_found,"(2 Background and Notation > 2.2 Discrete Ricci Curvature on Graphs)
+Figure 1: Augmented Forman-Ricci Curvature.
+
+(1 Introduction > Contributions.)
+• We prove that augmentations of Forman’s Ricci curvature (AFRC) allow for an effective characterization of over-smoothing and over-squashing effects in message-passing GNNs.",1,0
+E0208,Paper-012,SAM Decoding: Speculative Decoding via Suffix Automaton,suffix automaton retrieval draft tokens,fulltext: match_found,"(3 SAM-Decoding > 3.1 Suffix Automaton Construction)
+To cover comprehensive retrieval sources, SAM-Decoding builds suffix automaton (SAM) by utilizing common text corpus and the current text sequence (including user prompts and already generated tokens). Thus, we construct two types of suffix automaton: a static suffix automaton and a dynamic suffix automaton .
+
+(6 Conclusion)
+In this work, we propose SAM-Decoding, an speculative decoding method via suffix automatons constructed from both generated text and text corpus. SAM-Decoding can efficiently retrieve drafts from retrieval sources, thereby accelerating inference.",1,0
+E0053,Paper-035,Differentially Private Optimization on Large Model at Small Cost,Transformer peak GPU memory and training throughput,fulltext: no_match_in_fulltext,,0,0
+E0096,Paper-019,Optimized Learned Count-Min Sketch,domain partitioning parameter optimization learned sketch,fulltext: match_found,"(4 Proposed Method)
+We propose the Optimized Learned Count-Min Sketch (OptLCMS), which extends the Partitioned Learned Count-Min Sketch (PL-CMS) [ 10 ] . While PL-CMS was developed for the heavy hitter problem, we adapt it to frequency estimation and formulate a optimization problem to determine its parameters.
+
+(1 Introduction)
+We propose the Optimized Learned Count-Min Sketch (OptLCMS) to address these issues. Our method targets the Partitioned Learned Count-Min Sketch (PL-CMS) [ 10 ] , a recently introduced data structure for the heavy hitter problem, and adapts it for frequency estimation.",1,0
+E0141,Paper-028,ETS: Efficient Tree Search for Inference-Time Scaling,Monte Carlo tree search rollout overhead,fulltext: no_match_in_fulltext,,0,0
+E0137,Paper-014,Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding,feature-level autoregression trained draft head,fulltext: match_found,"(2 Related Work > Draft-model methods.)
+Representative approaches include EAGLE ( Li et al., 2024b ; Li et al., 2024a ) , which trains feature-level draft heads, and Medusa ( Cai et al., 2024 ) , which attaches parallel prediction heads; EAGLE-3 ( Li et al., 2025 ) replaces feature prediction with direct token prediction and multi-layer feature fusion, achieving up to {\sim}6.5\times speedup.",0,0
+E0091,Paper-014,Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding,training-free anisotropic speculation token trees,fulltext: match_found,"1. We formalize acceptance heterogeneity between two training-free token sources and prove that the optimal tree is anisotropic , allocating depth to reliable tokens and breadth to unreliable ones, which raises the depth ceiling of single-source trees ( Section 3 ).
+
+We introduced the spine tree, an anisotropic draft-tree topology that exploits acceptance heterogeneity among training-free draft sources. Without any training, Goose achieves 1.9–4.3 \times lossless speedup, outperforms isotropic baselines by 12–33% ( Table 2 ), and matches or exceeds EAGLE-2 wall-clock speed on two of the four models with published heads.",1,0
+E0160,Paper-020,(Learned) Frequency Estimation Algorithms under Zipfian Distribution,CAIDA network traffic AOL query log evaluation,fulltext: no_match_in_fulltext,,0,0
+E0107,Paper-036,FlashDP: Private Training Large Language Models with Efficient DP-SGD,fused operator per-sample gradient clipping DP-SGD,fulltext: match_found,"Limitations. Standard DP-SGD requires the explicit storage of per-sample gradients in HBM, which is crucial for computing the gradient norms needed for clipping.
+
+Integrating DP into LLM training via DP-SGD/Adam poses significant challenges, particularly due to per-sample gradient clipping. This crucial privacy technique involves adjusting each data sample’s gradients to limit their influence on model updates.",0,1
+E0171,Paper-012,SAM Decoding: Speculative Decoding via Suffix Automaton,wall-clock decoding speedup on LLaMA,fulltext: match_found,"(4 Experiments)
+• Speedup Ratio : The wall-time speedup ratio of speculative decoding methods compared to autoregressive generation methods.",1,0
+E0097,Paper-010,DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads,retrieval heads and streaming attention sinks,fulltext: match_found,"(1 Introduction)
+On the right, the impact of limiting attention to the sink and recent tokens on long-context passkey retrieval accuracy is shown: modifying retrieval heads severely damages performance, while constraining streaming heads has minimal impacts.
+
+(2 DuoAttention)
+Retrieval heads, identified by a gate value above the threshold, use full attention, caching the KV pairs for all tokens. In contrast, streaming heads cache only the KV pairs of recent tokens and attention sinks.",1,0
+E0129,Paper-022,DPSW-Sketch: A Differentially Private Sketch Framework for Frequency Estimation over Sliding Windows,machine-learned heavy-hitter frequency oracle,fulltext: no_match_in_fulltext,,0,0
+E0041,Paper-007,H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models,accumulated attention score heavy-hitter eviction,fulltext: match_found,"Heavy-Hitters for low miss rate : We discover that the accumulated attention scores of all tokens in attention blocks adhere to a power-law distribution. It suggests that there exists a small set of influential tokens that are critical during generation, named heavy-hitters ( \mathsf{H_{2}} ).
+
+The main insight of our approach is the recognition of a subset of tokens, known as Heavy Hitters, which contribute the most value when computing attention scores. We formulate the \operatorname{\mathsf{KV}}\operatorname{\mathsf{cache}} eviction as a dynamic submodular problem and provide the theoretical guarantees for our algorithm.",1,0
+E0166,Paper-024,Advancing Large Language Model Attribution through Self-Improving,fine-grained citation precision recall evaluation,fulltext: match_found,"Citation F1 is a metric that combines citation precision and citation recall by calculating their harmonic mean. In our work, we utilize this metric to evaluate the overall citation quality of the response, where a higher Citation F1 score indicates a more accurately and comprehensively attributed response.
+
+Citation Quality is a critical evaluation dimension in attributed text generation, assessing whether the answer is fully supported by the cited documents and that no irrelevant documents are cited. Following Liu et al. (2023) and Gao et al. (2023) , the evaluation of citation quality is typically divided into two parts: Citation Recall and Citation Precision .",1,0
+E0057,Paper-006,Recent Advances of Differential Privacy in Centralized Deep Learning: A Systematic Survey,ghost clipping memory reduction Transformer training,fulltext: no_match_in_fulltext,,0,0
+E0189,Paper-002,Unlocking Efficiency in Large Language Model Inference: A Comprehensive Survey of Speculative Decoding,draftless self-speculative layer skipping,fulltext: match_found,"(5 [Uncaptioned image] Drafting > 5.2 Self-Drafting)
+Similarly, Self-Speculative Zhang et al. (2023a) proposed to adaptively skip several intermediate layers during inference to draft efficiently.
+
+(6 [Uncaptioned image] Verification)
+Self-Speculative Zhang et al. (2023a) | Layer Skipping | - | ✓ | ✓ | ✓ | ✗ | LLaMA-2 (13B-70B) | 1.4\times\sim 1.7\times",0,0
+E0219,Paper-008,HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing,pre-attention locality-sensitive hashing SimHash eviction,fulltext: match_found,"(1 Introduction)
+This work answers this question positively by introducing a novel strategy, HashEvict , that dynamically determines token eviction pre-attention via locality-sensitive hashing (LSH) ( Goemans and Williamson, 1995 ; Charikar, 2002 ) . HashEvict evicts a past token from the cache whose key embedding is highly cosine dissimilar to the current query token embedding.
+
+(5 Discussion & Conclusion)
+In this paper, we introduce HashEvict , a novel attention-free eviction strategy for KV cache compression in transformer-based LLMs. By leveraging locality-sensitive hashing (LSH) to approximate cosine similarity, HashEvict dynamically determines which tokens to evict from the cache without performing costly attention calculations.",1,0
+E0052,Paper-021,Improved Frequency Estimation Algorithms with and without Predictions,Count-Sketch concentration bound with predictions,fulltext: match_found,"These items predicted to be heavy-hitters are stored in a separate table which maintains their counts exactly, and their updates are not sent to the sketching algorithm.
+
+In this section we proceed to analyze Count-Sketch for Zipfians either using a single or more hash functions. We start with two simple lemmas which for certain frequencies (f_{i})_{i\in[n]} of the items in the stream can be used to obtain respectively good upper and lower bounds on \E[|\tilde{f}_{i}-f_{i}|] in Count-Sketch with a single hash function.",1,0
+E0100,Paper-038,Private Fine-tuning of Large Language Models with Zeroth-order Optimization,per-sample backpropagation gradient clipping memory,fulltext: match_found,"By removing the need for per-example gradient clipping ( Abadi et al., 2016 ) , DP-ZO enables DP training of language models with just a few lines of code without backpropagation.
+
+Table 5 shows that the naive implementation of DP-SGD incurs around 50GB for sequence length L=128 and incurs out-of-memory (OOM) issue when increasing sequence length to L=2048 . Ghost clipping can help reduce the memory consumption by removing per-sample gradient computation, but still needs to accumulate gradients and consumes memory more than 30GB.",1,0
+E0050,Paper-011,SWIFT: On-the-Fly Self-Speculative Decoding for LLM Inference Acceleration,on-the-fly self-speculative layer skipping,fulltext: match_found,"(3 Preliminaries > 3.2 Experimental Observations > 3.2.2 Layer Sparsity is Task-specific)
+Building on these insights, we present our on-the-fly self-speculative decoding method for efficient and adaptive layer set optimization.
+
+(4 SWIFT: On-the-Fly Self-Speculative Decoding)
+We introduce Swift , the first plug-and-play self-speculative decoding approach that optimizes the skipped layer set of the target LLM on the fly, facilitating lossless LLM acceleration across diverse input data streams.",1,0
+E0013,Paper-033,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,input-dependent selective state space hardware-aware scan,fulltext: match_found,"(1 Introduction > Architecture.)
+Our selection mechanism adds back input-dependent dynamics, which also requires a careful hardware-aware algorithm to only materialize the expanded states in more efficient levels of the GPU memory hierarchy.",1,0
+E0075,Paper-012,SAM Decoding: Speculative Decoding via Suffix Automaton,suffix automaton retrieval draft tokens,fulltext: match_found,"(3 SAM-Decoding > 3.1 Suffix Automaton Construction)
+To cover comprehensive retrieval sources, SAM-Decoding builds suffix automaton (SAM) by utilizing common text corpus and the current text sequence (including user prompts and already generated tokens). Thus, we construct two types of suffix automaton: a static suffix automaton and a dynamic suffix automaton .
+
+(3 SAM-Decoding > 3.4 Adaptive Draft Selection)
+To combine different types of drafts, a straightforward idea is that the length of the suffix match can indicate the confidence of the draft produced by the automaton, where long matches imply that more tokens are likely to be acceptable.",1,0
+E0046,Paper-031,Gated Linear Attention Transformers with Hardware-Efficient Training,GPU training throughput and language modeling perplexity,fulltext: no_match_in_fulltext,,0,0
+E0120,Paper-038,Private Fine-tuning of Large Language Models with Zeroth-order Optimization,zeroth-order forward-pass perturbation private fine-tuning,fulltext: match_found,"DP-SGD has been the de-facto private training method of the last decade. In this work we propose DP-ZO, a novel method for private fine-tuning that privatizes the zeroth-order update by adding noise to the difference in loss between two perturbations.
+
+Our key insight is the synergy between differentially private fine-tuning and zeroth-order optimization. ZO provides the gradient estimates and the only information from private data in ZO is a scalar.",1,0
+E0182,Paper-013,EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees,context-aware dynamic draft tree expansion,fulltext: match_found,"This suggests that a context-aware dynamic draft tree has greater potential than a static draft tree.
+
+This makes it feasible to use a context-dependent dynamic draft tree structure.",1,0
+E0054,Paper-014,Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding,feature-level autoregression trained draft head,fulltext: match_found,"Representative approaches include EAGLE ( Li et al., 2024b ; Li et al., 2024a ) , which trains feature-level draft heads, and Medusa ( Cai et al., 2024 ) , which attaches parallel prediction heads; EAGLE-3 ( Li et al., 2025 ) replaces feature prediction with direct token prediction and multi-layer feature fusion, achieving up to {\sim}6.5\times speedup.",0,0
+E0157,Paper-028,ETS: Efficient Tree Search for Inference-Time Scaling,compute-aware tree search linear programming,fulltext: match_found,"In order to facilitate this, we formulate our objective as an integer linear programming (ILP) problem, where we have a binary variable corresponding to whether each trajectory is retained. We include additional constraint binary variables for each earlier node in the search tree.",1,0
+E0029,Paper-001,A Survey on Large Language Model Acceleration based on KV Cache Management,wall-clock GPU decoding throughput speedup,fulltext: no_match_in_fulltext,,0,0
+E0027,Paper-002,Unlocking Efficiency in Large Language Model Inference: A Comprehensive Survey of Speculative Decoding,lossless speculative acceptance rate speedup,fulltext: match_found,"(4 Formulation and Definition > 4.2 Speculative Decoding > Verification)
+Notably, the acceleration effect of Speculative Decoding primarily hinges on the acceptance rate of drafted tokens at each step. This rate is influenced by several factors, including the draft quality, verification criteria, and the behavior alignment between the drafter and the target LLM.
+
+(3 Evolution of Speculative Decoding > 3.2 Pioneering Draft-then-Verify Efforts)
+Moreover, this method presented an innovative strategy that relaxes the rigid verification criterion, thereby increasing the acceptance rate of drafted tokens. Impressively, SpecDec achieves around 5 \times speedup over autoregressive decoding with comparable quality, underscoring the substantial potential of Speculative Decoding.",0,0
+E0165,Paper-017,FoSR: First-order spectral rewiring for addressing oversquashing in GNNs,first-order spectral gap edge addition,fulltext: match_found,"• We introduce a new rewiring method, FoSR (First-order Spectral Rewiring) aimed at optimizing the spectral gap of the graph input to the GNN (Algorithm 1 ). This algorithm computes the first-order change in the spectral gap from adding each edge, and then adds the edge which maximizes this (Theorem 4 and Proposition 5 ).
+
+Our First-order Spectral Rewiring (FoSR) method computes the first-order change in the spectral gap from adding each edge, and then adds the edge which maximizes this. Optimizing only the first-order change gives our method a significant computational advantage over competing curvature-based methods like the SDRF [ Topping et al., 2022 ] .",1,0
+E0196,Paper-027,Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters,process reward verifier search test-time compute,fulltext: match_found,"(5 Scaling Test-Time Compute via Verifiers)
+In this section we analyze how test-time compute can be scaled by optimizing a verifier, as effectively as possible. To this end, we study different approaches for performing test-time search with process verifiers (PRMs) and analyze the test-time compute scaling properties of these different approaches.
+
+(1 Introduction)
+On the other hand, with more difficult problems that may require searching over many different high-level approaches to solving the problem, re-sampling new responses independently in parallel or deploying tree-search against a process-based reward model is likely a more effective way to use test-time computation.",1,0
+E0142,Paper-010,DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads,retrieval heads and streaming attention sinks,fulltext: match_found,"(1 Introduction)
+On the right, the impact of limiting attention to the sink and recent tokens on long-context passkey retrieval accuracy is shown: modifying retrieval heads severely damages performance, while constraining streaming heads has minimal impacts.
+
+(2 DuoAttention)
+Retrieval heads, identified by a gate value above the threshold, use full attention, caching the KV pairs for all tokens. In contrast, streaming heads cache only the KV pairs of recent tokens and attention sinks.",1,0
+E0213,Paper-007,H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models,accumulated attention score heavy-hitter eviction,fulltext: match_found,"(1 Introduction)
+Heavy-Hitters for low miss rate : We discover that the accumulated attention scores of all tokens in attention blocks adhere to a power-law distribution. It suggests that there exists a small set of influential tokens that are critical during generation, named heavy-hitters ( \mathsf{H_{2}} ).
+
+(6 Conclusion and Discussion)
+The main insight of our approach is the recognition of a subset of tokens, known as Heavy Hitters, which contribute the most value when computing attention scores. We formulate the \operatorname{\mathsf{KV}}\operatorname{\mathsf{cache}} eviction as a dynamic submodular problem and provide the theoretical guarantees for our algorithm.",1,0
+E0044,Paper-014,Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding,training-free anisotropic speculation token trees,fulltext: match_found,"(1 Introduction)
+1. We formalize acceptance heterogeneity between two training-free token sources and prove that the optimal tree is anisotropic , allocating depth to reliable tokens and breadth to unreliable ones, which raises the depth ceiling of single-source trees ( Section 3 ).
+
+(6 Discussion and Conclusion)
+We introduced the spine tree, an anisotropic draft-tree topology that exploits acceptance heterogeneity among training-free draft sources. Without any training, Goose achieves 1.9–4.3 \times lossless speedup, outperforms isotropic baselines by 12–33% ( Table 2 ), and matches or exceeds EAGLE-2 wall-clock speed on two of the four models with published heads.",1,0
+E0162,Paper-022,DPSW-Sketch: A Differentially Private Sketch Framework for Frequency Estimation over Sliding Windows,differentially private sketch sliding window stream,fulltext: match_found,"Chan et al. (2012) first proposed a differentially private algorithm based on MG sketches for heavy-hitter identification in the (distributed) sliding window model. Upadhyay (2019) designed a sliding-window framework to privately identify heavy hitters and estimate their frequencies based on CountSketch and CMS.
+
+Finally, extensive experimental findings on five real-world and synthetic datasets confirm the superior performance of DPSW-Sketch compared to several state-of-the-art differentially private sliding-window sketches for frequency and heavy-hitter queries. In summary, the main contributions of this paper include:",1,0
+E0009,Paper-003,Graph Rewiring in GNNs to Mitigate Over-Squashing and Over-Smoothing: A Survey,Ollivier-Ricci curvature graph rewiring method,fulltext: match_found,"(3 Topological and Connectivity Measures > 3.1 Discrete Curvature on Graphs > Ollivier Curvature.)
+Ollivier curvature is a discrete analogue of Ricci curvature based on optimal transport, measuring how similar the probability distributions supported on the local neighborhoods of two nodes are Ollivier (2007) . Let \mu_{i} be the probability measure associated with node i , defined via a lazy random walk with parameter \alpha :
+
+(3 Topological and Connectivity Measures > 3.1 Discrete Curvature on Graphs)
+A prominent concept in graph rewiring is discrete curvature. Discrete curvature draws the analogy between dispersion geodesics on a manifold and an edge on a graph.",0,0
+E0206,Paper-009,ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference,low-rank key cache SVD CPU offloading,fulltext: match_found,"(4 ShadowKV > 4.1 Algorithm > Pre-filling.)
+During the pre-filling phase, we optimize GPU memory usage by performing low-rank compression on the key cache of each layer and offloading values to the CPU. Specifically, as demonstrated in Algorithm 1 , we apply SVD on the pre-RoPE key cache and store only the low-rank representations for each layer.
+
+(3 Observations > 3.1 Low-Rank Keys and Offloaded Values for Storage > Insights.)
+Our observation of the low-rank nature in the pre-RoPE keys indicates that storing the low-rank projections is sufficient for each sequence. By keeping the low-rank key cache on the GPU and offloading the value cache to the CPU since it is not low-rank, we can largely reduce the memory footprint.",1,0
+E0187,Paper-038,Private Fine-tuning of Large Language Models with Zeroth-order Optimization,per-sample backpropagation gradient clipping memory,fulltext: match_found,"(1 INTRODUCTION)
+By removing the need for per-example gradient clipping ( Abadi et al., 2016 ) , DP-ZO enables DP training of language models with just a few lines of code without backpropagation.
+
+(4 EVALUATION > 4.3 Analysis)
+Table 5 shows that the naive implementation of DP-SGD incurs around 50GB for sequence length L=128 and incurs out-of-memory (OOM) issue when increasing sequence length to L=2048 . Ghost clipping can help reduce the memory consumption by removing per-sample gradient computation, but still needs to accumulate gradients and consumes memory more than 30GB.",1,0
+E0110,Paper-023,Enabling Large Language Models to Generate Text with Citations,sentence-level citation precision and citation recall,fulltext: match_found,"(6 Human Evaluation)
+Each citation gets a precision score 1 if the output sentence has a citation recall of 1 and this citation at least “partially supports” it. See Appendix F for more details.
+
+(6 Human Evaluation)
+To verify that our automatic evaluation correlates with human judgement, we conduct human evaluation on selected models and request workers to judge model generations on three dimensions similar to Liu et al. (2023) —(1) utility: a 1-to-5 score indicating whether the generation helps answer the question; (2) citation recall: the annotator is given a sentence and all passages that the sentence cited, and is asked to judge whether the passages fully support the sentence; (3) citation precision: given a sentence and one of its citations, the annotator is asked to judge whether the citation “fully supports”, “partially supports”, or “does not support” the sentence.",1,0
+E0224,Paper-024,Advancing Large Language Model Attribution through Self-Improving,fine-grained citation precision recall evaluation,fulltext: match_found,"(Appendix C Automatic Evaluation Details > Citation Quality.)
+Citation F1 is a metric that combines citation precision and citation recall by calculating their harmonic mean. In our work, we utilize this metric to evaluate the overall citation quality of the response, where a higher Citation F1 score indicates a more accurately and comprehensively attributed response.
+
+(4 Experiments > 4.2 Evaluation > Automatic Evaluation.)
+To assess citation quality, we calculate the citation precision , citation recall , and its harmonic mean citation F1 based on the definition in Gao et al. (2023) . We use TRUE ( Honovich et al., 2022 ) , a T5-11B model fine-tuned on a collection of natural language inference (NLI) datasets to examine whether the cited documents entail the generated statement.",1,0
+E0015,Paper-016,Mitigating Over-Smoothing and Over-Squashing using Augmentations of Forman-Ricci Curvature,Ollivier-Ricci optimal transport Wasserstein cost,fulltext: no_match_in_fulltext,,0,0
+E0214,Paper-015,Revisiting Over-smoothing and Over-squashing Using Ollivier-Ricci Curvature,over-smoothing and over-squashing trade-off,fulltext: match_found,"Nevertheless, to the best of our knowledge, there has been no work in the literature that offers a common framework to understand these problems. Such a unified approach presents a potentially crucial theoretical contribution to our understanding of the over-smoothing and over-squashing issues.
+
+With such design, BORF can effectively limit both ends of the curvature spectrum, simultaneously suppressing over-smoothing and alleviating over-squashing inducing connections. Furthermore, depending on data characteristics, we may change the behaviours of BORF to either be a net edge add, net edge minus, or net zero rewiring algorithm.",1,0
+E0012,Paper-009,ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference,low-rank key cache SVD CPU offloading,fulltext: match_found,"(4 ShadowKV > 4.1 Algorithm > Pre-filling.)
+During the pre-filling phase, we optimize GPU memory usage by performing low-rank compression on the key cache of each layer and offloading values to the CPU. Specifically, as demonstrated in Algorithm 1 , we apply SVD on the pre-RoPE key cache and store only the low-rank representations for each layer.
+
+(3 Observations > 3.1 Low-Rank Keys and Offloaded Values for Storage > Insights.)
+Our observation of the low-rank nature in the pre-RoPE keys indicates that storing the low-rank projections is sufficient for each sequence. By keeping the low-rank key cache on the GPU and offloading the value cache to the CPU since it is not low-rank, we can largely reduce the memory footprint.",1,0
+E0176,Paper-012,SAM Decoding: Speculative Decoding via Suffix Automaton,suffix automaton retrieval draft tokens,fulltext: match_found,"To cover comprehensive retrieval sources, SAM-Decoding builds suffix automaton (SAM) by utilizing common text corpus and the current text sequence (including user prompts and already generated tokens). Thus, we construct two types of suffix automaton: a static suffix automaton and a dynamic suffix automaton .
+
+To combine different types of drafts, a straightforward idea is that the length of the suffix match can indicate the confidence of the draft produced by the automaton, where long matches imply that more tokens are likely to be acceptable.",1,0
+E0122,Paper-025,LongCite: Enabling LLMs to Generate Fine-grained Citations in Long-Context QA,post-hoc retrieval citation attribution baseline,fulltext: match_found,"(3 CoF: Automatic SFT Data Construction For LQAC)
+To utilize off-the-shelf LLMs for automatically constructing high-quality SFT data for LQAC, we propose CoF , a post-hoc retrieval- and extraction-based pipeline that obtains precise sentence-level citations from Co arse to F ine.
+
+(5 Related Works)
+Most of these methods rely on retrieval-augmented generation or post-hoc processing, which are not well-suited for long-context QA scenarios due to information loss or excessive latency. Furthermore, the coarse granularity of their citations negatively impacts user experience ( Huang et al., 2024 ) .",1,0
+E0136,Paper-018,Cayley Graph Propagation,spectral gap or curvature edge rewiring preprocessing,fulltext: match_found,"(3 Benefits of Cayley graphs > 3.1 Topological properties of Cayley graphs > Connectivity)
+where \lambda_{1} is the second-smallest eigenvalue or spectral gap of the normalised graph Laplacian {\bf L}(G) . In Figure 2 , we use the lower bound from the Cheeger constant; the figure illustrates that the complete Cayley graph structure exhibits the most desirable Cheeger constant (or higher spectral gap).
+
+(1 Background > Graph preliminaries)
+From the normalised Laplacian {\bf L} the eigenvalues 0=\lambda_{0}\leq\lambda_{1}\leq...\leq\lambda_{n-2}\leq\lambda_{n-1} . Importantly, from this derivation the spectral gap of graph G is \lambda_{1}-\lambda_{0}=\lambda_{1} ; the Cheeger inequality then defines that a larger spectral gap of graph G is an indicator of good spectral expansion properties.",1,0
+E0006,Paper-031,Gated Linear Attention Transformers with Hardware-Efficient Training,data-dependent gating chunkwise parallel Triton kernel,fulltext: no_match_in_fulltext,,0,0
+E0174,Paper-002,Unlocking Efficiency in Large Language Model Inference: A Comprehensive Survey of Speculative Decoding,draftless self-speculative layer skipping,fulltext: match_found,"(5 [Uncaptioned image] Drafting > 5.2 Self-Drafting)
+Similarly, Self-Speculative Zhang et al. (2023a) proposed to adaptively skip several intermediate layers during inference to draft efficiently.
+
+(6 [Uncaptioned image] Verification)
+Self-Speculative Zhang et al. (2023a) | Layer Skipping | - | ✓ | ✓ | ✓ | ✗ | LLaMA-2 (13B-70B) | 1.4\times\sim 1.7\times",0,0
+E0133,Paper-038,Private Fine-tuning of Large Language Models with Zeroth-order Optimization,zeroth-order forward-pass perturbation private fine-tuning,fulltext: match_found,"(6 CONCLUSION)
+DP-SGD has been the de-facto private training method of the last decade. In this work we propose DP-ZO, a novel method for private fine-tuning that privatizes the zeroth-order update by adding noise to the difference in loss between two perturbations.
+
+(1 INTRODUCTION)
+Our key insight is the synergy between differentially private fine-tuning and zeroth-order optimization. ZO provides the gradient estimates and the only information from private data in ZO is a scalar.",1,0
+E0108,Paper-006,Recent Advances of Differential Privacy in Centralized Deep Learning: A Systematic Survey,per-example gradient clipping Gaussian noise DP-SGD,fulltext: match_found,"As the gradients norms are unbounded, they are clipped before to ensure a finite sensitivity. Equation 2 thus becomes Equation 3 , where clip[] denotes the clipping function that clips the per-example gradients so that their norm does not exceed the clipping norm C , \chi is a random vector drawn from a standard Gaussian distribution, and \sigma is the standard deviation of the added Gaussian noise.
+
+It is important to note that the per-example gradient clipping in DP-SGD used to bind each record’s sensitivity differs from the the batch-wise gradient clipping sometimes used to improve stability and convergence of the training process [ 125 ] .",0,1
+E0080,Paper-034,Samba: Simple Hybrid State Space Models for Efficient Unlimited Context Language Modeling,pure linear attention without softmax layers,fulltext: no_match_in_fulltext,,0,0
+E0211,Paper-030,DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning,Monte Carlo tree search process reward model,fulltext: match_found,"Search methods, such as Monte Carlo Tree Search and Beam Search, also guide exploration of the solution space more effectively ( Hao et al., 2023 ; Feng et al., 2024 ; Xin et al., 2024 ; Trinh et al., 2024 ) .
+
+Inspired by AlphaGo ( Silver et al., 2017b ) and AlphaZero ( Silver et al., 2017a ) , we explored using Monte Carlo Tree Search (MCTS) to enhance test-time compute scalability. This approach involves breaking answers into smaller parts to allow the model to explore the solution space systematically.",1,0
+E0186,Paper-026,Correctness is not Faithfulness in Retrieval Augmented Generation Attributions,reinforcement learning fine-tuning citation generation,fulltext: no_match_in_fulltext,,0,0
+E0008,Paper-003,Graph Rewiring in GNNs to Mitigate Over-Squashing and Over-Smoothing: A Survey,spectral gap expansion over-squashing bound,fulltext: match_found,"(4 Rewiring Methods in GNNs > 4.1 Structural-fix Rewiring Strategies > Spectral gap methods.)
+and approximates this objective by iteratively adding edges that most improve the spectral gap (FOSR) Karhadkar et al. (2023) . Expander-based constructions Deac et al. (2022) ; Wilson et al. (2024) are a canonical example of this principle: expanders achieve large spectral gap, small diameter, and high Cheeger constant with relatively few edges, thereby reducing bottlenecks and strongly mitigating over-squashing.",0,0
+E0025,Paper-008,HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing,heavy-hitter attention score accumulation H2O,fulltext: match_found,"(2 Preliminaries > 2.1 Related Works > KV Cache Compression)
+Many popular compression strategies adopt an eviction approach, which removes embeddings from the KV cache. H 2 O ( Zhang et al., 2024a ) and Scissorhands ( Liu et al., 2024a ) calculate token importance by their accumulated attention scores and keep the “heavy hitters"" in the cache.
+
+(4 Experiments > 4.1 Free Response Question Answering > GSM8K)
+Notably, even when the KV cache budget is set to 50% of the full capacity, the HashEvict eviction strategy maintains a high answer quality, with minimal degradation in BERTScore F1, ROUGE-L, and GPT4-Judge scores. Additionally, HashEvict performs on par with H2O and Scissorhands without accumulating attention scores.",0,0
+E0060,Paper-004,"Attribution, Citation, and Quotation: A Survey of Evidence-based Text Generation with Large Language Models",sentence-level inline citation precision recall,fulltext: match_found,"(Appendix E Evaluation Resources > E.3 Additional Notable Evaluation Metrics)
+For long-form Wikipedia generation, Zhang et al. (2025c) introduce the inference-based metric Citation Rate , defined as the word-length-weighted average of sentence-level Citation Recall nli , which accounts for variation in sentence length.",0,0
+E0020,Paper-022,DPSW-Sketch: A Differentially Private Sketch Framework for Frequency Estimation over Sliding Windows,differentially private sketch sliding window stream,fulltext: match_found,"(2. Related Work)
+Chan et al. (2012) first proposed a differentially private algorithm based on MG sketches for heavy-hitter identification in the (distributed) sliding window model. Upadhyay (2019) designed a sliding-window framework to privately identify heavy hitters and estimate their frequencies based on CountSketch and CMS.
+
+(1. Introduction > Our Contributions)
+Finally, extensive experimental findings on five real-world and synthetic datasets confirm the superior performance of DPSW-Sketch compared to several state-of-the-art differentially private sliding-window sketches for frequency and heavy-hitter queries. In summary, the main contributions of this paper include:",1,0
+E0112,Paper-026,Correctness is not Faithfulness in Retrieval Augmented Generation Attributions,citation faithfulness versus answer correctness,fulltext: match_found,"(4 Citation Faithfulness)
+In the context of the citation, this property is often called the correctness of the citation. In this work, we define citation faithfulness and disentangle the concepts of answer faithfulness / correctness and citation faithfulness .
+
+(7 Conclusion)
+We have tackled the problem of faithful attribution for answer generation with LLMs. With the goal of verifiability in mind, we have formalized notions of attribution and citation faithfulness, clearly differentiating them from citation correctness.",1,0
+E0194,Paper-007,H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models,accumulated attention score heavy-hitter eviction,fulltext: match_found,"(1 Introduction)
+Heavy-Hitters for low miss rate : We discover that the accumulated attention scores of all tokens in attention blocks adhere to a power-law distribution. It suggests that there exists a small set of influential tokens that are critical during generation, named heavy-hitters ( \mathsf{H_{2}} ).
+
+(6 Conclusion and Discussion)
+The main insight of our approach is the recognition of a subset of tokens, known as Heavy Hitters, which contribute the most value when computing attention scores. We formulate the \operatorname{\mathsf{KV}}\operatorname{\mathsf{cache}} eviction as a dynamic submodular problem and provide the theoretical guarantees for our algorithm.",1,0
+E0077,Paper-023,Enabling Large Language Models to Generate Text with Citations,NLI entailment verification long-form QA,fulltext: no_match_in_fulltext,,0,0
+E0205,Paper-022,DPSW-Sketch: A Differentially Private Sketch Framework for Frequency Estimation over Sliding Windows,differentially private sketch sliding window stream,fulltext: match_found,"(2. Related Work)
+Chan et al. (2012) first proposed a differentially private algorithm based on MG sketches for heavy-hitter identification in the (distributed) sliding window model. Upadhyay (2019) designed a sliding-window framework to privately identify heavy hitters and estimate their frequencies based on CountSketch and CMS.
+
+(1. Introduction > Our Contributions)
+Finally, extensive experimental findings on five real-world and synthetic datasets confirm the superior performance of DPSW-Sketch compared to several state-of-the-art differentially private sliding-window sketches for frequency and heavy-hitter queries. In summary, the main contributions of this paper include:",1,0
+E0227,Paper-021,Improved Frequency Estimation Algorithms with and without Predictions,Count-Sketch concentration bound with predictions,fulltext: match_found,"(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])
+These items predicted to be heavy-hitters are stored in a separate table which maintains their counts exactly, and their updates are not sent to the sketching algorithm.
+
+(Appendix C (Nearly) Tight Bounds for Count-Sketch with Zipfians)
+In this section we proceed to analyze Count-Sketch for Zipfians either using a single or more hash functions. We start with two simple lemmas which for certain frequencies (f_{i})_{i\in[n]} of the items in the stream can be used to obtain respectively good upper and lower bounds on \E[|\tilde{f}_{i}-f_{i}|] in Count-Sketch with a single hash function.",1,0
+E0195,Paper-031,Gated Linear Attention Transformers with Hardware-Efficient Training,data-dependent gating chunkwise parallel Triton kernel,fulltext: no_match_in_fulltext,,0,0
+E0121,Paper-026,Correctness is not Faithfulness in Retrieval Augmented Generation Attributions,reinforcement learning fine-tuning citation generation,fulltext: no_match_in_fulltext,,0,0
+E0069,Paper-014,Goose: Anisotropic Speculation Trees for Training-Free Speculative Decoding,training-free anisotropic speculation token trees,fulltext: match_found,"(1 Introduction)
+1. We formalize acceptance heterogeneity between two training-free token sources and prove that the optimal tree is anisotropic , allocating depth to reliable tokens and breadth to unreliable ones, which raises the depth ceiling of single-source trees ( Section 3 ).
+
+(6 Discussion and Conclusion)
+We introduced the spine tree, an anisotropic draft-tree topology that exploits acceptance heterogeneity among training-free draft sources. Without any training, Goose achieves 1.9–4.3 \times lossless speedup, outperforms isotropic baselines by 12–33% ( Table 2 ), and matches or exceeds EAGLE-2 wall-clock speed on two of the four models with published heads.",1,0
+E0125,Paper-036,FlashDP: Private Training Large Language Models with Efficient DP-SGD,fused operator per-sample gradient clipping DP-SGD,fulltext: match_found,"(Appendix B Details of Training Workflow > B.2 Explicit DP-SGD Workflow)
+Limitations. Standard DP-SGD requires the explicit storage of per-sample gradients in HBM, which is crucial for computing the gradient norms needed for clipping.
+
+(1 Introduction)
+Integrating DP into LLM training via DP-SGD/Adam poses significant challenges, particularly due to per-sample gradient clipping. This crucial privacy technique involves adjusting each data sample’s gradients to limit their influence on model updates.",0,1
+E0016,Paper-030,DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning,group relative policy optimization reinforcement learning,fulltext: match_found,"(2 DeepSeek-R1-Zero)
+We begin by elaborating on the training of DeepSeek-R1-Zero, which relies exclusively on reinforcement learning without supervised fine-tuning. To facilitate large-scale RL efficiency, we adopt Group Relative Policy Optimization (GRPO) ( Shao et al., 2024 ) .
+
+(Appendix A Background > A.3 A Comparison of GRPO and PPO)
+Group Relative Policy Optimization (GRPO) ( Shao et al., 2024 ) is the reinforcement learning algorithm that we adopt to train DeepSeek-R1-Zero and DeepSeek-R1. It was originally proposed to simplify the training process and reduce the resource consumption of Proximal Policy Optimization (PPO) ( Schulman et al., 2017 ) , which is widely used in the RL stage of LLMs ( Ouyang et al., 2022 ) .",1,0
+E0146,Paper-025,LongCite: Enabling LLMs to Generate Fine-grained Citations in Long-Context QA,sentence-level fine-grained citation long-context QA,fulltext: match_found,"(1 Introduction)
+2. We propose CoF, which utilizes off-the-shelf LLMs to automatically construct high-quality long-context QA instances with fine-grained sentence-level citations.
+
+(3 CoF: Automatic SFT Data Construction For LQAC)
+(3) Next, the LLM generates fine-grained sentence-level citations for each statement by extracting supporting sentences from the corresponding chunk-level citations. (4) Finally, instances with too few citations are filtered out.",1,0
+E0152,Paper-003,Graph Rewiring in GNNs to Mitigate Over-Squashing and Over-Smoothing: A Survey,Ollivier-Ricci curvature graph rewiring method,fulltext: match_found,"(3 Topological and Connectivity Measures > 3.1 Discrete Curvature on Graphs > Ollivier Curvature.)
+Ollivier curvature is a discrete analogue of Ricci curvature based on optimal transport, measuring how similar the probability distributions supported on the local neighborhoods of two nodes are Ollivier (2007) . Let \mu_{i} be the probability measure associated with node i , defined via a lazy random walk with parameter \alpha :
+
+(3 Topological and Connectivity Measures > 3.1 Discrete Curvature on Graphs)
+A prominent concept in graph rewiring is discrete curvature. Discrete curvature draws the analogy between dispersion geodesics on a manifold and an edge on a graph.",0,0
+E0032,Paper-010,DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads,training-free heavy-hitter KV cache eviction,fulltext: no_match_in_fulltext,,0,0
+E0094,Paper-013,EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees,training-free retrieval without draft model training,fulltext: no_match_in_fulltext,,0,0
+E0217,Paper-033,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,FlashAttention quadratic softmax attention baseline,fulltext: no_match_in_fulltext,,0,0
+E0088,Paper-007,H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models,end-to-end GPU decoding throughput latency,fulltext: match_found,"(6 Conclusion and Discussion)
+Through extensive evaluations, we demonstrate that \mathsf{H_{2}O} can significantly improve end-to-end throughput and decrease latency in wall-clock time, without compromising the generation quality of LLMs across a variety of tasks.
+
+(5 Empirical Evaluation)
+In this section, our goal is to demonstrate that \mathsf{H_{2}O} , a remarkably simple \operatorname{\mathsf{KV}}\operatorname{\mathsf{cache}} eviction policy is capable of enhancing end-to-end throughput and reducing latency in wall-clock while maintaining generation quality across a broad spectrum of domains and tasks.",1,0
+E0078,Paper-035,Differentially Private Optimization on Large Model at Small Cost,book-keeping ghost norm without per-sample gradients,fulltext: match_found,"An alternative approach, termed as the ghost clipping (GhostClip), directly computes the per-sample gradient norms without computing the gradients themselves. This is made possible, unfortunately, through two rounds of back-propagation.
+
+To make the DP training as efficient as the standard training, we propose the book-keeping technique (BK) that \langle 1\rangle only requires a single round of back-propagation, like Opacus and the standard training; \langle 2\rangle does not instantiate the per-sample gradients, like GhostClip.",1,0
+E0033,Paper-024,Advancing Large Language Model Attribution through Self-Improving,self-improving preference optimization attribution,fulltext: match_found,"(1 Introduction)
+By scoring multiple candidates through sampling and selecting those with the highest holistic rewards for supervised fine-tuning, the framework subsequently utilizes low-quality samples to construct fine-grained preference pairs with diverse optimization rewards for preference optimization. This iterative process further fosters the self-improvement of attribution capabilities.
+
+(4 Experiments > 4.3 Baselines > Training-based Methods.)
+APO ( Li et al., 2024 ) models LLM attribution as a preference learning task, where they first supervised-fine-tuned on human-labeled high-quality data and then automatically collect preference data for preference optimization.",1,0
+E0031,Paper-032,Parallelizing Linear Transformers with the Delta Rule over Sequence Length,sliding-window softmax attention hybrid layers,fulltext: match_found,"(3 Parallelizing DeltaNet Across the Sequence Dimension > 3.4 Hybrid Models > Local sliding window and global attention.)
+Motivated by this, we experiment with two different hybrid architectures that incorporate softmax attention. We first explore sliding window attention (SWA) which has been shown to significantly improve linear attention [ 86 , 6 , 57 , 75 ] ; we follow Griffin [ 21 ] and Samba [ 95 ] to interleave DeltaNet layers and SWA layers.
+
+(4 Empirical Study > 4.2 Language Modeling > Experimental setup.)
+The Transformer++, RetNet, Mamba, GLA ( w/o. conv ) results are taking from Yang et al. [124] . For hybrid models, “Sliding Attn” interleaves a sliding window attention every other layer, and “Global Attn” uses full global attention on two layers.",1,0
+E0188,Paper-013,EAGLE-2: Faster Inference of Language Models with Dynamic Draft Trees,training-free retrieval without draft model training,fulltext: no_match_in_fulltext,,0,0
+E0116,Paper-020,(Learned) Frequency Estimation Algorithms under Zipfian Distribution,heavy-hitter oracle Zipfian frequency estimation,fulltext: match_found,"(5 Learned Count-Sketch for Zipfians > 5.3 Learned Count-Sketch using a noisy heavy hitter oracle)
+In [ HIKV19 ] it was demonstrated that if the heavy hitter oracle is noisy, misclassifying an item with probability \delta , then the expected error incurred by Count-Min for Zipfians is
+
+(1 Introduction > 1.2 Related work)
+The frequency estimation problem and the closely related heavy hitters problem are two of the most fundamental problems in the field of streaming algorithms [ CM05a , CM05b , CCFC02 , M+05 , CH08 , CH10 , BICS10 , MP14 , BCIW16 , LNNT16 , ABL+17 , BCI+17 , BDW18 ] .",1,0
+E0059,Paper-012,SAM Decoding: Speculative Decoding via Suffix Automaton,wall-clock decoding speedup on LLaMA,fulltext: match_found,• Speedup Ratio : The wall-time speedup ratio of speculative decoding methods compared to autoregressive generation methods.,0,1
+E0134,Paper-017,FoSR: First-order spectral rewiring for addressing oversquashing in GNNs,Ricci curvature negative bottleneck edges,fulltext: match_found,"(1 Introduction > 1.2 Related works)
+They introduce a rewiring method known as stochastic discrete Ricci Flow (SDRF), which aims to increase the balanced Forman curvature of negatively curved edges by adding new edges. Bober et al. (2022) extend this line of investigation by considering the same type of rewiring but using different notions of discrete curvature.
+
+(5 Experiments > Compared methods)
+SDRF ( Topping et al., 2022 ) surgically rewires a graph by adding edges to support other edges with low curvature, which are locations of bottlenecks. For SDRF, we include results for both the original method (configured to only add edges), and our relational method (again only add edges, and include the added edges with their own relation).",0,0
+E0164,Paper-001,A Survey on Large Language Model Acceleration based on KV Cache Management,heavy-hitter KV cache eviction algorithm,fulltext: match_found,"This method reformulates cache optimization as a dynamic submodular problem, utilizing cumulative attention scores to guide token retention decisions. Unlike H2O, BUZZ [ 132 ] employs a beehive-like structure that selects Heavy Hitters in local KV cache segments.
+
+Recent works have explored leveraging attention scores as a criterion for selecting significant KV cache tokens. H2O [ 131 ] observes that attention computations are primarily driven by a select group of high-impact tokens, known as Heavy Hitters.",0,0
+E0017,Paper-017,FoSR: First-order spectral rewiring for addressing oversquashing in GNNs,Ricci curvature negative bottleneck edges,fulltext: match_found,"They introduce a rewiring method known as stochastic discrete Ricci Flow (SDRF), which aims to increase the balanced Forman curvature of negatively curved edges by adding new edges. Bober et al. (2022) extend this line of investigation by considering the same type of rewiring but using different notions of discrete curvature.
+
+SDRF ( Topping et al., 2022 ) surgically rewires a graph by adding edges to support other edges with low curvature, which are locations of bottlenecks. For SDRF, we include results for both the original method (configured to only add edges), and our relational method (again only add edges, and include the added edges with their own relation).",0,1
+E0127,Paper-030,DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning,group relative policy optimization reinforcement learning,fulltext: match_found,"We begin by elaborating on the training of DeepSeek-R1-Zero, which relies exclusively on reinforcement learning without supervised fine-tuning. To facilitate large-scale RL efficiency, we adopt Group Relative Policy Optimization (GRPO) ( Shao et al., 2024 ) .
+
+Group Relative Policy Optimization (GRPO) ( Shao et al., 2024 ) is the reinforcement learning algorithm that we adopt to train DeepSeek-R1-Zero and DeepSeek-R1. It was originally proposed to simplify the training process and reduce the resource consumption of Proximal Policy Optimization (PPO) ( Schulman et al., 2017 ) , which is widely used in the RL stage of LLMs ( Ouyang et al., 2022 ) .",1,0
+E0086,Paper-037,On the accuracy and efficiency of group-wise clipping in differentially private optimization,zeroth-order gradient-free perturbation DP,fulltext: no_match_in_fulltext,,0,0
+E0064,Paper-018,Cayley Graph Propagation,Cayley graph expander propagation message passing,fulltext: match_found,"We highlight the advantageous topological properties of Cayley graphs for message-passing. We show that by truncating the Cayley graphs to align with the input graph, as suggested in Expander Graph Propagation, the resulting graph may contain bottlenecks.
+
+This further reinforces our claim that it is more beneficial to use the complete Cayley graph structure with the additional nodes serving as shortcuts for message passing between nodes along the graph.",1,0
+E0043,Paper-038,Private Fine-tuning of Large Language Models with Zeroth-order Optimization,per-sample backpropagation gradient clipping memory,fulltext: match_found,"(1 INTRODUCTION)
+By removing the need for per-example gradient clipping ( Abadi et al., 2016 ) , DP-ZO enables DP training of language models with just a few lines of code without backpropagation.
+
+(4 EVALUATION > 4.3 Analysis)
+Table 5 shows that the naive implementation of DP-SGD incurs around 50GB for sequence length L=128 and incurs out-of-memory (OOM) issue when increasing sequence length to L=2048 . Ghost clipping can help reduce the memory consumption by removing per-sample gradient computation, but still needs to accumulate gradients and consumes memory more than 30GB.",1,0
+E0123,Paper-021,Improved Frequency Estimation Algorithms with and without Predictions,sublinear space heavy hitter error guarantee,fulltext: no_match_in_fulltext,,0,0
+E0066,Paper-021,Improved Frequency Estimation Algorithms with and without Predictions,Count-Sketch concentration bound with predictions,fulltext: match_found,"(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])
+These items predicted to be heavy-hitters are stored in a separate table which maintains their counts exactly, and their updates are not sent to the sketching algorithm.
+
+(Appendix C (Nearly) Tight Bounds for Count-Sketch with Zipfians)
+In this section we proceed to analyze Count-Sketch for Zipfians either using a single or more hash functions. We start with two simple lemmas which for certain frequencies (f_{i})_{i\in[n]} of the items in the stream can be used to obtain respectively good upper and lower bounds on \E[|\tilde{f}_{i}-f_{i}|] in Count-Sketch with a single hash function.",1,0
+E0149,Paper-037,On the accuracy and efficiency of group-wise clipping in differentially private optimization,group-wise gradient clipping memory convergence,fulltext: match_found,"In this work, we study the group-wise clipping style in depth, with a specific emphasis on its convergence and its algorithmic relation to the back-propagation. We observe that the family of group-wise clipping instantiates an accuracy-memory trade-off (i.e. more groups, better memory, worse accuracy), whose two endpoints are the all-layer and layer-wise clipping.
+
+In contrast to existing works which focus on specific clipping styles, we explore the whole class of group-wise clipping, thus to reveal an accuracy-memory trade-off. Different from the empirical nature in the literature, we give the first convergence theory of group-wise clipping, and the first peak memory profile from the complexity analysis.",1,0
+E0209,Paper-008,HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing,pre-attention locality-sensitive hashing SimHash eviction,fulltext: match_found,"This work answers this question positively by introducing a novel strategy, HashEvict , that dynamically determines token eviction pre-attention via locality-sensitive hashing (LSH) ( Goemans and Williamson, 1995 ; Charikar, 2002 ) . HashEvict evicts a past token from the cache whose key embedding is highly cosine dissimilar to the current query token embedding.
+
+In this paper, we introduce HashEvict , a novel attention-free eviction strategy for KV cache compression in transformer-based LLMs. By leveraging locality-sensitive hashing (LSH) to approximate cosine similarity, HashEvict dynamically determines which tokens to evict from the cache without performing costly attention calculations.",1,0
+E0161,Paper-011,SWIFT: On-the-Fly Self-Speculative Decoding for LLM Inference Acceleration,on-the-fly self-speculative layer skipping,fulltext: match_found,"Building on these insights, we present our on-the-fly self-speculative decoding method for efficient and adaptive layer set optimization.
+
+We introduce Swift , the first plug-and-play self-speculative decoding approach that optimizes the skipped layer set of the target LLM on the fly, facilitating lossless LLM acceleration across diverse input data streams.",1,0
+E0226,Paper-004,"Attribution, Citation, and Quotation: A Survey of Evidence-based Text Generation with Large Language Models",NLI entailment attribution faithfulness evaluation,fulltext: match_found,"(Appendix E Evaluation Resources > E.6 Datasets)
+Inference-based | Inference-based metrics use nli models to automatically classify whether an llm -generated text is entailed by a reference text. This evaluation method is commonly used to determine whether a grounded llm -generated text can be attributed to its source and to assess the factual correctness of an llm -generated response based on entailment with a ground-truth reference.
+
+(5 Evaluation > 5.1 Evaluation Methods)
+Human evaluation relies on human judges who rate llm -generated texts along predefined criteria. Inference-based metrics use nli ( nli ) models to assess whether an llm -generated text is entailed by a reference, while lexical overlap metrics focus on surface-level word matching.",0,0
+E0190,Paper-001,A Survey on Large Language Model Acceleration based on KV Cache Management,wall-clock GPU decoding throughput speedup,fulltext: no_match_in_fulltext,,0,0
+E0045,Paper-038,Private Fine-tuning of Large Language Models with Zeroth-order Optimization,zeroth-order forward-pass perturbation private fine-tuning,fulltext: match_found,"(6 CONCLUSION)
+DP-SGD has been the de-facto private training method of the last decade. In this work we propose DP-ZO, a novel method for private fine-tuning that privatizes the zeroth-order update by adding noise to the difference in loss between two perturbations.
+
+(1 INTRODUCTION)
+Our key insight is the synergy between differentially private fine-tuning and zeroth-order optimization. ZO provides the gradient estimates and the only information from private data in ZO is a scalar.",1,0
+E0011,Paper-028,ETS: Efficient Tree Search for Inference-Time Scaling,compute-aware tree search linear programming,fulltext: match_found,"(4 Algorithm > 4.1 Encouraging KV Sharing)
+In order to facilitate this, we formulate our objective as an integer linear programming (ILP) problem, where we have a binary variable corresponding to whether each trajectory is retained. We include additional constraint binary variables for each earlier node in the search tree.",1,0
+E0140,Paper-003,Graph Rewiring in GNNs to Mitigate Over-Squashing and Over-Smoothing: A Survey,Ollivier-Ricci curvature graph rewiring method,fulltext: match_found,"Ollivier curvature is a discrete analogue of Ricci curvature based on optimal transport, measuring how similar the probability distributions supported on the local neighborhoods of two nodes are Ollivier (2007) . Let \mu_{i} be the probability measure associated with node i , defined via a lazy random walk with parameter \alpha :
+
+A prominent concept in graph rewiring is discrete curvature. Discrete curvature draws the analogy between dispersion geodesics on a manifold and an edge on a graph.",0,0
+E0191,Paper-034,Samba: Simple Hybrid State Space Models for Efficient Unlimited Context Language Modeling,pure linear attention without softmax layers,fulltext: no_match_in_fulltext,,0,0
+E0158,Paper-024,Advancing Large Language Model Attribution through Self-Improving,self-improving preference optimization attribution,fulltext: match_found,"(1 Introduction)
+By scoring multiple candidates through sampling and selecting those with the highest holistic rewards for supervised fine-tuning, the framework subsequently utilizes low-quality samples to construct fine-grained preference pairs with diverse optimization rewards for preference optimization. This iterative process further fosters the self-improvement of attribution capabilities.
+
+(4 Experiments > 4.3 Baselines > Training-based Methods.)
+APO ( Li et al., 2024 ) models LLM attribution as a preference learning task, where they first supervised-fine-tuned on human-labeled high-quality data and then automatically collect preference data for preference optimization.",1,0
+E0178,Paper-019,Optimized Learned Count-Min Sketch,frequency estimation error memory trade-off,fulltext: match_found,"(1 Introduction)
+While CMS is a useful data structure, there is a trade-off between estimation error and memory usage: reducing memory consumption increases the estimation error, while achieving lower error requires more memory.",0,1
+E0056,Paper-004,"Attribution, Citation, and Quotation: A Survey of Evidence-based Text Generation with Large Language Models",NLI entailment attribution faithfulness evaluation,fulltext: match_found,"Inference-based | Inference-based metrics use nli models to automatically classify whether an llm -generated text is entailed by a reference text. This evaluation method is commonly used to determine whether a grounded llm -generated text can be attributed to its source and to assess the factual correctness of an llm -generated response based on entailment with a ground-truth reference.
+
+Human evaluation relies on human judges who rate llm -generated texts along predefined criteria. Inference-based metrics use nli ( nli ) models to assess whether an llm -generated text is entailed by a reference, while lexical overlap metrics focus on surface-level word matching.",0,1
+E0082,Paper-033,Mamba: Linear-Time Sequence Modeling with Selective State Spaces,FlashAttention quadratic softmax attention baseline,fulltext: no_match_in_fulltext,,0,0
+E0128,Paper-020,(Learned) Frequency Estimation Algorithms under Zipfian Distribution,heavy-hitter oracle Zipfian frequency estimation,fulltext: match_found,"(5 Learned Count-Sketch for Zipfians > 5.3 Learned Count-Sketch using a noisy heavy hitter oracle)
+In [ HIKV19 ] it was demonstrated that if the heavy hitter oracle is noisy, misclassifying an item with probability \delta , then the expected error incurred by Count-Min for Zipfians is
+
+(1 Introduction > 1.2 Related work)
+The frequency estimation problem and the closely related heavy hitters problem are two of the most fundamental problems in the field of streaming algorithms [ CM05a , CM05b , CCFC02 , M+05 , CH08 , CH10 , BICS10 , MP14 , BCIW16 , LNNT16 , ABL+17 , BCI+17 , BDW18 ] .",1,0
+E0026,Paper-012,SAM Decoding: Speculative Decoding via Suffix Automaton,wall-clock decoding speedup on LLaMA,fulltext: match_found,"(4 Experiments)
+• Speedup Ratio : The wall-time speedup ratio of speculative decoding methods compared to autoregressive generation methods.",1,0
+E0098,Paper-008,HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing,pre-attention locality-sensitive hashing SimHash eviction,fulltext: match_found,"(1 Introduction)
+This work answers this question positively by introducing a novel strategy, HashEvict , that dynamically determines token eviction pre-attention via locality-sensitive hashing (LSH) ( Goemans and Williamson, 1995 ; Charikar, 2002 ) . HashEvict evicts a past token from the cache whose key embedding is highly cosine dissimilar to the current query token embedding.
+
+(5 Discussion & Conclusion)
+In this paper, we introduce HashEvict , a novel attention-free eviction strategy for KV cache compression in transformer-based LLMs. By leveraging locality-sensitive hashing (LSH) to approximate cosine similarity, HashEvict dynamically determines which tokens to evict from the cache without performing costly attention calculations.",1,0
+E0003,Paper-035,Differentially Private Optimization on Large Model at Small Cost,Transformer peak GPU memory and training throughput,fulltext: no_match_in_fulltext,,0,0
+E0002,Paper-006,Recent Advances of Differential Privacy in Centralized Deep Learning: A Systematic Survey,ghost clipping memory reduction Transformer training,fulltext: no_match_in_fulltext,,0,0
+E0132,Paper-020,(Learned) Frequency Estimation Algorithms under Zipfian Distribution,heavy-hitter oracle Zipfian frequency estimation,fulltext: match_found,"In [ HIKV19 ] it was demonstrated that if the heavy hitter oracle is noisy, misclassifying an item with probability \delta , then the expected error incurred by Count-Min for Zipfians is
+
+The frequency estimation problem and the closely related heavy hitters problem are two of the most fundamental problems in the field of streaming algorithms [ CM05a , CM05b , CCFC02 , M+05 , CH08 , CH10 , BICS10 , MP14 , BCIW16 , LNNT16 , ABL+17 , BCI+17 , BDW18 ] .",0,0
+E0228,Paper-023,Enabling Large Language Models to Generate Text with Citations,NLI entailment verification long-form QA,fulltext: no_match_in_fulltext,,0,0
+E0198,Paper-036,FlashDP: Private Training Large Language Models with Efficient DP-SGD,two-pass ghost clipping extra backward pass,fulltext: no_match_in_fulltext,,0,0
+E0089,Paper-009,ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference,heavy-hitter token eviction KV cache pruning,fulltext: no_match_in_fulltext,,0,0
+E0148,Paper-011,SWIFT: On-the-Fly Self-Speculative Decoding for LLM Inference Acceleration,separate trained draft model distillation,fulltext: no_match_in_fulltext,,0,0
+E0167,Paper-005,"A Survey on Test-Time Scaling in Large Language Models: What, How, Where, and How Well?",test-time compute scaling accuracy on MATH,fulltext: match_found,"(8 Challenges and Opportunities > 8.4 Generalization across Domains is the Mainstream)
+We anticipate a wave of research extending test-time scaling into a wider range of domains, such as medicine and finance, where complex decision-making and structured reasoning are critical. This expansion is both inevitable and promising, as test-time scaling offers a powerful mechanism to enhance reasoning depth, adapt computation dynamically, and improve accuracy without requiring costly retraining.
+
+(5 How Well to Scale > 5.2 Efficiency > 5.2.2 General Computational Cost Metrics > FLOPs-based Efficiency Analysis.)
+FLOPs-based compute analysis has been widely adopted to quantify computational cost ( Kaplan et al., 2020 ; Snell et al., 2024 ; Wu et al., 2024c ; Teng et al., 2025 ) . Several recent works ( Snell et al., 2024 ; Wu et al., 2024c ) benchmark test-time scaling strategies, such as adaptive revisions and verifier-based search, against model scaling by plotting accuracy versus total inference FLOPs.",0,0
+E0119,Paper-015,Revisiting Over-smoothing and Over-squashing Using Ollivier-Ricci Curvature,Ollivier-Ricci positive negative curvature rewiring,fulltext: match_found,"(7 Conclusion)
+In this paper, we established the novel correspondence between the Ollivier-Ricci curvature on graphs with both the over-smoothing and the over-squashing issues. In specific, we showed that positive graph curvature is associated with over-smoothing, while negative graph curvature is associated with over-squashing.
+
+(3 Preliminaries > 3.3 Ollivier-Ricci Curvature on Graph)
+The Ricci curvature is a geometric object ubiquitous in the field of differential geometry. At a local neighborhood of a Riemannian manifold, the Ricci curvature of the space characterizes the average geodesic dispersion, i.e., whether straight paths in a given direction of nearby points have the tendency to remain parallel (zero curvature), converge (positive curvature), or diverge (negative curvature).",1,0
+E0105,Paper-037,On the accuracy and efficiency of group-wise clipping in differentially private optimization,zeroth-order gradient-free perturbation DP,fulltext: no_match_in_fulltext,,0,0
+E0203,Paper-018,Cayley Graph Propagation,spectral gap or curvature edge rewiring preprocessing,fulltext: match_found,"where \lambda_{1} is the second-smallest eigenvalue or spectral gap of the normalised graph Laplacian {\bf L}(G) . In Figure 2 , we use the lower bound from the Cheeger constant; the figure illustrates that the complete Cayley graph structure exhibits the most desirable Cheeger constant (or higher spectral gap).
+
+From the normalised Laplacian {\bf L} the eigenvalues 0=\lambda_{0}\leq\lambda_{1}\leq...\leq\lambda_{n-2}\leq\lambda_{n-1} . Importantly, from this derivation the spectral gap of graph G is \lambda_{1}-\lambda_{0}=\lambda_{1} ; the Cheeger inequality then defines that a larger spectral gap of graph G is an indicator of good spectral expansion properties.",1,0
+E0109,Paper-003,Graph Rewiring in GNNs to Mitigate Over-Squashing and Over-Smoothing: A Survey,spectral gap expansion over-squashing bound,fulltext: match_found,"(4 Rewiring Methods in GNNs > 4.1 Structural-fix Rewiring Strategies > Spectral gap methods.)
+and approximates this objective by iteratively adding edges that most improve the spectral gap (FOSR) Karhadkar et al. (2023) . Expander-based constructions Deac et al. (2022) ; Wilson et al. (2024) are a canonical example of this principle: expanders achieve large spectral gap, small diameter, and high Cheeger constant with relatively few edges, thereby reducing bottlenecks and strongly mitigating over-squashing.",0,0
+E0051,Paper-005,"A Survey on Test-Time Scaling in Large Language Models: What, How, Where, and How Well?",test-time compute scaling accuracy on MATH,fulltext: match_found,"We anticipate a wave of research extending test-time scaling into a wider range of domains, such as medicine and finance, where complex decision-making and structured reasoning are critical. This expansion is both inevitable and promising, as test-time scaling offers a powerful mechanism to enhance reasoning depth, adapt computation dynamically, and improve accuracy without requiring costly retraining.
+
+FLOPs-based compute analysis has been widely adopted to quantify computational cost ( Kaplan et al., 2020 ; Snell et al., 2024 ; Wu et al., 2024c ; Teng et al., 2025 ) . Several recent works ( Snell et al., 2024 ; Wu et al., 2024c ) benchmark test-time scaling strategies, such as adaptive revisions and verifier-based search, against model scaling by plotting accuracy versus total inference FLOPs.",0,0
+E0090,Paper-028,ETS: Efficient Tree Search for Inference-Time Scaling,Monte Carlo tree search rollout overhead,fulltext: no_match_in_fulltext,,0,0
+E0101,Paper-028,ETS: Efficient Tree Search for Inference-Time Scaling,Monte Carlo tree search rollout overhead,fulltext: no_match_in_fulltext,,0,0
+E0169,Paper-029,Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search,adaptive branching tree search Thomson sampling,fulltext: match_found,"(1 Introduction)
+In this work, we propose Adaptive Branching Monte Carlo Tree Search (AB-MCTS) , a novel inference-time framework that generalizes repeated sampling with multi-turn exploration and exploitation (Figure 1 ). The main technical challenge is to introduce unbounded branching into MCTS.
+
+(3 Method > 3.2 Adaptive Branching MCTS)
+When the GEN node with parent node N is selected during the selection step, we expand N by adding a new child node. Algorithm 1 outlines this approach, called Adaptive Branching Monte Carlo Tree Search ( AB-MCTS ).",1,0
+E0023,Paper-003,Graph Rewiring in GNNs to Mitigate Over-Squashing and Over-Smoothing: A Survey,spectral gap expansion over-squashing bound,fulltext: match_found,"and approximates this objective by iteratively adding edges that most improve the spectral gap (FOSR) Karhadkar et al. (2023) . Expander-based constructions Deac et al. (2022) ; Wilson et al. (2024) are a canonical example of this principle: expanders achieve large spectral gap, small diameter, and high Cheeger constant with relatively few edges, thereby reducing bottlenecks and strongly mitigating over-squashing.",0,0
+E0061,Paper-032,Parallelizing Linear Transformers with the Delta Rule over Sequence Length,Householder WY representation chunkwise parallel delta rule,fulltext: no_match_in_fulltext,,0,0
+E0111,Paper-020,(Learned) Frequency Estimation Algorithms under Zipfian Distribution,CAIDA network traffic AOL query log evaluation,fulltext: no_match_in_fulltext,,0,0
+E0175,Paper-018,Cayley Graph Propagation,spectral gap or curvature edge rewiring preprocessing,fulltext: match_found,"(3 Benefits of Cayley graphs > 3.1 Topological properties of Cayley graphs > Connectivity)
+where \lambda_{1} is the second-smallest eigenvalue or spectral gap of the normalised graph Laplacian {\bf L}(G) . In Figure 2 , we use the lower bound from the Cheeger constant; the figure illustrates that the complete Cayley graph structure exhibits the most desirable Cheeger constant (or higher spectral gap).
+
+(1 Background > Graph preliminaries)
+From the normalised Laplacian {\bf L} the eigenvalues 0=\lambda_{0}\leq\lambda_{1}\leq...\leq\lambda_{n-2}\leq\lambda_{n-1} . Importantly, from this derivation the spectral gap of graph G is \lambda_{1}-\lambda_{0}=\lambda_{1} ; the Cheeger inequality then defines that a larger spectral gap of graph G is an indicator of good spectral expansion properties.",1,0
+E0147,Paper-019,Optimized Learned Count-Min Sketch,domain partitioning parameter optimization learned sketch,fulltext: match_found,"We propose the Optimized Learned Count-Min Sketch (OptLCMS), which extends the Partitioned Learned Count-Min Sketch (PL-CMS) [ 10 ] . While PL-CMS was developed for the heavy hitter problem, we adapt it to frequency estimation and formulate a optimization problem to determine its parameters.
+
+We propose the Optimized Learned Count-Min Sketch (OptLCMS) to address these issues. Our method targets the Partitioned Learned Count-Min Sketch (PL-CMS) [ 10 ] , a recently introduced data structure for the heavy hitter problem, and adapts it for frequency estimation.",1,0
+E0084,Paper-016,Mitigating Over-Smoothing and Over-Squashing using Augmentations of Forman-Ricci Curvature,Forman-Ricci curvature graph augmentation rewiring,fulltext: match_found,"Figure 1: Augmented Forman-Ricci Curvature.
+
+• We prove that augmentations of Forman’s Ricci curvature (AFRC) allow for an effective characterization of over-smoothing and over-squashing effects in message-passing GNNs.",0,0
+E0163,Paper-019,Optimized Learned Count-Min Sketch,domain partitioning parameter optimization learned sketch,fulltext: match_found,"(4 Proposed Method)
+We propose the Optimized Learned Count-Min Sketch (OptLCMS), which extends the Partitioned Learned Count-Min Sketch (PL-CMS) [ 10 ] . While PL-CMS was developed for the heavy hitter problem, we adapt it to frequency estimation and formulate a optimization problem to determine its parameters.
+
+(1 Introduction)
+We propose the Optimized Learned Count-Min Sketch (OptLCMS) to address these issues. Our method targets the Partitioned Learned Count-Min Sketch (PL-CMS) [ 10 ] , a recently introduced data structure for the heavy hitter problem, and adapts it for frequency estimation.",1,0
+E0150,Paper-029,Wider or Deeper? Scaling LLM Inference-Time Compute with Adaptive Branching Tree Search,adaptive branching tree search Thomson sampling,fulltext: match_found,"In this work, we propose Adaptive Branching Monte Carlo Tree Search (AB-MCTS) , a novel inference-time framework that generalizes repeated sampling with multi-turn exploration and exploitation (Figure 1 ). The main technical challenge is to introduce unbounded branching into MCTS.
+
+When the GEN node with parent node N is selected during the selection step, we expand N by adding a new child node. Algorithm 1 outlines this approach, called Adaptive Branching Monte Carlo Tree Search ( AB-MCTS ).",1,0
+E0143,Paper-036,FlashDP: Private Training Large Language Models with Efficient DP-SGD,fused operator per-sample gradient clipping DP-SGD,fulltext: match_found,"(Appendix B Details of Training Workflow > B.2 Explicit DP-SGD Workflow)
+Limitations. Standard DP-SGD requires the explicit storage of per-sample gradients in HBM, which is crucial for computing the gradient norms needed for clipping.
+
+(1 Introduction)
+Integrating DP into LLM training via DP-SGD/Adam poses significant challenges, particularly due to per-sample gradient clipping. This crucial privacy technique involves adjusting each data sample’s gradients to limit their influence on model updates.",0,0
+E0144,Paper-005,"A Survey on Test-Time Scaling in Large Language Models: What, How, Where, and How Well?",process reward model guided tree search,fulltext: match_found,"Monte Carlo Tree Search (MCTS) is a simulation-based decision-making algorithm for sequential decision problems, often formalized as a Markov Decision Process (MDP). It incrementally builds a search tree by sampling many possible future trajectories (playouts) and using their outcomes to estimate the value of decisions.
+
+Gandhi et al. (2024) systematizes the search process in a unified language and proposes to train an LLM with data and feedback from the search process. Wu et al. (2024d) empirically analyzes various search algorithms and designs a reward-balanced search algorithm toward Pareto-optimal test-time scaling.",0,0
+E0092,Paper-009,ShadowKV: KV Cache in Shadows for High-Throughput Long-Context LLM Inference,low-rank key cache SVD CPU offloading,fulltext: match_found,"During the pre-filling phase, we optimize GPU memory usage by performing low-rank compression on the key cache of each layer and offloading values to the CPU. Specifically, as demonstrated in Algorithm 1 , we apply SVD on the pre-RoPE key cache and store only the low-rank representations for each layer.
+
+Our observation of the low-rank nature in the pre-RoPE keys indicates that storing the low-rank projections is sufficient for each sequence. By keeping the low-rank key cache on the GPU and offloading the value cache to the CPU since it is not low-rank, we can largely reduce the memory footprint.",1,0
+E0114,Paper-018,Cayley Graph Propagation,Cayley graph expander propagation message passing,fulltext: match_found,"(6 Conclusion)
+We highlight the advantageous topological properties of Cayley graphs for message-passing. We show that by truncating the Cayley graphs to align with the input graph, as suggested in Expander Graph Propagation, the resulting graph may contain bottlenecks.
+
+(Appendix A Effective Resistance of Cayley graphs)
+This further reinforces our claim that it is more beneficial to use the complete Cayley graph structure with the additional nodes serving as shortcuts for message passing between nodes along the graph.",1,0
+E0204,Paper-035,Differentially Private Optimization on Large Model at Small Cost,book-keeping ghost norm without per-sample gradients,fulltext: match_found,"(2 Book-keeping: Efficient DP training in low dimension)
+An alternative approach, termed as the ghost clipping (GhostClip), directly computes the per-sample gradient norms without computing the gradients themselves. This is made possible, unfortunately, through two rounds of back-propagation.
+
+(2 Book-keeping: Efficient DP training in low dimension)
+To make the DP training as efficient as the standard training, we propose the book-keeping technique (BK) that \langle 1\rangle only requires a single round of back-propagation, like Opacus and the standard training; \langle 2\rangle does not instantiate the per-sample gradients, like GhostClip.",1,0
+E0139,Paper-037,On the accuracy and efficiency of group-wise clipping in differentially private optimization,zeroth-order gradient-free perturbation DP,fulltext: no_match_in_fulltext,,0,0
+E0022,Paper-034,Samba: Simple Hybrid State Space Models for Efficient Unlimited Context Language Modeling,hybrid Mamba sliding window attention architecture,fulltext: match_found,"(3 Experiments and Results > 3.2 Exploration on Hybridizing Attention and Linear Recurrence)
+• Llama-2-SWA is a pure attention-based architecture that replaces all full attention layers in Llama-2 with sliding window attention.
+
+(3 Experiments and Results > 3.2 Exploration on Hybridizing Attention and Linear Recurrence)
+Table 3: Perplexity on the validation set of SlimPajama for different attention and linear recurrent model architectures trained at 4,096 context length. We use window size 2,048 for Sliding Window Attention (SWA).",1,0
+E0093,Paper-011,SWIFT: On-the-Fly Self-Speculative Decoding for LLM Inference Acceleration,on-the-fly self-speculative layer skipping,fulltext: match_found,"(3 Preliminaries > 3.2 Experimental Observations > 3.2.2 Layer Sparsity is Task-specific)
+Building on these insights, we present our on-the-fly self-speculative decoding method for efficient and adaptive layer set optimization.
+
+(4 SWIFT: On-the-Fly Self-Speculative Decoding)
+We introduce Swift , the first plug-and-play self-speculative decoding approach that optimizes the skipped layer set of the target LLM on the fly, facilitating lossless LLM acceleration across diverse input data streams.",1,0
+E0047,Paper-021,Improved Frequency Estimation Algorithms with and without Predictions,sublinear space heavy hitter error guarantee,fulltext: no_match_in_fulltext,,0,0
+E0035,Paper-025,LongCite: Enabling LLMs to Generate Fine-grained Citations in Long-Context QA,post-hoc retrieval citation attribution baseline,fulltext: match_found,"(3 CoF: Automatic SFT Data Construction For LQAC)
+To utilize off-the-shelf LLMs for automatically constructing high-quality SFT data for LQAC, we propose CoF , a post-hoc retrieval- and extraction-based pipeline that obtains precise sentence-level citations from Co arse to F ine.
+
+(3 CoF: Automatic SFT Data Construction For LQAC > 3.2 Pipeline Validation)
+Compared to post-LC-C and post-LC-S, post-hoc retrieval-based methods (i.e., post-RC-C, post-RC-S and CoF) benefit from a more focused evidence search space, typically yielding better performance. Furthermore, CoF’s superiority over post-RC-C indicates that the step of sentence-level citation extraction effectively pinpoints supporting sentences and also filters out irrelevant chunks.",1,0
+E0124,Paper-025,LongCite: Enabling LLMs to Generate Fine-grained Citations in Long-Context QA,sentence-level fine-grained citation long-context QA,fulltext: match_found,"(1 Introduction)
+2. We propose CoF, which utilizes off-the-shelf LLMs to automatically construct high-quality long-context QA instances with fine-grained sentence-level citations.
+
+(3 CoF: Automatic SFT Data Construction For LQAC)
+(3) Next, the LLM generates fine-grained sentence-level citations for each statement by extracting supporting sentences from the corresponding chunk-level citations. (4) Finally, instances with too few citations are filtered out.",1,0
+E0005,Paper-031,Gated Linear Attention Transformers with Hardware-Efficient Training,GPU training throughput and language modeling perplexity,fulltext: no_match_in_fulltext,,0,0
+E0151,Paper-006,Recent Advances of Differential Privacy in Centralized Deep Learning: A Systematic Survey,ghost clipping memory reduction Transformer training,fulltext: no_match_in_fulltext,,0,0
+E0049,Paper-024,Advancing Large Language Model Attribution through Self-Improving,self-improving preference optimization attribution,fulltext: match_found,"By scoring multiple candidates through sampling and selecting those with the highest holistic rewards for supervised fine-tuning, the framework subsequently utilizes low-quality samples to construct fine-grained preference pairs with diverse optimization rewards for preference optimization. This iterative process further fosters the self-improvement of attribution capabilities.
+
+APO ( Li et al., 2024 ) models LLM attribution as a preference learning task, where they first supervised-fine-tuned on human-labeled high-quality data and then automatically collect preference data for preference optimization.",1,0
+E0138,Paper-010,DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads,retrieval heads and streaming attention sinks,fulltext: match_found,"On the right, the impact of limiting attention to the sink and recent tokens on long-context passkey retrieval accuracy is shown: modifying retrieval heads severely damages performance, while constraining streaming heads has minimal impacts.
+
+Retrieval heads, identified by a gate value above the threshold, use full attention, caching the KV pairs for all tokens. In contrast, streaming heads cache only the KV pairs of recent tokens and attention sinks.",1,0
