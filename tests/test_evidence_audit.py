@@ -28,13 +28,14 @@ def test_blind_export_keeps_paths_quotes_and_scores_only_labels(tmp_path):
             [{"paper_id": "oa:A", "conditions": ["training-free", "privacy"]}],
             out,
         )
-        == 4
+        == 6
     )
     with (out / "blind.csv").open(newline="") as f:
         rows = list(csv.DictReader(f))
     assert "arm" not in rows[0] and all(r["paper_label"] == "Paper-001" for r in rows)
-    assert sum("4 Experiments > 4.1 Baselines" in r["display_text"] for r in rows) == 1
-    assert sum(quote in r["display_text"] for r in rows) == 2
+    # labels + labels_diversity rows carry the heading path; the flat row does not
+    assert sum("4 Experiments > 4.1 Baselines" in r["display_text"] for r in rows) == 2
+    assert sum(quote in r["display_text"] for r in rows) == 3
     for row in rows:
         row["own_section_hit_at_2"] = "0" if row["condition"] == "training-free" else ""
         row["context_ambiguity_trap"] = "1" if row["display_text"] == quote else "0"
@@ -47,9 +48,9 @@ def test_blind_export_keeps_paths_quotes_and_scores_only_labels(tmp_path):
 
     write()
     result = score(out / "reviewed.csv", out / "key.json")
-    assert result["b1"]["Own-Section Hit@2"]["valid_denominator"] == 1
-    assert result["b1"]["Context Ambiguity Trap Rate"]["value"] == 0.5
-    assert result["ours_full"]["Context Ambiguity Trap Rate"]["value"] == 0
+    assert result["flat"]["Own-Section Hit@2"]["valid_denominator"] == 1
+    assert result["flat"]["Context Ambiguity Trap Rate"]["value"] == 0.5
+    assert result["labels_diversity"]["Context Ambiguity Trap Rate"]["value"] == 0
     rows[0]["display_text"] += " tampering"
     write()
     with pytest.raises(ValueError, match="modified"):
@@ -100,12 +101,12 @@ def test_paired_bootstrap_mcnemar_and_stratified_human_subset(tmp_path):
 
     out = tmp_path / "audit_v2"
     total_rows = export_audit(tmp_path / "snapshot", cells, out, seed=7)
-    assert total_rows == 24
+    assert total_rows == 36
 
     sub_csv = out / "human_subset_blind.csv"
     sub_key = out / "human_subset_key.json"
     sub_rows_n = export_human_subset(out / "blind.csv", out / "key.json", sub_csv, sub_key, pair_count=4)
-    assert sub_rows_n == 8
+    assert sub_rows_n == 12
     with sub_csv.open(newline="") as f:
         s_rows = list(csv.DictReader(f))
     assert all(r["own_section_hit_at_2"] == "" and r["context_ambiguity_trap"] == "" for r in s_rows)
@@ -116,7 +117,7 @@ def test_paired_bootstrap_mcnemar_and_stratified_human_subset(tmp_path):
     for r in b_rows:
         arm = key_items[r["item_id"]]["arm"]
         r["own_section_hit_at_2"] = "0"
-        r["context_ambiguity_trap"] = "1" if arm == "b1" else "0"
+        r["context_ambiguity_trap"] = "1" if arm == "flat" else "0"
     judged = out / "judged.csv"
     with judged.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=b_rows[0])
@@ -124,8 +125,13 @@ def test_paired_bootstrap_mcnemar_and_stratified_human_subset(tmp_path):
         w.writerows(b_rows)
 
     paired = score_paired_inference(judged, out / "key.json", bootstrap_samples=200, seed=7)
-    trap_stats = paired["Context Ambiguity Trap Rate"]
+    trap_stats = paired["Context Ambiguity Trap Rate [labels_diversity_minus_flat]"]
     assert trap_stats["paired_units"] == 12
-    assert trap_stats["mean_delta_ours_minus_b1"] == -1.0
-    assert trap_stats["mcnemar_contingency"]["b1_only"] == 12
+    assert trap_stats["mean_delta"] == -1.0
+    assert trap_stats["mcnemar_contingency"]["flat_only"] == 12
     assert trap_stats["mcnemar_exact_p"] < 0.001
+    # Mechanism-isolating comparisons are present and consistent with the composite
+    label_effect = paired["Context Ambiguity Trap Rate [labels_minus_flat]"]
+    div_effect = paired["Context Ambiguity Trap Rate [labels_diversity_minus_labels]"]
+    assert label_effect["paired_units"] == 12 and div_effect["paired_units"] == 12
+    assert abs((label_effect["mean_delta"] + div_effect["mean_delta"]) - trap_stats["mean_delta"]) < 1e-9

@@ -100,7 +100,8 @@ class UnavailablePaperRecord:
 class LocateEvidenceOutput:
     paper_ids: List[str]
     conditions: List[str]
-    enable_section_weights: bool
+    section_labels: bool
+    section_diversity: bool
     results: List[ConditionEvidenceResult]
     status_summary: Dict[str, int]
     truncated: bool
@@ -111,17 +112,6 @@ class LocateEvidenceOutput:
     verified_paper_ids: List[str] = field(default_factory=list)
     scope_counts: Dict[str, int] = field(default_factory=dict)
     partial_error: Optional[str] = None
-
-    @property
-    def structure_aware(self) -> bool:
-        return self.enable_section_weights
-
-
-def _resolve_structure_aware(
-    enable_section_weights: bool,
-    structure_aware: Optional[bool],
-) -> bool:
-    return bool(enable_section_weights if structure_aware is None else structure_aware)
 
 
 _ABSENCE_CUE_STEMS: Set[str] = {
@@ -280,14 +270,19 @@ def locate_evidence_in_passages(
     passages: Sequence[SectionPassage],
     conditions: Sequence[str],
     *,
-    enable_section_weights: bool = True,
-    structure_aware: Optional[bool] = None,
+    section_labels: bool = True,
+    section_diversity: bool = True,
     max_snippets_per_condition: int = 2,
     bm25_k1: float = 1.5,
     bm25_b: float = 0.75,
 ) -> List[ConditionEvidenceResult]:
-    """Shared per-paper lexical retrieval; structure affects only Top-2 selection and path display."""
-    use_structure = _resolve_structure_aware(enable_section_weights, structure_aware)
+    """Shared per-paper lexical retrieval; structure affects only Top-2 selection and path display.
+
+    ``section_labels`` controls whether snippets carry their hierarchical heading path;
+    ``section_diversity`` controls whether the second pick prefers a different top-level
+    section among quality-comparable candidates. The two mechanisms are independent:
+    BM25 scoring itself never uses section information.
+    """
     has_fulltext = any(p.source_scope == PassageSourceScope.FULLTEXT for p in passages)
     passages = [
         p for p in passages if not has_fulltext or p.source_scope == PassageSourceScope.FULLTEXT
@@ -347,11 +342,11 @@ def locate_evidence_in_passages(
                 for s in eligible
                 if _top_section(s[2].section_title) != _top_section(selected[0][2].section_title)
             ]
-            second = (diverse if use_structure and diverse else eligible)[:1]
+            second = (diverse if section_diversity and diverse else eligible)[:1]
             selected.extend(second)
         snippets = [
             EvidenceSnippet(
-                w.section_title if use_structure else "",
+                w.section_title if section_labels else "",
                 w.text,
                 round(score, 4),
             )
@@ -381,16 +376,16 @@ def locate_evidence(
     paper_ids: Sequence[str],
     conditions: Sequence[str],
     *,
-    enable_section_weights: bool = True,
-    structure_aware: Optional[bool] = None,
+    section_labels: bool = True,
+    section_diversity: bool = True,
     max_snippets_per_condition: int = 2,
 ) -> LocateEvidenceOutput:
     """Locate lexical quotes across papers; interpretation belongs to the host LLM.
 
-    enable_section_weights is a legacy configuration name for structural retrieval;
-    no semantic section weights are applied. Explicit structure_aware overrides it.
+    ``section_labels`` and ``section_diversity`` are independent mechanism switches:
+    labels control heading-path display, diversity controls second-pick section
+    preference. No semantic section weights are applied to BM25 scoring in any mode.
     """
-    use_structure = _resolve_structure_aware(enable_section_weights, structure_aware)
     clean_pids = list(dict.fromkeys(p.strip() for p in (paper_ids or []) if p and p.strip()))
     clean_conds = list(dict.fromkeys(c.strip() for c in (conditions or []) if c and c.strip()))
 
@@ -399,7 +394,8 @@ def locate_evidence(
         return LocateEvidenceOutput(
             paper_ids=clean_pids,
             conditions=clean_conds,
-            enable_section_weights=use_structure,
+            section_labels=section_labels,
+            section_diversity=section_diversity,
             results=[],
             status_summary={},
             truncated=False,
@@ -613,7 +609,8 @@ def locate_evidence(
             paper_url=url,
             passages=p_items,
             conditions=clean_conds,
-            structure_aware=use_structure,
+            section_labels=section_labels,
+            section_diversity=section_diversity,
             max_snippets_per_condition=max_snippets_per_condition,
         )
         all_results.extend(paper_results)
@@ -648,14 +645,16 @@ def locate_evidence(
         results=all_results,
         unavailable_papers=unavailable_papers,
         status_summary=summary,
-        structure_aware=use_structure,
+        section_labels=section_labels,
+        section_diversity=section_diversity,
         truncation_notes=truncation_notes,
     )
 
     return LocateEvidenceOutput(
         paper_ids=clean_pids,
         conditions=clean_conds,
-        enable_section_weights=use_structure,
+        section_labels=section_labels,
+        section_diversity=section_diversity,
         results=all_results,
         status_summary=summary,
         truncated=truncated_any,
@@ -676,11 +675,19 @@ def _format_matrix(
     results: Sequence[ConditionEvidenceResult],
     unavailable_papers: Sequence[UnavailablePaperRecord],
     status_summary: Dict[str, int],
-    structure_aware: bool,
+    section_labels: bool,
+    section_diversity: bool,
     truncation_notes: Sequence[str],
 ) -> str:
     labels = {c: f"C{i}" for i, c in enumerate(clean_conds, 1)}
-    mode = "section-diversified BM25" if structure_aware else "flat BM25"
+    if section_labels and section_diversity:
+        mode = "section-diversified BM25"
+    elif section_labels:
+        mode = "section-labeled BM25"
+    elif section_diversity:
+        mode = "diversity-filtered BM25"
+    else:
+        mode = "flat BM25"
     lines = [
         f"=== Snippet matrix ({mode}): {verified_count}/{len(clean_pids)} papers searched x {len(clean_conds)} conditions ===",
         "HIT=lexical match; FT_MISS=no match in fulltext; ABS_MISS=no match in abstract only; NO_TEXT=unavailable.",

@@ -15,6 +15,24 @@ from src.backends.snapshot_backend import SnapshotBackend
 LABELS = ("own_section_hit_at_2", "context_ambiguity_trap")
 FIELDS = ("item_id", "paper_label", "paper_title", "condition", "coverage", "display_text", *LABELS)
 
+# Mechanism-unbundled ablation arms: BM25 scoring is identical in every arm; the arms
+# differ only in whether snippets carry heading-path labels and whether the second pick
+# prefers a cross-section window. `flat` reproduces the legacy `b1` configuration and
+# `labels_diversity` the legacy `ours_full` configuration, so the two outer arms are
+# directly comparable with the E2 v2 two-arm run.
+ARMS = {
+    "flat": {"section_labels": False, "section_diversity": False},
+    "labels": {"section_labels": True, "section_diversity": False},
+    "labels_diversity": {"section_labels": True, "section_diversity": True},
+}
+# Pre-registered pairwise comparisons: the first two isolate the individual mechanisms,
+# the third is the composite contrast for continuity with the E2 v2 report.
+COMPARISONS = (
+    ("labels", "flat"),
+    ("labels_diversity", "labels"),
+    ("labels_diversity", "flat"),
+)
+
 
 def fingerprint(row):
     return hashlib.sha256(
@@ -29,13 +47,13 @@ def export_audit(snapshot_dir, cells, output_dir, *, seed=42):
     rows = []
     key = {}
     rng = random.Random(seed)
-    ids = list(range(1, sum(len(c["conditions"]) for c in cells) * 2 + 1))
+    ids = list(range(1, sum(len(c["conditions"]) for c in cells) * len(ARMS) + 1))
     rng.shuffle(ids)
     with SnapshotBackend(snapshot_dir) as backend:
         for pidx, cell in enumerate(cells, 1):
-            for arm, structured in [("b1", False), ("ours_full", True)]:
+            for arm, flags in ARMS.items():
                 output = locate_evidence(
-                    backend, [cell["paper_id"]], cell["conditions"], structure_aware=structured
+                    backend, [cell["paper_id"]], cell["conditions"], **flags
                 )
                 bycond = {r.condition: r for r in output.results}
                 for condition in cell["conditions"]:
@@ -81,7 +99,8 @@ def export_audit(snapshot_dir, cells, output_dir, *, seed=42):
         json.dumps({"schema_version": 1, "seed": seed, "items": key}, ensure_ascii=False, indent=2)
     )
     (directory / "protocol.txt").write_text(
-        "Single-reviewer blind audit; do not report inter-rater agreement.\n"
+        "Blind audit judged independently by two air-gapped model families plus a stratified "
+        "human subset; report inter-judge agreement.\n"
         "Fill only own_section_hit_at_2 and context_ambiguity_trap with 1/0; leave unknown blank.\n"
         "own_section_hit_at_2: direct evidence for the paper itself occurs in the shown Top-2. "
         "Baseline descriptions and survey inventories are not direct own-work evidence.\n"
@@ -97,7 +116,7 @@ def score(csv_path, key_path):
     with Path(csv_path).open(newline="") as f:
         rows = list(csv.DictReader(f))
     seen = set()
-    groups = {arm: {label: [] for label in LABELS} for arm in ("b1", "ours_full")}
+    groups = {arm: {label: [] for label in LABELS} for arm in ARMS}
     totals = {arm: 0 for arm in groups}
     for row in rows:
         identifier = row["item_id"]
@@ -145,7 +164,8 @@ def _exact_mcnemar_two_sided_pvalue(b10: int, b01: int) -> float:
 
 
 def score_paired_inference(csv_path, key_path, *, bootstrap_samples=2000, seed=42):
-    """Compute paper-cluster paired Bootstrap 95% CIs and exact McNemar p-values (`ours_full - b1`)."""
+    """Paper-cluster paired Bootstrap 95% CIs and exact McNemar p-values for each
+    pre-registered arm pair in `COMPARISONS` (delta = first arm minus second arm)."""
     key = json.loads(Path(key_path).read_text())["items"]
     with Path(csv_path).open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -166,55 +186,57 @@ def score_paired_inference(csv_path, key_path, *, bootstrap_samples=2000, seed=4
     names = dict(zip(LABELS, ("Own-Section Hit@2", "Context Ambiguity Trap Rate")))
     rng = random.Random(seed)
     inference = {}
-    for label, friendly in names.items():
-        paired_units = []
-        by_paper = {}
-        b10 = b01 = b11 = b00 = 0
-        for (pid, cond), arms_map in sorted(by_unit.items()):
-            if label in arms_map.get("b1", {}) and label in arms_map.get("ours_full", {}):
-                vb = arms_map["b1"][label]
-                vo = arms_map["ours_full"][label]
-                paired_units.append((pid, cond, vb, vo))
-                by_paper.setdefault(pid, []).append(vo - vb)
-                if vb == 1 and vo == 0:
-                    b10 += 1
-                elif vb == 0 and vo == 1:
-                    b01 += 1
-                elif vb == 1 and vo == 1:
-                    b11 += 1
-                else:
-                    b00 += 1
-        if not paired_units:
-            inference[friendly] = {"paired_units": 0, "mean_delta": None, "ci95": [None, None]}
-            continue
-        unit_deltas = [vo - vb for _, _, vb, vo in paired_units]
-        mean_delta = sum(unit_deltas) / len(unit_deltas)
-        paper_keys = sorted(by_paper)
-        n_papers = len(paper_keys)
-        boot_means = []
-        for _ in range(bootstrap_samples):
-            sampled_deltas = []
-            for _ in range(n_papers):
-                sampled_deltas.extend(by_paper[paper_keys[rng.randrange(n_papers)]])
-            boot_means.append(sum(sampled_deltas) / len(sampled_deltas))
-        boot_means.sort()
-        lo = boot_means[int(0.025 * (bootstrap_samples - 1))]
-        hi = boot_means[int(0.975 * (bootstrap_samples - 1))]
-        inference[friendly] = {
-            "paired_units": len(paired_units),
-            "paired_papers": n_papers,
-            "b1_rate": round(sum(vb for _, _, vb, _ in paired_units) / len(paired_units), 4),
-            "ours_full_rate": round(sum(vo for _, _, _, vo in paired_units) / len(paired_units), 4),
-            "mean_delta_ours_minus_b1": round(mean_delta, 4),
-            "paper_cluster_bootstrap_ci95": [round(lo, 4), round(hi, 4)],
-            "mcnemar_contingency": {"b1_only": b10, "ours_only": b01, "both_1": b11, "both_0": b00},
-            "mcnemar_exact_p": round(_exact_mcnemar_two_sided_pvalue(b10, b01), 6),
-        }
+    for arm_hi, arm_lo in COMPARISONS:
+        pair_name = f"{arm_hi}_minus_{arm_lo}"
+        for label, friendly in names.items():
+            paired_units = []
+            by_paper = {}
+            b10 = b01 = b11 = b00 = 0
+            for (pid, cond), arms_map in sorted(by_unit.items()):
+                if label in arms_map.get(arm_lo, {}) and label in arms_map.get(arm_hi, {}):
+                    vb = arms_map[arm_lo][label]
+                    vo = arms_map[arm_hi][label]
+                    paired_units.append((pid, cond, vb, vo))
+                    by_paper.setdefault(pid, []).append(vo - vb)
+                    if vb == 1 and vo == 0:
+                        b10 += 1
+                    elif vb == 0 and vo == 1:
+                        b01 += 1
+                    elif vb == 1 and vo == 1:
+                        b11 += 1
+                    else:
+                        b00 += 1
+            out_key = f"{friendly} [{pair_name}]"
+            if not paired_units:
+                inference[out_key] = {"paired_units": 0, "mean_delta": None, "ci95": [None, None]}
+                continue
+            unit_deltas = [vo - vb for _, _, vb, vo in paired_units]
+            mean_delta = sum(unit_deltas) / len(unit_deltas)
+            paper_keys = sorted(by_paper)
+            n_papers = len(paper_keys)
+            boot_means = []
+            for _ in range(bootstrap_samples):
+                sampled_deltas = []
+                for _ in range(n_papers):
+                    sampled_deltas.extend(by_paper[paper_keys[rng.randrange(n_papers)]])
+                boot_means.append(sum(sampled_deltas) / len(sampled_deltas))
+            boot_means.sort()
+            lo = boot_means[int(0.025 * (bootstrap_samples - 1))]
+            hi = boot_means[int(0.975 * (bootstrap_samples - 1))]
+            inference[out_key] = {
+                "paired_units": len(paired_units),
+                "paired_papers": n_papers,
+                f"{arm_lo}_rate": round(sum(vb for _, _, vb, _ in paired_units) / len(paired_units), 4),
+                f"{arm_hi}_rate": round(sum(vo for _, _, _, vo in paired_units) / len(paired_units), 4),
+                "mean_delta": round(mean_delta, 4),
+                "paper_cluster_bootstrap_ci95": [round(lo, 4), round(hi, 4)],
+                "mcnemar_contingency": {f"{arm_lo}_only": b10, f"{arm_hi}_only": b01, "both_1": b11, "both_0": b00},
+                "mcnemar_exact_p": round(_exact_mcnemar_two_sided_pvalue(b10, b01), 6),
+            }
     return inference
 
-
 def export_human_subset(blind_csv_path, key_path, output_csv_path, subset_key_path=None, *, pair_count=30, seed=42):
-    """Export a stratified blank `pair_count`-pair (`2 * pair_count` rows) human dual-review sheet."""
+    """Export a stratified blank `pair_count`-unit (`len(ARMS) * pair_count` rows) human dual-review sheet."""
     key = json.loads(Path(key_path).read_text())["items"]
     with Path(blind_csv_path).open(newline="") as f:
         rows = list(csv.DictReader(f))
@@ -226,11 +248,11 @@ def export_human_subset(blind_csv_path, key_path, output_csv_path, subset_key_pa
     evaluable_units = [
         u
         for u, pair_rows in sorted(by_unit.items())
-        if len(pair_rows) == 2
+        if len(pair_rows) == len(ARMS)
         and all("match_found" in r["coverage"] for r in pair_rows)
     ]
     other_units = [
-        u for u in sorted(by_unit) if u not in set(evaluable_units) and len(by_unit[u]) == 2
+        u for u in sorted(by_unit) if u not in set(evaluable_units) and len(by_unit[u]) == len(ARMS)
     ]
     rng = random.Random(seed)
     # Stratify by paper so every sampled paper contributes at least 1 pair before second pairs

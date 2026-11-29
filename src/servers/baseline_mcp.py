@@ -10,8 +10,8 @@ Implements the two controlled baseline arms specified in `docs/architecture.md`:
     1. `raw_search(query: str, limit: int = 10)`
     2. `raw_citations(paper_id: str, direction: str = "both", limit: int = 20)`
     3. `plain_bm25(paper_ids: list[str], conditions: list[str])`
-       (Fixed to the exact same `section_locator` pipeline with `enable_section_weights=False`
-        and `structure_aware=False`: flat BM25 without heading paths or section diversity.)
+       (Fixed to the exact same `section_locator` pipeline with
+        `section_labels=False, section_diversity=False`: flat BM25 without heading paths or section diversity.)
 """
 
 from __future__ import annotations
@@ -291,7 +291,8 @@ class BaselineMCPService(MCPServiceBase):
                 self.backend,
                 paper_ids=safe_pids,
                 conditions=safe_conds,
-                enable_section_weights=False,
+                section_labels=False,
+                section_diversity=False,
             )
             return out.formatted_text, {
                 "truncated": out.truncated,

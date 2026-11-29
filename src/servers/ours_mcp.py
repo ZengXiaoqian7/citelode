@@ -269,7 +269,8 @@ class OursMCPService(MCPServiceBase):
                 self.backend,
                 paper_ids=safe_pids,
                 conditions=safe_conds,
-                enable_section_weights=self.enable_section_weights,
+                section_labels=self.enable_section_weights,
+                section_diversity=self.enable_section_weights,
             )
             return out.formatted_text, {
                 "truncated": out.truncated,
