@@ -315,12 +315,13 @@ class BaselineMCPService(MCPServiceBase):
                 name="raw_search",
                 description=(
                     "Search the literature for one keyword query; returns papers as [paper_id] with "
-                    "title, year, citation count and abstract. Use the IDs with the other tools."
+                    "title, year, citation count and abstract. Use the IDs with the other tools. "
+                    "Repeat with synonym or distinct sub-aspect phrasings for broader coverage."
                 ),
                 parameters_schema={
                     "type": "object",
                     "properties": {
-                        "query": {"type": "string", "description": "One short keyword query."},
+                        "query": {"type": "string", "description": "One short keyword query, e.g. \"KV cache eviction\"."},
                         "limit": {
                             "type": "integer",
                             "default": 10,
@@ -387,8 +388,14 @@ class BaselineMCPService(MCPServiceBase):
                 RegisteredTool(
                     name="plain_bm25",
                     description=(
-                        "Check conditions across several papers: returns the top 1-2 BM25-ranked "
-                        "quotes per (paper, condition), without section paths or section diversity."
+                        "Check conditions across several papers: locate relevant original quotes, "
+                        "returning at most two nonredundant complete-sentence windows per "
+                        "(paper, condition) in one flat BM25 ranking without heading paths or "
+                        "section diversity. HIT is a lexical match; FT_MISS is no match in "
+                        "fulltext, ABS_MISS is no match in abstract only, NO_TEXT is unavailable. "
+                        "You must judge subject, negation and claim support yourself, including "
+                        "baseline and survey mentions. Misses are not proof of absence. "
+                        "Use paper_url for deep reading."
                     ),
                     parameters_schema={
                         "type": "object",
@@ -396,12 +403,12 @@ class BaselineMCPService(MCPServiceBase):
                             "paper_ids": {
                                 "type": "array",
                                 "items": {"type": "string"},
-                                "description": "Paper IDs to check.",
+                                "description": "Up to ~10 paper IDs, DOIs, arXiv IDs or exact titles.",
                             },
                             "conditions": {
                                 "type": "array",
                                 "items": {"type": "string"},
-                                "description": "Short keyword phrases describing each condition.",
+                                "description": "Atomic keyword conditions (one concept per string, 2-5 content words; split compound checks into separate strings and join synonyms with '|', e.g. [\"training-free | no fine-tuning\", \"wall-clock latency | throughput\"]).",
                             },
                         },
                         "required": ["paper_ids", "conditions"],
