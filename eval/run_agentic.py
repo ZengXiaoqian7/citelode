@@ -1015,6 +1015,7 @@ def _build_isolated_mcp_server_spec(
     for key in (
         "CITELODE_SQLITE_PATH",
         "CITELODE_OPENALEX_MAILTO",
+        "OPENALEX_API_KEY",
         "CITELODE_FIXTURE_CITING_CAP",
     ):
         val = env_map.get(key, "").strip()
