@@ -130,3 +130,7 @@ Pilot：
 - 并发：为控制上游压力，裁判 workers=2；不使用更高并发。
 - 输出：`outputs/e4_full/adjudication_codex/` 中的 `pool_judgments.json`、逐候选 checkpoint、审计表、paired task-level 统计与至少 20% human-check subsample。原始全文仍只保存在本地 cache，不进 Git。
 - 解释限制：首轮裁判是单一 Codex 模型；在人工校准子样本完成前，precision 只能视为预注册口径下的模型裁判估计，不能作为最终人工确认真值。
+
+## 修正案 A5：web-native 候选的 PDF 证据回填（裁判重跑前冻结）
+
+首轮 live 审计发现 `bare_agent` 的部分推荐以 ACL Anthology / CEUR web-native ID 或 URL 形式返回，OpenAlex live resolver 无法解析；若直接标记 unavailable，会把“评测器解析能力不足”误判为该臂质量差。为避免这一臂相关 adjudication bias，`eval.run_e4_pool_audit` 在正式采用裁判结果前增加受限 PDF 回填：仅对 `aclanthology.org` 与 `ceur-ws.org` 的既有候选 URL/ID 抓取 PDF，用本地 `pdftotext` 提取全文，证据包标记 `acl_pdf` / `ceur_pdf`。该 fallback 只服务于裁判侧证据获取，不改变被测系统的工具能力；证据 hash 变化会使旧 checkpoint 自动失效并重判。

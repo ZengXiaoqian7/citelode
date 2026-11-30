@@ -15,9 +15,13 @@ import json
 import math
 import random
 import re
+import subprocess
 import sys
+import tempfile
 import threading
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from html import unescape
 from pathlib import Path
 from statistics import mean
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -109,6 +113,110 @@ def canonicalize_lenient(backend: Any, ids: Sequence[str]) -> Tuple[List[str], D
     return out, warnings
 
 
+def _fetch_bytes(url: str, cache_file: Path, *, timeout: float = 30.0) -> Optional[bytes]:
+    if cache_file.is_file() and cache_file.stat().st_size > 0:
+        return cache_file.read_bytes()
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "citelode-e4-adjudication/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = resp.read()
+    except Exception:
+        return None
+    if payload:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_bytes(payload)
+    return payload or None
+
+
+def web_pdf_candidate(paper_id: str) -> Optional[Tuple[str, str]]:
+    """Return `(kind, pdf_url)` for ACL Anthology / CEUR web-native identifiers."""
+    acl_id = None
+    if paper_id.startswith("aclanthology:"):
+        acl_id = paper_id.split(":", 1)[1].strip().strip("/")
+    elif "aclanthology.org/" in paper_id:
+        acl_id = paper_id.split("aclanthology.org/", 1)[1].strip().strip("/")
+        acl_id = acl_id[:-4] if acl_id.endswith(".pdf") else acl_id
+    if acl_id and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.\-]*", acl_id):
+        return "acl", f"https://aclanthology.org/{acl_id}.pdf"
+    if paper_id.startswith("ceur-ws:"):
+        rest = paper_id.split(":", 1)[1].strip().strip("/")
+        if re.fullmatch(r"Vol-[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+", rest):
+            return "ceur", f"https://ceur-ws.org/{rest}.pdf"
+    return None
+
+
+def acquire_web_pdf_evidence(paper_id: str, cache_root: Path) -> Optional[Dict[str, Any]]:
+    cand = web_pdf_candidate(paper_id)
+    if cand is None:
+        return None
+    kind, pdf_url = cand
+    safe = re.sub(r"[^A-Za-z0-9_.\-]", "_", paper_id)
+    pdf_path = cache_root / f"{safe}.pdf"
+    payload = _fetch_bytes(pdf_url, pdf_path)
+    if payload is None:
+        return None
+    txt_path = cache_root / f"{safe}.txt"
+    if txt_path.is_file() and txt_path.stat().st_size > 0:
+        text = txt_path.read_text(encoding="utf-8", errors="replace")
+    else:
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".pdf") as tmp:
+                tmp.write(payload)
+                tmp.flush()
+                proc = subprocess.run(
+                    ["pdftotext", "-layout", tmp.name, "-"],
+                    capture_output=True,
+                    check=False,
+                    timeout=45,
+                )
+            if proc.returncode != 0 or not proc.stdout.strip():
+                return None
+            text = proc.stdout.decode("utf-8", errors="replace")
+        except Exception:
+            return None
+        text = re.sub(r"\f", "\n\n", text)
+        text = re.sub(r"[ \t]+", " ", text)
+        text = re.sub(r"\n{3,}", "\n\n", text).strip()
+        if len(text) < 1000:
+            return None
+        txt_path.write_text(text, encoding="utf-8")
+    title = paper_id
+    authors: List[str] = []
+    year = None
+    venue = ""
+    abstract = ""
+    if kind == "acl":
+        page_url = pdf_url[:-4] + "/"
+        html_bytes = _fetch_bytes(page_url, cache_root / f"{safe}.html")
+        if html_bytes:
+            html = html_bytes.decode("utf-8", errors="replace")
+            def meta(name: str) -> str:
+                m = re.search(
+                    rf'<meta[^>]+name=["\']{re.escape(name)}["\'][^>]+content=["\']([^"\']+)["\']',
+                    html,
+                    flags=re.IGNORECASE,
+                )
+                return unescape(m.group(1)).strip() if m else ""
+            title = meta("citation_title") or title
+            authors = [unescape(x).strip() for x in re.findall(r'<meta[^>]+name=["\']citation_author["\'][^>]+content=["\']([^"\']+)["\']', html, flags=re.IGNORECASE)]
+            venue = meta("citation_conference_title") or meta("citation_journal_title")
+            abstract = meta("citation_abstract")
+            date = meta("citation_publication_date") or meta("citation_online_date")
+            ym = re.search(r"(19|20)\d{2}", date)
+            if ym:
+                year = int(ym.group(0))
+    return {
+        "kind": kind,
+        "pdf_url": pdf_url,
+        "text": text,
+        "title": title,
+        "authors": authors[:8],
+        "year": year,
+        "venue": venue,
+        "abstract": abstract,
+    }
+
+
 def build_live_evidence_packet(
     backend: Any,
     paper_id: str,
@@ -147,6 +255,12 @@ def build_live_evidence_packet(
         text_scope = "unavailable"
         usable = []
 
+    pdf_fallback = None
+    if text_scope != "fulltext":
+        pdf_fallback = acquire_web_pdf_evidence(paper_id, Path("data/cache/e4_judge_pdf"))
+        if pdf_fallback is not None:
+            text_scope = "fulltext"
+
     rendered: List[str] = []
     current_sec = None
     buf: List[str] = []
@@ -162,6 +276,8 @@ def build_live_evidence_packet(
     if current_sec is not None and buf:
         rendered.append(f"### [{current_sec}]\n" + "\n".join(buf))
     body = "\n\n".join(rendered)
+    if pdf_fallback is not None:
+        body = "### [PDF Full Text]\n" + pdf_fallback["text"]
     truncated = False
     if len(body) > max_chars:
         truncated = True
@@ -172,14 +288,15 @@ def build_live_evidence_packet(
     packet = {
         "paper_id": paper_id,
         "exists_in_snapshot": node is not None,
-        "title": node.title if node else paper_id,
-        "authors": list(node.authors[:8]) if node else [],
-        "year": node.year if node else None,
-        "venue": node.venue if node else "",
+        "title": (node.title if node else "") or (pdf_fallback or {}).get("title") or paper_id,
+        "authors": list(node.authors[:8]) if node else list((pdf_fallback or {}).get("authors") or []),
+        "year": (node.year if node else None) or (pdf_fallback or {}).get("year"),
+        "venue": (node.venue if node else "") or (pdf_fallback or {}).get("venue") or "",
         "work_type": node.work_type if node else "",
         "abstract": node.abstract if node else "",
         "text_scope": text_scope,
-        "passage_count": len(usable),
+        "passage_count": 1 if pdf_fallback is not None else len(usable),
+        "acquisition_method": (pdf_fallback or {}).get("kind") + "_pdf" if pdf_fallback is not None else "live_backend",
         "prompt_body_truncated": truncated,
         "rendered_sections_text": body,
         "metadata_error": metadata_error,

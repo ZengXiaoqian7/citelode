@@ -1,4 +1,4 @@
-from eval.run_e4_pool_audit import exact_signflip_p, score_runs
+from eval.run_e4_pool_audit import exact_signflip_p, score_runs, web_pdf_candidate
 
 
 def test_exact_signflip_extremes():
@@ -27,3 +27,10 @@ def test_score_runs_task_level_precision_and_delta():
     assert scored["comparison"]["n_tasks"] == 1
     assert scored["comparison"]["precision_delta_mean"] == 0.0
     assert scored["comparison"]["tool_call_delta_mean"] == -1.0
+
+
+def test_web_pdf_candidate_resolution():
+    assert web_pdf_candidate("aclanthology:D12-1048") == ("acl", "https://aclanthology.org/D12-1048.pdf")
+    assert web_pdf_candidate("https://aclanthology.org/2024.eacl-srw.22") == ("acl", "https://aclanthology.org/2024.eacl-srw.22.pdf")
+    assert web_pdf_candidate("ceur-ws:Vol-1365/paper6") == ("ceur", "https://ceur-ws.org/Vol-1365/paper6.pdf")
+    assert web_pdf_candidate("oa:W123") is None
