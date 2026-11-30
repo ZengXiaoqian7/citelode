@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W2251370197",
+  "title": "Boosting Open Information Extraction with Noun-Based Relations",
+  "year": 2014,
+  "venue": "Language Resources and Evaluation Conference (LREC)",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "718911a1078cf0911bbb12eeabcceb0697d003cdeb3c226bf9677273933816c1",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "we present a novel Open IE approach that extracts relations expressed in noun compounds"
+    },
+    {
+      "condition": "C2: Includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "detection of NCs and ANs, interpretation of these compounds in view of corpus enrichment and extraction of relations from the enriched corpus"
+    }
+  ],
+  "rationale": "The paper proposes its own Open IE approach for relations expressed in noun compounds and adjective-noun pairs, directly addressing both conditions. Although only the abstract is available, it also reports a prototype evaluation of the proposal's impact on two existing Open IE extractors.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17928,
+  "judge_completion_tokens": 258,
+  "metadata_error": null,
+  "passage_error": null
+}

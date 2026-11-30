@@ -1,0 +1,168 @@
+{
+  "verdict_counts": {
+    "UNVERIFIABLE_ABS_ONLY": 9,
+    "STRICT_VALID": 79,
+    "PARTIAL_ONLY": 34,
+    "MISATTRIBUTION_TRAP": 9
+  },
+  "text_scope_counts": {
+    "abstract_only": 13,
+    "fulltext": 117,
+    "unavailable": 1
+  },
+  "arms": {
+    "bare_agent": {
+      "n_tasks": 16,
+      "mean_strict_precision": 0.8039434523809523,
+      "mean_conditional_nonempty_precision": 0.8039434523809523,
+      "mean_precision_at_5": 0.8604166666666667,
+      "mean_trap_rate": 0.035590277777777776,
+      "mean_verified_yield": 2.9375,
+      "mean_relative_pooled_recall": 0.6949900793650794,
+      "mean_elapsed_ms": 157990.678125,
+      "mean_api_total_tokens": 94518.9375,
+      "mean_api_cost_usd": 0.42143395,
+      "mean_tool_calls": 8.0625
+    },
+    "ours_full": {
+      "n_tasks": 16,
+      "mean_strict_precision": 0.7082908411033411,
+      "mean_conditional_nonempty_precision": 0.7082908411033411,
+      "mean_precision_at_5": 0.8104166666666667,
+      "mean_trap_rate": 0.037951631701631704,
+      "mean_verified_yield": 4.0625,
+      "mean_relative_pooled_recall": 0.8652777777777778,
+      "mean_elapsed_ms": 132410.38125,
+      "mean_api_total_tokens": 115778.125,
+      "mean_api_cost_usd": 0.3516653,
+      "mean_tool_calls": 6.375
+    }
+  },
+  "comparison": {
+    "contrast": "ours_full - bare_agent",
+    "n_tasks": 16,
+    "precision_delta_mean": -0.09565261127761127,
+    "precision_delta_ci95": [
+      -0.216,
+      0.019
+    ],
+    "precision_exact_signflip_p": 0.1533203125,
+    "elapsed_ms_delta_mean": -25580.296875,
+    "api_cost_delta_mean": -0.06976864999999996,
+    "tool_call_delta_mean": -1.6875,
+    "task_deltas": [
+      {
+        "task_id": "e4_n01_singable_lyrics_melody",
+        "precision_delta": 0.33333333333333337,
+        "elapsed_ms_delta": -23462.33,
+        "api_cost_delta": -0.14270799999999995,
+        "tool_call_delta": -2.0
+      },
+      {
+        "task_id": "e4_n02_long_history_reading_comprehension",
+        "precision_delta": 0.05555555555555555,
+        "elapsed_ms_delta": -912922.21,
+        "api_cost_delta": -0.5591248000000001,
+        "tool_call_delta": -11.0
+      },
+      {
+        "task_id": "e4_n03_multi_constraint_retrieval_queries",
+        "precision_delta": 0.0,
+        "elapsed_ms_delta": 83306.56,
+        "api_cost_delta": 0.10260319999999995,
+        "tool_call_delta": 2.0
+      },
+      {
+        "task_id": "e4_n04_tokenizer_free_byte_lm",
+        "precision_delta": 0.04166666666666663,
+        "elapsed_ms_delta": -41395.05999999998,
+        "api_cost_delta": -0.2888103999999999,
+        "tool_call_delta": -4.0
+      },
+      {
+        "task_id": "e4_n05_sequential_solver_configuration",
+        "precision_delta": -0.5,
+        "elapsed_ms_delta": 110671.76999999999,
+        "api_cost_delta": 0.27968800000000016,
+        "tool_call_delta": 5.0
+      },
+      {
+        "task_id": "e4_n06_retrieved_code_position_completion",
+        "precision_delta": 0.0,
+        "elapsed_ms_delta": 18898.67,
+        "api_cost_delta": -0.12055680000000002,
+        "tool_call_delta": 0.0
+      },
+      {
+        "task_id": "e4_n07_lipschitz_dynamics_model",
+        "precision_delta": 0.14423076923076927,
+        "elapsed_ms_delta": 47664.70999999999,
+        "api_cost_delta": -0.15265840000000003,
+        "tool_call_delta": -4.0
+      },
+      {
+        "task_id": "e4_n08_emulated_tool_execution_agent_risk",
+        "precision_delta": 0.0,
+        "elapsed_ms_delta": 2302.7100000000064,
+        "api_cost_delta": -0.0686576,
+        "tool_call_delta": -2.0
+      },
+      {
+        "task_id": "e4_n09_rl_multihop_spurious_success",
+        "precision_delta": -0.3333333333333333,
+        "elapsed_ms_delta": 6347.009999999995,
+        "api_cost_delta": -0.06978480000000004,
+        "tool_call_delta": -3.0
+      },
+      {
+        "task_id": "e4_n10_contrastive_sentence_false_negatives",
+        "precision_delta": -0.015873015873015817,
+        "elapsed_ms_delta": 39127.029999999984,
+        "api_cost_delta": -0.1358256,
+        "tool_call_delta": -1.0
+      },
+      {
+        "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+        "precision_delta": -0.33333333333333337,
+        "elapsed_ms_delta": 26460.520000000004,
+        "api_cost_delta": 0.04222720000000002,
+        "tool_call_delta": 0.0
+      },
+      {
+        "task_id": "e4_n12_open_ie_beyond_verbs",
+        "precision_delta": -0.6363636363636364,
+        "elapsed_ms_delta": 139147.33,
+        "api_cost_delta": 0.2666232000000003,
+        "tool_call_delta": 12.0
+      },
+      {
+        "task_id": "e4_n13_incontext_example_order",
+        "precision_delta": -0.11965811965811957,
+        "elapsed_ms_delta": 32918.25,
+        "api_cost_delta": -0.08831359999999999,
+        "tool_call_delta": -5.0
+      },
+      {
+        "task_id": "e4_n14_backdoor_epochs_accuracy_tradeoff",
+        "precision_delta": 0.0,
+        "elapsed_ms_delta": 13686.850000000006,
+        "api_cost_delta": -0.018963199999999986,
+        "tool_call_delta": 1.0
+      },
+      {
+        "task_id": "e4_n15_integrated_gradients_interpolation",
+        "precision_delta": -0.16666666666666669,
+        "elapsed_ms_delta": 49146.72,
+        "api_cost_delta": -0.12212480000000003,
+        "tool_call_delta": -2.0
+      },
+      {
+        "task_id": "e4_n16_relaxed_l0_structured_pruning",
+        "precision_delta": 0.0,
+        "elapsed_ms_delta": -1183.280000000028,
+        "api_cost_delta": -0.039911999999999836,
+        "tool_call_delta": -13.0
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n03_multi_constraint_retrieval_queries",
+  "paper_id": "oa:W7225129434",
+  "title": "ProSearch: Benchmarking Multi-Constraint Protocol Retrieval in Experimental Science",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 588,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "b76c62d808424f4acdeda9132a98d87ae7ec40539145ca70f1d6db3c25181184",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: studies current retrieval systems",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.1 Experimental Setup",
+      "verbatim_quote": "We evaluate 19 retrievers on ProSearch, spanning sparse lexical retrieval, general dense retrieval, scientific retrieval, and reasoning-oriented retrieval."
+    },
+    {
+      "condition": "C2: queries contain multiple constraints",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "3–5 explicit constraints per query, including numerical and negation constraints."
+    }
+  ],
+  "rationale": "The paper introduces a multi-constraint retrieval benchmark and conducts its own empirical evaluation of 19 existing retrievers on it. Its queries contain multiple explicit constraints, and its analysis examines how well the systems satisfy those constraints jointly.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 34614,
+  "judge_completion_tokens": 219,
+  "metadata_error": null,
+  "passage_error": null
+}

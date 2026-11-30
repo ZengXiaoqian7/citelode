@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W3212603771",
+  "title": "Discretized Integrated Gradients for Explaining Language Models",
+  "year": 2021,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 158,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "896b0624220290fe66390f143396463aac404d046e56cd43a9412f0f8cdd46ff",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Results > 4.1 Performance Comparison > Comparison with baselines.",
+      "verbatim_quote": "DIG consistently outperforms the baselines on eight of the settings."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Results > 4.1 Performance Comparison > Comparison with baselines.",
+      "verbatim_quote": "our proposed interpolation strategies for DIG is able to considerably reduce the word-approximation error in the interpolated paths"
+    }
+  ],
+  "rationale": "The paper proposes DIG and two interpolation strategies as its own improvement to integrated gradients for text, then evaluates them against IG across language models and sentiment datasets. The strategies place interpolation points closer to vocabulary embeddings to support more faithful gradient computation; the experiments show lower word-approximation error and generally better explanation metrics, although they do not directly measure gradient accuracy against ground truth or establish causality.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29113,
+  "judge_completion_tokens": 286,
+  "metadata_error": null,
+  "passage_error": null
+}

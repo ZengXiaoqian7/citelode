@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W4379089709",
+  "title": "Let's Verify Step by Step",
+  "year": 2024,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 114,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "6ddbda02c9804fdf7dd846d6cf95e14a0d498ba74d815aa38a11ac12a7a7329e",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reinforcement learning models for multi-hop reasoning",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "2 Methods > 2.1 Scope",
+      "verbatim_quote": "We do not attempt to improve the generator with reinforcement learning (RL)."
+    },
+    {
+      "condition": "C2: An agent erroneously correlates a successful outcome with irrelevant or coincidental actions",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Small-scale Synthetic Supervision",
+      "verbatim_quote": "final-answer grading will provide positive labels to spurious solutions that reach the correct final answer despite incorrect reasoning"
+    }
+  ],
+  "rationale": "The paper studies reward models for multi-step mathematical reasoning, but explicitly excludes reinforcement-learning training of its generator and evaluates reward models through best-of-N search. Its own experiments address a related false-positive problem in outcome supervision, but do not establish an RL agent learning an erroneous association between success and irrelevant or coincidental actions.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27649,
+  "judge_completion_tokens": 324,
+  "metadata_error": null,
+  "passage_error": null
+}

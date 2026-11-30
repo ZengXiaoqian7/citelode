@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n03_multi_constraint_retrieval_queries",
+  "paper_id": "oa:W4416034679",
+  "title": "MultiConIR: Towards Multi-Condition Information Retrieval",
+  "year": 2025,
+  "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 268,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e873b91632fe3df0bf4dde865954d56e85fa721155a1ab169231abfe4868ea0d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: studies current retrieval systems",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments",
+      "verbatim_quote": "We evaluate 15 representative retrieval and reranking models from diverse architectures and varying model sizes"
+    },
+    {
+      "condition": "C2: queries contain multiple constraints",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 MultiConIR > 3.3 Evaluation Metrics > Complexity Robustness",
+      "verbatim_quote": "Queries range from query1 to query10, each progressively incorporating 1 to 10 conditions."
+    }
+  ],
+  "rationale": "The paper introduces a benchmark and conducts its own empirical evaluation of existing retrieval and reranking models, which directly matches the requested study. Its experiments test queries with multiple conditions and measure how performance changes as the number of conditions increases.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 37279,
+  "judge_completion_tokens": 221,
+  "metadata_error": null,
+  "passage_error": null
+}

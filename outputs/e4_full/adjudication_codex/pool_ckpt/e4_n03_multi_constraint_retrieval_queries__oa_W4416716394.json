@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n03_multi_constraint_retrieval_queries",
+  "paper_id": "oa:W4416716394",
+  "title": "ComLQ: Benchmarking Complex Logical Queries in Information Retrieval",
+  "year": 2025,
+  "venue": "AAAI Publications (The Association for the Advancement of Artificial Intelligence (AAAI))",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 92,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e671aa4bf1e6302723160e80ca367214c171851144d4d293360d795bd5fb9e2f",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Studies current retrieval systems",
+      "status": "MET_OWN_WORK",
+      "section_title": "Experiments > Retrieval Models",
+      "verbatim_quote": "we consider some LLM-based retrieval models, including HyDE ( Gao et al. 2023 ) , InteR ( Feng et al. 2024 ) , LameR ( Shen et al. 2024 ) , AGR ( Chen et al. 2024 ) , and PromptReps ( Zhuang et al. 2024 )"
+    },
+    {
+      "condition": "C2: Queries contain multiple constraints",
+      "status": "MET_OWN_WORK",
+      "section_title": "Dataset Construction > Data Synthesis > Subgraph-Guided Prompt Design",
+      "verbatim_quote": "Which actors starred in a film directed by Christopher Nolan but have never won an Oscar?"
+    }
+  ],
+  "rationale": "The paper introduces the ComLQ benchmark and conducts its own experiments on existing sparse, dense, and LLM-based retrieval systems across complex logical query types. Its queries combine constraints, including conjunction and negation, and its experiments analyze retrieval performance on those structures.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 25480,
+  "judge_completion_tokens": 282,
+  "metadata_error": null,
+  "passage_error": null
+}

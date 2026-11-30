@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W3035985817",
+  "title": "Lipschitz Recurrent Neural Networks",
+  "year": 2021,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 305,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "7b878ec3416ee63e8c74dd25b3029a3f1172bdfead7714f2878d7d3f3c7c7248",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Stability Analysis of Lipschitz Recurrent Units > Definition 1 .",
+      "verbatim_quote": "The presence of a Lipschitz nonlinearity in ( 1 ) plays an important role in our analysis. While we focus on \\tanh in our experiments, our proof is more general"
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Symmetric-Skew Hidden-to-Hidden Matrices > Proposition 1 .",
+      "verbatim_quote": "Vector fields of hidden states that are governed by Eq. ( 1 ) trained for simple pendulum dynamics."
+    }
+  ],
+  "rationale": "The paper's own recurrent model uses a Lipschitz nonlinearity in its stability analysis and experiments. Its pendulum experiment explicitly trains that model for simple pendulum dynamics, satisfying the requested dynamics-model learning condition.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 37325,
+  "judge_completion_tokens": 285,
+  "metadata_error": null,
+  "passage_error": null
+}

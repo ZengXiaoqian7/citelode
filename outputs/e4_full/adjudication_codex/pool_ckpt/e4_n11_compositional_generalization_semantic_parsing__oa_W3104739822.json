@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+  "paper_id": "oa:W3104739822",
+  "title": "COGS: A Compositional Generalization Challenge Based on Semantic Interpretation",
+  "year": 2020,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 46,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "83bdd8ea4ce50401f46d30c484ea65b95779862356aa92199e2fb7a9989f7082",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: compositional generalization in semantic parsing",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "we propose COGS, a COmpositional Generalization Challenge based on Semantic Interpretation, in which a model of language is expected to construct a semantic representation of a given English sentence (semantic parsing)"
+    },
+    {
+      "condition": "C2: impact of unseen local structures in program outputs",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "structural generalization (to novel combinations of familiar syntactic structures) poses greater difficulties than lexical generalization"
+    }
+  ],
+  "rationale": "The paper introduces and evaluates a semantic parsing dataset for compositional generalization, directly satisfying C1. Its own analysis reports the difficulty of novel input syntactic structures, but the supplied text does not establish an analysis of the impact of unseen local structures in program outputs.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 21134,
+  "judge_completion_tokens": 307,
+  "metadata_error": null,
+  "passage_error": null
+}

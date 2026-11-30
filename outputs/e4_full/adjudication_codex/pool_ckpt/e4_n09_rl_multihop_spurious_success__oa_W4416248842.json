@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W4416248842",
+  "title": "Reinforcing Multi-Turn Reasoning in LLM Agents via Fine-Grained Reward Structure and Credit Assignment",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 211,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "587072dfcc033a90513040546d0b9703e0952ff20363d10668b0cb3c35bddec4",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reinforcement learning models for multi-hop reasoning",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Experiments on Multi-Turn Search Agents > 6.3 Main Results",
+      "verbatim_quote": "Our MT-PPO consistently outperforms PPO-OR and PPO-MR in answer correctness across all datasets."
+    },
+    {
+      "condition": "C2: agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Credit Assignment for GRPO-Type Algorithms in Multi-Turn Tasks > 4.1 Preliminaries: GPRO",
+      "verbatim_quote": "the same advantage is assigned uniformly across the entire trajectory, without distinguishing the contributions of individual turns or tokens"
+    }
+  ],
+  "rationale": "The paper proposes and evaluates RL credit-assignment methods on multi-hop question-answering datasets. It discusses coarse credit assignment, but the supplied text does not establish that its agents learn a spurious association between successful outcomes and irrelevant or coincidental actions.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33205,
+  "judge_completion_tokens": 301,
+  "metadata_error": null,
+  "passage_error": null
+}

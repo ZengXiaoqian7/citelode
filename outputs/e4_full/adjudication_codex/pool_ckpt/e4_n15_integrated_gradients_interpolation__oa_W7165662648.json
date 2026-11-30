@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W7165662648",
+  "title": "Diffusion Integrated Gradients: Controllable Path Generation for Flexible Feature Attribution",
+  "year": 2026,
+  "venue": "Lecture notes in computer science",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 348,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "67e7c3cf69347c9ef4543e0d01d2b5994dba149d91a243a15b9c91bcdcead14e",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Quantitative Results",
+      "verbatim_quote": "Our approach consistently matches or surpasses the performance of existing baselines across various datasets and model architectures."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Experiments > 4.1 Experimental Setup > Evaluation Metrics",
+      "verbatim_quote": "The DiffID score captures the gap between the two AUCs, offering a unified measure of both sensitivity and selectivity, where higher values indicate more faithful and discriminative attributions."
+    }
+  ],
+  "rationale": "DiffIG is the paper's own path-based attribution method, and its experiments report improved attribution faithfulness over an integrated gradients baseline. Although its training data use nonlinear interpolation paths, the reported experiments evaluate attribution faithfulness rather than establishing that the interpolation strategy improves the accuracy of the gradients themselves.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 36298,
+  "judge_completion_tokens": 326,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W4386794616",
+  "title": "DebCSE: Rethinking Unsupervised Contrastive Sentence Embedding Learning in the Debiasing Perspective",
+  "year": 2023,
+  "venue": "ACM International Conference on Information and Knowledge Management (CIKM)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 151,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "d8a4bd7b35c142161d8f6ee653bc0b9abe7466aff8e2213cf5e495c3a5e835cc",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: contrastive learning fine-tunes sentence representations",
+      "status": "MET_OWN_WORK",
+      "section_title": "5. Experiments > 5.1. Setups > Implementation Details",
+      "verbatim_quote": "Those models start from the pre-trained checkpoints of BERT-uncased ( Devlin et al., 2018 ) and RoBERTa-cased ( Liu et al., 2019 ) on Wiki-1M."
+    },
+    {
+      "condition": "C2: in-batch negatives may be similar to positive examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "4. Our Proposed Method > 4.1. Negative Sampling by Inverse Propensity Weighting Probability > Negative Candidates Pool",
+      "verbatim_quote": "For those x_{j} with too high semantic similarity with x_{i} , they have much higher probability of being the “false negatives” introducing noise into the model."
+    }
+  ],
+  "rationale": "DebCSE is the paper’s own contrastive sentence-embedding method, trained from pretrained BERT and RoBERTa checkpoints and evaluated on STS tasks. Its loss retains random in-batch negatives, while its negative-sampling procedure addresses the risk that semantically similar sentences are false negatives; the paper does not establish that every retained in-batch negative is filtered.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28196,
+  "judge_completion_tokens": 327,
+  "metadata_error": null,
+  "passage_error": null
+}

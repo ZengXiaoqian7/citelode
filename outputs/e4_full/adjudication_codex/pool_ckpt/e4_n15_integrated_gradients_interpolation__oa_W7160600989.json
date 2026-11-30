@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W7160600989",
+  "title": "FRInGe: Distribution-Space Integrated Gradients with Fisher--Rao Geometry",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 536,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "e54399376d3b70d7b94f04d77d062d9211ace2d34490c6e7a4493166eeebfec0",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Experiments > 6.1 Comparison against baseline methods",
+      "verbatim_quote": "MAS-Ins ↑ | RN18 | 0.597±.015 | 0.601±.014 | 0.443±.015"
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix F Target-vs-Rest Fisher–Rao Specialization (FRInGe-B) > F.6 Empirical Comparisons > F.6.1 Matched 64-Image Quality–Latency Pilot",
+      "verbatim_quote": "FRInGe-B has the lowest median latency in this pilot ... However, it also has a larger completeness residual than FRInGe and IG."
+    }
+  ],
+  "rationale": "FRInGe is the authors’ own path-based integrated-gradients method, and its attribution magnitude alignment improves over IG in the reported comparison. It uses a Fisher–Rao interpolation schedule, but the experiments do not establish that interpolation improves gradient accuracy or numerical integration accuracy over IG; the matched pilot reports a larger completeness residual for FRInGe and FRInGe-B than for IG-300.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 36477,
+  "judge_completion_tokens": 371,
+  "metadata_error": null,
+  "passage_error": null
+}

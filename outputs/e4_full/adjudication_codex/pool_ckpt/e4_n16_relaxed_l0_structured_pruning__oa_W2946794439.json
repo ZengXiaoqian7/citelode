@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W2946794439",
+  "title": "Analyzing Multi-Head Self-Attention: Specialized Heads Do the Heavy Lifting, the Rest Can Be Pruned",
+  "year": 2019,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 157,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "5440257a3fdecbcbad74814334fe9dec94c04466ebd3d9119c514ab89a00e62a",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Pruning Attention Heads > 6.1 Method",
+      "verbatim_quote": "Now the sum of the probabilities of heads being non-zero can be used as a relaxation of the L_{0} norm"
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Pruning Attention Heads > 6.3 Pruning all types of attention heads > 6.3.1 Quantitative results: BLEU score",
+      "verbatim_quote": "We can also prune more than half of all heads in the model and lose no more than 0.25 BLEU."
+    }
+  ],
+  "rationale": "The authors propose their own structured head-pruning method using hard-concrete stochastic gates and a relaxed L0 regularizer, adapting an earlier weight-pruning approach. Their experiments prune Transformer encoder-decoder models for neural machine translation, including decoder self-attention heads that function as a target-side language model; the evaluated models are conditional translation models rather than standalone language models.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26110,
+  "judge_completion_tokens": 320,
+  "metadata_error": null,
+  "passage_error": null
+}

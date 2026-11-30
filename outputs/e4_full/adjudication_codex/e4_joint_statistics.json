@@ -1,0 +1,366 @@
+{
+  "contrast": "ours_full - bare_agent",
+  "families": {
+    "quality": [
+      {
+        "metric": "strict_precision",
+        "label": "primary strict precision",
+        "direction_better": "higher",
+        "bare_mean": 0.8039434523809523,
+        "ours_mean": 0.7082908411033411,
+        "delta_mean": -0.09565261127761127,
+        "ci95": [
+          -0.216,
+          0.019
+        ],
+        "exact_signflip_p": 0.1533203125,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": 0.33333333333333337,
+          "e4_n02_long_history_reading_comprehension": 0.05555555555555555,
+          "e4_n03_multi_constraint_retrieval_queries": 0.0,
+          "e4_n04_tokenizer_free_byte_lm": 0.04166666666666663,
+          "e4_n05_sequential_solver_configuration": -0.5,
+          "e4_n06_retrieved_code_position_completion": 0.0,
+          "e4_n07_lipschitz_dynamics_model": 0.14423076923076927,
+          "e4_n08_emulated_tool_execution_agent_risk": 0.0,
+          "e4_n09_rl_multihop_spurious_success": -0.3333333333333333,
+          "e4_n10_contrastive_sentence_false_negatives": -0.015873015873015817,
+          "e4_n11_compositional_generalization_semantic_parsing": -0.33333333333333337,
+          "e4_n12_open_ie_beyond_verbs": -0.6363636363636364,
+          "e4_n13_incontext_example_order": -0.11965811965811957,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 0.0,
+          "e4_n15_integrated_gradients_interpolation": -0.16666666666666669,
+          "e4_n16_relaxed_l0_structured_pruning": 0.0
+        },
+        "holm_p_within_family": 0.4599609375
+      },
+      {
+        "metric": "precision_at_5",
+        "label": "precision@5",
+        "direction_better": "higher",
+        "bare_mean": 0.8604166666666667,
+        "ours_mean": 0.8104166666666667,
+        "delta_mean": -0.05,
+        "ci95": [
+          -0.1438,
+          0.0396
+        ],
+        "exact_signflip_p": 0.390625,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": 0.33333333333333337,
+          "e4_n02_long_history_reading_comprehension": 0.0,
+          "e4_n03_multi_constraint_retrieval_queries": 0.0,
+          "e4_n04_tokenizer_free_byte_lm": 0.0,
+          "e4_n05_sequential_solver_configuration": -0.5,
+          "e4_n06_retrieved_code_position_completion": 0.0,
+          "e4_n07_lipschitz_dynamics_model": 0.0,
+          "e4_n08_emulated_tool_execution_agent_risk": 0.0,
+          "e4_n09_rl_multihop_spurious_success": -0.20000000000000007,
+          "e4_n10_contrastive_sentence_false_negatives": 0.19999999999999996,
+          "e4_n11_compositional_generalization_semantic_parsing": -0.33333333333333337,
+          "e4_n12_open_ie_beyond_verbs": -0.19999999999999996,
+          "e4_n13_incontext_example_order": 0.0,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 0.0,
+          "e4_n15_integrated_gradients_interpolation": -0.09999999999999998,
+          "e4_n16_relaxed_l0_structured_pruning": 0.0
+        },
+        "holm_p_within_family": 0.78125
+      },
+      {
+        "metric": "misattribution_trap_rate",
+        "label": "trap rate",
+        "direction_better": "lower",
+        "bare_mean": 0.035590277777777776,
+        "ours_mean": 0.037951631701631704,
+        "delta_mean": 0.0023613539238539257,
+        "ci95": [
+          -0.062,
+          0.0686
+        ],
+        "exact_signflip_p": 0.9375,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": 0.0,
+          "e4_n02_long_history_reading_comprehension": 0.16666666666666666,
+          "e4_n03_multi_constraint_retrieval_queries": 0.0,
+          "e4_n04_tokenizer_free_byte_lm": 0.0,
+          "e4_n05_sequential_solver_configuration": 0.0,
+          "e4_n06_retrieved_code_position_completion": 0.0,
+          "e4_n07_lipschitz_dynamics_model": -0.125,
+          "e4_n08_emulated_tool_execution_agent_risk": 0.0,
+          "e4_n09_rl_multihop_spurious_success": -0.3333333333333333,
+          "e4_n10_contrastive_sentence_false_negatives": 0.0,
+          "e4_n11_compositional_generalization_semantic_parsing": 0.0,
+          "e4_n12_open_ie_beyond_verbs": 0.36363636363636365,
+          "e4_n13_incontext_example_order": -0.03418803418803418,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 0.0,
+          "e4_n15_integrated_gradients_interpolation": 0.0,
+          "e4_n16_relaxed_l0_structured_pruning": 0.0
+        },
+        "holm_p_within_family": 0.9375
+      }
+    ],
+    "coverage": [
+      {
+        "metric": "strict_valid_count",
+        "label": "verified yield",
+        "direction_better": "higher",
+        "bare_mean": 2.9375,
+        "ours_mean": 4.0625,
+        "delta_mean": 1.125,
+        "ci95": [
+          0.375,
+          2.0
+        ],
+        "exact_signflip_p": 0.02734375,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": 0.0,
+          "e4_n02_long_history_reading_comprehension": 0.0,
+          "e4_n03_multi_constraint_retrieval_queries": 3.0,
+          "e4_n04_tokenizer_free_byte_lm": 2.0,
+          "e4_n05_sequential_solver_configuration": 0.0,
+          "e4_n06_retrieved_code_position_completion": 0.0,
+          "e4_n07_lipschitz_dynamics_model": 5.0,
+          "e4_n08_emulated_tool_execution_agent_risk": 0.0,
+          "e4_n09_rl_multihop_spurious_success": -1.0,
+          "e4_n10_contrastive_sentence_false_negatives": 1.0,
+          "e4_n11_compositional_generalization_semantic_parsing": 1.0,
+          "e4_n12_open_ie_beyond_verbs": -1.0,
+          "e4_n13_incontext_example_order": 2.0,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 0.0,
+          "e4_n15_integrated_gradients_interpolation": 2.0,
+          "e4_n16_relaxed_l0_structured_pruning": 4.0
+        },
+        "holm_p_within_family": 0.03515625
+      },
+      {
+        "metric": "relative_pooled_recall",
+        "label": "relative pooled recall",
+        "direction_better": "higher",
+        "bare_mean": 0.6949900793650794,
+        "ours_mean": 0.8652777777777778,
+        "delta_mean": 0.17028769841269842,
+        "ci95": [
+          0.0601,
+          0.2871
+        ],
+        "exact_signflip_p": 0.017578125,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": 0.0,
+          "e4_n02_long_history_reading_comprehension": 0.0,
+          "e4_n03_multi_constraint_retrieval_queries": 0.6,
+          "e4_n04_tokenizer_free_byte_lm": 0.2857142857142857,
+          "e4_n05_sequential_solver_configuration": 0.0,
+          "e4_n06_retrieved_code_position_completion": 0.0,
+          "e4_n07_lipschitz_dynamics_model": 0.4166666666666667,
+          "e4_n08_emulated_tool_execution_agent_risk": 0.0,
+          "e4_n09_rl_multihop_spurious_success": -0.20000000000000007,
+          "e4_n10_contrastive_sentence_false_negatives": 0.16666666666666674,
+          "e4_n11_compositional_generalization_semantic_parsing": 0.5,
+          "e4_n12_open_ie_beyond_verbs": -0.11111111111111116,
+          "e4_n13_incontext_example_order": 0.16666666666666674,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 0.0,
+          "e4_n15_integrated_gradients_interpolation": 0.4,
+          "e4_n16_relaxed_l0_structured_pruning": 0.5
+        },
+        "holm_p_within_family": 0.03515625
+      },
+      {
+        "metric": "recommended_count",
+        "label": "recommended count",
+        "direction_better": "descriptive",
+        "bare_mean": 4.25,
+        "ours_mean": 6.5,
+        "delta_mean": 2.25,
+        "ci95": [
+          1.0,
+          3.625
+        ],
+        "exact_signflip_p": 0.00732421875,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": -1.0,
+          "e4_n02_long_history_reading_comprehension": -3.0,
+          "e4_n03_multi_constraint_retrieval_queries": 3.0,
+          "e4_n04_tokenizer_free_byte_lm": 2.0,
+          "e4_n05_sequential_solver_configuration": 1.0,
+          "e4_n06_retrieved_code_position_completion": 0.0,
+          "e4_n07_lipschitz_dynamics_model": 5.0,
+          "e4_n08_emulated_tool_execution_agent_risk": 0.0,
+          "e4_n09_rl_multihop_spurious_success": 3.0,
+          "e4_n10_contrastive_sentence_false_negatives": 2.0,
+          "e4_n11_compositional_generalization_semantic_parsing": 2.0,
+          "e4_n12_open_ie_beyond_verbs": 6.0,
+          "e4_n13_incontext_example_order": 4.0,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 0.0,
+          "e4_n15_integrated_gradients_interpolation": 8.0,
+          "e4_n16_relaxed_l0_structured_pruning": 4.0
+        },
+        "holm_p_within_family": 0.02197265625
+      }
+    ],
+    "efficiency": [
+      {
+        "metric": "elapsed_ms",
+        "label": "elapsed ms",
+        "direction_better": "lower",
+        "bare_mean": 157990.678125,
+        "ours_mean": 132410.38125,
+        "delta_mean": -25580.296875,
+        "ci95": [
+          -153568.4969,
+          51332.7481
+        ],
+        "exact_signflip_p": 0.993560791015625,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": -23462.33,
+          "e4_n02_long_history_reading_comprehension": -912922.21,
+          "e4_n03_multi_constraint_retrieval_queries": 83306.56,
+          "e4_n04_tokenizer_free_byte_lm": -41395.05999999998,
+          "e4_n05_sequential_solver_configuration": 110671.76999999999,
+          "e4_n06_retrieved_code_position_completion": 18898.67,
+          "e4_n07_lipschitz_dynamics_model": 47664.70999999999,
+          "e4_n08_emulated_tool_execution_agent_risk": 2302.7100000000064,
+          "e4_n09_rl_multihop_spurious_success": 6347.009999999995,
+          "e4_n10_contrastive_sentence_false_negatives": 39127.029999999984,
+          "e4_n11_compositional_generalization_semantic_parsing": 26460.520000000004,
+          "e4_n12_open_ie_beyond_verbs": 139147.33,
+          "e4_n13_incontext_example_order": 32918.25,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 13686.850000000006,
+          "e4_n15_integrated_gradients_interpolation": 49146.72,
+          "e4_n16_relaxed_l0_structured_pruning": -1183.280000000028
+        },
+        "holm_p_within_family": 1.0
+      },
+      {
+        "metric": "api_cost_usd",
+        "label": "API cost USD",
+        "direction_better": "lower",
+        "bare_mean": 0.42143395,
+        "ours_mean": 0.3516653,
+        "delta_mean": -0.06976864999999996,
+        "ci95": [
+          -0.165,
+          0.025
+        ],
+        "exact_signflip_p": 0.1834716796875,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": -0.14270799999999995,
+          "e4_n02_long_history_reading_comprehension": -0.5591248000000001,
+          "e4_n03_multi_constraint_retrieval_queries": 0.10260319999999995,
+          "e4_n04_tokenizer_free_byte_lm": -0.2888103999999999,
+          "e4_n05_sequential_solver_configuration": 0.27968800000000016,
+          "e4_n06_retrieved_code_position_completion": -0.12055680000000002,
+          "e4_n07_lipschitz_dynamics_model": -0.15265840000000003,
+          "e4_n08_emulated_tool_execution_agent_risk": -0.0686576,
+          "e4_n09_rl_multihop_spurious_success": -0.06978480000000004,
+          "e4_n10_contrastive_sentence_false_negatives": -0.1358256,
+          "e4_n11_compositional_generalization_semantic_parsing": 0.04222720000000002,
+          "e4_n12_open_ie_beyond_verbs": 0.2666232000000003,
+          "e4_n13_incontext_example_order": -0.08831359999999999,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": -0.018963199999999986,
+          "e4_n15_integrated_gradients_interpolation": -0.12212480000000003,
+          "e4_n16_relaxed_l0_structured_pruning": -0.039911999999999836
+        },
+        "holm_p_within_family": 0.73388671875
+      },
+      {
+        "metric": "api_total_tokens",
+        "label": "API total tokens",
+        "direction_better": "lower",
+        "bare_mean": 94518.9375,
+        "ours_mean": 115778.125,
+        "delta_mean": 21259.1875,
+        "ci95": [
+          -34347.875,
+          87448.5
+        ],
+        "exact_signflip_p": 0.58502197265625,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": -14576.0,
+          "e4_n02_long_history_reading_comprehension": -126268.0,
+          "e4_n03_multi_constraint_retrieval_queries": 58548.0,
+          "e4_n04_tokenizer_free_byte_lm": -59533.0,
+          "e4_n05_sequential_solver_configuration": 134836.0,
+          "e4_n06_retrieved_code_position_completion": 2698.0,
+          "e4_n07_lipschitz_dynamics_model": 36806.0,
+          "e4_n08_emulated_tool_execution_agent_risk": -7750.0,
+          "e4_n09_rl_multihop_spurious_success": 14111.0,
+          "e4_n10_contrastive_sentence_false_negatives": 80530.0,
+          "e4_n11_compositional_generalization_semantic_parsing": 15910.0,
+          "e4_n12_open_ie_beyond_verbs": 409162.0,
+          "e4_n13_incontext_example_order": 5458.0,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 11385.0,
+          "e4_n15_integrated_gradients_interpolation": -29368.0,
+          "e4_n16_relaxed_l0_structured_pruning": -191802.0
+        },
+        "holm_p_within_family": 1.0
+      },
+      {
+        "metric": "tool_call_count",
+        "label": "tool calls",
+        "direction_better": "lower",
+        "bare_mean": 8.0625,
+        "ours_mean": 6.375,
+        "delta_mean": -1.6875,
+        "ci95": [
+          -4.4375,
+          1.125
+        ],
+        "exact_signflip_p": 0.2781982421875,
+        "n_tasks": 16,
+        "task_deltas": {
+          "e4_n01_singable_lyrics_melody": -2.0,
+          "e4_n02_long_history_reading_comprehension": -11.0,
+          "e4_n03_multi_constraint_retrieval_queries": 2.0,
+          "e4_n04_tokenizer_free_byte_lm": -4.0,
+          "e4_n05_sequential_solver_configuration": 5.0,
+          "e4_n06_retrieved_code_position_completion": 0.0,
+          "e4_n07_lipschitz_dynamics_model": -4.0,
+          "e4_n08_emulated_tool_execution_agent_risk": -2.0,
+          "e4_n09_rl_multihop_spurious_success": -3.0,
+          "e4_n10_contrastive_sentence_false_negatives": -1.0,
+          "e4_n11_compositional_generalization_semantic_parsing": 0.0,
+          "e4_n12_open_ie_beyond_verbs": 12.0,
+          "e4_n13_incontext_example_order": -5.0,
+          "e4_n14_backdoor_epochs_accuracy_tradeoff": 1.0,
+          "e4_n15_integrated_gradients_interpolation": -2.0,
+          "e4_n16_relaxed_l0_structured_pruning": -13.0
+        },
+        "holm_p_within_family": 0.8345947265625
+      }
+    ]
+  },
+  "micro": {
+    "bare_agent": {
+      "valid": 47,
+      "recommended": 68,
+      "micro_precision": 0.6911764705882353,
+      "total_cost_usd": 6.7429432,
+      "cost_per_valid_usd": 0.14346687659574467,
+      "total_elapsed_min": 42.1308475,
+      "minutes_per_valid": 0.8964010106382979
+    },
+    "ours_full": {
+      "valid": 65,
+      "recommended": 104,
+      "micro_precision": 0.625,
+      "total_cost_usd": 5.6266448,
+      "cost_per_valid_usd": 0.08656376615384616,
+      "total_elapsed_min": 35.309435,
+      "minutes_per_valid": 0.5432220769230769
+    }
+  },
+  "caveats": [
+    "single repeat per task; inference is task-level only",
+    "relative pooled recall is not absolute corpus recall",
+    "Codex judgments require human calibration before strong confirmatory claims"
+  ]
+}

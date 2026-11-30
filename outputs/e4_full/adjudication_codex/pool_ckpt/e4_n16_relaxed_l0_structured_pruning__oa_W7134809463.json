@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W7134809463",
+  "title": "Deterministic Differentiable Structured Pruning for Large Language Models",
+  "year": 2026,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 390,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "e8b5d9d2a598799b175f4f357444cf2701a2d0df4c93f6e9a4519bc900a0338a",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.1 Deterministic Differentiable Pruning",
+      "verbatim_quote": "we construct an annealed soft surrogate that is used when computing the augmented Lagrangian sparsity term"
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.2 Main Results > 5.2.1 Dense LLMs",
+      "verbatim_quote": "Table 2 reports pruning results on dense LLaMA models using WikiText-2 perplexity and mean zero-shot accuracy."
+    }
+  ],
+  "rationale": "The paper proposes DDP, its own structured pruning method, using an annealed deterministic surrogate for the L0 sparsity term; the hard-concrete relaxation is discussed as prior work. Its experiments apply DDP to transformer language models including LLaMA, pruning attention heads and MLP channels at 20% and 50% sparsity.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 41397,
+  "judge_completion_tokens": 277,
+  "metadata_error": null,
+  "passage_error": null
+}

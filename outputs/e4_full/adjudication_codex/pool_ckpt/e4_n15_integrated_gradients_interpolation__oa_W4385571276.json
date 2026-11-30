@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W4385571276",
+  "title": "Sequential Integrated Gradients: a simple but effective method for explaining language models",
+  "year": 2023,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 128,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "be4352e7b90f011ee6856b1ab8d0ed7031489b6faf79409f0f705e0ff51ccb55",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Experiments > 3.2 Results > Comparison with other feature attribution methods",
+      "verbatim_quote": "SIG significantly outperforms all other methods across most datasets and language models we used."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Experiments > 3.1 Experiments design",
+      "verbatim_quote": "These metrics mask the top or bottom 20 % important features, according to an attribution method, and measure by how much the prediction of the language model changes"
+    }
+  ],
+  "rationale": "The paper proposes its own IG variant that interpolates one word at a time and reports improved attribution performance over IG. Its experiments assess explanations through masking-based metrics, however, rather than directly establishing improved gradient accuracy.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26080,
+  "judge_completion_tokens": 308,
+  "metadata_error": null,
+  "passage_error": null
+}

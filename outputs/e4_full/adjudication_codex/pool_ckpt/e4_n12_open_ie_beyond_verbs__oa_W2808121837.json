@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W2808121837",
+  "title": "A Survey on Open Information Extraction",
+  "year": 2018,
+  "venue": "Research Explorer (The University of Manchester)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 136,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e6fbf2621e2e7d06812f1fd8ccff7359b8c249578d2188a3c1d51ed4bf2c696a",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": true,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "2 Open IE Systems > 2.1 Learning-based Systems",
+      "verbatim_quote": "OLLIE is the first Open IE approach to identify not only verb-based relations"
+    },
+    {
+      "condition": "C2: includes nouns adjectives or other parts of speech",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "2 Open IE Systems > 2.1 Learning-based Systems",
+      "verbatim_quote": "but also relationships mediated by nouns and adjectives"
+    }
+  ],
+  "rationale": "The paper is a survey, while the required conditions specify the paper's own proposed method and experiments. The relevant expansion to noun- and adjective-mediated relations is attributed to OLLIE, a system described in the survey, rather than established as this paper's own contribution.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 25614,
+  "judge_completion_tokens": 242,
+  "metadata_error": null,
+  "passage_error": null
+}

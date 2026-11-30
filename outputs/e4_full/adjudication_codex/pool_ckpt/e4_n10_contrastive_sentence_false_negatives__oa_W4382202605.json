@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W4382202605",
+  "title": "Instance Smoothed Contrastive Learning for Unsupervised Sentence Embedding",
+  "year": 2023,
+  "venue": "Proceedings of the AAAI Conference on Artificial Intelligence",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 141,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "f264dbf4faa76f1b3f8d57c2917beef82a9fde49736471ddd13c8cf28f83ee8a",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: contrastive learning fine-tunes sentence representations",
+      "status": "MET_OWN_WORK",
+      "section_title": "Method > Instance Smoothing Contrastive Sentence Embedding (IS-CSE)",
+      "verbatim_quote": "we add an additional contrastive loss whose augmented positive embeddings are smoothed"
+    },
+    {
+      "condition": "C2: in-batch negatives may be similar to positive examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "Introduction",
+      "verbatim_quote": "there may be some false negative pairs in an unsupervised setting"
+    }
+  ],
+  "rationale": "IS-CSE is the paper's own contrastive sentence embedding method, evaluated after fine-tuning pretrained encoders on unsupervised sentence data. Its training objective retains the instance-level in-batch contrastive loss, and the paper identifies false negatives as a motivation for smoothing positives with semantically similar embeddings.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26459,
+  "judge_completion_tokens": 283,
+  "metadata_error": null,
+  "passage_error": null
+}

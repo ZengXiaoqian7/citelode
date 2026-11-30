@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4393027562",
+  "title": "NovelQA: Benchmarking Question Answering on Documents Exceeding 200K Tokens",
+  "year": 2025,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 229,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "118e0d8f03844f7bfa9731c28b072ae2b35b283b98a94ca6e40c6180c31be3e8",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reading comprehension dataset for a snippet from a long story book",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Data > 3.1 Dataset Overview",
+      "verbatim_quote": "a novel text N and a question Q_i are combined to send into the model each time"
+    },
+    {
+      "condition": "C2: Requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix C Appendix > C.2 Data > C.2.2 Data Classification",
+      "verbatim_quote": "Questions requiring knowledge across multiple paragraphs, or even multiple chapters, to be solved."
+    }
+  ],
+  "rationale": "NovelQA is the authors' own novel-based question-answering dataset, and some of its questions require integrating evidence across multiple chapters. However, its documented task supplies a novel and questions rather than anchoring comprehension to a particular snippet; the multi-hop description does not establish that the necessary evidence is long history preceding such a snippet.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33960,
+  "judge_completion_tokens": 302,
+  "metadata_error": null,
+  "passage_error": null
+}

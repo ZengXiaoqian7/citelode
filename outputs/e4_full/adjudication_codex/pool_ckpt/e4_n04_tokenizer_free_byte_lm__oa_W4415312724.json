@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W4415312724",
+  "title": "From Bytes to Ideas: Language Modeling with Autoregressive U-Nets",
+  "year": 2025,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 377,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "34b5df38f9ed0f54ede6d5219a06df251b0be54bd5dd17c898f925d1d8a5bf4d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Method > 2.1 Autoregressive U-Net > 2.1.2 Generation",
+      "verbatim_quote": "At inference, generation is autoregressive: the byte-level stage is active at every step, while deeper stages activate less frequently according to the pooling pattern."
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Method > 2.2 Splitting Function",
+      "verbatim_quote": "Stage 1 processes raw bytes; Stage 2 pools at word boundaries (identified by the regex)"
+    }
+  ],
+  "rationale": "The paper proposes and evaluates AU-Net, a causal autoregressive language model that processes bytes and generates at the byte level. Its experiments use byte inputs rather than a conventional vocabulary tokenizer, although the model requires a predefined regex-based splitting function to select internal pooling boundaries.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 46605,
+  "judge_completion_tokens": 287,
+  "metadata_error": null,
+  "passage_error": null
+}

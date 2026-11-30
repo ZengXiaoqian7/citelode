@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W2509043545",
+  "title": "Demonyms and Compound Relational Nouns in Nominal Open IE",
+  "year": 2016,
+  "venue": "Automated Knowledge Base Construction",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "bf0fe45fd18844aa5c9e2b5bfeb2c3af2b42aaf1c4403890efdff9f74b7c53c9",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "We substantially improve the quality of Open IE from compound noun phrases"
+    },
+    {
+      "condition": "C2: includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "focusing on phenomena like demonyms and compound relational nouns"
+    }
+  ],
+  "rationale": "The paper's own contribution improves nominal Open IE by extracting relations from compound noun phrases, satisfying both conditions through nouns. The abstract also reports a comparison of the released RELNOUN 2.2 with RELNOUN 1.1, including gains in yield and precision.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17762,
+  "judge_completion_tokens": 278,
+  "metadata_error": null,
+  "passage_error": null
+}

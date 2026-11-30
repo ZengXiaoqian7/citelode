@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W3156636935",
+  "title": "SimCSE: Simple Contrastive Learning of Sentence Embeddings",
+  "year": 2021,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 264,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "a859470b6b6080aba8476fd8bfab547510fadd469ad59219a6165380d5a0043e",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: contrastive learning fine-tunes sentence representations",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Background: Contrastive Learning",
+      "verbatim_quote": "we encode input sentences using a pre-trained language model such as BERT ... or RoBERTa ... and then fine-tune all the parameters using the contrastive learning objective"
+    },
+    {
+      "condition": "C2: in-batch negatives may be similar to positive examples",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "Then we take other sentences in the same mini-batch as “negatives”"
+    }
+  ],
+  "rationale": "SimCSE is the paper’s own contrastive sentence-embedding method, and it fine-tunes pretrained encoders using in-batch negatives. The supplied text does not establish that those negatives are sometimes semantically similar to positive examples in its training data or experiments; treating other batch sentences as negatives alone does not verify that condition.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 34170,
+  "judge_completion_tokens": 311,
+  "metadata_error": null,
+  "passage_error": null
+}

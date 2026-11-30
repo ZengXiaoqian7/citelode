@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W2890045624",
+  "title": "WiRe57 : A Fine-Grained Benchmark for Open Information Extraction",
+  "year": 2019,
+  "venue": "Linguistic Annotation Workshop",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 98,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "004f30f2d30b1d5468f8bbe00070bcb530384b1655efe47aa19ec178ad9ca93d",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Expands open information extraction beyond verbs in the paper's own proposed method and experiments",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Conclusion",
+      "verbatim_quote": "we provide a manually crafted, tentative reference for the task"
+    },
+    {
+      "condition": "C2: Includes nouns, adjectives, or other parts of speech in the paper's own proposed method and experiments",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 WiRe57 > 3.3 Annotation guidelines",
+      "verbatim_quote": "Adjectives and other elements of meaning that can be easily separated from the noun phrase to create other tuples are so split."
+    }
+  ],
+  "rationale": "The paper's own benchmark and annotation guidelines cover information expressed through adjectives and noun phrases, but it does not propose or experimentally evaluate its own extraction method for those constructions. Its experiments assess existing extractors, so their techniques cannot be attributed to this paper.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 25799,
+  "judge_completion_tokens": 321,
+  "metadata_error": null,
+  "passage_error": null
+}

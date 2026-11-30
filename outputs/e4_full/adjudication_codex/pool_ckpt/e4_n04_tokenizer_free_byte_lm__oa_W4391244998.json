@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W4391244998",
+  "title": "MambaByte: Token-free Selective State Space Model",
+  "year": 2024,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 187,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "87503ea4d0c57bd95dff67aa8d3c49e857c50b4a08006302e23d01edd24ae9af",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "We propose MambaByte, a token-free adaptation of the Mamba SSM trained autoregressively on byte sequences."
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > Speculative decoding through subword drafting.",
+      "verbatim_quote": "the drafter is tokenized, while the verifier is token-free"
+    }
+  ],
+  "rationale": "MambaByte is the paper's own autoregressive, decoder-only language model, implemented as a state space model rather than a Transformer. It models byte sequences without intermediate tokenization and is evaluated on byte-level language modeling; the optional speculative decoding procedure uses a separate tokenized drafter, while MambaByte itself remains token-free.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 31268,
+  "judge_completion_tokens": 275,
+  "metadata_error": null,
+  "passage_error": null
+}

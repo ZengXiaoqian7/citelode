@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4389524449",
+  "title": "NarrativeXL: a Large-scale Dataset for Long-Term Memory Models",
+  "year": 2023,
+  "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 141,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "d1f96e8dc0282633dfc9da5dff614e0e673368b75e6b06bc7d4d868b4ffa4c93",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reading comprehension dataset for a snippet from a long story book",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Methodology",
+      "verbatim_quote": "Our general approach was to test long-term reading comprehension through book scene reconstruction and recognition."
+    },
+    {
+      "condition": "C2: requires integrating long preceding history text to understand the snippet",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Question types > 5.1 Read-along questions (multiple-choice)",
+      "verbatim_quote": "“In what you’ve read so far, was there a scene where …”, after which a number of scene summaries are given"
+    }
+  ],
+  "rationale": "NarrativeXL is the authors’ own reading comprehension dataset based on full-length narrative books, with scene-level recognition and reconstruction tasks. Its read-along questions test recognition of a previously read scene, potentially after a long delay; the supplied text does not establish that understanding a current snippet requires integrating earlier narrative history.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29622,
+  "judge_completion_tokens": 299,
+  "metadata_error": null,
+  "passage_error": null
+}

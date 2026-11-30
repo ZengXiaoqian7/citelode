@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W4385392860",
+  "title": "SNCSE: Contrastive Learning for Unsupervised Sentence Embedding with Soft Negative Samples",
+  "year": 2023,
+  "venue": "Lecture notes in computer science",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 111,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "bbb2306d69a012d47d55ab83b0c504d01eff217c310729b6a908aa80d8c9c10d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Contrastive learning fine-tunes sentence representations",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 SNCSE Framework",
+      "verbatim_quote": "InfoNCE loss is utilized to distinguish positive samples from negative samples"
+    },
+    {
+      "condition": "C2: In-batch negatives may be similar to positive examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Discussion",
+      "verbatim_quote": "the pairs are of high semantic similarity. However, the pairs share less textual and look like totally independent sentences. Therefore, SNCSE, which takes two independent sentences as negative pairs, tends to underestimate the semantic similarity of these pairs"
+    }
+  ],
+  "rationale": "SNCSE trains pretrained sentence encoders with an in-batch InfoNCE loss and evaluates the resulting embeddings on semantic textual similarity tasks. Its own discussion identifies semantically similar independent sentences as a weakness of treating independent sentences as negatives; its constructed negation-based soft negatives address a distinct form of textual similarity.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 24467,
+  "judge_completion_tokens": 333,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "ceur-ws:Vol-1365/paper6",
+  "title": "ceur-ws:Vol-1365/paper6",
+  "year": null,
+  "venue": "",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "55ad018b2c46cddf8edceb15a80e2f68b3dc48d511ca9c6ac5fee78e00674b78",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Conclusions and Future Work",
+      "verbatim_quote": "Our experiments found that T RIPLEX complements the output of verb-mediated information extractors by capturing more noun-mediated triples."
+    },
+    {
+      "condition": "C2: includes nouns adjectives or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 T RIPLEX",
+      "verbatim_quote": "The T RIPLEX approach focuses on noun-mediated triples from noun phrases, adjectives, and appositions."
+    }
+  ],
+  "rationale": "The paper proposes TRIPLEX as an open information extraction system that learns templates for extracting relations from noun phrases, adjectives, and appositions. Its own evaluation compares TRIPLEX alone and combined with verb-oriented extractors, finding that it captures additional noun-mediated triples.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26476,
+  "judge_completion_tokens": 234,
+  "metadata_error": null,
+  "passage_error": "LiveMetadataUnavailableError: Paper metadata unavailable for passage lookup"
+}

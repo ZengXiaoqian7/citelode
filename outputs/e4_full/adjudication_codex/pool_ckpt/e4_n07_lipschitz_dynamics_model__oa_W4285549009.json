@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W4285549009",
+  "title": "Bridging the Model-Reality Gap With Lipschitz Network Adaptation",
+  "year": 2021,
+  "venue": "IEEE Robotics and Automation Letters",
+  "work_type": "article",
+  "text_scope": "fulltext",
+  "passage_count": 118,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "5b0c837943642ddc67c5dda1f66b747abc041701ae63300873015e94c894de14",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "IV METHODOLOGY > IV-D Stability Analysis > Theorem 1 .",
+      "verbatim_quote": "the dynamics of the adapted system from u to x_{a} is finite-gain l_{2} stable if L<1/γ, where L is the Lipschitz constant of the LipNet"
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "VI EXPERIMENTAL RESULTS > VI-A Experimental Setup",
+      "verbatim_quote": "we simultaneously fit a local BLR model to approximate the forward acceleration dynamics"
+    }
+  ],
+  "rationale": "The experiments learn a forward dynamics model, and the proposed controller uses a Lipschitz-constrained network. However, the Lipschitz constraint applies to the learned input-adjustment law, while a separate BLR model approximates the forward dynamics; the supplied text does not show Lipschitz continuity being used to learn that dynamics model.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28478,
+  "judge_completion_tokens": 422,
+  "metadata_error": null,
+  "passage_error": null
+}

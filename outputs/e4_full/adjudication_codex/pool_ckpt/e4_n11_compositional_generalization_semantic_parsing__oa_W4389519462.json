@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+  "paper_id": "oa:W4389519462",
+  "title": "SLOG: A Structural Generalization Benchmark for Semantic Parsing",
+  "year": 2023,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 226,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "ce8a1f54a5e03da9791071a24a194b6dca93e3d84936c5a99b278200381e5d93",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: compositional generalization in semantic parsing",
+      "status": "MET_OWN_WORK",
+      "section_title": "7 Conclusions",
+      "verbatim_quote": "We introduce SLOG, a semantic parsing dataset that extends the COGS benchmark with a focus on structural generalization"
+    },
+    {
+      "condition": "C2: impact of unseen local structures in program outputs",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix C Full results and additional analyses > C.4 Gap constructions > C.4.1 Direct and indirect wh -questions",
+      "verbatim_quote": "In 94.6% of these cases, it erroneously produces the observed direct object wh -questions pattern theme(x i ,?) , instead of the correct but unseen recipient(x i ,?)"
+    }
+  ],
+  "rationale": "The paper introduces its own semantic parsing benchmark and uses it to evaluate compositional structural generalization. Its own error analysis directly identifies an unseen local logical-form pattern and measures how often a tested model substitutes a familiar output pattern.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 34477,
+  "judge_completion_tokens": 293,
+  "metadata_error": null,
+  "passage_error": null
+}

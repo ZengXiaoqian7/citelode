@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4415795552",
+  "title": "Prompt Optimization with EASE? Efficient Ordering-aware Automated Selection of Exemplars",
+  "year": 2024,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 612,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "f1057ccacc856d174e587f4555ee4cfd8aa8b8abc148aabb3bef3ebe807aa85f",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Automated selection of exemplars > 3.1 NeuralUCB for query-efficient optimization of exemplar sequences",
+      "verbatim_quote": "even for the same subset of exemplars, a different ordering leads to different embedding"
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Experiments > 4.1 Empirical study of performance gains on various benchmark tasks",
+      "verbatim_quote": "Our EASE achieves the best performance in 17 out of 19 language tasks."
+    }
+  ],
+  "rationale": "The paper's own method optimizes ordered exemplar sequences and its experiments measure the resulting ICL accuracy. However, the supplied experimental results do not isolate changes in ordering while holding the exemplars fixed, so they do not establish the effect of order itself; the introduction attributes that finding to prior work.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 44250,
+  "judge_completion_tokens": 355,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4402670080",
+  "title": "Batch-ICL: Effective, Efficient, and Order-Agnostic In-Context Learning",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 132,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "32c3707d1e41e142ae0560637c90fc8359f30d83b14738101290ff331b51d859",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Method Analysis > 5.3 The Effect of ICL Example Order",
+      "verbatim_quote": "We meticulously examine all N! possible permutations of ICL examples in a N -shot SST-2 ( Socher et al., 2013 ) task."
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Method Analysis > 5.3 The Effect of ICL Example Order",
+      "verbatim_quote": "the performance under the worst order is close to a random guess. In stark contrast, the best order significantly surpasses the average performance."
+    }
+  ],
+  "rationale": "The paper directly studies example-order effects in its own experiments, enumerating permutations and comparing their accuracy on SST-2. It also proposes Batch-ICL as an order-agnostic method and evaluates it against the performance of those permutations; the relevant evidence is not merely a description of prior work.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28331,
+  "judge_completion_tokens": 274,
+  "metadata_error": null,
+  "passage_error": null
+}

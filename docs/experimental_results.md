@@ -1,6 +1,6 @@
 # 实验协议、真实评测结果与局限性分析
 
-本文档汇总 CiteLode 在真实学术语料、受控多源压力基准与真实宿主智能体环境下完成的五项评测：**空白缓存冷启动实测**、**E1 离线参考文献补全单变量消融与选种实验**、**E2 v2 扩容版结构感知原话定位盲态核查**、**E3 v2 精准率主轴·四臂 96 会话端到端对照与池化全文真值审计**，以及**多源异构文献去重三变体受控消融**。大型 SQLite 快照与原始运行轨迹按 `.gitignore` 留在本地 `data/snapshots/`、`outputs/` 与 `logs/`，下文给出完整协议口径、汇总数据、统计显著性与复现命令。
+本文档汇总 CiteLode 在真实学术语料、受控多源压力基准与真实宿主智能体环境下完成的六项评测：**空白缓存冷启动实测**、**E1 离线参考文献补全单变量消融与选种实验**、**E2 v2 扩容版结构感知原话定位盲态核查**、**E3 v2 精准率主轴·四臂 96 会话端到端对照与池化全文真值审计**，以及**多源异构文献去重三变体受控消融**。大型 SQLite 快照与原始运行轨迹按 `.gitignore` 留在本地 `data/snapshots/`、`outputs/` 与 `logs/`，下文给出完整协议口径、汇总数据、统计显著性与复现命令。
 
 > **复核后的证据等级声明（2026-11-29）**：以下结果应统一按**探索性 pilot 证据**阅读，而非确认性基准结论。独立复核（[`docs/experimental_review.md`](experimental_review.md)）确认：E3 的 8 道题无预冻结真值且被反复用于开发循环；pooled/blind-spot recall 的分母来自各臂推荐并集，不能解释为绝对召回；空输出计 0 的全会话 precision 与完成率强混杂；`b0` 是成本压力参照而非现代公平 baseline；轮数统计与 `--max-turns` 口径尚不一致；LLM 裁判尚缺人工校准。E4 预注册见 [`docs/e4_preregistration.md`](e4_preregistration.md)。
 
@@ -165,7 +165,50 @@
 
 ---
 
-## 6. 局限性与边界声明
+---
+
+## 6. E4 naturalistic 产品级两臂端到端对照与池化盲审（`eval.run_e4_product` & `eval.run_e4_pool_audit`）
+
+### 协议
+
+E4 使用 16 道预冻结 LitSearch naturalistic lookup 任务，比较真实产品级配置：`bare_agent`（宿主仅有原生 `WebSearch`/`WebFetch`）vs `ours_full`（完整 CiteLode MCP 三工具 + 产品 Skill，同时保留宿主原生 Web 工具）。首轮覆盖为 **16 任务 × 2 臂 × 1 repeat = 32 个独立 Claude Code 会话**，unbounded budget（无 turn/token/wall-clock cap），严格串行执行且任务内交错臂顺序。两臂均为 16/16 完成。
+
+裁判侧将两臂推荐按任务合并、去标识化，共 **131 个 canonical task–paper 候选**；使用 Codex CLI `gpt-6.1-terra` 在空目录、无 MCP/联网/工具的隔离环境中逐候选盲审。证据范围：**117 个全文、13 个 abstract-only、1 个 unavailable**。初审发现 OpenAlex resolver 无法解析 `bare_agent` 返回的 ACL Anthology/CEUR web-native ID，若直接判 unavailable 会造成臂相关评测器偏差；因此正式结果前加入仅限 ACL Anthology/CEUR 的 PDF 全文回填（`pdftotext`），并重判受影响候选。盲审 artifacts 位于 `outputs/e4_full/adjudication_codex/`；27/131（20.6%）人工复核子样本已按任务分层导出，但**人工校准尚未完成**。
+
+### 配对任务级结果（`ours_full − bare_agent`，n=16）
+
+| 指标族 | 指标 | `bare_agent` | `ours_full` | Δ | exact sign-flip p | Holm p |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| quality | primary strict precision | **0.8039** | 0.7083 | **−0.0957** | 0.1533 | 0.4600 |
+| quality | precision@5 | **0.8604** | 0.8104 | −0.0500 | 0.3906 | 0.7812 |
+| quality | trap rate | 0.0356 | 0.0380 | +0.0024 | 0.9375 | 0.9375 |
+| coverage | verified yield | 2.9375 | **4.0625** | **+1.1250** | 0.0273 | 0.0352 |
+| coverage | relative pooled recall | 0.6950 | **0.8653** | **+0.1703** | 0.0176 | 0.0352 |
+| coverage | recommended count | 4.2500 | 6.5000 | +2.2500 | 0.0073 | 0.0220 |
+| efficiency | elapsed ms | 157,990.7 | **132,410.4** | −25,580.3 | 0.9936 | 1.0000 |
+| efficiency | API cost/session | $0.4214 | **$0.3517** | −$0.0698 | 0.1835 | 0.7339 |
+| efficiency | API total tokens | 94,518.9 | 115,778.1 | +21,259.2 | 0.5850 | 1.0000 |
+| efficiency | tool calls | 8.0625 | **6.3750** | −1.6875 | 0.2782 | 0.8346 |
+
+微观汇总：verified valid/recommended 为 `bare_agent` **47/68**（micro precision 0.6912）vs `ours_full` **65/104**（micro precision 0.6250）；每篇 verified-valid 的成本为 **$0.1435 vs $0.0866**，耗时为 **0.896 vs 0.543 分钟/篇**。
+
+### 当前解释（必须保守）
+
+1. **E4 首轮不支持“安装插件提高 precision”的假设。** 任务级主 precision 点估计反而为 `−0.0957`（95% CI `[−0.216, +0.019]`），不显著但方向为负；precision@5 也略低。这推翻了“更多推荐必然代表更差检索”或“插件全面提高纯度”的简单叙事。
+2. `ours_full` 的清晰收益是**覆盖/产出量**：relative pooled recall `+0.170`、verified yield `+1.125`，在 coverage 族 Holm 校正后仍显著。它更倾向于多找、广覆盖，而不是更精确。
+3. 成本/效率方向有利于 `ours_full`（更少平均耗时、费用与工具调用；每篇 valid 的成本和时间明显下降），但单 repeat、任务异质性大，任务级效率检验均未显著。API total tokens 反而更高，主要受缓存口径影响，不能单独解释为账单效率。
+4. 这些仍是**单一 Codex 裁判、单 repeat**结果；人工校准子样本未复核前，只能作为预注册口径下的初步裁判估计，不能作为最终确认性事实。relative pooled recall 也不是绝对语料召回。
+
+复现命令：
+
+```bash
+.venv/bin/python -m eval.run_e4_product --repeats 1 --workers 1 --resume
+.venv/bin/python -m eval.run_e4_pool_audit --judge-driver codex --model gpt-6.1-terra --workers 2
+.venv/bin/python -m eval.analyze_e4_adjudication
+```
+
+
+## 7. 局限性与边界声明
 
 1. **BM25 词汇鸿沟（Lexical Gap）**：`locate_evidence` 采用纯确定性词面检索，当目标论文使用等价数学符号或异名术语表述条件时（如 E2 v2 中 `44/152` 行返回 `no_match_in_fulltext`），工具会诚实报告 `FT_MISS` 并附上 `paper_url` 供宿主按需深读，不将词面未命中等同于事实否定。
 2. **多轮强推理宿主的自适应补偿**：在 25 轮宽松预算下，强推理宿主智能体面对无章节路径片段时可通过多轮补查基本追平 `ours_full` 的终态精确率（代价是更高的跨轮波动率）；而在单次证据定位（E2 v3 双裁判一致显著）或紧轮数预算下，层级章节路径的防误归因优势更为直接。
@@ -174,7 +217,7 @@
 
 ---
 
-## 7. 核心复现命令参考
+## 8. 核心复现命令参考
 
 ```bash
 # 1. 构建 8 题对称无偏高密度全文快照 e3_agentic_v2

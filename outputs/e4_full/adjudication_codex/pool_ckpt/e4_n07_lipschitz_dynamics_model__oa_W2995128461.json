@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W2995128461",
+  "title": "Learning Non-Parametric Models with Guarantees: A Smooth Lipschitz Interpolation Approach",
+  "year": 2019,
+  "venue": "Infoscience (Ecole Polytechnique Fédérale de Lausanne)",
+  "work_type": "report",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "85f136c2c03554b33475021e201bc9bcc44157bfd10b5e91627c5468c3730ddc",
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "the method we call Smooth Lipschitz Interpolation (SLI)"
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "The methodology can be readily used for learning surrogate models of nonlinear dynamical systems from data"
+    }
+  ],
+  "rationale": "The paper proposes its own regression method and identifies learning dynamical-system surrogate models as an application, but the abstract does not establish how Lipschitz continuity is used in the method. It also describes a model predictive control example without confirming that the experiment learns a dynamics model, so the required method and experimental conditions cannot all be verified from the abstract.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17779,
+  "judge_completion_tokens": 283,
+  "metadata_error": null,
+  "passage_error": null
+}

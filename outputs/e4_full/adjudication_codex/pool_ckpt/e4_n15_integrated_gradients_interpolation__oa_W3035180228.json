@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W3035180228",
+  "title": "Attribution in Scale and Space",
+  "year": 2020,
+  "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 153,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "715e29a70bc1b5c8d4109a36c9524577ebba51a1fb850fcd0758311f53da0ddb",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Applications > 5.1 Object Classification > Remark 3 (Visualizations)",
+      "verbatim_quote": "Blur IG (ours) | 0.738 | 0.693 | 0.209"
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Applications > 5.1 Object Classification > Remark 3 (Visualizations)",
+      "verbatim_quote": "the evaluation computes AUC, F1, and MAE (mean absolute error) of the generated saliency mask"
+    }
+  ],
+  "rationale": "The paper proposes Blur IG, an integrated-gradients extension using a Gaussian-blur path, and reports better ImageNet saliency-mask scores than its IG baselines. Its experiments evaluate attribution masks and the naturalness of perturbations, however, rather than demonstrating improved accuracy of the computed gradients.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26495,
+  "judge_completion_tokens": 464,
+  "metadata_error": null,
+  "passage_error": null
+}

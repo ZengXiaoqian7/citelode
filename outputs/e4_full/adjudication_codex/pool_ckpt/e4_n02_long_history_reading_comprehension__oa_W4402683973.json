@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4402683973",
+  "title": "Fine-Grained Modeling of Narrative Context: A Coherence Perspective via Retrospective Questions",
+  "year": 2024,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 191,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "28acdbfdbb552ccc134e37e22857cd444b2e8faf95456679640bfada9e97b6c5",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reading comprehension dataset for a snippet from a long story book",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "4 Study I: Edge Efficacy",
+      "verbatim_quote": "we conduct recap identification on RECIDENT dataset Li et al. (2024)"
+    },
+    {
+      "condition": "C2: requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Limitations",
+      "verbatim_quote": "Our approach does not handle the scenario where there is joint dependency among three or more chunks."
+    }
+  ],
+  "rationale": "The requested entity is a dataset, whereas this paper proposes NarCo, a narrative context modeling method, and evaluates it on existing datasets. Its retrospective questions connect a current chunk to a preceding chunk, but the paper does not propose a reading comprehension dataset requiring integration of long preceding history; it also explicitly identifies joint dependencies across three or more chunks as a limitation.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29520,
+  "judge_completion_tokens": 256,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W3156470785",
+  "title": "Fantastically Ordered Prompts and Where to Find Them: Overcoming Few-Shot Prompt Order Sensitivity",
+  "year": 2022,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 163,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "f4b95c0fa6dcc9524eb08b338775af66e8c563fb9930662aebe781a2e16b1850",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Order Sensitivity and Prompt Design",
+      "verbatim_quote": "we use a fixed random subset of four samples with a balanced label distribution from the SST-2 dataset and consider all 24 possible sample order permutations."
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Order Sensitivity and Prompt Design > Although beneficial, increasing model size does not guarantee low variance",
+      "verbatim_quote": "The same model can exhibit nearly perfect behaviour given one sample order, but then fall back to be on par with a random baseline for another."
+    }
+  ],
+  "rationale": "The paper's own experiments compare permutations of in-context examples and find substantial differences in few-shot performance. It also proposes and evaluates a probing method for selecting effective orderings, directly addressing the requested empirical question.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28645,
+  "judge_completion_tokens": 250,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W4386566682",
+  "title": "Path Spuriousness-aware Reinforcement Learning for Multi-Hop Knowledge Graph Reasoning",
+  "year": 2023,
+  "venue": "Conference of the European Chapter of the Association for Computational Linguistics",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e151e619bd03404cda7f0e7142503ca9a23d5bb3f79b130b0dfeedf73486ecc5",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reinforcement learning models for multi-hop reasoning",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "Guided by the definition of PS, we design a model with a new reward that considers both answer accuracy and path reasonableness. We test our method on four datasets"
+    },
+    {
+      "condition": "C2: agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "the agent can be biased to spurious paths which coincidentally lead to the correct answer with poor explanation"
+    }
+  ],
+  "rationale": "The abstract identifies the phenomenon as path spuriousness in RL-based multi-hop knowledge graph reasoning and describes the paper's own metric and reward-based model for addressing it. It also reports experiments on four datasets, directly supporting both required conditions despite the abstract-only snapshot.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17884,
+  "judge_completion_tokens": 370,
+  "metadata_error": null,
+  "passage_error": null
+}

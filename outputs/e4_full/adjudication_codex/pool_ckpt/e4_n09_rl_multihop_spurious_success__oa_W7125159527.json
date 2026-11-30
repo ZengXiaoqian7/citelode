@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W7125159527",
+  "title": "Incentivizing In-depth Reasoning over Long Contexts with Process Advantage Shaping",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 222,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "2898badd81db3fc53a0922115b9290ed7054bf86ae66a5b4922da3d5a526b9f3",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reinforcement learning models for multi-hop reasoning",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experimental Results > 5.1 Main Results > Consistent Improvements at Increasing Reasoning Depth",
+      "verbatim_quote": "across all settings, both RLVR and LongPAS improve substantially over the vanilla models"
+    },
+    {
+      "condition": "C2: agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Methodology > 3.3 Long-Context Reinforcement Learning with Process Advantage Shaping > Process Advantage Shaping",
+      "verbatim_quote": "stepwise advantage reweighting specifically on rollouts with negative outcomes, whereas positive rollouts remain intact"
+    }
+  ],
+  "rationale": "The paper proposes and evaluates an RL method for multi-hop reasoning, satisfying C1. Its own analysis instead focuses on penalizing correct steps in unsuccessful trajectories; it does not establish erroneous credit for irrelevant or coincidental actions in successful trajectories.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 34817,
+  "judge_completion_tokens": 266,
+  "metadata_error": null,
+  "passage_error": null
+}

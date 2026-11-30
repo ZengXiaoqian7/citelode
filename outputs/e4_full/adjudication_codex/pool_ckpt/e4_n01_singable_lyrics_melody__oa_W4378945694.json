@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n01_singable_lyrics_melody",
+  "paper_id": "oa:W4378945694",
+  "title": "Unsupervised Melody-to-Lyric Generation",
+  "year": 2023,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 113,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "4a76275a1f67e272dadcf71b93536014921f5beaa4ab8132ff96a173483990c4",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: language model generates singable lyrics",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Lyric Generation Model > 3.2 Plan-to-Lyrics",
+      "verbatim_quote": "We aggregate training samples from the above tasks, and finetune GPT-2 large Radford et al. (2019) on different combinations of the four tasks."
+    },
+    {
+      "condition": "C2: lyrics fit a predefined melody",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Results > 6.3 Human Evaluation Results",
+      "verbatim_quote": "Lyra with hard or soft rhythm constraint are the best models in terms of singability, intelligibility, rhyme, and overall quality, which demonstrates the efficacy of our plan-and-write pipeline with melody alignment."
+    }
+  ],
+  "rationale": "The paper proposes Lyra, whose plan-to-lyrics generator fine-tunes GPT-2 and uses syllable and rhythm constraints derived from a given melody. Its own human evaluation assesses singability on test melodies and finds that the rhythm-constrained Lyra variants perform best among the evaluated models.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26878,
+  "judge_completion_tokens": 281,
+  "metadata_error": null,
+  "passage_error": null
+}

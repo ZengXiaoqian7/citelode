@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W2979691890",
+  "title": "Structured Pruning of Large Language Models",
+  "year": 2020,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 164,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "3f612962c29dc6cad40364887538222eb1521ef5922a556c11f82c01325d1799",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Method > 4.3 Augmented Lagrangian Method",
+      "verbatim_quote": "Our method can be implemented with a magnitude based pruning strategy, or directly trained with the training objective (2) which uses an l_{0} regularization"
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Results > Char-level Language Model",
+      "verbatim_quote": "Table 4 presents the results of pruning 12-layer Transformer-XL models on the Enwik8 dataset."
+    }
+  ],
+  "rationale": "The paper proposes structured pruning of low-rank components and applies a continuous Hard Concrete relaxation of L0 pruning, with an augmented Lagrangian to control model size. Its own FLOP-L0 experiments reduce Transformer-XL from 41M to 8M and 4M parameters, satisfying the requested method and model conditions.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27637,
+  "judge_completion_tokens": 266,
+  "metadata_error": null,
+  "passage_error": null
+}

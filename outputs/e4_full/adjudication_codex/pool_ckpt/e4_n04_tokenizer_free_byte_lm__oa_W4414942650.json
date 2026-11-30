@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W4414942650",
+  "title": "Dynamic Chunking for End-to-End Hierarchical Sequence Modeling",
+  "year": 2026,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 363,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "ed339d679f0f8f7b1de87d88a3b12dfae6796be31a545f527468dfc4c53ad72d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 H-Net Architecture > 2.4 Autoregressive Training and Inference > Training.",
+      "verbatim_quote": "During training, H-Net employs standard causal masking across all sequence mixing layers."
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Experiments > Experimental Setup.",
+      "verbatim_quote": "All tokenizer-free models process 8192 utf-8 encoded bytes per sequence"
+    }
+  ],
+  "rationale": "The paper proposes and evaluates H-Net as a causal autoregressive language model. Although its hierarchical components are called encoders and decoders, they form a single causal generation pipeline rather than a separately conditioned encoder–decoder model. Its own experiments use UTF-8 bytes, with segmentation learned end-to-end instead of using an external tokenizer.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 36061,
+  "judge_completion_tokens": 334,
+  "metadata_error": null,
+  "passage_error": null
+}

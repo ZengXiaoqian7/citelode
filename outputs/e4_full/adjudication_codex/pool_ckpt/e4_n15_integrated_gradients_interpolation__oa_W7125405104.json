@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W7125405104",
+  "title": "Path-sampled integrated gradients",
+  "year": 2026,
+  "venue": "Gulf Journal of Mathematics",
+  "work_type": "article",
+  "text_scope": "fulltext",
+  "passage_count": 119,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "6fe9e327dc421ae8a94eb908ec60dd5f4cd28736c293c21ba4dcf405da4334d4",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Numerical Experiments",
+      "verbatim_quote": "Across all function types, PS-IG consistently reduces the empirical variance by a factor of approximately 3."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Numerical Experiments",
+      "verbatim_quote": "we computed the mean squared error (MSE) of the attribution against a high-precision ground truth"
+    }
+  ],
+  "rationale": "The paper's own method samples baselines along the interpolation path and experimentally reduces attribution variance relative to standard integrated gradients. It does not demonstrate improved gradient accuracy: its accuracy experiment concerns approximation of the PS-IG attribution compared with Monte Carlo estimation, while lower attribution variance alone does not establish greater accuracy.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 23239,
+  "judge_completion_tokens": 283,
+  "metadata_error": null,
+  "passage_error": null
+}

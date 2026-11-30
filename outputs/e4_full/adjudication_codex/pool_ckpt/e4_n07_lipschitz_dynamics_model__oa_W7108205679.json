@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W7108205679",
+  "title": "Identification of contractive Lur'e-type systems via kernel-based Lipschitz design",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 155,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "949b04e824a6975560a45d78b53c8526f40e885691f7a5bc96f6e9114e9c7700",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "V The proposed approach > V-A Unconstrained identification with post-contractivity check",
+      "verbatim_quote": "Then, the Lipschitz constant of the resulting model is evaluated according to ( 17 ). Thus, the contractivity requirement ( 18 ) is checked."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "VI Numerical example",
+      "verbatim_quote": "We first apply the kernel-based identification algorithm in Section V-A , using a Gaussian kernel"
+    }
+  ],
+  "rationale": "The paper proposes identification methods that use a Lipschitz bound to enforce contractivity in learned Lur’e-type dynamics models. Its numerical experiments apply those methods to simulated dynamical systems, so both conditions are supported by its own method and experiments.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29252,
+  "judge_completion_tokens": 240,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+  "paper_id": "oa:W4385574135",
+  "title": "Unobserved Local Structures Make Compositional Generalization Hard",
+  "year": 2022,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 189,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "0468dbcf13fe1081552c706a0deaee4d997d0394ffe9f6bd2b66670f4bf66614",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: compositional generalization in semantic parsing",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "we investigate the question of what makes compositional generalization hard in the context of semantic parsing, the task of mapping natural language utterances to executable programs."
+    },
+    {
+      "condition": "C2: impact of unseen local structures in program outputs",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.1 Results",
+      "verbatim_quote": "providing strong evidence that models struggle to emit local structures they have not observed during training."
+    }
+  ],
+  "rationale": "The paper's own empirical analysis studies compositional generalization in semantic parsing and defines local structures as connected subgraphs of output programs. Its experiments evaluate how unseen structures predict instance difficulty and examine where models make output errors, directly addressing both conditions.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 32206,
+  "judge_completion_tokens": 236,
+  "metadata_error": null,
+  "passage_error": null
+}

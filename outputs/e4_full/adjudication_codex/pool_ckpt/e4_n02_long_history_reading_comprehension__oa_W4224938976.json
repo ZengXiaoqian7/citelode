@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4224938976",
+  "title": "ChapterBreak: A Challenge Dataset for Long-Range Language Models",
+  "year": 2022,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 101,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "61c19bf72a9c40214bfe71f7d4c3a6f85e91d7105f319f8e36d4b76a28a0a67d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reading comprehension dataset for a snippet from a long story book",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 The ChapterBreak dataset > Task overview:",
+      "verbatim_quote": "the gold suffix of length 128 tokens (i.e., the beginning of the next chapter)"
+    },
+    {
+      "condition": "C2: Requires integrating long preceding history text",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Results & Analysis > Accuracy increases with longer prefixes:",
+      "verbatim_quote": "SuffixLM’s accuracy increases far more than those of LRLMs when increasing the prefix length (from 31% at prefix length of 256 to 46% at 8K on the AO3 split"
+    }
+  ],
+  "rationale": "The authors introduce a narrative comprehension dataset in which the task is to identify the correct chapter-opening snippet from alternatives drawn from the same story, given a preceding prefix of up to 8K tokens. Their analysis identifies transitions that require global narrative understanding, and their own experiments show improved accuracy with longer prefixes; this supports the dataset’s long-context requirement without establishing that every individual example requires distant history.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 25676,
+  "judge_completion_tokens": 333,
+  "metadata_error": null,
+  "passage_error": null
+}

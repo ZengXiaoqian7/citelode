@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4401042970",
+  "title": "In-Context Example Ordering Guided by Label Distributions",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: NAACL",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 523,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "de09b0cc66312199c0386696f1ad34a71845e1cd5d2ccf58dfd6ae69acb93e8f",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Evaluation",
+      "verbatim_quote": "For each set of in-context examples, we randomly sample 24 orderings and report the average accuracy and Expected Calibration Error"
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.4 Results and Analysis",
+      "verbatim_quote": "for OPT-13B Direct, PDO achieves on average 66.8% compared to LocalE’s 65.2% and GlobalE’s 66.1%"
+    }
+  ],
+  "rationale": "The paper proposes its own method for selecting in-context example orderings and evaluates different orderings of fixed example sets. Its experiments compare the resulting classification accuracy and calibration against baseline ordering strategies, directly addressing the requested effect on in-context learning efficacy.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 46556,
+  "judge_completion_tokens": 253,
+  "metadata_error": null,
+  "passage_error": null
+}

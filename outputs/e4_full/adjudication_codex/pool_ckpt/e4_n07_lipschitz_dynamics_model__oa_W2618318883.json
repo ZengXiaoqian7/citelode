@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W2618318883",
+  "title": "Safe Model-based Reinforcement Learning with Stability Guarantees",
+  "year": 2017,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 225,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "8e0078218c7ff786eff4e84fea23fb905ae74e4041a3216c64976ed725d3981f",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Practical Implementation and Experiments > Experiments",
+      "verbatim_quote": "Moreover, we use local Lipschitz constants of the Lyapunov function rather than the global one."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Practical Implementation and Experiments > Experiments",
+      "verbatim_quote": "We use a GP model for the discrete-time dynamics"
+    }
+  ],
+  "rationale": "The paper’s own method uses Lipschitz continuity to certify safety while collecting data to improve a statistical model of unknown dynamics. Its inverted-pendulum experiment uses a GP dynamics model, collects data to reduce uncertainty, and applies Lipschitz constants; these are contributions of the proposed method rather than baseline descriptions.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 39971,
+  "judge_completion_tokens": 234,
+  "metadata_error": null,
+  "passage_error": null
+}

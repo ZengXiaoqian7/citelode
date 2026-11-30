@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W7133234821",
+  "title": "MEGABYTE: Predicting Million-byte Sequences with Multiscale Transformers",
+  "year": 2023,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 202,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "14a5918afeb671842b3f1d33a17b449b3fce8900e682fdc616e412246cbcb347",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 MegaByte Transformer > 2.2 Components",
+      "verbatim_quote": "Global Model is a decoder-only Transformer"
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Language Modeling",
+      "verbatim_quote": "We train a byte-level Transformer, PerceiverAR and MegaByte models for 400B bytes"
+    }
+  ],
+  "rationale": "MegaByte is the paper's own autoregressive architecture, with both global and local decoder-only Transformers, and the authors evaluate it on text language modeling. Its byte-level experiments and byte embeddings support tokenization-free text modeling; fixed-size patches group byte embeddings rather than mapping text to discrete subword tokens.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 30765,
+  "judge_completion_tokens": 226,
+  "metadata_error": null,
+  "passage_error": null
+}

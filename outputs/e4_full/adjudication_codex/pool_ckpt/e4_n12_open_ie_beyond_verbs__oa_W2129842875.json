@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W2129842875",
+  "title": "Open Language Learning for Information Extraction",
+  "year": 2012,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "article",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "1c5ab0e6965a24524d61d20ea4088be262c39fc1116e45ee8de3ae2f7e1972e3",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "OLLIE achieves high yield by extracting relations mediated by nouns, adjectives, and more."
+    },
+    {
+      "condition": "C2: includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "extracting relations mediated by nouns, adjectives, and more"
+    }
+  ],
+  "rationale": "The abstract attributes extraction of noun- and adjective-mediated relations to the paper's own OLLIE system and reports high yield from those extractions. It also reports comparative precision-yield results, although the abstract does not provide a separate experimental breakdown by part of speech.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17882,
+  "judge_completion_tokens": 390,
+  "metadata_error": null,
+  "passage_error": null
+}

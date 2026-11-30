@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W4403936622",
+  "title": "Riemann Sum Optimization for Accurate Integrated Gradients Computation",
+  "year": 2024,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 56,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "70c826e58d95427e94ce4f02552c26f0c7c7d0a71ef3047c65b7f56aa5724d43",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Results and Discussion",
+      "verbatim_quote": "IG | 0.708 | 0.374 | 0.166 | 0.066\nIG + RiemannOpt | 0.404 | 0.223 | 0.123 | 0.065"
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Methodology > 3.2 Algorithm",
+      "verbatim_quote": "compute the optimal sampling points and use them for the entire dataset"
+    }
+  ],
+  "rationale": "RiemannOpt is the paper’s own method, and its experiments show lower completeness-based relative error for IG than the baseline. Its contribution optimizes quadrature sampling points along the existing path; the supplied text does not establish a proposed interpolation strategy that improves gradient accuracy.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 22051,
+  "judge_completion_tokens": 348,
+  "metadata_error": null,
+  "passage_error": null
+}

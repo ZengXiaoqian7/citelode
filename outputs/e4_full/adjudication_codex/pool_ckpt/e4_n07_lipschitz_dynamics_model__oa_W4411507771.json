@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W4411507771",
+  "title": "Learning economic model predictive control via clustering and kernel-based Lipschitz regression",
+  "year": 2025,
+  "venue": "Journal of the Franklin Institute",
+  "work_type": "article",
+  "text_scope": "fulltext",
+  "passage_count": 273,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "44704caeec713e786934f471582da7c01b966969ad64ed7540dfe4b9101b9266",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 CKLR-based model learning > 3.2 Kernel regression",
+      "verbatim_quote": "the quadratic constraints (12d) limit the Lipschitz upper bound of (10) in additional S data points."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Problem description and preliminary",
+      "verbatim_quote": "we customize a new CKLR method to learn the unknown dynamics of (1)"
+    }
+  ],
+  "rationale": "The paper's own CKLR method learns a state-successor predictor from state and input data while using local Lipschitz estimates to constrain the regression. The authors evaluate the learned dynamics predictor on a CSTR example; the predictor is locally Lipschitz within clusters but may be discontinuous at cluster interfaces.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 35841,
+  "judge_completion_tokens": 241,
+  "metadata_error": null,
+  "passage_error": null
+}

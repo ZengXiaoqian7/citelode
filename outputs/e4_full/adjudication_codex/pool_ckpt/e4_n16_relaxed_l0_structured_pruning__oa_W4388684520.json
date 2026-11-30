@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W4388684520",
+  "title": "Transfer Learning for Structured Pruning under Limited Task Data",
+  "year": 2023,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 92,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "9cc297df36ed6bf5f7274d1ff64b7460e5a061cbe484c6109c8245a7e8831e19",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.1 CoFi",
+      "verbatim_quote": "learned by applying the reparameterisation trick on the hard concrete distribution ... and minimizing a joint loss"
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Setup",
+      "verbatim_quote": "We use the BERT base ... We explore pruned model sparsities in the set {40%,70%,90%,95%,98%}"
+    }
+  ],
+  "rationale": "The paper's own transfer-learning method builds on CoFi's structured pruning, using hard-concrete structural variables and a penalty for deviation from target sparsity. Its experiments apply the resulting framework to reduce BERT-base models; CoFi is an inherited pruning component of the proposed method, not merely a comparison baseline.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26201,
+  "judge_completion_tokens": 335,
+  "metadata_error": null,
+  "passage_error": null
+}

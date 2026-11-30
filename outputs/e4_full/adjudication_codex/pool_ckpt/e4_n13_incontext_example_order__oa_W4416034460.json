@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4416034460",
+  "title": "OptiSeq: Ordering Examples On-The-Fly for In-Context Learning",
+  "year": 2025,
+  "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 413,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "14e56b2e71c8a69fa9e773af079c1534cf596a5a9b3abc4811d56aab5e6020bd",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Sensitivity of ICL to Example Ordering > Optimal order varies across instances and models.",
+      "verbatim_quote": "We evaluate six example orderings using three AG News Zhang et al. (2015) articles as in-context examples across three models."
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Sensitivity of ICL to Example Ordering > Impact of choosing the wrong order can be significant depending on the dataset or task.",
+      "verbatim_quote": "accuracy fluctuating by \\approx 12 percentage points for API generation and \\approx 17 percentage points for classification."
+    }
+  ],
+  "rationale": "The paper's own experiments compare permutations of in-context examples and measure resulting accuracy across tasks and models. It also proposes and evaluates OptiSeq to select example orderings, so the fit rests on its own empirical and methodological contributions rather than prior work or baselines.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 35469,
+  "judge_completion_tokens": 270,
+  "metadata_error": null,
+  "passage_error": null
+}

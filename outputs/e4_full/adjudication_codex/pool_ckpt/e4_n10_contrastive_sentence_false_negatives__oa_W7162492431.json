@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W7162492431",
+  "title": "PSCSE: prompt-based contrastive learning with sample filtering for unsupervised sentence embedding",
+  "year": 2026,
+  "venue": "Scientific Reports",
+  "work_type": "article",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "6657d1b58e4875088c38dcf5e8b5feadc2e5720b6d04e278e9a0d1ba93aa1c5f",
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Contrastive learning fine-tunes sentence representations",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "we propose a new method prompt-based contrastive learning with sample filtering for unsupervised sentence embedding"
+    },
+    {
+      "condition": "C2: In-batch negatives may be similar to positive examples",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "Most methods rely on the random in-batch sampling approach for the generation of the negative samples. This approach could result in false negatives"
+    }
+  ],
+  "rationale": "PSCSE is the paper's own contrastive sentence-embedding method, and its experiments evaluate semantic textual similarity. The abstract does not establish that the method fine-tunes an encoder or that its own negative sampling includes in-batch negatives; the in-batch statement describes most methods generally, although PSCSE itself filters false negatives.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17990,
+  "judge_completion_tokens": 319,
+  "metadata_error": null,
+  "passage_error": null
+}

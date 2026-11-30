@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W3169130206",
+  "title": "Reordering Examples Helps during Priming-based Few-Shot Learning",
+  "year": 2021,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 199,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "4872cdfc9e873ee09b68a7906db22f44ed1df4673c2bd3eca2109d0fdebabc73",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 PERO: Proposed Method > 4.2 Genetic Algorithm: Search over Permutations of Examples",
+      "verbatim_quote": "We employ a genetic algorithm for searching over permutations of training examples"
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.5 Analyzing Learned Permutations > 5.5.1 Do bad solutions exist which PERO learns to avoid?",
+      "verbatim_quote": "PERO’s learned permutations provide significant gains over other permutations constructed using the same examples."
+    }
+  ],
+  "rationale": "The paper proposes a method that searches over the ordering of examples included in language-model prompts. Its own experiments compare permutations constructed from the same examples and report differences in test accuracy, directly addressing the effect of example order on in-context few-shot performance.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29060,
+  "judge_completion_tokens": 255,
+  "metadata_error": null,
+  "passage_error": null
+}

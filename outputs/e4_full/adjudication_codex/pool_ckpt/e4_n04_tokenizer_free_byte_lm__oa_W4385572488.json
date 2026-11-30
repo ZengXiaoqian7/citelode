@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W4385572488",
+  "title": "ByGPT5: End-to-End Style-conditioned Poetry Generation with Token-free Language Models",
+  "year": 2023,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 153,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "b1a6186652d9f2d49abb60e0f4a821b1f262e6b4abb94bb5975c95f93c8c3d53",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 ByGPT5",
+      "verbatim_quote": "For pre-training our own token-free decoder-only model ByGPT5, we start by modifying the architecture of ByT5 and discard its encoder component."
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "We pre-train ByGPT5, to our knowledge the first decoder-only transformer for character-level language modeling."
+    }
+  ],
+  "rationale": "ByGPT5 is the authors’ own token-free decoder-only language model, which they pre-train and evaluate on poetry generation. The supplied full text describes it as character-level but does not establish that it operates on raw text bytes, so the byte-level requirement cannot be confirmed.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28998,
+  "judge_completion_tokens": 320,
+  "metadata_error": null,
+  "passage_error": null
+}

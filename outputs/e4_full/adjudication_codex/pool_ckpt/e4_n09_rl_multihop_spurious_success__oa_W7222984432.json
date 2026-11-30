@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W7222984432",
+  "title": "Grounded Credit Assignment in Reinforcement Learning for Multi-Turn Search Agents",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 393,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "521859fc11bb9be4c3963dc25b686343493191c2d4eb8fe8277e5eba80ebba0e",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reinforcement learning models for multi-hop reasoning",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.2 Main results",
+      "verbatim_quote": "Gains are largest on multi-hop benchmarks"
+    },
+    {
+      "condition": "C2: Agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "33–40% of positively credited tokens are redundant searches or belong to ungrounded rollouts."
+    }
+  ],
+  "rationale": "The paper proposes GCA for reinforcement learning of search agents and evaluates it on multi-hop QA benchmarks. Its own analysis identifies the requested phenomenon as credit conflation: outcome rewards positively credit redundant searches and ungrounded rollouts; its first-hit segmentation is a proxy rather than proof of each action's causal contribution.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 40861,
+  "judge_completion_tokens": 237,
+  "metadata_error": null,
+  "passage_error": null
+}

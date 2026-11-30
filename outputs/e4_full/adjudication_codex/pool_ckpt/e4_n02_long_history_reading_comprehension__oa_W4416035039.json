@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4416035039",
+  "title": "LiteraryQA: Towards Effective Evaluation of Long-document Narrative QA",
+  "year": 2025,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 288,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "2b84e175b3b1a2f7271da4fc9f72f6ef51df5fcdfad80fab81b0ed0709afddc8",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reading comprehension dataset for a snippet from a long story book",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix A Comparison with NovelQA",
+      "verbatim_quote": "LiteraryQA derives its questions from book summaries"
+    },
+    {
+      "condition": "C2: requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 LLM benchmarking",
+      "verbatim_quote": "models have access to the complete narrative text"
+    }
+  ],
+  "rationale": "LiteraryQA is the paper's own literary reading-comprehension dataset and evaluates understanding across long books. However, its questions are derived from summaries and evaluated against complete narratives; the supplied text does not establish a designated snippet whose understanding requires integrating its long preceding history.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29669,
+  "judge_completion_tokens": 220,
+  "metadata_error": null,
+  "passage_error": null
+}

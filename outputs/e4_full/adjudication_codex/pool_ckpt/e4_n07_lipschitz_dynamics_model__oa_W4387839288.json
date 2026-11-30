@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W4387839288",
+  "title": "CCIL: Continuity-based Data Augmentation for Corrective Imitation Learning",
+  "year": 2024,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 196,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "4fa1e529a3ef9456c0f11fd1722b30a940584cf1868a728e055211b513b29a0c",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix D Experimental Details > D.3 Parameter Tuning.",
+      "verbatim_quote": "To enforce local Lipschitz continuity, we then adopt the sampling-based penalty and train a series of dynamics models"
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Generating Corrective Labels for Robust Imitation Learning Leveraging Continuity in Dynamics > 4.2 Learning Locally Continuous Dynamics Models from Data",
+      "verbatim_quote": "we learn a residual dynamics model"
+    }
+  ],
+  "rationale": "CCIL's own method learns a residual dynamics model from expert demonstrations and penalizes violations of local Lipschitz continuity. The experimental setup explicitly trains dynamics models with the sampling-based penalty, and the paper evaluates CCIL across simulated robotic tasks.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33357,
+  "judge_completion_tokens": 243,
+  "metadata_error": null,
+  "passage_error": null
+}

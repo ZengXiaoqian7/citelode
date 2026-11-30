@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "aclanthology:L14-1157",
+  "title": "aclanthology:L14-1157",
+  "year": null,
+  "venue": "",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "1c560304eee55a9aabf5c47332d60ebe713d3907fa06dcf37cf94f0475361f0d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "3. Architecture of the Proposed Solution",
+      "verbatim_quote": "boost Open IE systems by extracting relations not expressed by verbs"
+    },
+    {
+      "condition": "C2: includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "4. Concerns on Implementation, Experiments and Evaluation",
+      "verbatim_quote": "ClausIE learned 53 relations from ANs"
+    }
+  ],
+  "rationale": "The paper proposes its own Open IE enhancement that interprets noun compounds and adjective-noun pairs, then extracts relations from an enriched corpus. Its prototype evaluates the approach with two existing extractors and reports adjective-noun relations extracted by ClausIE; the extractors are components used to evaluate the authors' method, not the source of the claimed contribution.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 22366,
+  "judge_completion_tokens": 239,
+  "metadata_error": null,
+  "passage_error": "LiveMetadataUnavailableError: Paper metadata unavailable for passage lookup"
+}

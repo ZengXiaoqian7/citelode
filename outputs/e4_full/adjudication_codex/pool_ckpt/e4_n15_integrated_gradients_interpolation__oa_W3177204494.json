@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W3177204494",
+  "title": "Guided Integrated Gradients: an Adaptive Path Method for Removing Noise",
+  "year": 2021,
+  "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 204,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "238a8abf0742b56b2c8c6d23176b76b572d12d3dd51ee5a17bdbe3f0c3102f46",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments and Results > 5.1 Attribution of a Closed Path",
+      "verbatim_quote": "The results in Table 1 show that applying Guided IG results in lower error compared to IG."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Adaptive Paths and Guided IG > 4.2 Guided IG",
+      "verbatim_quote": "The next step in the path is determined by moving only those pixels in S closer to their corresponding intensities in the input image."
+    }
+  ],
+  "rationale": "The paper proposes Guided IG, which adaptively interpolates features from the baseline to the input using gradient information, and compares its own method with IG. Its closed-path experiment reports lower attribution error, and its other experiments evaluate attribution quality; this supports improved gradient-based attribution accuracy, though it does not claim more accurate numerical derivatives.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 30134,
+  "judge_completion_tokens": 291,
+  "metadata_error": null,
+  "passage_error": null
+}

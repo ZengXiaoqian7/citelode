@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n03_multi_constraint_retrieval_queries",
+  "paper_id": "oa:W4385570281",
+  "title": "QUEST: A Retrieval Dataset of Entity-Seeking Queries with Implicit Set Operations",
+  "year": 2023,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 167,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e975d5a89bfe1a8ef343e4808e1e26470cdd7b0867d7bb00e145484475399bec",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: studies current retrieval systems",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experimental Setup > 4.3 Baseline Systems",
+      "verbatim_quote": "We evaluated several combinations of retrievers and classifiers"
+    },
+    {
+      "condition": "C2: queries contain multiple constraints",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Results and Analysis > Models struggle with intersection and difference.",
+      "verbatim_quote": "we labeled the relevance of individual query constraints"
+    }
+  ],
+  "rationale": "The paper introduces a dataset and conducts its own evaluation of modern retrieval systems on queries with multiple constraints, including conjunctions and negations. The evaluated systems are baselines, but their performance and errors are the object of the requested empirical study; a new retrieval algorithm is not required.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27498,
+  "judge_completion_tokens": 218,
+  "metadata_error": null,
+  "passage_error": null
+}

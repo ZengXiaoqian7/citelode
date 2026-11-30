@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W7225165156",
+  "title": "Unrolled gradients in disguise: bridging interpolation-based and Jacobian regularization for stable neural dynamics",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 391,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "61a43aaef0e35f917f9dec364bd73a459a4e4070bab4cab9376334be167420df",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "4 Methods > 4.1 Offline learning via spline fitting",
+      "verbatim_quote": "The Lipschitz method refers to the Jacobian regularization approach, in the spirit of JAWS."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Results > 5.2 Short-online training",
+      "verbatim_quote": "We then apply our Jacobian regularizations during training in the unstable setting (short rollouts)"
+    }
+  ],
+  "rationale": "The paper proposes and evaluates losses for learning neural dynamics, but its explicit Lipschitz regularization is an existing-style Jacobian penalty used in its comparison. Its proposed JacMatch and AccMatch losses target Jacobian matching and acceleration matching; the supplied text does not establish that they use Lipschitz continuity as a training condition.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 37225,
+  "judge_completion_tokens": 480,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W3092383198",
+  "title": "OpenIE6: Iterative Grid Labeling and Coordination Analysis for Open Information Extraction",
+  "year": 2020,
+  "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 169,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "641246669852781954efaf6c7de19e903137d351533069a0be853e534ec44910",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Related Work",
+      "verbatim_quote": "Their model cannot handle nominal relations and conjunctions in arguments, which can be extracted in our iterative labeling scheme."
+    },
+    {
+      "condition": "C2: Includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Iterative Grid Labeling for OpenIE",
+      "verbatim_quote": "“US president Donald Trump gave a speech on Wednesday.” will have one of the extractions as (Donald Trump; [is] president [of]; US)"
+    }
+  ],
+  "rationale": "The paper presents its own OpenIE method that can extract nominal relations, illustrated by the noun-headed relation “president.” Its experiments evaluate the proposed system overall, although they do not report a separate performance measure for nominal relations.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29525,
+  "judge_completion_tokens": 264,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4287888039",
+  "title": "QuALITY: Question Answering with Long Input Texts, Yes!",
+  "year": 2022,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 315,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "fc3b940585b24df0ab72a30ffccabe7dff93aee57d4c3f36813fe7b6860a5af9",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reading comprehension dataset for a snippet from a long story book",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "2 Data Collection > 2.1 Overview > Sources",
+      "verbatim_quote": "We ultimately use Project Gutenberg fiction stories (mostly science fiction)"
+    },
+    {
+      "condition": "C2: Requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "write questions that are unambiguous and require consolidating information from multiple parts of the text"
+    }
+  ],
+  "rationale": "QuALITY is the authors’ own reading comprehension dataset and includes fiction passages, but it does not define a target snippet from a long story book paired with its preceding history. Its questions are intended to draw on multiple parts of a passage; neither that design nor the speed-validation results establish that understanding a target snippet requires integrating long preceding text.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 36566,
+  "judge_completion_tokens": 283,
+  "metadata_error": null,
+  "passage_error": null
+}

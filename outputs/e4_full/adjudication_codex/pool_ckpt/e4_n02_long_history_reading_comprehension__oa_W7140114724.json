@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W7140114724",
+  "title": "Respecting Temporal-Causal Consistency: Entity-Event Knowledge Graph for Retrieval-Augmented Generation",
+  "year": 2026,
+  "venue": "Conference of the European Chapter of the Association for Computational Linguistics",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 471,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "0efc3a2af0a28d3985656b4cf612bd2d7cdf73d5af7802a9101e15636d90e16c",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reading comprehension dataset for a snippet from a long story book",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 New Benchmark: ChronoQA",
+      "verbatim_quote": "we introduce ChronoQA —a QA benchmark built from nine narrative works spanning novels, musical scripts and children’s stories."
+    },
+    {
+      "condition": "C2: Requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 New Benchmark: ChronoQA > Generation pipeline.",
+      "verbatim_quote": "We discard candidate questions that are duplicates or for which the excerpt extracted does not substantiate the answer."
+    }
+  ],
+  "rationale": "ChronoQA is the paper’s own passage-grounded narrative QA dataset, including questions about scenes in novels. Its temporal and causal focus does not establish that understanding a target snippet requires integrating a long preceding history: the construction procedure instead requires an extracted excerpt to substantiate the answer, without demonstrating that prior history is necessary.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 37000,
+  "judge_completion_tokens": 291,
+  "metadata_error": null,
+  "passage_error": null
+}

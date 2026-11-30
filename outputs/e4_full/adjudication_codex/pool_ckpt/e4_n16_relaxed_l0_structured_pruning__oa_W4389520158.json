@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W4389520158",
+  "title": "NASH: A Simple Unified Framework of Structured Pruning for Accelerating Encoder-Decoder Language Models",
+  "year": 2023,
+  "venue": "Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 221,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "ef1cd76aeadb0da898362f1452d798ba3f794417836bca8dd6f0cb0a4b2dc325",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix B Pruning with L0 Regularization",
+      "verbatim_quote": "we also utilize the relaxed regularization term, \\(\\mathcal{R}\\), for gradually structured pruning on the encoder network."
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.3 Ablation Studies > Comparison with Tao et al. (2023) .",
+      "verbatim_quote": "# Params | 139M | 80M | 89.8M | 70.9M | 102.4M"
+    }
+  ],
+  "rationale": "NASH itself applies relaxed L0 regularization to structured pruning of encoder attention heads and intermediate dimensions; its decoder is pruned separately by uniform layer selection. Its experiments apply NASH to transformer language models, including BART-Base, reducing its parameter count from 139M to 80M or 89.8M.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 32542,
+  "judge_completion_tokens": 280,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W4404910831",
+  "title": "Uniform Discretized Integrated Gradients: An effective attribution based method for explaining large language models",
+  "year": 2024,
+  "venue": "TechRxiv",
+  "work_type": "preprint",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "f488b1d913338aeac66cd95a85104fbd790ce982637d0036e91e023e96a6d958",
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "we propose a method called Uniform Discretized Integrated Gradients (UDIG)"
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "based on a new interpolation strategy where we choose a favorable nonlinear path"
+    }
+  ],
+  "rationale": "The paper proposes its own integrated-gradients variant using a new interpolation strategy and reports better results than existing approaches. The abstract does not identify integrated gradients as a comparator or establish that gradient accuracy specifically improved, so the required experimental claims cannot be verified from the supplied evidence.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17853,
+  "judge_completion_tokens": 289,
+  "metadata_error": null,
+  "passage_error": null
+}

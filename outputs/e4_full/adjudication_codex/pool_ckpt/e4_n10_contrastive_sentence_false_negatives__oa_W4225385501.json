@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W4225385501",
+  "title": "Debiased Contrastive Learning of Unsupervised Sentence Representations",
+  "year": 2022,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 126,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "9cf3a49e6d0112a1dac0ca5de4eb9e865fe72d034d206d7f38de4f91d29e6015",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: contrastive learning fine-tunes sentence representations",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Preliminary",
+      "verbatim_quote": "we fine-tune PLMs on the unlabeled corpus via our proposed unsupervised learning approach"
+    },
+    {
+      "condition": "C2: in-batch negatives may be similar to positive examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Approach > 4.2 Contrastive Learning with Instance Weighting",
+      "verbatim_quote": "we also follow existing works Yan et al. (2021) ; Gao et al. (2021) that adopt other in-batch representations as negatives ... the sampled negatives may contain examples that have similar semantics with the positive example"
+    }
+  ],
+  "rationale": "DCLR is the paper’s own contrastive framework for fine-tuning sentence representations, and its experiments evaluate the resulting representations on seven semantic textual similarity tasks. Its method uses in-batch negatives and proposes instance weighting to reduce the influence of those that may be semantically similar to positives; this is a direct contribution rather than merely a baseline description.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26817,
+  "judge_completion_tokens": 283,
+  "metadata_error": null,
+  "passage_error": null
+}

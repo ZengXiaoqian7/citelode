@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W6891828556",
+  "title": "Where to show Demos in Your Prompt: A Positional Bias of In-Context Learning",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 629,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "dfe3072f3e50d8aa16928872c1ea4504c7eb1afbd58b605b9a31df69dac385c6",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "2 Related Work > 2.1 Internal Demonstration-Order Bias",
+      "verbatim_quote": "Our study departs from these works by holding the internal order fixed and relocating the entire demo block to different prompt regions."
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Empirical Results > 4.1 Positional Bias across Tasks",
+      "verbatim_quote": "demonstrations positioned at the beginning of prompts ( ssp or esp ) reliably outperform placements later in the prompt ( eum )"
+    }
+  ],
+  "rationale": "The paper empirically examines how placing an unchanged block of demonstrations relative to instructions and the query affects ICL performance. It explicitly holds the examples' internal order fixed; evidence about permuting that order is attributed to prior work, so it does not satisfy the requested example-order condition.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 42719,
+  "judge_completion_tokens": 293,
+  "metadata_error": null,
+  "passage_error": null
+}

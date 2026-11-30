@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W4397048977",
+  "title": "Manifold Integrated Gradients: Riemannian Geometry for Feature Attribution",
+  "year": 2024,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 142,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "4a7ff22a4c0aa7f2e82d38e5557a2fb1365345f750dde77fad7b87d1468deaf9",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Quantitative Analysis > 5.2 Results",
+      "verbatim_quote": "MIG achieves the lowest maximum sensitivity to input perturbations and significantly enhances faithfulness compared to other methods."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.1 Geodesic Paths of Attribution",
+      "verbatim_quote": "mapped geodesics avoid the wide saturation region, where the model’s response becomes less sensitive to changes in input features."
+    }
+  ],
+  "rationale": "The paper proposes Manifold Integrated Gradients, which replaces IG’s linear interpolation path with a geodesic path, and reports lower attribution infidelity than IG on both datasets. Its evidence concerns the faithfulness and noise of gradient-based feature attributions, rather than the numerical accuracy of individual gradient estimates.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29320,
+  "judge_completion_tokens": 288,
+  "metadata_error": null,
+  "passage_error": null
+}

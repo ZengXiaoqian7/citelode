@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W2779681640",
+  "title": "The NarrativeQA Reading Comprehension Challenge",
+  "year": 2018,
+  "venue": "Transactions of the Association for Computational Linguistics",
+  "work_type": "article",
+  "text_scope": "fulltext",
+  "passage_count": 158,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "ae8849644faf451da0b290269b9637d0377976beff4ab56a599fdfb4e60143cf",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reading comprehension dataset for a snippet from a long story book",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "The snippets here were extracted by humans from summaries and the full text of movie scripts or books, respectively, and are not provided to the model as supervision or at test time."
+    },
+    {
+      "condition": "C2: Requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "6 Qualitative Analysis and Challenges",
+      "verbatim_quote": "Most questions require reading segments at least several paragraphs long, and in some cases even multiple segments spread throughout the story."
+    }
+  ],
+  "rationale": "The paper introduces an original reading comprehension dataset containing full-length books, but its task asks questions about entire stories rather than providing a target snippet to understand. Its qualitative analysis identifies some long-range dependencies, yet the dataset does not establish a requirement to integrate preceding history specifically to understand a given snippet.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27112,
+  "judge_completion_tokens": 318,
+  "metadata_error": null,
+  "passage_error": null
+}

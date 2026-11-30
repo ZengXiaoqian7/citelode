@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4399354709",
+  "title": "Long-Span Question-Answering: Automatic Question Generation and QA-System Ranking via Side-by-Side Evaluation",
+  "year": 2024,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 138,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "87c6116fe8d24dfb1c3a931d074f27f56b4b04bacba5e21acf74693b7d6aec4c",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reading comprehension dataset for a snippet from a long story book",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "2 Question Generation > Prompt-based question generation.",
+      "verbatim_quote": "We generated question datasets for two books: Les Misérables by Victor Hugo and The Wild Huntress by Mayne Reid."
+    },
+    {
+      "condition": "C2: requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "2 Question Generation",
+      "verbatim_quote": "The questions should not ask for localized facts, and instead require the model to incorporate information from the entire input."
+    }
+  ],
+  "rationale": "The authors create their own book-based QA datasets and target reasoning across long spans, so the contribution partially addresses the requested dataset. However, the supplied text does not establish a task centered on understanding a particular snippet using its preceding story history; the questions instead target information across entire books.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 31506,
+  "judge_completion_tokens": 274,
+  "metadata_error": null,
+  "passage_error": null
+}

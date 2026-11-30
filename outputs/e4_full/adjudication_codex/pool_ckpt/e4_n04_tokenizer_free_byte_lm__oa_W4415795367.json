@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W4415795367",
+  "title": "SpaceByte: Towards Deleting Tokenization from Large Language Modeling",
+  "year": 2024,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 165,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e12c9de489bead6ae4d864759b38081d787206b002aa24abdb2792591fd8442f",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "7 Conclusion",
+      "verbatim_quote": "We have proposed a new byte-level Transformer decoder architecture, SpaceByte."
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiment Setup",
+      "verbatim_quote": "For byte-level models, N_{\\text{tokens}}=N_{\\text{bytes}} since bytes are used in place of tokens."
+    }
+  ],
+  "rationale": "SpaceByte is the paper's own autoregressive byte-level Transformer decoder, and the authors train and evaluate it on text datasets. Its dynamic byte-based patching selects where to apply global blocks; the tokenizers described in the experiments belong to the subword Transformer baselines.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28658,
+  "judge_completion_tokens": 227,
+  "metadata_error": null,
+  "passage_error": null
+}

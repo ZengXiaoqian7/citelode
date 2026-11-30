@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W4401058225",
+  "title": "Beyond Language Models: Byte Models are Digital World Simulators",
+  "year": 2024,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 189,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "5fa974b3c4f26b5abb19f34c0fd22bf6e02203b6bd0c98258c62e1e86289bb3d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.1 Model Architecture",
+      "verbatim_quote": "bGPT consists of three main components: a linear projection layer, a patch-level decoder, and a byte-level decoder."
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.2 Digital Media Processing",
+      "verbatim_quote": "These models were first fine-tuned using next byte prediction on AG News, CIFAR-10, and Speech Commands v2"
+    }
+  ],
+  "rationale": "The paper's own bGPT uses autoregressive patch-level and byte-level decoders, and its experiments apply next-byte prediction to text data. Its architecture directly one-hot encodes byte values and groups them into fixed-size patches, without a word or subword tokenizer; the cited text models in the baseline section are not needed to establish the fit.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29521,
+  "judge_completion_tokens": 265,
+  "metadata_error": null,
+  "passage_error": null
+}

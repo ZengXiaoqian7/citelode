@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W2839799228",
+  "title": "Graphene: Semantically-Linked Propositions in Open Information Extraction",
+  "year": 2018,
+  "venue": "Research Explorer (The University of Manchester)",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 57,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "1131eef677cacaca120b3ae03a70c3a46dd952bbc793b7ca84ade9876d498d8b",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Expands open information extraction beyond verbs",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Proposed Open IE Approach > 3.2 Relation Extraction",
+      "verbatim_quote": "the head verb of the input sentence is contained in the relational phrase"
+    },
+    {
+      "condition": "C2: Includes nouns, adjectives, or other parts of speech as relations",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "2 Related Work > Learning-based approaches.",
+      "verbatim_quote": "Ollie is the first Open IE approach to identify not only verb-based relations, but also noun-mediated ones."
+    }
+  ],
+  "rationale": "Graphene's own contribution simplifies sentences and adds rhetorical context to extracted propositions; its representative-proposition heuristic is organized around the sentence's head verb. The explicit claim about noun-mediated relations refers to prior work on Ollie, while Graphene's evaluation uses a benchmark based on verbal predicates and does not establish extraction of nonverbal relations.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 24918,
+  "judge_completion_tokens": 298,
+  "metadata_error": null,
+  "passage_error": null
+}

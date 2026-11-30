@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W4393159356",
+  "title": "Integrated Decision Gradients: Compute Your Attributions Where the Model Makes Its Decision",
+  "year": 2024,
+  "venue": "Proceedings of the AAAI Conference on Artificial Intelligence",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 111,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "fb9501cf79e2963c948f93075aa9087fe7ef5ab61d35849be30e7938679fdda2",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experimental Results > 5.2 Comparison With Previous Work",
+      "verbatim_quote": "IDG achieves a consistent improvement over IG, LIG, GIG, and AGI across all twelve of the tests presented."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Adaptive Sampling Algorithm > 4.2 Adaptive Sampling Methodology",
+      "verbatim_quote": "M subdivisions are non-uniformly distributed within the N regions based on logit growth and IDG is calculated"
+    }
+  ],
+  "rationale": "The paper proposes and evaluates IDG, an IG-derived attribution method that weights gradients along the interpolated path, and reports improved attribution scores over IG. Its adaptive sampling strategy concentrates interpolation points in the decision region and improves IDG attribution quality and integral approximation; the evidence concerns attribution accuracy, not the numerical accuracy of each individual gradient.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27806,
+  "judge_completion_tokens": 399,
+  "metadata_error": null,
+  "passage_error": null
+}

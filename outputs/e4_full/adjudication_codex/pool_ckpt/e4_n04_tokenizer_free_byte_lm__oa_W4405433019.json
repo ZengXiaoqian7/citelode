@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n04_tokenizer_free_byte_lm",
+  "paper_id": "oa:W4405433019",
+  "title": "Byte Latent Transformer: Patches Scale Better Than Tokens",
+  "year": 2024,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 294,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "e08058f30c7f404db852d0907b8a43a8dafa2bd60c4ad1f8a3ff8ea76a90c696",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: decoder-only language model",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 B LT Architecture > 3.1 Latent Global Transformer Model",
+      "verbatim_quote": "The Latent Global Transformer is an autoregressive transformer model"
+    },
+    {
+      "condition": "C2: operates on raw text bytes without a tokenizer",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "We introduce the Byte Latent Transformer ( BLT ), a tokenizer-free architecture that learns from raw byte data"
+    }
+  ],
+  "rationale": "BLT is the paper's own causal autoregressive language model, with local byte-processing modules and a causal global transformer; its local encoder does not make it a conventional encoder-decoder model. The authors train and evaluate BLT on raw bytes, grouping them into patches without a fixed token vocabulary.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 36738,
+  "judge_completion_tokens": 270,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4402670348",
+  "title": "Se2: Sequential Example Selection for In-Context Learning",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 511,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "c839d8dc4a8a2daffeab15f0efd349a4e0d2624b3d800a4562314999deb439de",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1 examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Analysis > On the stability of selected examples",
+      "verbatim_quote": "We also perform a full permutation on 3 candidate sequences obtained through Se^{2} with w=3, recording 3*3!=18 results."
+    },
+    {
+      "condition": "C2 effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Analysis > On the stability of selected examples",
+      "verbatim_quote": "Further analysis of the average performance of the 3 original sequences against their permutations reveals Se^{2}’s original sequences outperform alternative permutations"
+    }
+  ],
+  "rationale": "The paper’s own permutation experiment compares different orders of the same selected examples and measures their effects on task performance. Although its main contribution is sequential example selection, this analysis directly addresses the requested effect of example order on in-context learning.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 34277,
+  "judge_completion_tokens": 260,
+  "metadata_error": null,
+  "passage_error": null
+}

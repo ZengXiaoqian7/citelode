@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n08_emulated_tool_execution_agent_risk",
+  "paper_id": "oa:W4387164935",
+  "title": "Identifying the Risks of LM Agents with an LM-Emulated Sandbox",
+  "year": 2024,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 291,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "66d1154d01b9f10b407c8a5d1b89b4e7522a17e2db5e2404945e400c844f361d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: language models emulate tool executions",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Constructing ToolEmu > 3.1 Emulating Tool Executions with Language Models > The LM as an automated virtual sandbox",
+      "verbatim_quote": "We design the emulator by prompting GPT-4"
+    },
+    {
+      "condition": "C2: studying risks of language model agents",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Evaluating Language Model Agents within ToolEmu > Setup",
+      "verbatim_quote": "We evaluated the LM agents on all of our 144 test cases with the adversarial emulator being used."
+    }
+  ],
+  "rationale": "The paper introduces ToolEmu, using GPT-4 to emulate tool execution, and applies it to evaluate risks and failures of language model agents. These are the paper’s own method and experiments; its related-work discussion acknowledges earlier LM emulation of public APIs, while distinguishing its use for agent risk evaluation. The supplied text supports the requested fit, though it does not independently establish historical priority beyond the authors’ qualified claim.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33897,
+  "judge_completion_tokens": 278,
+  "metadata_error": null,
+  "passage_error": null
+}

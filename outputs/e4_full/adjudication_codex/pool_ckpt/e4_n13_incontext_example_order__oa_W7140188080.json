@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W7140188080",
+  "title": "PLR: Plackett-Luce for Reordering In-Context Learning Examples",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 166,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "017e9fe284aed267313aeb5179e3cf22c018ea041e019736b7ed6cb6ad73f747",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.1 Model > Framing example ordering as distribution estimation.",
+      "verbatim_quote": "we maintain a parametric distribution q_φ(π) over permutations and optimize its parameters φ so that high-probability permutations achieve high task performance."
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 Ablations > Ablation: Relation between probabilities and test accuracy.",
+      "verbatim_quote": "For small k∈{3,4,5}, we can enumerate all k! permutations, compute their PL probabilities, and evaluate their true test accuracy."
+    }
+  ],
+  "rationale": "The paper proposes its own method for optimizing the order of a fixed set of in-context examples and evaluates selected orders on held-out tasks. Its experiments compare ordering methods and directly examine test accuracy across permutations, satisfying the request for research on how example order affects in-context learning efficacy.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29763,
+  "judge_completion_tokens": 279,
+  "metadata_error": null,
+  "passage_error": null
+}

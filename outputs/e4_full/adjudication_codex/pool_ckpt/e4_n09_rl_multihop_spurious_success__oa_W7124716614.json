@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W7124716614",
+  "title": "Spurious Rewards Paradox: Mechanistically Understanding How RLVR Activates Memorization Shortcuts in LLMs",
+  "year": 2026,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 156,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e3c39ca0e0ad8e3c6cfb520b5a601b24e1d9f614b159a2f9acf4b5ce6f7eed04",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reinforcement learning models for multi-hop reasoning",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Empirical Study > 4.1 Experiment Setting",
+      "verbatim_quote": "The benchmark suite encompasses six representative mathematical reasoning datasets"
+    },
+    {
+      "condition": "C2: Agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "a direct mapping from specific prompts to memorized answers"
+    }
+  ],
+  "rationale": "The paper’s own experiments analyze RL-tuned mathematical reasoning models, but the supplied text does not establish a multi-hop reasoning setting. Its contribution concerns spurious reward signals activating memorized answers, rather than an agent crediting irrelevant or coincidental actions for a successful outcome.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 31796,
+  "judge_completion_tokens": 292,
+  "metadata_error": null,
+  "passage_error": null
+}

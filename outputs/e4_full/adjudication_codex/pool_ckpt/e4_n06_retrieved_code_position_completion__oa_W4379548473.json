@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n06_retrieved_code_position_completion",
+  "paper_id": "oa:W4379548473",
+  "title": "RepoBench: Benchmarking Repository-Level Code Auto-Completion Systems",
+  "year": 2024,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 248,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "a8cafca5e52e7dff77b50a2830026d9f33c0afb0524561093b18f8eb19ee9d2a",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relative position of pertinent retrieved code snippets",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 RepoBench-P > Baseline",
+      "verbatim_quote": "The includes the UniXcoder-H2L (High-to-Low) variant, ranking snippets from the most to least relevant, and the UniXcoder-L2H (Low-to-High) approach, ranking in the reverse order."
+    },
+    {
+      "condition": "C2: repository-level code completion performance",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.3 RepoBench-P > Results",
+      "verbatim_quote": "Positioning higher similar code snippets adjacent to or in close proximity to the line requiring completion tends to improve code completion performance."
+    }
+  ],
+  "rationale": "The paper's own RepoBench-P experiments compare relevance orderings of retrieved cross-file snippets and measure next-line completion using exact match and edit similarity. Although the tested retrieval and completion models are baselines, the ordering comparison and its analysis are the paper's own empirical work on repository-level completion.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33939,
+  "judge_completion_tokens": 282,
+  "metadata_error": null,
+  "passage_error": null
+}

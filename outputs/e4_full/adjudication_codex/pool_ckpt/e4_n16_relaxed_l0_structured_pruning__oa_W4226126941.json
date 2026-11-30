@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W4226126941",
+  "title": "Structured Pruning Learns Compact and Accurate Models",
+  "year": 2022,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 197,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "bf15770481be94c22f1442d3920f394e4fdb5a0e22df368e2fe61df1d6842eed",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Method > 3.1 Coarse- and Fine-Grained Pruning",
+      "verbatim_quote": "To learn these mask variables, we use l_{0} regularization modeled with hard concrete distributions following Louizos et al. (2018)."
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.1 Setup > Training setup",
+      "verbatim_quote": "For all the experiments, we start from the BERT {}_{\\text{base}} model"
+    }
+  ],
+  "rationale": "The paper's own CoFi method jointly prunes structured units using hard-concrete L0 masks, learned continuously during training and thresholded for inference. Its experiments prune BERT-base at target sparsities up to 95%, producing compact transformer language models; the contribution is a method and evaluation, not a survey.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 32021,
+  "judge_completion_tokens": 267,
+  "metadata_error": null,
+  "passage_error": null
+}

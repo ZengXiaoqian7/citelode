@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W7134191800",
+  "title": "DemoShapley: Valuation of Demonstrations for In-Context Learning",
+  "year": 2025,
+  "venue": "IEEE International Conference on Big Data (BigData)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 103,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "3a321d0f7900f72d6cf977bf5222e352c5ba9350a8248f6f681e2522c9c5b9b2",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "III Demonstration Valuation for ICL > III-B From Data Shapley to (Beta-)DemoShapley",
+      "verbatim_quote": "demonstrations are added to the prompt in different orders, and the resulting change in model performance reflects their importance"
+    },
+    {
+      "condition": "C2: effect of example order on in-context learning efficacy",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "IV Experiments & Applications > IV-B The Prediction Efficacy of DemoShapley",
+      "verbatim_quote": "We start with a zero-shot setting and apply two selection strategies."
+    }
+  ],
+  "rationale": "The paper's own method samples demonstration orders when estimating example values, but averages over them to support demonstration selection. Its reported efficacy experiments compare adding or removing examples based on those values; they do not isolate how changing the order of a fixed set of examples affects ICL performance.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27574,
+  "judge_completion_tokens": 344,
+  "metadata_error": null,
+  "passage_error": null
+}

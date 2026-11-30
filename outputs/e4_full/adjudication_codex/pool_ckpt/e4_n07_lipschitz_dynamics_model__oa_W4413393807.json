@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W4413393807",
+  "title": "Data-Efficient System Identification via Lipschitz Neural Networks",
+  "year": 2025,
+  "venue": "Proceedings of the ... American Control Conference/Proceedings of the American Control Conference",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 99,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "cb50a275f341e15e43f47398761fe75fd9753166edcace152be7a5b64b237a16",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "III System Identification using Lipschitz Neural Networks > III-A Lipschitz Neural Networks > Proposition 2 .",
+      "verbatim_quote": "The neural network Φ in (5) is γ-Lipschitz with γ=γ′‖A_F‖₂."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "III System Identification using Lipschitz Neural Networks > III-B System Identification",
+      "verbatim_quote": "The task is to approximate f numerically from data using Lipschitz neural networks, i.e., Φ is the estimate generated for f."
+    }
+  ],
+  "rationale": "The paper's own method trains a Lipschitz-bounded neural network to approximate the unknown dynamics of a nonlinear system from data. Its simulation studies evaluate that method on three dynamical systems, while treating fully connected and Lipschitz-regularized networks as comparisons.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27477,
+  "judge_completion_tokens": 266,
+  "metadata_error": null,
+  "passage_error": null
+}

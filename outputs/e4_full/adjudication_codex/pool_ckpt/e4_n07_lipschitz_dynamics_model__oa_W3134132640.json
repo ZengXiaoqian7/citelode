@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W3134132640",
+  "title": "Planning With Learned Dynamics: Probabilistic Guarantees on Safety and Reachability via Lipschitz Constants",
+  "year": 2021,
+  "venue": "IEEE Robotics and Automation Letters",
+  "work_type": "article",
+  "text_scope": "fulltext",
+  "passage_count": 126,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "9278c0c04eb284f86f2d74b65c7955d5fd72fd86ccaf3498238faf444b35f181",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "IV METHOD > IV-A The trusted domain",
+      "verbatim_quote": "With a Lipschitz constant of the error, we can precisely define how accurate the learned dynamics are in a domain constructed from the training data."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "V RESULTS > V-B 6D Quadrotor Model",
+      "verbatim_quote": "g_{1}(x) is learned with a neural network with one hidden layer of size 4000."
+    }
+  ],
+  "rationale": "The paper's own experiments learn dynamics models, and its proposed planner uses Lipschitz constants to bound model error and establish a trusted domain. However, the paper uses Lipschitz continuity after model learning for planning and guarantees; it reports minimizing mean squared error to train the models and does not use Lipschitz continuity in the learning procedure itself.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 31343,
+  "judge_completion_tokens": 409,
+  "metadata_error": null,
+  "passage_error": null
+}

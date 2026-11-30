@@ -484,6 +484,49 @@ def score_runs(
     return {"runs": scored, "arms": by_arm, "comparison": comparison}
 
 
+def select_human_subsample(judgments: Sequence[Mapping[str, Any]]) -> List[Mapping[str, Any]]:
+    """Deterministic >=20% calibration sample with every task represented and verdict coverage."""
+    ranked = sorted(judgments, key=lambda j: _sha(f"{j['task_id']}|{j['paper_id']}"))
+    chosen: Dict[Tuple[str, str], Mapping[str, Any]] = {}
+    tasks = sorted({str(j["task_id"]) for j in ranked})
+    # Task stratum first: one deterministic candidate from every task.
+    for task_id in tasks:
+        candidates = [j for j in ranked if j["task_id"] == task_id]
+        if candidates:
+            j = candidates[0]
+            chosen[(str(j["task_id"]), str(j["paper_id"]))] = j
+    # Verdict stratum second.
+    for verdict in JUDGMENT_LABELS:
+        if any(j["verdict"] == verdict for j in chosen.values()):
+            continue
+        for judgment in ranked:
+            key = (str(judgment["task_id"]), str(judgment["paper_id"]))
+            if judgment["verdict"] == verdict and key not in chosen:
+                chosen[key] = judgment
+                break
+    target = max(math.ceil(0.2 * len(ranked)), len(chosen))
+    # Fill remaining slots with deterministic order, preferring tasks that have fewer samples.
+    while len(chosen) < target:
+        counts = {tid: sum(1 for j in chosen.values() if j["task_id"] == tid) for tid in tasks}
+        min_count = min(counts.values()) if counts else 0
+        progressed = False
+        for judgment in ranked:
+            key = (str(judgment["task_id"]), str(judgment["paper_id"]))
+            if key not in chosen and counts.get(str(judgment["task_id"]), 0) == min_count:
+                chosen[key] = judgment
+                progressed = True
+                break
+        if not progressed:
+            for judgment in ranked:
+                key = (str(judgment["task_id"]), str(judgment["paper_id"]))
+                if key not in chosen:
+                    chosen[key] = judgment
+                    break
+            else:
+                break
+    return list(chosen.values())
+
+
 def run_audit(
     *,
     agentic_summary_path: Path,
@@ -629,25 +672,12 @@ def run_audit(
     }
     (output_dir / "e4_pool_summary.json").write_text(json.dumps(summary_json, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Deterministic human-check subsample: cover each verdict first, then fill to at least 20%.
-    ranked = sorted(judgments.values(), key=lambda j: _sha(f"{j['task_id']}|{j['paper_id']}"))
-    chosen: Dict[Tuple[str, str], Mapping[str, Any]] = {}
-    for verdict in JUDGMENT_LABELS:
-        for judgment in ranked:
-            key = (judgment["task_id"], judgment["paper_id"])
-            if judgment["verdict"] == verdict and key not in chosen:
-                chosen[key] = judgment
-                break
-    target = max(math.ceil(0.2 * len(ranked)), len(chosen))
-    for judgment in ranked:
-        if len(chosen) >= target:
-            break
-        chosen[(judgment["task_id"], judgment["paper_id"])] = judgment
+    chosen_rows = select_human_subsample(list(judgments.values()))
     with (output_dir / "human_subsample.csv").open("w", encoding="utf-8", newline="") as fh:
         fields = ["task_id","paper_id","title","verdict","judge_rationale","human_verdict","human_notes"]
         writer = csv.DictWriter(fh, fieldnames=fields)
         writer.writeheader()
-        for judgment in chosen.values():
+        for judgment in chosen_rows:
             writer.writerow({
                 "task_id": judgment["task_id"],
                 "paper_id": judgment["paper_id"],

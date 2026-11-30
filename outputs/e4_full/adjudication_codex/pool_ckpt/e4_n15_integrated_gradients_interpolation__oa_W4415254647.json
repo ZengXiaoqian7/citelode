@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W4415254647",
+  "title": "Path-Weighted Integrated Gradients for Interpretable Dementia Classification",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 81,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e8528800a6cfdb76c841150b9580437f1e099806541c612b8578ce749cb7accb",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "III Path-Weighted Integrated Gradients > III-C Interpretability Benefits",
+      "verbatim_quote": "Path-Weighted Integrated Gradients offer several interpretability advantages beyond those available through the standard IG method."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "IV Experiments > IV-D Qualitative Results",
+      "verbatim_quote": "The results in Figure 1 demonstrate that PWIG can effectively produce interpretable and clinically meaningful explanations for model predictions in medical imaging tasks."
+    }
+  ],
+  "rationale": "The paper proposes its own IG extension that weights gradients along the interpolation path to improve interpretability and mitigate noise. Its experiments present qualitative attribution maps, but do not establish that an interpolation strategy improves gradient accuracy or approximation accuracy relative to IG.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 22870,
+  "judge_completion_tokens": 270,
+  "metadata_error": null,
+  "passage_error": null
+}

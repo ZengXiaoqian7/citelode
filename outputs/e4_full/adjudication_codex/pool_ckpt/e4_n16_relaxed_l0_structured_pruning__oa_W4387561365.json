@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W4387561365",
+  "title": "Sheared LLaMA: Accelerating Language Model Pre-training via Structured Pruning",
+  "year": 2024,
+  "venue": "International Conference on Learning Representations",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 253,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "44dae01c1f5a4a7647aa6a0a49e89fc390fe2ba915bd5fce04b53327cacac796",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 LLM-Shearing > 2.1 Targeted Structured Pruning",
+      "verbatim_quote": "Following the ℓ0 regularization approach ( Louizos et al., 2018 ) , we parametrize the pruning masks to model hard concrete distributions."
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Experiments > 3.1 Setup > Model configurations.",
+      "verbatim_quote": "We then conduct structured pruning experiments to compress this model down to two smaller target sizes—2.7B and 1.3B parameters."
+    }
+  ],
+  "rationale": "The paper's own targeted structured pruning method uses hard-concrete masks following the L0 regularization approach; Appendix A explicitly describes these masks as a continuous relaxation of binary masks. Its experiments apply the method to LLaMA2-7B, producing 1.3B and 2.7B transformer language models, so both conditions are directly supported by the paper's own work.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33972,
+  "judge_completion_tokens": 292,
+  "metadata_error": null,
+  "passage_error": null
+}

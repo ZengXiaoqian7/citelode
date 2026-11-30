@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W3039465721",
+  "title": "Debiased Contrastive Learning",
+  "year": 2020,
+  "venue": "neural information processing systems",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 256,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "ddd6805148f7a7a2b0b2c3d8e086d7e1cfa2d499adb9ace45b04e36310ec6693",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: contrastive learning fine-tunes sentence representations",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Experiments > 5.3 Sentence Embeddings",
+      "verbatim_quote": "Next, we test the debiased objective for learning sentence embeddings."
+    },
+    {
+      "condition": "C2: in-batch negatives may be similar to positive examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.1 CIFAR10 and STL10 > Debiased Objective with M=1 .",
+      "verbatim_quote": "our approach uses exactly the same data batch as the biased baseline"
+    }
+  ],
+  "rationale": "The paper proposes a debiased contrastive objective for negatives that may share an anchor's latent class and evaluates it on sentence embeddings. However, the sentence experiment describes learning and retraining embeddings, without establishing that a pretrained sentence representation model is fine-tuned; the explicit same-batch evidence is from its vision experiment.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 38958,
+  "judge_completion_tokens": 361,
+  "metadata_error": null,
+  "passage_error": null
+}

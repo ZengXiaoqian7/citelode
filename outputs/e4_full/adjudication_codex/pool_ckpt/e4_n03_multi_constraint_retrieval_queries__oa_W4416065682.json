@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n03_multi_constraint_retrieval_queries",
+  "paper_id": "oa:W4416065682",
+  "title": "Benchmarking Information Retrieval Models on Complex Retrieval Tasks",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 416,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "fe58e38d893abc6cc8fa98efcb4d91fa1bcfa49b5c79abe115aad5d790f858e9",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: studies current retrieval systems",
+      "status": "MET_OWN_WORK",
+      "section_title": "1. Introduction",
+      "verbatim_quote": "Using CRUMB, we evaluated a diverse and representative set of state-of-the-art neural retrieval models to assess how they perform on complex tasks"
+    },
+    {
+      "condition": "C2: queries contain multiple constraints",
+      "status": "MET_OWN_WORK",
+      "section_title": "3. The Benchmark: CRUMB > 3.1. Datasets",
+      "verbatim_quote": "the code problems have multiple constraints and components which need to be considered to identify the correct solution document"
+    }
+  ],
+  "rationale": "The paper's own contribution is an empirical benchmark of existing retrieval models on CRUMB, a collection of complex retrieval tasks. Its Code Retrieval task uses multi-constraint problems as queries, directly satisfying the requested focus; the evaluated models are the subjects of the study, not merely prior work cited as background.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33991,
+  "judge_completion_tokens": 247,
+  "metadata_error": null,
+  "passage_error": null
+}

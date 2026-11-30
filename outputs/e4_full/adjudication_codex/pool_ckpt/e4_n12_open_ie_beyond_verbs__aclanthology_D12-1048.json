@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "aclanthology:D12-1048",
+  "title": "aclanthology:D12-1048",
+  "year": null,
+  "venue": "",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "88e290550bfe8acc7a7b59237accb0355935d6230a3f61a90677fcc75bc987c0",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "7 Conclusions",
+      "verbatim_quote": "it expands the syntactic scope of Open IE systems by identifying relationships mediated by nouns and adjectives."
+    },
+    {
+      "condition": "C2: includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.1 Comparison of Open IE Systems",
+      "verbatim_quote": "73% of OLLIE extractions were noun-mediated"
+    }
+  ],
+  "rationale": "The paper proposes OLLIE as a new Open IE system and explicitly extends extraction to noun- and adjective-mediated relations. Its experiments evaluate noun-mediated extractions and attribute a substantial yield increase to them; the claimed fit is therefore supported by the paper's own method and experiments.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 30042,
+  "judge_completion_tokens": 230,
+  "metadata_error": null,
+  "passage_error": "LiveMetadataUnavailableError: Paper metadata unavailable for passage lookup"
+}

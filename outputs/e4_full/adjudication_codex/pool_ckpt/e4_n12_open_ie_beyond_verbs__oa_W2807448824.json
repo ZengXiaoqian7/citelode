@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W2807448824",
+  "title": "Constructing a Lexicon of Relational Nouns",
+  "year": 2018,
+  "venue": "Language Resources and Evaluation Conference (LREC)",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "14bfdd385007f53e90b4e37827c4791698834a7b969ce8976fe98c0eed49251a",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Abstract",
+      "verbatim_quote": "could be used to improve information extraction"
+    },
+    {
+      "condition": "C2: includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "We contribute a lexicon of 6,224 labeled nouns which includes 1,446 relational nouns."
+    }
+  ],
+  "rationale": "The paper contributes a relational-noun lexicon and classifier, so its own work addresses nouns. The abstract presents improving information extraction as a potential use and attributes systems for extracting noun-expressed relations to prior work; it does not describe the paper's own method or experiments as expanding open information extraction.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17793,
+  "judge_completion_tokens": 269,
+  "metadata_error": null,
+  "passage_error": null
+}

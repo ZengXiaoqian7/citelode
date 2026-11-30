@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W4417357116",
+  "title": "Spurious Rewards: Rethinking Training Signals in RLVR",
+  "year": 2026,
+  "venue": "International Conference on Machine Learning",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 304,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "a1926ea232697c348996e2a0f42c9f9fdb075414926c4e52f09ff11d884003a5",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reinforcement learning models for multi-hop reasoning",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "Appendix A Experimental Setup > A.2 Datasets and Models",
+      "verbatim_quote": "AIME questions from 2024 and 2025 for evaluation"
+    },
+    {
+      "condition": "C2: agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "4 Understanding Training Signals from Random Rewards in GRPO",
+      "verbatim_quote": "clipping increases the probability of tokens that are already likely under the policy"
+    }
+  ],
+  "rationale": "The paper's own experiments study RL-trained language models on mathematical reasoning, including multi-step problems, but do not establish a multi-hop reasoning setting. Its analysis attributes gains under random rewards to amplification of pre-existing behaviors through clipping bias; it does not demonstrate an agent erroneously attributing a successful outcome to irrelevant or coincidental actions.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 37290,
+  "judge_completion_tokens": 316,
+  "metadata_error": null,
+  "passage_error": null
+}

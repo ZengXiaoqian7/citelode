@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4416240523",
+  "title": "Order Matters: Rethinking Prompt Construction in In-Context Learning",
+  "year": 2025,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 159,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "61be4c60d20e111a0e9e0362b54ed9f51263f11f05728fbbf2aef31250065d15",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1 examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Example Selection vs. Ordering > 3.1 Experiment Setup",
+      "verbatim_quote": "For every set, we evaluate P random permutation π₁,...,πₚ."
+    },
+    {
+      "condition": "C2 effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Example Selection vs. Ordering > 3.3 Results",
+      "verbatim_quote": "the average selection sensitivity is 0.02251, which is only ∼14% more than the average ordering sensitivity 0.01970"
+    }
+  ],
+  "rationale": "The paper reports its own controlled empirical study of how permutations of fixed in-context example sets affect held-out accuracy on classification and generation tasks. Its ordering-sensitivity results directly address the requested effect on in-context learning efficacy; they are experimental findings rather than descriptions of prior work.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 23511,
+  "judge_completion_tokens": 250,
+  "metadata_error": null,
+  "passage_error": null
+}

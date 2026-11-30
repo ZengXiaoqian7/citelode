@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "oa:W4320206385",
+  "title": "Geometrically Guided Integrated Gradients",
+  "year": 2022,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 77,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "77b803ab6775e64fbbb25da4415d3ab1d4be84ba21485a66255ab4898db325f8",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.1 Evaluation of Attribution Quality",
+      "verbatim_quote": "Integrated Gradients | 0.409 | 0.415 | 0.315 | 0.361\nGGIG | 0.576 | 0.523 | 0.469 | 0.472"
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3 Geometrically Guided Integrated Gradients (GGIG)",
+      "verbatim_quote": "Like IG, GGIG starts from the baseline and constitutes a linearly interpolated path. However, instead of accumulating gradients along the path, it updates the path gradients in the direction where the model maximizes class activations."
+    }
+  ],
+  "rationale": "The paper proposes its own IG-inspired attribution method and reports better saliency-quality metrics than its IG baseline. Its improvement uses gradient ascent from standard linear interpolation points, but the experiments do not establish that an interpolation strategy improves gradient accuracy itself.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 23952,
+  "judge_completion_tokens": 430,
+  "metadata_error": null,
+  "passage_error": null
+}

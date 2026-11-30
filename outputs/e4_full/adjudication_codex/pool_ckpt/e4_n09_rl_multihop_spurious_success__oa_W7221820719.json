@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W7221820719",
+  "title": "Checking the Checkers: A Synthesis of Verifier Noise and Robustness in RLVR",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 112,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "7fe969997d6ca8f76b6205cfa46f3ea402582ea76d6b3ce153a081bd93e5ab4d",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": true,
+  "condition_checks": [
+    {
+      "condition": "C1: reinforcement learning models for multi-hop reasoning",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "I Introduction",
+      "verbatim_quote": "A structured review of 58 studies"
+    },
+    {
+      "condition": "C2: agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "MENTIONED_ONLY_OTHER_OR_BASELINE",
+      "section_title": "V How Verifier Errors Affect Training (RQ2) > V-B Exploitable False Positives",
+      "verbatim_quote": "A false positive for “python” drives pass@1 from 85.6 % to 0.6 %"
+    }
+  ],
+  "rationale": "The paper is a survey of verifier errors, not a paper presenting its own reinforcement learning method and experiments for multi-hop reasoning. Its discussion of policies learning to exploit irrelevant triggers synthesizes other studies, so those findings cannot establish the required conditions as this paper’s own contributions.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28852,
+  "judge_completion_tokens": 252,
+  "metadata_error": null,
+  "passage_error": null
+}

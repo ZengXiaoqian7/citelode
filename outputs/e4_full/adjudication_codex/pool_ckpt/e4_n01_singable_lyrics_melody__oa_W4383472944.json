@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n01_singable_lyrics_melody",
+  "paper_id": "oa:W4383472944",
+  "title": "Joint Learning of Wording and Formatting for Singable Melody-to-Lyric Generation",
+  "year": 2023,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 165,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "c138f00e35feced2494a93c2f46d992c74319fff075ba1eb436d8a8f166fea9e",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: language model generates singable lyrics",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.1 Model Details",
+      "verbatim_quote": "We adopt BART-base ... as the backbone of our system."
+    },
+    {
+      "condition": "C2: lyrics fit a predefined melody",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methodology > 3.1 Problem Definition",
+      "verbatim_quote": "Given the melody of a perticular music section, the model generates a multi-line lyric paragraph that is aligned with the melody both structurally and prosodically."
+    }
+  ],
+  "rationale": "The paper proposes its own BART-based melody-to-lyric system, trained to generate lyrics conditioned on an input melody and its structural requirements. Its experiments assess singability and melody–lyric compatibility, including human evaluation with synthesized singing; the reported results support the requested fit, although the outputs are not flawless.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 30933,
+  "judge_completion_tokens": 252,
+  "metadata_error": null,
+  "passage_error": null
+}

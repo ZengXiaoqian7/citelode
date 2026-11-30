@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4391800940",
+  "title": "Previously on the Stories: Recap Snippet Identification for Story Reading",
+  "year": 2024,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 237,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "057ccfc969d2e64a403a12ae6c1e3b283d08622941ee9821a3dac861410c3018",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reading comprehension dataset for a snippet from a long story book",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "given the current snippet (a short excerpt from the book), the task objective is to identify snippets in the previous context that contain related events or plots to the current one"
+    },
+    {
+      "condition": "C2: Requires integrating long preceding history text",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "5 Methods > 5.1 Prompting Large Language Models",
+      "verbatim_quote": "For each candidate snippet of a target snippet, LLM is requested to analyze whether it qualifies as a recap snippet for the target snippet."
+    }
+  ],
+  "rationale": "The paper’s own dataset includes snippets from long novels and evaluates identification of earlier passages related to a target snippet. Although its candidates span a long preceding history, the task labels each candidate’s direct relationship to the target and can be performed pairwise; the supplied evidence does not establish that integrating multiple parts of the history is required to understand the target.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 32066,
+  "judge_completion_tokens": 318,
+  "metadata_error": null,
+  "passage_error": null
+}

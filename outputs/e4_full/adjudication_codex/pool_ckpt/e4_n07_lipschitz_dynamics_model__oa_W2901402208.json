@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W2901402208",
+  "title": "Neural Lander: Stable Drone Landing Control Using Learned Dynamics",
+  "year": 2019,
+  "venue": "Proceedings - IEEE International Conference on Robotics and Automation/Proceedings",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 113,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e92c3db96df1ecf891bcc5ff46872300820c84a245bff18f1b3811e67ea359be",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "VI Experiments > VI-C DNN Prediction Performance",
+      "verbatim_quote": "We use spectral normalization eq. 5 to constrain the Lipschitz constant of the DNN."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "II Problem Statement: Quadrotor Landing",
+      "verbatim_quote": "We first approximate \\mathbf{f}_{a} using a DNN with spectral normalization to guarantee its Lipschitz constant, and then incorporate the DNN in our exponentially-stabilizing controller."
+    }
+  ],
+  "rationale": "The paper trains a Lipschitz-constrained neural network to learn aerodynamic disturbance forces as a component of the quadrotor dynamics model. Its experiments evaluate the learned model and use it in the authors' Neural-Lander controller, so both conditions concern the paper's own work.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 27300,
+  "judge_completion_tokens": 254,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W7133216801",
+  "title": "Truncated Step-Level Sampling with Process Rewards for Retrieval-Augmented Reasoning",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 179,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "6792a8dd1bf0539274dd572f5a2f51a41ce44f92edff7b9ddb4ae7f7164ecf05",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reinforcement learning models for multi-hop reasoning",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > Datasets",
+      "verbatim_quote": "We evaluate Slate on seven benchmark datasets spanning two categories: ... Multi-Hop Question Answering"
+    },
+    {
+      "condition": "C2: Agent erroneously correlates a successful outcome with irrelevant or coincidental actions",
+      "status": "MET_OWN_WORK",
+      "section_title": "Appendix A Appendix > A.13 Why Process Rewards Succeed in Search but Not Math > Truncated Sampling Prevents Local Minima.",
+      "verbatim_quote": "the policy gets “trapped” by rewarding steps that merely co-occur with good outcomes. Our truncated sampling eliminates this confound"
+    }
+  ],
+  "rationale": "SLATE is the paper’s own reinforcement learning method, evaluated on multi-hop question-answering benchmarks. The paper explicitly discusses the credit assignment problem in which a step is rewarded because it coincides with a successful trajectory, and its proposed sampling and reward design aim to address that problem; the ablation tests the method’s components rather than directly measuring individual erroneous correlations.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 34827,
+  "judge_completion_tokens": 324,
+  "metadata_error": null,
+  "passage_error": null
+}

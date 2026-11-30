@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4402684062",
+  "title": "Addressing Order Sensitivity of In-Context Demonstration Examples in Causal Language Models",
+  "year": 2024,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 227,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "ec79c59ee1984d65ddb23a9a7f0d0ed9bec188e9ec7b7fbf54d7d6468b0646c3",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Order Sensitivity of PrefixLMs vs. CausalLMs > 2.2 Preliminary Experimental Results",
+      "verbatim_quote": "we sample 20 permutations for each test case to create prompts and fed them to LLMs to obtain their predicted answers."
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "2 Order Sensitivity of PrefixLMs vs. CausalLMs > 2.2 Preliminary Experimental Results > Metrics",
+      "verbatim_quote": "only certain permutations, and not all permutations, can yield the correct answer."
+    }
+  ],
+  "rationale": "The paper's own experiments vary the order of in-context examples and measure whether different permutations yield correct answers, directly examining the requested effect on in-context learning efficacy. It also proposes and evaluates InfoAC to reduce order sensitivity; the fit does not depend on its discussion of prior work.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 33208,
+  "judge_completion_tokens": 267,
+  "metadata_error": null,
+  "passage_error": null
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W4385571076",
+  "title": "Self-Adaptive In-Context Learning: An Information Compression Perspective for In-Context Example Selection and Ordering",
+  "year": 2023,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 144,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "40f930e0cec3e8f15fd44e8edbfa333070073a051130bc54a83da26a5dc4d9fc",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Method > 4.1 Overview",
+      "verbatim_quote": "the ranking module, which picks the best combination and permutation according to information-theoretic-driven criteria"
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "5 Experiments > 5.2 Main Results",
+      "verbatim_quote": "Compared with TopK+LocalE, our method makes a 17% relative improvement"
+    }
+  ],
+  "rationale": "The paper proposes and evaluates its own framework for selecting and ranking in-context example organizations, including permutations, and reports effects on ICL accuracy. Its experiments assess selection and ordering jointly, so the reported improvement should not be attributed to ordering alone.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26313,
+  "judge_completion_tokens": 263,
+  "metadata_error": null,
+  "passage_error": null
+}

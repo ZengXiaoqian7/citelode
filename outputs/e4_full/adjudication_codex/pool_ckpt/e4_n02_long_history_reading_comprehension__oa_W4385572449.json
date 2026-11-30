@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n02_long_history_reading_comprehension",
+  "paper_id": "oa:W4385572449",
+  "title": "Personality Understanding of Fictional Characters during Book Reading",
+  "year": 2023,
+  "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 239,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "0867fac4be6ab7ec2c7e5b735f3212c6b8dd8bafdc31d239030090da64ffbc78",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reading comprehension dataset for a snippet from a long story book",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Problem Definition",
+      "verbatim_quote": "we aim to predict the traits reflected by a local snippet of book, given all the previous book content as the background"
+    },
+    {
+      "condition": "C2: Requires integrating long preceding history text",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Experiments > 6.3 Human Study > Main Findings",
+      "verbatim_quote": "the plots in the snippets cannot be understood and linked to any personality without book history"
+    }
+  ],
+  "rationale": "The paper introduces PersoNet, a dataset of situated reading comprehension that asks readers to identify character traits reflected in snippets from books. Its human study identifies cases requiring preceding story history to interpret the snippet or resolve competing traits, although not every instance requires history.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 31016,
+  "judge_completion_tokens": 259,
+  "metadata_error": null,
+  "passage_error": null
+}

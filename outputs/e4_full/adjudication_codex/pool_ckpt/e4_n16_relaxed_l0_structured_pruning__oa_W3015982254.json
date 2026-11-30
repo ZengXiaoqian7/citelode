@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n16_relaxed_l0_structured_pruning",
+  "paper_id": "oa:W3015982254",
+  "title": "Structured Pruning of a BERT-based Question Answering Model",
+  "year": 2019,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 103,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "79fc4d4c83c6cd1042c1d966a1cd2a09cbeac5b0f2bce11896e09ce811e1b6df",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: relaxed L0 regularization for structured pruning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Pruning transformers > 3.2 Determining Gate Values",
+      "verbatim_quote": "The expectation is over the same hard-concrete distribution from which we sample."
+    },
+    {
+      "condition": "C2: downsizes transformer language models",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments > 4.2 SQuAD 2.0 > 4.2.3 Validating these results",
+      "verbatim_quote": "We train the feed-forward and attention gates of large-qa with these penalties"
+    }
+  ],
+  "rationale": "The paper applies hard-concrete gates and a differentiable expected L0 penalty to its own structured pruning procedure, removing attention heads and feed-forward slices. Its experiments apply that procedure to BERT and RoBERTa question-answering models and report smaller models and faster inference; the paper is an empirical methods study rather than a survey.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 30946,
+  "judge_completion_tokens": 263,
+  "metadata_error": null,
+  "passage_error": null
+}

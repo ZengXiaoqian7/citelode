@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n15_integrated_gradients_interpolation",
+  "paper_id": "https://aclanthology.org/2024.eacl-srw.22",
+  "title": "https://aclanthology.org/2024.eacl-srw.22",
+  "year": null,
+  "venue": "",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "585ae225b15503914105fa3f0549888c7c157bdb04caebadb186e34b47bc0174",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: improves integrated gradients",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Discussion",
+      "verbatim_quote": "we recommend that the number of steps be increased sequentially until it falls below a specific error, thereby reducing the error."
+    },
+    {
+      "condition": "C2: interpolation strategies improve gradient accuracies",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "3.4 Other experimental settings",
+      "verbatim_quote": "We used Riemann sum and Gauss-Legendre integration as our numerical integration methods."
+    }
+  ],
+  "rationale": "The paper analyzes IG approximation error and recommends choosing the integration step count for each instance, addressing the accuracy of IG calculations. Its experiments compare numerical integration methods and step counts, but do not propose or evaluate an interpolation strategy that improves gradient accuracy.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 24649,
+  "judge_completion_tokens": 225,
+  "metadata_error": null,
+  "passage_error": "LiveMetadataUnavailableError: Paper metadata unavailable for passage lookup"
+}

@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n13_incontext_example_order",
+  "paper_id": "oa:W3132736064",
+  "title": "Calibrate Before Use: Improving Few-Shot Performance of Language Models",
+  "year": 2021,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 169,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "43b194357f2a1140a806f0e373c93a72b880542cb551d4baaf310744bfe543b1",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: examines order of in-context examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Accuracy Varies Highly Across Prompts",
+      "verbatim_quote": "For each set of training examples, we evaluate the accuracy for all possible permutations."
+    },
+    {
+      "condition": "C2: effect on in-context learning efficacy",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Accuracy Varies Highly Across Prompts",
+      "verbatim_quote": "varying the permutation of the training examples can cause accuracy to go from near chance (54.3%) to near state-of-the-art (93.4%)."
+    }
+  ],
+  "rationale": "The paper's own experiments vary the order of in-context training examples and measure the resulting changes in GPT-3 accuracy. Its empirical analysis directly addresses the requested effect; the finding is not merely a description of prior work or a baseline.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 32965,
+  "judge_completion_tokens": 237,
+  "metadata_error": null,
+  "passage_error": null
+}

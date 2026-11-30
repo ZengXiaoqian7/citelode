@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W3174267585",
+  "title": "Rule-Aware Reinforcement Learning for Knowledge Graph Reasoning",
+  "year": 2021,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "abstract_only",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "2eee74e41f2594c6eba69f596cdee79e9a572368949f4a15f65457708f81e02c",
+  "verdict": "UNVERIFIABLE_ABS_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Reinforcement learning models for multi-hop reasoning",
+      "status": "MET_OWN_WORK",
+      "section_title": "Abstract",
+      "verbatim_quote": "we propose a simple but effective RL-based method called RARL (Rule-Aware RL)"
+    },
+    {
+      "condition": "C2: Agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "UNVERIFIABLE_FROM_ABSTRACT",
+      "section_title": "Abstract",
+      "verbatim_quote": "its exploration can be biased towards spurious paths that coincidentally lead to correct answers"
+    }
+  ],
+  "rationale": "The paper proposes its own RL method for multi-hop knowledge-graph reasoning and explicitly identifies spurious paths leading coincidentally to correct answers as a problem. The abstract claims that the method alleviates their impact, but it reports experimental results only in terms of Hit@1 and MRR, so it does not establish whether the experiments directly investigate the required phenomenon.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 17894,
+  "judge_completion_tokens": 302,
+  "metadata_error": null,
+  "passage_error": null
+}

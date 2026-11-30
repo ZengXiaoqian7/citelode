@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n07_lipschitz_dynamics_model",
+  "paper_id": "oa:W3090403486",
+  "title": "A Convex Parameterization of Robust Recurrent Neural Networks",
+  "year": 2020,
+  "venue": "Proceedings of the ... American Control Conference/Proceedings of the American Control Conference",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 111,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "766bda7a9a8a74b1f00987e2111490b59c2737e1d25180ae711dccfdf9d9f4d1",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: uses Lipschitz continuity",
+      "status": "MET_OWN_WORK",
+      "section_title": "III Robust RNNs > III-C Convex Parametrization of Robust RNNs > Theorem 1 .",
+      "verbatim_quote": "Suppose that θ∈Θγ, then the Robust RNN (5), (6) has a incremental ℓ2-gain bound of γ."
+    },
+    {
+      "condition": "C2: learning a dynamics model",
+      "status": "MET_OWN_WORK",
+      "section_title": "IV Numerical Example > IV-A Training Procedure",
+      "verbatim_quote": "We fit Robust RNNs by optimizing simulation error using stochastic gradient descent and logarithmic barrier functions to ensure strict feasibility of the robustness constraints."
+    }
+  ],
+  "rationale": "The paper proposes its own robust RNN class with an incremental ℓ2-gain bound, which its problem formulation identifies as a Lipschitz bound on the input-output mapping. It trains and evaluates these dynamics models on a simulated nonlinear mass-spring-damper system, so both conditions are supported by its own method and experiments.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 25577,
+  "judge_completion_tokens": 281,
+  "metadata_error": null,
+  "passage_error": null
+}

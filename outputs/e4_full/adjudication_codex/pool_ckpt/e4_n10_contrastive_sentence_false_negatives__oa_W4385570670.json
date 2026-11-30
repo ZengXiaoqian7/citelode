@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W4385570670",
+  "title": "Clustering-Aware Negative Sampling for Unsupervised Sentence Representation",
+  "year": 2023,
+  "venue": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 139,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "73dbd284e186a99dd2a93b6fd636ed571fc8949d52fbb4a5d4b5b9ce96f9ed3f",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: contrastive learning fine-tunes sentence representations",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methods > 3.2 Boosting Negative Sampling",
+      "verbatim_quote": "we combine clustering with contrastive learning in the training process"
+    },
+    {
+      "condition": "C2: in-batch negatives may be similar to positive examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "3 Methods > 3.2 Boosting Negative Sampling > False Negatives",
+      "verbatim_quote": "we treat elements in x_{i}^{*} as false negatives, since they belong to the same cluster and share higher similarity with x_{i}"
+    }
+  ],
+  "rationale": "ClusterNS is the paper's own contrastive sentence representation method, trained using pretrained language models and evaluated on semantic textual similarity tasks. It identifies potentially similar in-batch false negatives and constrains their similarity to the anchor relative to the positive; the authors also evaluate this component in an ablation study.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 28446,
+  "judge_completion_tokens": 259,
+  "metadata_error": null,
+  "passage_error": null
+}

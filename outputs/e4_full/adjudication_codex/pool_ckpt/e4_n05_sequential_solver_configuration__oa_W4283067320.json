@@ -1,0 +1,41 @@
+{
+  "task_id": "e4_n05_sequential_solver_configuration",
+  "paper_id": "oa:W4283067320",
+  "title": "Generalization Bounds for Data-Driven Numerical Linear Algebra",
+  "year": 2022,
+  "venue": "Conference on Learning Theory",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 256,
+  "prompt_body_truncated": true,
+  "evidence_sha256": "e1f215d039cce36613e77fd704deebe76b53b2325f8b3418b031fe3b0d3e0164",
+  "verdict": "PARTIAL_ONLY",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: sequential learning guarantees",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "2 Background and Main Results > 2.1 Generalization Framework for Learning-Based Algorithms",
+      "verbatim_quote": "we draw ℓ samples ... from D, and apply a learning procedure that maps X̃ to an algorithm"
+    },
+    {
+      "condition": "C2: configuring a linear system solver",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Other Learning-Based Algorithms in Numerical Linear Algebra > Learned multigrid regression.",
+      "verbatim_quote": "We show that the pseudo-dimension of 2-level AMG with q iterations is O(‖P‖₀ · q log m)"
+    },
+    {
+      "condition": "C3: distributional assumption on target vectors",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "2 Background and Main Results > 2.1 Generalization Framework for Learning-Based Algorithms",
+      "verbatim_quote": "let D be a distribution over X"
+    }
+  ],
+  "rationale": "The paper contributes a generalization bound for a previously proposed learned multigrid regression solver, so its solver-related analysis is its own theoretical contribution. Its guarantees use a batch PAC framework rather than sequential learning, and the stated distribution is over general inputs, without a specific assumption on the systems' target vectors.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 39939,
+  "judge_completion_tokens": 405,
+  "metadata_error": null,
+  "passage_error": null
+}

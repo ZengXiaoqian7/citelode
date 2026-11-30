@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n09_rl_multihop_spurious_success",
+  "paper_id": "oa:W7126249609",
+  "title": "ProRAG: Process-Supervised Reinforcement Learning for Retrieval-Augmented Generation",
+  "year": 2026,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 116,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e0346d65400ecef5628a2992051819855860693254f8ad81d632f44f649c9616",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reinforcement learning models for multi-hop reasoning",
+      "status": "MET_OWN_WORK",
+      "section_title": "3. ProRAG > 3.4. Process-Supervised Reinforcement Learning",
+      "verbatim_quote": "we propose ProRAG, a reinforcement learning framework with a dual-granularity advantage mechanism"
+    },
+    {
+      "condition": "C2: agent erroneously correlates successful outcome with irrelevant or coincidental actions",
+      "status": "MET_OWN_WORK",
+      "section_title": "3. ProRAG > 3.2. MCTS-based Process Reward Modeling",
+      "verbatim_quote": "A reasoning step may receive a high value simply because it leads to a correct final answer, even if the step itself contains logical errors or unsupported assumptions."
+    }
+  ],
+  "rationale": "ProRAG is an original process-supervised RL method evaluated on multi-hop question-answering benchmarks. Its own reward-modeling method explicitly addresses erroneous credit for steps associated with a correct outcome, including redundant retrieval; the experiments compare its process supervision with outcome-only RL, although they do not directly quantify spurious correlations.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 29001,
+  "judge_completion_tokens": 327,
+  "metadata_error": null,
+  "passage_error": null
+}

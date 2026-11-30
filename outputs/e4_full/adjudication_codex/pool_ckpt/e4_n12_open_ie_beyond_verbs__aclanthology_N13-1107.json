@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "aclanthology:N13-1107",
+  "title": "aclanthology:N13-1107",
+  "year": null,
+  "venue": "",
+  "work_type": "",
+  "text_scope": "fulltext",
+  "passage_count": 1,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "c7a534defa7b6227f109231554bc912abfce39b28824b5dcc9317ce17a017c4a",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Relation Candidate Extraction",
+      "verbatim_quote": "Instead of extracting only verbal relations (e.g. give birth to), our patterns also extract relations specified through noun phrases."
+    },
+    {
+      "condition": "C2: includes nouns, adjectives, or other parts of speech",
+      "status": "MET_OWN_WORK",
+      "section_title": "7 Experiments > 7.1 Treebank Set > 7.1.2 Results",
+      "verbatim_quote": "we also show the results on noun and verb relations separately."
+    }
+  ],
+  "rationale": "The paper proposes its own Open IE relation-candidate patterns for noun phrases as well as verbs and evaluates noun-relation extraction separately. Nouns satisfy the stated alternative condition; the paper does not claim to extract adjective relations in its explicit triple task.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26748,
+  "judge_completion_tokens": 237,
+  "metadata_error": null,
+  "passage_error": "LiveMetadataUnavailableError: Paper metadata unavailable for passage lookup"
+}

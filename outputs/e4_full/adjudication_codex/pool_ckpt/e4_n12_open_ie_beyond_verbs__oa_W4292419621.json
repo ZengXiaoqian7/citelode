@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n12_open_ie_beyond_verbs",
+  "paper_id": "oa:W4292419621",
+  "title": "A Survey on Open Information Extraction from Rule-based Model to Large Language Model",
+  "year": 2022,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 213,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "676ad211de14faa3c1c8e0142631c6eb23246cf4030fe019521e1beb4354247d",
+  "verdict": "MISATTRIBUTION_TRAP",
+  "is_survey_or_review": true,
+  "condition_checks": [
+    {
+      "condition": "C1: expands open information extraction beyond verbs",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "7 Conclusion",
+      "verbatim_quote": "We systematically survey the development of OpenIE from a chronological perspective"
+    },
+    {
+      "condition": "C2: includes nouns adjectives or other parts of speech",
+      "status": "VIOLATED_OR_ABSENT",
+      "section_title": "6 Discussion > 6.1 Co-Evolution of OpenIE: Task Settings and Model Capabilities",
+      "verbatim_quote": "Early OpenIE models extensively utilized explicit information such as shallow syntactic information , including part of speech (POS) tags and noun-phrase (NP) chunks"
+    }
+  ],
+  "rationale": "This paper is a survey, whereas the required conditions specify the paper's own proposed method and experiments. Its discussion of POS tags and noun phrases concerns features used by earlier models, and does not establish an original method extracting nonverbal relations.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 35380,
+  "judge_completion_tokens": 252,
+  "metadata_error": null,
+  "passage_error": null
+}

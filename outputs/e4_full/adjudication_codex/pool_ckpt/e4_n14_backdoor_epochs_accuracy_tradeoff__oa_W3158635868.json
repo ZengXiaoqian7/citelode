@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n14_backdoor_epochs_accuracy_tradeoff",
+  "paper_id": "oa:W3158635868",
+  "title": "Concealed Data Poisoning Attacks on NLP Models",
+  "year": 2021,
+  "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+  "work_type": "conference-paper",
+  "text_scope": "fulltext",
+  "passage_count": 97,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "d7e68e9586154ef7b053d2d8d1a8f7221eaa4b519c13d95b87e2eec0d312210d",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: reducing training epochs limits backdoor attack impact",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Mitigating Data Poisoning > Early Stopping as a Defense",
+      "verbatim_quote": "One simple way to limit the impact of poisoning is to reduce the number of training epochs."
+    },
+    {
+      "condition": "C2: method decreases prediction accuracy",
+      "status": "MET_OWN_WORK",
+      "section_title": "6 Mitigating Data Poisoning > Early Stopping as a Defense",
+      "verbatim_quote": "stopping training earlier than usual can achieve a moderate defense against poisoning at the cost of some prediction accuracy"
+    }
+  ],
+  "rationale": "The paper itself evaluates early stopping as a defense against its trigger-based poisoning attack and reports that it moderately mitigates the attack at a cost in prediction accuracy. This is the authors' own experimental defense finding, rather than a description of prior work.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 26434,
+  "judge_completion_tokens": 241,
+  "metadata_error": null,
+  "passage_error": null
+}

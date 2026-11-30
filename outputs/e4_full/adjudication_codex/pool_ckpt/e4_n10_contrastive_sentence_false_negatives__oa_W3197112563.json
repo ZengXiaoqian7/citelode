@@ -1,0 +1,35 @@
+{
+  "task_id": "e4_n10_contrastive_sentence_false_negatives",
+  "paper_id": "oa:W3197112563",
+  "title": "Smoothed Contrastive Learning for Unsupervised Sentence Embedding",
+  "year": 2021,
+  "venue": "arXiv",
+  "work_type": "preprint",
+  "text_scope": "fulltext",
+  "passage_count": 44,
+  "prompt_body_truncated": false,
+  "evidence_sha256": "e47cdf248a714c1904cfb28099be3e062993d9125d6f3631a3d813b6a55e08f2",
+  "verdict": "STRICT_VALID",
+  "is_survey_or_review": false,
+  "condition_checks": [
+    {
+      "condition": "C1: Contrastive learning fine-tunes sentence representations",
+      "status": "MET_OWN_WORK",
+      "section_title": "4 Experiments",
+      "verbatim_quote": "We focus on unsup-SimCSE and replace the original InfoNCE objective loss function with GS-InfoNCE."
+    },
+    {
+      "condition": "C2: In-batch negatives may be similar to positive examples",
+      "status": "MET_OWN_WORK",
+      "section_title": "1 Introduction",
+      "verbatim_quote": "in a larger batch, there will be negative pairs comprised of more similar sentences."
+    }
+  ],
+  "rationale": "The paper proposes and evaluates GS-InfoNCE for training unsupervised sentence embeddings, retaining in-batch comparisons while adding Gaussian noise negatives. Its own probing experiment observes increasingly similar in-batch negative pairs as batch size grows; it interprets highly similar pairs as potential false negatives.",
+  "judge_driver": "codex",
+  "judge_model_id": "gpt-6.1-terra",
+  "judge_prompt_tokens": 21615,
+  "judge_completion_tokens": 235,
+  "metadata_error": null,
+  "passage_error": null
+}
