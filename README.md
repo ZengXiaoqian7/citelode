@@ -8,11 +8,13 @@
 
 [![CI](https://github.com/ZengXiaoqian7/citelode/actions/workflows/ci.yml/badge.svg)](https://github.com/ZengXiaoqian7/citelode/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0070f3.svg)](pyproject.toml)
-[![MCP Stateless Suite](https://img.shields.io/badge/MCP-3_stateless_tools-171717.svg)](src/servers/ours_mcp.py)
-[![Zero API Key Required](https://img.shields.io/badge/OpenAlex_%2B_arXiv-zero_key_required-7928ca.svg)](docs/live_backend.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 
 </div>
+
+<p align="center">
+  <img src="docs/assets/hero/citelode-hero.svg" alt="CiteLode in Claude Code: install, search_and_cluster, expand_by_coupling and locate_evidence — condensed from one real recorded session" width="880" />
+</p>
 
 ---
 
@@ -26,7 +28,7 @@ When using **Claude Code** or **Codex CLI** to survey a research topic, a standa
 | Dimension | Standard Search + Flat RAG | CiteLode (3 Stateless MCP Tools) |
 | :--- | :--- | :--- |
 | **Discovery** | Keyword search + 1-hop direct citations (clusters around high-cite neighbors, misses non-adjacent work) | `search_and_cluster` + `expand_by_coupling` (**Salton PPR**, surfaces `coupling_only` papers sharing foundations) |
-| **Verification** | Full-paper reads (1M+ tokens) or pathless chunks (confuses `Baselines` / `Related Work` with own method) | `locate_evidence` (**full HTML section paths**, `-63.6%` ambiguity traps, `17.3×–21.9×` lower API cost per valid paper) |
+| **Verification** | Full-paper reads (1M+ tokens) or pathless chunks (confuses `Baselines` / `Related Work` with own method) | `locate_evidence` (**full HTML section paths**, `−14.47 pp` ambiguity-trap rate in blind audit, `7.7×–9.6×` lower API cost per valid paper) |
 | **Control** | Stateful pipelines or brittle heuristic verdicts inside the tool | **Stateless** (no `graph_id`); leaves semantic judgment and `paper_url` deep reading to the host LLM |
 
 ### Example: Why Section Paths Matter
@@ -36,20 +38,13 @@ CiteLode does not use brittle heuristics to judge whether a claim holds. Instead
 | Query: `Count-Sketch concentration bound with predictions` (`oa:W7133241065`) | Returned Snippet | Host Interpretation |
 | :--- | :--- | :--- |
 | **Flat BM25 (`B1`)** | `"These items predicted to be heavy-hitters are stored in a separate table which maintains their counts exactly..."` *(no section path)* | **Misattributed** — treats Hsu et al.'s prior learned sketch as this paper's own algorithm |
-| **CiteLode (`locate_evidence`)** | **`(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])`** `"These items predicted to be heavy-hitters..."` + second match from **`(3 Main Results)`** | **Resolved** — identifies background exposition of `[36]` from the heading path (`-63.6%` ambiguity traps in blind audit) |
-
-<p align="center">
-  <img src="docs/assets/inspector_overview.png" alt="CiteLode Inspector — Multi-Arm Token Comparison, Bibliographic Coupling Graph, and Section-Aware Quote Matrix" width="100%" />
-</p>
-<p align="center">
-  <sub><b>CiteLode Inspector</b>: 4-arm payload comparison, local citation and bibliographic coupling graph (purple diamonds denote <code>coupling_only</code> candidates with no direct citation link to seeds), and section-labeled quote matrix.</sub>
-</p>
+| **CiteLode (`locate_evidence`)** | **`(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])`** `"These items predicted to be heavy-hitters..."` + second match from **`(3 Main Results)`** | **Resolved** — identifies background exposition of `[36]` from the heading path (`−14.47 pp` trap rate in blind audit) |
 
 ---
 
 ## Installation & Setup
 
-> **Prerequisite**: Options 1 and 2 launch the MCP server via `uvx` (part of [uv](https://docs.astral.sh/uv/getting-started/installation/), e.g. `brew install uv`). Prefer no `uv`? Use the local `pip install -e .` flow below.
+> **Prerequisite**: Options 1 and 2 launch the MCP server via `uvx`. No API keys are required — OpenAlex and arXiv are keyless (an optional OpenAlex key only raises quota) (part of [uv](https://docs.astral.sh/uv/getting-started/installation/), e.g. `brew install uv`). Prefer no `uv`? Use the local `pip install -e .` flow below.
 
 ### Option 1 — Claude Code Plugin
 
@@ -142,10 +137,10 @@ Evaluations run over leak-free frozen SQLite snapshots (`SnapshotBackend`) and i
 
 | Arm | 25-Turn Completion | Macro Strict Precision | Non-Adjacent Blind-Spot Recall | API Tokens / Valid Paper |
 | :--- | :--- | :--- | :--- | :--- |
-| `B0` · Raw Search + Citations + Fulltext | `█████░░░░░` 45.8% | `█████░░░░░` 24.5% | `███░░░░░░░` 16.7% | 937,994 (`1.0×`) |
-| `B1` · Raw Search + Citations + Flat BM25 | `█████░░░░░` 54.2% | `██████░░░░` 32.5% | `██████░░░░` 29.6% | 327,655 (`2.9× lower`) |
-| `CiteLode` *(No Section Path)* | `██████████` **95.8%** | `██████████` **59.8%** | `██████████` **59.3%** | **71,204 (`13.2× lower`)** |
-| **`CiteLode (Full)`** | `██████████` **95.8%** | `██████████` **60.7%** | `█████████░` **51.9%** | **119,353 (`7.9× lower`)** |
+| `B0` · Raw Search + Citations + Fulltext | `█████░░░░░` 45.8% | `██░░░░░░░░` 24.5% | `██░░░░░░░░` 24.3% | 937,994 (`1.0×`) |
+| `B1` · Raw Search + Citations + Flat BM25 | `█████░░░░░` 54.2% | `███░░░░░░░` 32.5% | `██░░░░░░░░` 23.7% | 699,211 (`1.3× lower`) |
+| `CiteLode` *(No Section Path)* | `██████████` **95.8%** | `██████░░░░` **59.8%** | `████░░░░░░` **41.9%** | **98,097 (`9.6× lower`)** |
+| **`CiteLode (Full)`** | `██████████` **95.8%** | `██████░░░░` **60.7%** | `█████░░░░░` **46.3%** | **121,959 (`7.7× lower`)** |
 
 > These are exploratory pooled-judge results, not confirmatory evidence: only 8 synthetic tasks, task-level effective sample sizes are small, completion/starvation is part of the precision contrast, and `ours_full` vs. `ours_no_sec_weight` is not statistically significant end-to-end.
 
@@ -154,7 +149,7 @@ Evaluations run over leak-free frozen SQLite snapshots (`SnapshotBackend`) and i
 | Benchmark | Setup | Summary |
 | :--- | :--- | :--- |
 | **E1 · Reference Completion** | 20 target papers (2024–2026), **75,502-node** temporal snapshot, 2,000-sample paired bootstrap | **`20×`–`55×` non-adjacent recall** over 1-hop citations (`0.03% → 0.61%@20 / 1.67%@50`); Salton normalization + hub pruning improves `nDCG@20` by **`+81%`** |
-| **E2 v3 · Quote Attribution** | **38 full-HTML papers**, 76 frozen units per arm, dual independent blind judges | Section-path labels reduce trap rate by **14.47 percentage points** (`18.42% → 3.95%`, 95% CI `[-21.05%, -6.58%]`); the retired cross-section diversity mechanism had no measurable benefit |
+| **E2 v3 · Quote Attribution** | **38 full-HTML papers**, 76 frozen units per arm, dual independent blind judges | Section-path labels reduce trap rate by **14.47 percentage points** (`26.32% → 11.84%`, 95% CI `[-25.00%, -5.26%]`); the retired cross-section diversity mechanism had no measurable benefit |
 | **Multi-Source Deduplication** | 30 pools / 150 records with `v1/v2`, `Part I/II`, `Llama 2/3`, and cross-year title traps | **`100.0%` merge precision (`0` false merges)** at `86.7%` pair recall (`F1 = 0.9286`), compared with `55.6%–66.7%` false merges without version/identity guards |
 
 ---
@@ -162,6 +157,13 @@ Evaluations run over leak-free frozen SQLite snapshots (`SnapshotBackend`) and i
 ## Trace & Subgraph Inspector (`citelode inspector`)
 
 A local, zero-CDN web viewer for inspecting MCP tool traces, replaying citation/coupling graph growth step by step, or following live sessions:
+
+<p align="center">
+  <img src="docs/assets/inspector_overview.png" alt="CiteLode Inspector — Multi-Arm Token Comparison, Bibliographic Coupling Graph, and Section-Aware Quote Matrix" width="100%" />
+</p>
+<p align="center">
+  <sub><b>CiteLode Inspector</b>: 4-arm payload comparison, local citation and bibliographic coupling graph (purple diamonds denote <code>coupling_only</code> candidates with no direct citation link to seeds), and section-labeled quote matrix.</sub>
+</p>
 
 ```bash
 citelode inspector --port 8765
@@ -176,7 +178,7 @@ citelode inspector --port 8765
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — Architecture, 6-method `CorpusBackend` contract, and tool algorithms
-- [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (`D01`–`D10`)
+- [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (`D01`–`D14`)
 - [`docs/live_backend.md`](docs/live_backend.md) — OpenAlex / arXiv / `citelode-html-v2` parsing, rate pacing, and caching rules
 - [`docs/evaluation.md`](docs/evaluation.md) & [`docs/experimental_results.md`](docs/experimental_results.md) — Evaluation protocols and full experimental tables
 - [`skills/citelode/SKILL.md`](skills/citelode/SKILL.md) & [`skills/README.md`](skills/README.md) — Skill definition and manual host configuration templates
