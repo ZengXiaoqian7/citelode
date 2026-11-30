@@ -26,3 +26,4 @@ E4 已改为两臂产品级对照（`bare_agent` vs `ours_full`），专用入�
 1. **防泄漏物理隔离**：目标论文真值与盲审密钥仅保留在评测侧文件（`targets.jsonl`、`key.json`、`judgments.jsonl`），绝不进入 MCP 工具可见索引或盲态裁判目录。
 2. **双口径 Token 透明记账**：严格区分本地工具返回净荷统计（`tiktoken:cl100k_base`）与宿主 CLI 真实模型账单（`provider_api_usage`）。
 3. **离线快照与密钥卫生**：正式实验切片统一由 `SnapshotBackend` 只读挂载；任何运行清单均不写入 API Key 或认证请求头；新增真实 LLM/API 运行须事先确认模型与预算。
+| **`eval.run_e4_pool_audit`** | E4 两臂推荐并集的 live OpenAlex/arXiv 证据包构建、Codex 空气隔离池化盲审、checkpoint 断点续判与任务级配对统计 | `.venv/bin/python -m eval.run_e4_pool_audit --judge-driver codex --model gpt-6.1-terra --workers 2` |

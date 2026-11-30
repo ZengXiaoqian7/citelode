@@ -122,3 +122,11 @@ Pilot：
 5. 宿主原生 WebSearch 的搜索索引与排序不可控，也不等同于 CiteLode 的 OpenAlex 数据域；这是产品级比较的一部分，但不能用于纯算法归因；
 6. 宿主模型训练语料可能包含公开查询或答案；
 7. LLM 裁判可能偏爱措辞更工具化的输出，人工校准是必要步骤。
+
+## 修正案 A4：首轮池化盲审执行协议（全量裁判前冻结）
+
+- 裁判：OpenAI Codex CLI，模型 `gpt-6.1-terra`，沿用 E3 的空气隔离空目录、禁用 MCP/联网/工具、read-only 沙箱方式。
+- 证据：E4 不使用任务特化快照；由 `eval.run_e4_pool_audit` 通过 live OpenAlex/arXiv 为池化候选构建证据包。有 arXiv HTML 全文时给全文；否则明确标记 `abstract_only` / unavailable。证据 hash 写入每个 checkpoint。
+- 并发：为控制上游压力，裁判 workers=2；不使用更高并发。
+- 输出：`outputs/e4_full/adjudication_codex/` 中的 `pool_judgments.json`、逐候选 checkpoint、审计表、paired task-level 统计与至少 20% human-check subsample。原始全文仍只保存在本地 cache，不进 Git。
+- 解释限制：首轮裁判是单一 Codex 模型；在人工校准子样本完成前，precision 只能视为预注册口径下的模型裁判估计，不能作为最终人工确认真值。
