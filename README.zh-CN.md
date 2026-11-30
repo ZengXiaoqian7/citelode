@@ -8,11 +8,13 @@
 
 [![CI](https://github.com/ZengXiaoqian7/citelode/actions/workflows/ci.yml/badge.svg)](https://github.com/ZengXiaoqian7/citelode/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-0070f3.svg)](pyproject.toml)
-[![MCP Stateless Suite](https://img.shields.io/badge/MCP-3_stateless_tools-171717.svg)](src/servers/ours_mcp.py)
-[![Zero API Key Required](https://img.shields.io/badge/OpenAlex_%2B_arXiv-免密钥可用-7928ca.svg)](docs/live_backend.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 
 </div>
+
+<p align="center">
+  <img src="docs/assets/hero/citelode-hero.zh-CN.svg" alt="CiteLode 在 Claude Code 中的真实录制会话：安装、检索分簇、耦合扩图与证据定位" width="880" />
+</p>
 
 ---
 
@@ -26,7 +28,7 @@
 | 维度 | 常规检索 + 扁平切片 | CiteLode（三个无状态 MCP 工具） |
 | :--- | :--- | :--- |
 | **文献发现** | 关键词检索 + 一跳直接引用（集中在高引邻域，易漏无直接互引的平行工作） | `search_and_cluster` + `expand_by_coupling`（**度惩罚 Salton PPR**，主动标出共享基石的 `coupling_only` 候选） |
-| **证据核验** | 读入多篇全文（百万级 Token）或无路径切片（易混淆 `Baselines` / `Related Work` 与本文方法） | `locate_evidence`（**完整 HTML 章节路径**，语境歧义陷阱率 `-63.6%`，单篇有效论文 API Token 降低 `17.3×–21.9×`） |
+| **证据核验** | 读入多篇全文（百万级 Token）或无路径切片（易混淆 `Baselines` / `Related Work` 与本文方法） | `locate_evidence`（**完整 HTML 章节路径**，语境歧义陷阱率降低 `14.47` 个百分点（盲评），单篇有效论文 API Token 降低 `7.7×–9.6×`） |
 | **控制边界** | 有状态会话管线或在工具内用脆弱启发式裁定“是否支持” | **完全无状态**（无 `graph_id`），语义归属裁决与 `paper_url` 单篇精读交还宿主大模型 |
 
 ### 示例：保留章节路径如何减少误归因
@@ -36,20 +38,13 @@ CiteLode 不在工具内部用启发式规则替大模型裁定“是否支持�
 | 查询条件：`Count-Sketch concentration bound with predictions`（`oa:W7133241065`） | 返回的原话片段 | 宿主模型判断 |
 | :--- | :--- | :--- |
 | **扁平 BM25（`B1`）** | `"These items predicted to be heavy-hitters are stored in a separate table which maintains their counts exactly..."` *（无章节路径）* | **误归因**——将文中复述 Hsu et al. 的已有学习型 Sketch 当成了本文提出的算法 |
-| **CiteLode（`locate_evidence`）** | **`(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])`** `"These items predicted to be heavy-hitters..."` + 跨节取样 **`(3 Main Results)`** | **准确区分**——从标题路径看出该段是对文献 `[36]` 的预备知识介绍（盲评中语境歧义陷阱率下降 **63.6%**） |
-
-<p align="center">
-  <img src="docs/assets/inspector_overview.png" alt="CiteLode Inspector 界面：同题四臂 Token 对比、引文与文献耦合子图及带章节路径的原话矩阵" width="100%" />
-</p>
-<p align="center">
-  <sub><b>CiteLode Inspector</b>：同题四臂净荷对比、局部引文与两跳文献耦合子图（紫色菱形表示与种子无直接引用的 <code>coupling_only</code> 候选节点），以及带完整 HTML 章节路径的原话矩阵。</sub>
-</p>
+| **CiteLode（`locate_evidence`）** | **`(1 Introduction > 1.1 Preliminaries > Learning-Augmented Sketches [ 36 ])`** `"These items predicted to be heavy-hitters..."` + 第二条命中 **`(3 Main Results)`** | **准确区分**——从标题路径看出该段是对文献 `[36]` 的预备知识介绍（盲评中陷阱率降低 **14.47 个百分点**） |
 
 ---
 
 ## 安装与接入
 
-> **前置依赖**：方式一与方式二均通过 `uvx` 启动 MCP 服务，需预先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)（如 `brew install uv`）；如不使用 `uv`，可展开下方折叠栏按标准 `venv + pip` 本地安装。
+> **前置依赖**：方式一与方式二均通过 `uvx` 启动 MCP 服务，需预先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)（如 `brew install uv`）；如不使用 `uv`，可展开下方折叠栏按标准 `venv + pip` 本地安装。**无需任何 API 密钥**——OpenAlex 与 arXiv 均为免密钥接口（可选 OpenAlex 密钥仅用于提高配额）。
 
 ### 方式一：Claude Code 插件安装
 
@@ -142,10 +137,10 @@ $citelode arxiv:2306.14048 arxiv:2410.16179 查找共享基础方法但无直接
 
 | 实验组 | 25 轮完结率 | 宏平均严格精确率 (`Strict Precision`) | 非直连盲区召回率 (`Blind-Spot Recall`) | 单篇有效论文消耗 API Token |
 | :--- | :--- | :--- | :--- | :--- |
-| `B0` · 原始检索 + 引用 + 整篇全文 | `█████░░░░░` 45.8% | `█████░░░░░` 24.5% | `███░░░░░░░` 16.7% | 937,994 (`1.0×`) |
-| `B1` · 原始检索 + 引用 + 扁平 BM25 | `█████░░░░░` 54.2% | `██████░░░░` 32.5% | `██████░░░░` 29.6% | 327,655 (`降低 2.9×`) |
-| `CiteLode` *（关闭章节路径）* | `██████████` **95.8%** | `██████████` **59.8%** | `██████████` **59.3%** | **71,204 (`降低 13.2×`)** |
-| **`CiteLode (Full)`** | `██████████` **95.8%** | `██████████` **60.7%** | `█████████░` **51.9%** | **119,353 (`降低 7.9×`)** |
+| `B0` · 原始检索 + 引用 + 整篇全文 | `█████░░░░░` 45.8% | `██░░░░░░░░` 24.5% | `██░░░░░░░░` 24.3% | 937,994 (`1.0×`) |
+| `B1` · 原始检索 + 引用 + 扁平 BM25 | `█████░░░░░` 54.2% | `███░░░░░░░` 32.5% | `██░░░░░░░░` 23.7% | 699,211 (`降低 1.3×`) |
+| `CiteLode` *（关闭章节路径）* | `██████████` **95.8%** | `██████░░░░` **59.8%** | `████░░░░░░` **41.9%** | **98,097 (`降低 9.6×`)** |
+| **`CiteLode (Full)`** | `██████████` **95.8%** | `██████░░░░` **60.7%** | `█████░░░░░` **46.3%** | **121,959 (`降低 7.7×`)** |
 
 > 以上为探索性池化裁判结果而非确证证据：仅 8 道人工任务，任务级有效样本量很小；完成率/饥饿会话本身参与了精度差；`ours_full` 相对 `ours_no_sec_weight` 的端到端增益不显著。
 
@@ -154,7 +149,7 @@ $citelode arxiv:2306.14048 arxiv:2410.16179 查找共享基础方法但无直接
 | 评测项 | 实验设置 | 主要结果 |
 | :--- | :--- | :--- |
 | **E1 · 参考文献补全** | 20 篇 2024–2026 目标论文，**75,502 节点**时间切片快照，2,000 次配对 Bootstrap | 非直连召回率相比一跳直接引用提升 **`20×`～`55×`**（`0.03% → 0.61%@20 / 1.67%@50`）；Salton 归一化 + Hub 剪枝使 `nDCG@20` 提升 **`+81%`** |
-| **E2 v3 · 原话归属盲评** | **38 篇完整 HTML 论文**，每臂 76 个冻结单元，双独立盲审裁判 | 章节路径标签使陷阱率降低 **14.47 个百分点**（`18.42% → 3.95%`，95% CI `[-21.05%, -6.58%]`）；已删除的跨节多样性机制无可见收益 |
+| **E2 v3 · 原话归属盲评** | **38 篇完整 HTML 论文**，每臂 76 个冻结单元，双独立盲审裁判 | 章节路径标签使陷阱率降低 **14.47 个百分点**（`26.32% → 11.84%`，95% CI `[-25.00%, -5.26%]`）；已删除的跨节多样性机制无可见收益 |
 | **多源异构去重** | 30 组检索池 / 150 条记录，包含 `v1/v2`、`Part I/II`、`Llama 2/3` 及同名跨年样本 | **`100.0%` 合并精确率（`0` 误合并）**，成对召回率 `86.7%`（`F1 = 0.9286`）；无版本/身份守卫时误合并率为 `55.6%–66.7%` |
 
 ---
@@ -162,6 +157,13 @@ $citelode arxiv:2306.14048 arxiv:2410.16179 查找共享基础方法但无直接
 ## 本地轨迹与子图查看器（`citelode inspector`）
 
 零外部依赖的本地网页查看器，可按步回放引文与文献耦合子图生长过程，或在终端运行时实时跟踪新增调用：
+
+<p align="center">
+  <img src="docs/assets/inspector_overview.png" alt="CiteLode Inspector 界面：同题四臂 Token 对比、引文与文献耦合子图及带章节路径的原话矩阵" width="100%" />
+</p>
+<p align="center">
+  <sub><b>CiteLode Inspector</b>：同题四臂净荷对比、局部引文与两跳文献耦合子图（紫色菱形表示与种子无直接引用的 <code>coupling_only</code> 候选节点），以及带完整 HTML 章节路径的原话矩阵。</sub>
+</p>
 
 ```bash
 citelode inspector --port 8765
@@ -176,7 +178,7 @@ citelode inspector --port 8765
 ## 文档目录
 
 - [`docs/architecture.md`](docs/architecture.md) — 分层架构、`CorpusBackend` 六方法同步契约与算法说明
-- [`docs/decisions.md`](docs/decisions.md) — 架构设计决策记录（`D01`–`D10`）
+- [`docs/decisions.md`](docs/decisions.md) — 架构设计决策记录（`D01`–`D14`）
 - [`docs/live_backend.md`](docs/live_backend.md) — OpenAlex / arXiv / `citelode-html-v2` 解析、限速与缓存规则
 - [`docs/evaluation.md`](docs/evaluation.md) & [`docs/experimental_results.md`](docs/experimental_results.md) — 评测协议与完整实验数据
 - [`skills/citelode/SKILL.md`](skills/citelode/SKILL.md) & [`skills/README.md`](skills/README.md) — 宿主技能说明与手动配置模板
