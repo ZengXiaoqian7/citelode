@@ -125,7 +125,18 @@ All three MCP tools are stateless (no session `graph_id` to manage). When a cand
 
 Evaluations run over leak-free frozen SQLite snapshots (`SnapshotBackend`) and isolated cross-model blind audits. Full protocols, confidence intervals, and reproduction commands are documented in [`docs/experimental_results.md`](docs/experimental_results.md).
 
-### 1. End-to-End Agentic Benchmark (`E3 v2`: 96 Isolated Claude Code Sessions)
+### 1. Product-Level Naturalistic Benchmark (`E4`: 16 Fresh Tasks × 2 Arms)
+
+16 preregistered LitSearch naturalistic lookup tasks × 2 product configurations × 1 repeat = **32 unbounded-budget Claude Code sessions**. `bare_agent` uses only native web search/fetch; `ours_full` adds the complete CiteLode MCP plugin and product skill. All 131 pooled task–paper candidates were adjudicated blind by isolated Codex (`gpt-6.1-terra`) using full text when available:
+
+| Arm | Strict Precision | Relative Pooled Recall | Verified Yield / Task | Cost / Valid Paper |
+| :--- | :--- | :--- | :--- | :--- |
+| `bare_agent` | **0.804** | 0.695 | 2.94 | $0.1435 |
+| `ours_full` | 0.708 | **0.865** | **4.06** | **$0.0866** |
+
+> **Current honest reading:** E4 does **not** support a precision improvement claim (`Δ = −0.096`, sign-flip `p = 0.153`). The robust benefit is coverage: verified yield `+1.125` and relative pooled recall `+0.170` remain significant after within-family Holm correction. These are single-repeat, single-Codex-judge results pending human calibration; see [`docs/experimental_results.md`](docs/experimental_results.md).
+
+### 2. Exploratory End-to-End Benchmark (`E3 v2`: 96 Isolated Claude Code Sessions)
 
 8 three-condition tasks $\times$ 4 tool configurations $\times$ 3 repeats = **96 isolated Claude Code (`swe-2-max`) sessions** (25-turn limit, identical neutral system prompt across all arms), with all 104 pooled candidate pairs audited blind over full HTML text by an isolated **OpenAI Codex (`gpt-6.1-terra`)** judge:
 
@@ -138,7 +149,7 @@ Evaluations run over leak-free frozen SQLite snapshots (`SnapshotBackend`) and i
 
 > These are exploratory pooled-judge results, not confirmatory evidence: only 8 synthetic tasks, task-level effective sample sizes are small, completion/starvation is part of the precision contrast, and `ours_full` vs. `ours_no_sec_weight` is not statistically significant end-to-end.
 
-### 2. Component Ablations (`E1`, `E2 v2`, and Multi-Source Deduplication)
+### 3. Component Ablations (`E1`, `E2 v2`, and Multi-Source Deduplication)
 
 | Benchmark | Setup | Summary |
 | :--- | :--- | :--- |

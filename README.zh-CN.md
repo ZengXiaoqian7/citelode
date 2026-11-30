@@ -125,7 +125,18 @@ $citelode arxiv:2306.14048 arxiv:2410.16179 查找共享基础方法但无直接
 
 各项评测基于防时间穿越与目标隔离的只读冻结快照（`SnapshotBackend`）以及跨模型盲审完成。详细实验设置、置信区间与复现命令见 [`docs/experimental_results.md`](docs/experimental_results.md)。
 
-### 1. 端到端评测（`E3 v2`：96 次独立 Claude Code 会话 × 跨模型全文盲审）
+### 1. 产品级自然任务端到端评测（`E4`：16 道新鲜任务 × 2 臂）
+
+16 道预注册 LitSearch naturalistic lookup 任务 × 2 种产品配置 × 1 次重复 = **32 次自由预算 Claude Code 会话**。`bare_agent` 仅使用宿主原生联网搜索/抓取；`ours_full` 额外挂载完整 CiteLode MCP 插件与产品 Skill。131 个池化 task–paper 候选由隔离 Codex（`gpt-6.1-terra`）在可获得全文时按全文盲审：
+
+| 实验组 | 严格精确率 | 相对池化召回 | 单任务 verified yield | 单篇有效文献成本 |
+| :--- | :--- | :--- | :--- | :--- |
+| `bare_agent` | **0.804** | 0.695 | 2.94 | $0.1435 |
+| `ours_full` | 0.708 | **0.865** | **4.06** | **$0.0866** |
+
+> **当前的诚实解释：**E4 **不支持**“插件提高 precision”的说法（`Δ = −0.096`，sign-flip `p = 0.153`）。稳定收益在覆盖侧：verified yield `+1.125`、relative pooled recall `+0.170` 在族内 Holm 校正后仍显著。现阶段是 single repeat、单一 Codex 裁判且尚未人工校准的结果；完整表与限制见 [`docs/experimental_results.md`](docs/experimental_results.md)。
+
+### 2. 探索性端到端评测（`E3 v2`：96 次独立 Claude Code 会话 × 跨模型全文盲审）
 
 8 道三条件交集任务 $\times$ 4 组工具配置 $\times$ 3 次重复 = **96 次独立 Claude Code（`swe-2-max`）会话**（上限 25 轮，四组使用相同的中性系统提示词），104 个推荐候选并集由无工具隔离的 **OpenAI Codex（`gpt-6.1-terra`）** 对照完整 HTML 全文盲审：
 
@@ -138,7 +149,7 @@ $citelode arxiv:2306.14048 arxiv:2410.16179 查找共享基础方法但无直接
 
 > 以上为探索性池化裁判结果而非确证证据：仅 8 道人工任务，任务级有效样本量很小；完成率/饥饿会话本身参与了精度差；`ours_full` 相对 `ours_no_sec_weight` 的端到端增益不显著。
 
-### 2. 模块消融与去重测试（`E1`、`E2 v2` 与多源异构去重）
+### 3. 模块消融与去重测试（`E1`、`E2 v2` 与多源异构去重）
 
 | 评测项 | 实验设置 | 主要结果 |
 | :--- | :--- | :--- |
