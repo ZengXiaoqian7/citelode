@@ -125,7 +125,7 @@ Pilot：
 
 ## 修正案 A4：首轮池化盲审执行协议（全量裁判前冻结）
 
-- 裁判：OpenAI Codex CLI，模型 `gpt-6.1-terra`，沿用 E3 的空气隔离空目录、禁用 MCP/联网/工具、read-only 沙箱方式。
+- 裁判：OpenAI Codex CLI，模型 `gpt-6.1-terra`，沿用 E3 的空气隔离空目录、禁用 MCP/联网/工具、read-only 沙箱方式；裁判规则在 E4 entity-type-aware 版本中显式适配 dataset/resource/survey/system/theoretical-result 请求，不机械套用“非算法论文即陷阱”。
 - 证据：E4 不使用任务特化快照；由 `eval.run_e4_pool_audit` 通过 live OpenAlex/arXiv 为池化候选构建证据包。有 arXiv HTML 全文时给全文；否则明确标记 `abstract_only` / unavailable。证据 hash 写入每个 checkpoint。
 - 并发：为控制上游压力，裁判 workers=2；不使用更高并发。
 - 输出：`outputs/e4_full/adjudication_codex/` 中的 `pool_judgments.json`、逐候选 checkpoint、审计表、paired task-level 统计与至少 20% human-check subsample。原始全文仍只保存在本地 cache，不进 Git。

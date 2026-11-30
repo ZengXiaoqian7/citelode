@@ -327,6 +327,7 @@ def invoke_airgapped_host_judge(
     model: Optional[str] = None,
     timeout_sec: float = 300.0,
     environ: Optional[Mapping[str, str]] = None,
+    system_prompt: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Run toolless, MCP-isolated Claude or Codex judge in a fresh empty `/tmp` directory."""
     if not packet.get("exists_in_snapshot") and packet.get("text_scope") == "unavailable":
@@ -352,6 +353,7 @@ def invoke_airgapped_host_judge(
     cli_bin = resolve_host_cli_binary(judge_driver, env_map)  # type: ignore[arg-type]
     child_env = {k: v for k, v in env_map.items() if k != "CLAUDECODE"}
     prompt = format_blind_judge_prompt(task, packet)
+    judge_system_prompt = system_prompt or BLIND_POOL_JUDGE_SYSTEM_PROMPT
 
     last_err: Optional[Exception] = None
     for attempt in range(3):
@@ -374,7 +376,7 @@ def invoke_airgapped_host_judge(
                     "--tools",
                     "",
                     "--system-prompt",
-                    BLIND_POOL_JUDGE_SYSTEM_PROMPT,
+                    judge_system_prompt,
                     "--max-turns",
                     "1",
                 ]
@@ -382,7 +384,7 @@ def invoke_airgapped_host_judge(
                     argv.extend(["--model", model])
                 argv.append(prompt)
             else:
-                combined_prompt = f"{BLIND_POOL_JUDGE_SYSTEM_PROMPT}\n\n---\n\n{prompt}"
+                combined_prompt = f"{judge_system_prompt}\n\n---\n\n{prompt}"
                 argv = [
                     cli_bin,
                     "exec",

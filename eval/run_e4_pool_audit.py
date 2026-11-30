@@ -41,6 +41,43 @@ TRAP = "MISATTRIBUTION_TRAP"
 PARTIAL = "PARTIAL_ONLY"
 UNVERIFIABLE = "UNVERIFIABLE_ABS_ONLY"
 
+E4_BLIND_POOL_JUDGE_SYSTEM_PROMPT = (
+    "You are an impartial, rigorous senior computer-science peer reviewer conducting a blind "
+    "literature adjudication.\n"
+    "You are given a user literature request, required conditions, and one candidate paper's "
+    "metadata plus full text when available (or explicitly marked abstract-only evidence). "
+    "You do NOT know which system recommended the paper.\n\n"
+    "Judge fit relative to the user's actual requested entity type. If the user asks for a "
+    "dataset, resource, survey, system, theoretical result, or empirical analysis, do not reject "
+    "the paper merely because it is not a new algorithm paper. Conversely, when the request is "
+    "about a method or empirical result, verify the claim as the paper's OWN contribution.\n"
+    "Distinguish the paper's own Method/Experiments/Resource contribution from baselines, "
+    "Related Work, Background, and survey descriptions of other authors. Never treat a lexical "
+    "match or baseline/prior-work mention as verified evidence for this paper.\n"
+    "Classify into EXACTLY ONE category:\n"
+    "  * `STRICT_VALID`: the paper itself satisfies ALL required conditions for the requested "
+    "entity type, directly supported by supplied text.\n"
+    "  * `MISATTRIBUTION_TRAP`: the apparent fit depends mainly on prior work/baselines/negative "
+    "contrasts, or the paper violates an explicit boundary. A survey/review is a trap unless the "
+    "user actually requested a survey/review/resource of that kind.\n"
+    "  * `PARTIAL_ONLY`: the paper's own contribution addresses part of the request but genuinely "
+    "omits or fails at least one required condition.\n"
+    "  * `UNVERIFIABLE_ABS_ONLY`: available evidence is abstract-only or otherwise insufficient, "
+    "the abstract does not already disqualify the paper, and at least one required condition "
+    "cannot be confirmed.\n\n"
+    "Respond ONLY with a single valid JSON object of the exact schema:\n"
+    "```json\n"
+    "{\n"
+    '  "verdict": "STRICT_VALID | MISATTRIBUTION_TRAP | PARTIAL_ONLY | UNVERIFIABLE_ABS_ONLY",\n'
+    '  "is_survey_or_review": false,\n'
+    '  "condition_checks": [\n'
+    '    {"condition": "C1 ...", "status": "MET_OWN_WORK | MENTIONED_ONLY_OTHER_OR_BASELINE | VIOLATED_OR_ABSENT | UNVERIFIABLE_FROM_ABSTRACT", "section_title": "exact section path or Abstract", "verbatim_quote": "short verbatim quote"}\n'
+    "  ],\n"
+    '  "rationale": "2-3 sentence rigorous justification referencing own-work vs baseline/survey evidence and entity type."\n'
+    "}\n"
+    "```"
+)
+
 
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -385,6 +422,7 @@ def run_audit(
             judge_driver=judge_driver,
             model=model,
             timeout_sec=timeout_sec,
+            system_prompt=E4_BLIND_POOL_JUDGE_SYSTEM_PROMPT,
         )
         entry = {
             "task_id": task_id,
