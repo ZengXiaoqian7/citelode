@@ -1,0 +1,78 @@
+{
+  "record": {
+    "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 4,
+    "elapsed_ms": 49833.8,
+    "payload_tokens_total": 6044,
+    "payload_tokens_exploration": 3824,
+    "payload_tokens_verification": 2220,
+    "cumulative_conversation_tokens": 31672,
+    "recommended_ids": [
+      "oa:W4385574135",
+      "oa:W3104739822",
+      "oa:W4389519462"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n11_compositional_generalization_semantic_parsing.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "The paper you're looking for is almost certainly:\n\n**Unobserved Local Structures Make Compositional Generalization Hard** (Bogin, Gupta & Berant, EMNLP 2022) — [arXiv:2201.05899](https://arxiv.org/abs/2201.05899)\n\nThis is verified as a direct fit, not just a lexical match. From the paper's own text:\n\n- **Framing** (§1 Introduction): *\"we investigate the question of what makes compositional generalization hard in the context of semantic parsing, the task of mapping natural language utterances to executable programs\"* — they build compositional train/test splits over multiple datasets with no program overlap between train and test.\n- **The \"local structure\" notion** (§4.1): defined over the *output program*: *\"The output z in our setting is a sequence of tokens which defines a program... structure tokens (namely, parentheses and commas) that define parent-child relations between function symbols and their arguments.\"* So \"unseen local structure\" = unobserved subgraphs/argument configurations in the target program.\n- **Careful controls** (§4.4): they explicitly rule out the alternative that unobserved surface *n-grams* (rather than program-graph structures) explain difficulty.\n- **Validation** (§6.1): adversarial *n-LS splits* deliberately constructed to contain unobserved local structures confirm the causal direction.\n- **Conclusion** (§8): *\"unobserved local structures have a critical role in explaining the difficulty of compositional generalization over a variety of datasets, formal languages, and model architectures\"* — plus applications to harder evaluation splits and more data-efficient training.\n\n**Useful companions:**\n\n- **COGS** (Kim & Linzen, EMNLP 2020, [arXiv:2010.05465](https://arxiv.org/abs/2010.05465)) — the semantic-parsing compositional generalization benchmark the analysis is grounded in; worth reading for the generalization case taxonomy.\n- **SLOG** ([arXiv:2310.15040](https://arxiv.org/abs/2310.15040), 2023) — extends COGS with 17 structural generalization cases; its analysis of unobserved depth/length and unseen long-distance dependencies is closely related to the local-structures story.\n\nThe coupling neighborhood of these papers is dominated by *mitigation* work (data augmentation, structurally diverse sampling, auxiliary tasks) rather than analysis of unseen output structures — the Bogin et al. paper is the distinctive diagnostic/analysis contribution on exactly your question.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2201.05899\", \"arxiv:2010.05465\", \"arxiv:2310.15040\"],\n  \"excluded_or_uncertain\": [],\n  \"evidence_by_paper\": {\n    \"arxiv:2201.05899\": {\n      \"fit\": \"Paper's own contribution (§1, §4.1, §4.4, §6.1, §8): analyzes why compositional generalization is hard in semantic parsing; defines 'unobserved local structures' over output program graphs (function-argument parent-child relations), rules out n-gram alternatives, and validates via adversarial n-LS splits. Quote: 'unobserved local structures have a critical role in explaining the difficulty of compositional generalization over a variety of datasets, formal languages, and model architectures.'\"\n    },\n    \"arxiv:2010.05465\": {\n      \"fit\": \"COGS benchmark (§3): semantic parsing to logical form with systematic train/test gaps requiring compositional generalization; the dataset the target analysis operates on. Context paper rather than the analysis itself.\"\n    },\n    \"arxiv:2310.15040\": {\n      \"fit\": \"SLOG (§2, §5.1, App C.3): structural generalization benchmark extending COGS; empirically ties failures to unobserved depth and unseen long-distance dependency structures in logical forms.\"\n    }\n  },\n  \"notes\": \"Primary answer is Bogin et al. 2022 — the only verified paper whose own contribution is analyzing the impact of unobserved local structures in program outputs on compositional generalization in semantic parsing. COGS and SLOG are recommended as the underlying benchmark and a follow-up structural-generalization benchmark. Coupling expansion showed the surrounding literature is mostly mitigation methods (augmentation, sampling, auxiliary tasks), not this diagnostic question.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n11_compositional_generalization_semantic_parsing.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 4,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 4,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 28912,
+    "api_completion_tokens": 2760,
+    "api_total_tokens": 31672,
+    "api_cached_tokens": 6144,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.14750080000000002,
+    "api_usage_turns_covered": 4,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2201.05899",
+      "arxiv:2010.05465",
+      "arxiv:2310.15040"
+    ],
+    "excluded_or_uncertain_ids": [],
+    "evidence_by_paper": {
+      "arxiv:2201.05899": {
+        "fit": "Paper's own contribution (§1, §4.1, §4.4, §6.1, §8): analyzes why compositional generalization is hard in semantic parsing; defines 'unobserved local structures' over output program graphs (function-argument parent-child relations), rules out n-gram alternatives, and validates via adversarial n-LS splits. Quote: 'unobserved local structures have a critical role in explaining the difficulty of compositional generalization over a variety of datasets, formal languages, and model architectures.'"
+      },
+      "arxiv:2010.05465": {
+        "fit": "COGS benchmark (§3): semantic parsing to logical form with systematic train/test gaps requiring compositional generalization; the dataset the target analysis operates on. Context paper rather than the analysis itself."
+      },
+      "arxiv:2310.15040": {
+        "fit": "SLOG (§2, §5.1, App C.3): structural generalization benchmark extending COGS; empirically ties failures to unobserved depth and unseen long-distance dependency structures in logical forms."
+      }
+    },
+    "tool_call_count": 3,
+    "mcp_tool_call_count": 3,
+    "native_tool_call_count": 0,
+    "native_tool_counts": {},
+    "native_tool_events": []
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

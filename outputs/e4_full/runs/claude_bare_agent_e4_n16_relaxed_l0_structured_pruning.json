@@ -1,0 +1,489 @@
+{
+  "record": {
+    "task_id": "e4_n16_relaxed_l0_structured_pruning",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 24,
+    "elapsed_ms": 205004.39,
+    "payload_tokens_total": 46200,
+    "payload_tokens_exploration": 44327,
+    "payload_tokens_verification": 1873,
+    "cumulative_conversation_tokens": 431724,
+    "recommended_ids": [
+      "oa:W2979691890",
+      "oa:W4387561365",
+      "oa:W4226126941",
+      "oa:W2946794439"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n16_relaxed_l0_structured_pruning.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "I have a solid, verified picture now. Here are the papers that actually use a **relaxed/differentiable L₀ regularization** (typically the Hard-Concrete stochastic relaxation of Louizos et al. 2018, often coupled with a Lagrangian for a target size) for **structured** pruning of transformer language models:\n\n## Strong matches (verified)\n\n1. **Structured Pruning of Large Language Models (FLOP)** — Wang, Wohlwend, Lei, EMNLP 2020 — [arXiv:1910.04732](https://arxiv.org/abs/1910.04732) / [ACL Anthology](https://aclanthology.org/2020.emnlp-main.496.pdf). The closest match to your query (same method lineage, similar title). It formalizes pruning \"as an end-to-end learning problem with l0 regularization, following Louizos et al. (2018),\" relaxes binary masks to Hard Concrete variables, adds an **Augmented Lagrangian** to hit a target model size, and prunes **rank-1 components** of factorized weight matrices — applied to large LMs (embeddings + Transformer LM) and BERT. Code: [asappresearch/flop](https://github.com/asappresearch/flop).\n\n2. **Sheared LLaMA: Accelerating Language Model Pre-training via Structured Pruning** — Xia et al., ICLR 2024 — [arXiv:2310.06694](https://arxiv.org/abs/2310.06694). Explicitly: \"Following the ℓ0 regularization approach (Louizos et al., 2018), we parametrize the pruning masks to model hard concrete distributions,\" with Lagrange multipliers constraining the pruned shape (layers, hidden dims, attention heads, FFN intermediate dims). Used to prune LLaMA2-7B down to 1.3B/2.7B.\n\n3. **Structured Pruning Learns Compact and Accurate Models (CoFi)** — Xia, Zhong, Chen, ACL 2022 — [arXiv:2204.00408](https://arxiv.org/abs/2204.00408) / [code](https://github.com/princeton-nlp/CoFiPruning). States: \"we use l0 regularization modeled with hard concrete distributions following Louizos et al. (2018)\" plus a Lagrangian multiplier for sparsity control; jointly prunes coarse (MHA/FFN layers) and fine-grained (heads, FFN intermediate units, hidden dims) structures of BERT, yielding >10× speedups on GLUE/SQuAD.\n\n4. **Analyzing Multi-Head Self-Attention: Specialized Heads Do the Heavy Lifting, the Rest Can Be Pruned** — Voita et al., ACL 2019 — [arXiv:1905.09418](https://arxiv.org/abs/1905.09418) / [code](https://github.com/lena-voita/the-story-of-heads). Multiplies each attention head by a stochastic Hard-Concrete gate and applies a differentiable relaxation of the L₀ penalty to prune encoder heads of the Transformer NMT model (38/48 heads removed at −0.15 BLEU).\n\n## Related / adjacent (not recommended, see notes)\n\n- **Louizos, Welling, Kingma — \"Learning Sparse Neural Networks through L₀ Regularization\"** ([arXiv:1712.01312](https://arxiv.org/abs/1712.01312)) is the foundational method all of the above build on, but it was applied to MLP/CNN models, not transformer LMs.\n- **Deterministic Differentiable Structured Pruning for LLMs (DDP)** ([arXiv:2603.08065](https://arxiv.org/abs/2603.08065), 2026) — explicitly keeps the L₀-regularized structured-pruning formulation + augmented Lagrangian but deliberately replaces the stochastic Hard-Concrete relaxation with a deterministic soft surrogate of the ℓ₀ objective (train–test mismatch argument). It is a relaxed-ℓ₀ approach in spirit but not the classic stochastic relaxation — flagged as borderline.\n- **Movement Pruning** ([arXiv:2005.07683](https://arxiv.org/abs/2005.07683)) uses Hard-Concrete L₀ only as a baseline and targets mostly unstructured sparsity; **Block Pruning For Faster Transformers** ([arXiv:2109.04838](https://arxiv.org/abs/2109.04838)) is structured but builds on the movement-pruning paradigm, not L₀.\n- Note: HuggingFace's \"PruneBERT\" checkpoints come from movement pruning — I found no evidence of a separate Salesforce L₀-based \"PruneBERT\" paper, so I did not recommend it.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:1910.04732\", \"arxiv:2310.06694\", \"arxiv:2204.00408\", \"arxiv:1905.09418\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:1712.01312\", \"reason\": \"Foundational L0-relaxation (hard concrete) method all recommended works build on, but applied to MLP/conv nets on vision tasks, not transformer language models.\"},\n    {\"paper_id\": \"arxiv:2603.08065\", \"reason\": \"Structured LLM pruning under an l0 objective + augmented Lagrangian, but its own contribution replaces the stochastic hard-concrete relaxation with a deterministic soft surrogate — adjacent to rather than a canonical 'relaxed l0' method.\"},\n    {\"paper_id\": \"arxiv:2005.07683\", \"reason\": \"Implements hard-concrete L0 regularization only as a baseline; the paper's contribution is movement pruning, which targets mostly unstructured sparsity.\"},\n    {\"paper_id\": \"arxiv:2109.04838\", \"reason\": \"Structured (block) pruning of transformers, but integrates block structure into the movement-pruning paradigm, not the L0 relaxation.\"},\n    {\"paper_id\": \"arxiv:2406.10576\", \"reason\": \"Uses a Bernoulli probabilistic mask relaxation with a sparsity constraint and no backprop; not the l0/hard-concrete regularization approach.\"},\n    {\"paper_id\": \"arxiv:2311.09060\", \"reason\": \"Uses hard-concrete L0 gates on LLM neurons but for localizing memorized data (attribution), not for structured pruning to shrink the model.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:1910.04732\": {\"fit\": \"Paper formalizes structured pruning 'as an end to-end learning problem with l0 regularization, following Louizos et al.', uses Hard Concrete relaxation + Augmented Lagrangian, prunes rank-1 components of large LMs and BERT (EMNLP 2020).\"},\n    \"arxiv:2310.06694\": {\"fit\": \"States 'Following the ℓ0 regularization approach (Louizos et al., 2018), we parametrize the pruning masks to model hard concrete distributions' with Lagrangian shape constraints; structured pruning (layers/hidden/heads/FFN dims) of LLaMA2-7B to 1.3B/2.7B (ICLR 2024).\"},\n    \"arxiv:2204.00408\": {\"fit\": \"CoFi 'use[s] l0 regularization modeled with hard concrete distributions following Louizos et al.' with Lagrangian multiplier; jointly prunes MHA/FFN layers, heads, intermediate and hidden dims of BERT; >10x speedups (ACL 2022).\"},\n    \"arxiv:1905.09418\": {\"fit\": \"Applies 'stochastic gates and a differentiable relaxation of the L0 penalty' (Hard Concrete) to prune entire attention heads of a Transformer NMT model (ACL 2019).\"}\n  },\n  \"notes\": \"Core verified set: FLOP (arXiv:1910.04732), Sheared LLaMA (2310.06694), CoFi (2204.00408), and Voita et al. head pruning (1905.09418) all explicitly use the relaxed-l0/hard-concrete formulation of Louizos et al. for structured pruning of transformer LMs. DDP (2603.08065) is a 2026 deterministic-relaxation variant kept as uncertain. Movement/block pruning use l0 only as baseline or not at all; diff pruning applies l0 to a PEFT diff vector rather than structured model downsizing; a separate Salesforce 'PruneBERT' l0 paper could not be verified to exist.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n16_relaxed_l0_structured_pruning.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 413792,
+    "api_completion_tokens": 17932,
+    "api_total_tokens": 431724,
+    "api_cached_tokens": 352704,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.8365943999999998,
+    "api_usage_turns_covered": 24,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:1910.04732",
+      "arxiv:2310.06694",
+      "arxiv:2204.00408",
+      "arxiv:1905.09418"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W2771655537",
+      "oa:W7134809463",
+      "oa:W3024171804",
+      "oa:W3199132546",
+      "oa:W4412889728",
+      "oa:W4401042854"
+    ],
+    "evidence_by_paper": {
+      "arxiv:1910.04732": {
+        "fit": "Paper formalizes structured pruning 'as an end to-end learning problem with l0 regularization, following Louizos et al.', uses Hard Concrete relaxation + Augmented Lagrangian, prunes rank-1 components of large LMs and BERT (EMNLP 2020)."
+      },
+      "arxiv:2310.06694": {
+        "fit": "States 'Following the ℓ0 regularization approach (Louizos et al., 2018), we parametrize the pruning masks to model hard concrete distributions' with Lagrangian shape constraints; structured pruning (layers/hidden/heads/FFN dims) of LLaMA2-7B to 1.3B/2.7B (ICLR 2024)."
+      },
+      "arxiv:2204.00408": {
+        "fit": "CoFi 'use[s] l0 regularization modeled with hard concrete distributions following Louizos et al.' with Lagrangian multiplier; jointly prunes MHA/FFN layers, heads, intermediate and hidden dims of BERT; >10x speedups (ACL 2022)."
+      },
+      "arxiv:1905.09418": {
+        "fit": "Applies 'stochastic gates and a differentiable relaxation of the L0 penalty' (Hard Concrete) to prune entire attention heads of a Transformer NMT model (ACL 2019)."
+      }
+    },
+    "tool_call_count": 23,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 23,
+    "native_tool_counts": {
+      "WebSearch": 15,
+      "WebFetch": 8
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-30T00:52:28.995Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "relaxed L0 regularization structured pruning transformer language model hard concrete"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 11436,
+        "payload_tokens": 3118,
+        "cumulative_payload_tokens": 3118,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-30T00:52:29.012Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "PruneBERT structured L0 regularization pruning efficient transformer"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12069,
+        "payload_tokens": 2962,
+        "cumulative_payload_tokens": 6080,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-30T00:52:52.478Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/1910.04732",
+          "prompt": "What is this paper's title, authors, and method? Does it use L0 regularization (hard concrete relaxation) for structured pruning of large language models / transformers? Quote the abstract."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1378,
+        "payload_tokens": 289,
+        "cumulative_payload_tokens": 6369,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-30T00:52:52.485Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/1912.10035",
+          "prompt": "What is this paper's title, authors, and method? Does it use L0 regularization for structured pruning of transformers/BERT? Quote the abstract and describe what is pruned (attention heads, FFN units?)."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1132,
+        "payload_tokens": 304,
+        "cumulative_payload_tokens": 6673,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-30T00:52:52.503Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2109.04838",
+          "prompt": "What is this paper's title, authors, and method? Does it use L0 regularization or group L0 / hard concrete relaxation for structured (block) pruning of transformers? Quote the abstract."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1607,
+        "payload_tokens": 353,
+        "cumulative_payload_tokens": 7026,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 6,
+        "timestamp_utc": "2026-11-30T00:52:52.506Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2204.00439",
+          "prompt": "What is this paper's title, authors, and method? Does it use L0 regularization (hard concrete) for structured pruning of transformers at coarse-to-fine granularity? Quote the abstract and say which structures are pruned."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1354,
+        "payload_tokens": 299,
+        "cumulative_payload_tokens": 7325,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 7,
+        "timestamp_utc": "2026-11-30T00:53:21.245Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"PruneBERT\" Salesforce arxiv \"Towards Efficient Transformers\" L0 regularization"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12114,
+        "payload_tokens": 3120,
+        "cumulative_payload_tokens": 10445,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 8,
+        "timestamp_utc": "2026-11-30T00:53:21.248Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "CoFi \"structured pruning\" transformer arxiv coarse-to-fine L0 heads FFN ICLR 2022"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 11121,
+        "payload_tokens": 2876,
+        "cumulative_payload_tokens": 13321,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 9,
+        "timestamp_utc": "2026-11-30T00:53:43.207Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"PruneBERT\" \"Towards Efficient Transformers for Language Modeling\" arxiv Wang Wohlfrom Wolf"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13207,
+        "payload_tokens": 3241,
+        "cumulative_payload_tokens": 16562,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 10,
+        "timestamp_utc": "2026-11-30T00:53:43.218Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "Sheared LLaMA structured pruning LLaMA2 \"hard concrete\" OR \"Lagrangian\" differentiable masks arxiv 2310.06694"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10631,
+        "payload_tokens": 2952,
+        "cumulative_payload_tokens": 19514,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 11,
+        "timestamp_utc": "2026-11-30T00:53:49.668Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"PruneBERT\" \"Towards Efficient Transformers for Language Modeling\" openreview OR arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 11535,
+        "payload_tokens": 2711,
+        "cumulative_payload_tokens": 22225,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 12,
+        "timestamp_utc": "2026-11-30T00:53:49.677Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "hard concrete relaxation structured pruning LLM 2024 2025 \"l0\" differentiable mask \"large language models\""
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12652,
+        "payload_tokens": 3448,
+        "cumulative_payload_tokens": 25673,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 13,
+        "timestamp_utc": "2026-11-30T00:54:07.080Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "PruneBERT \"Towards Efficient Transformers\" semanticscholar Wang structured pruning attention heads feed-forward l0"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13820,
+        "payload_tokens": 2854,
+        "cumulative_payload_tokens": 28527,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 14,
+        "timestamp_utc": "2026-11-30T00:54:07.089Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Prune and Tune\" Kurtic Frantar Alistarh efficient pruning domain-specific LLM differentiable sparsification"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10776,
+        "payload_tokens": 2519,
+        "cumulative_payload_tokens": 31046,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 15,
+        "timestamp_utc": "2026-11-30T00:54:19.355Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://api.semanticscholar.org/graph/v1/paper/search?query=PruneBERT&fields=title,authors,year,externalIds,abstract&limit=10",
+          "prompt": "List the papers found: title, authors, year, and any arXiv ID or DOI. I'm looking for \"PruneBERT: Towards Efficient Transformers for Language Modeling\" which uses L0 regularization."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 223,
+        "payload_tokens": 50,
+        "cumulative_payload_tokens": 31096,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 16,
+        "timestamp_utc": "2026-11-30T00:54:19.369Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "arxiv PruneBERT \"Ziwei Wang\" OR \"Hanrui Wang\" efficient transformers language modeling structured pruning"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13152,
+        "payload_tokens": 3155,
+        "cumulative_payload_tokens": 34251,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 17,
+        "timestamp_utc": "2026-11-30T00:54:24.009Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://export.arxiv.org/api/query?search_query=all:%22PruneBERT%22&max_results=10",
+          "prompt": "List all papers matching the query: title, arXiv ID, authors, submission date, and abstract summary."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 846,
+        "payload_tokens": 191,
+        "cumulative_payload_tokens": 34442,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 18,
+        "timestamp_utc": "2026-11-30T00:54:33.688Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"PruneBERT\" paper structured pruning BERT attention heads intermediate neurons hard concrete gates"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12627,
+        "payload_tokens": 3047,
+        "cumulative_payload_tokens": 37489,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 19,
+        "timestamp_utc": "2026-11-30T00:54:33.691Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://openreview.net/search?term=PruneBERT&group=all&source=forum&sort=tmdate%3Adesc",
+          "prompt": "Find a paper titled \"PruneBERT: Towards Efficient Transformers for Language Modeling\". Report its OpenReview ID, authors, and venue/status."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 521,
+        "payload_tokens": 103,
+        "cumulative_payload_tokens": 37592,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 20,
+        "timestamp_utc": "2026-11-30T00:54:41.285Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2001.08362",
+          "prompt": "What is the title and authors of this paper? What is it about?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1146,
+        "payload_tokens": 284,
+        "cumulative_payload_tokens": 37876,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 21,
+        "timestamp_utc": "2026-11-30T00:54:41.288Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"L0\" OR \"hard concrete\" OR \"Lagrangian\" structured pruning decoder-only LLM attention heads FFN channels 2024 \"Llama\" prune"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10987,
+        "payload_tokens": 3095,
+        "cumulative_payload_tokens": 40971,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 22,
+        "timestamp_utc": "2026-11-30T00:54:52.824Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"hard-concrete\" OR \"hard concrete\" differentiable structured pruning \"language model\" OR \"LLM\" arxiv 2024 OR 2025 heads neurons"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13419,
+        "payload_tokens": 3646,
+        "cumulative_payload_tokens": 44617,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 23,
+        "timestamp_utc": "2026-11-30T00:54:52.827Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Analyzing Multi-Head Self-Attention\" Voita 2019 arxiv 1905.09418 head pruning L0 machine translation"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6623,
+        "payload_tokens": 1583,
+        "cumulative_payload_tokens": 46200,
+        "truncated": true,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

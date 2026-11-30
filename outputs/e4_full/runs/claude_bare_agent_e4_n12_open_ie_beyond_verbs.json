@@ -1,0 +1,230 @@
+{
+  "record": {
+    "task_id": "e4_n12_open_ie_beyond_verbs",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 9,
+    "elapsed_ms": 142284.59,
+    "payload_tokens_total": 8777,
+    "payload_tokens_exploration": 7469,
+    "payload_tokens_verification": 1308,
+    "cumulative_conversation_tokens": 104896,
+    "recommended_ids": [
+      "aclanthology:D12-1048",
+      "aclanthology:D16-1006",
+      "aclanthology:L14-1157",
+      "aclanthology:N13-1107",
+      "ceur-ws:Vol-1365/paper6"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n12_open_ie_beyond_verbs.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "## The core work: OLLIE (and its descendants)\n\nThe work that most directly matches your description is **OLLIE — \"Open Language Learning for Information Extraction\"** (Mausam, Schmitz, Bart, Soderland, Etzioni; EMNLP-CoNLL 2012). Its abstract explicitly identifies the limitation you describe — that earlier systems like ReVerb and WOE \"extract only relations that are mediated by verbs\" — and states that OLLIE \"achieves high yield by extracting relations mediated by nouns, adjectives, and more\" by \"**expanding the syntactic scope of relation phrases** to cover a much larger number of relation expressions.\" The technique is learned *open pattern templates*: dependency-path patterns bootstrapped from seed tuples, with POS/lexical constraints, that capture relations like \"is the mayor of\" (noun-mediated), \"is famous for\" (adjective-mediated), and broader verbal constructions. ([paper](https://aclanthology.org/D12-1048.pdf))\n\nThree follow-up works take this idea further:\n\n- **NESTIE — \"Nested Propositions in Open Information Extraction\"** (Bhutani, Jagadish, Radev; EMNLP 2016). Uses nearly your exact phrasing: it expands \"the syntactic scope of relation phrases to allow relations mediated by other syntactic entities like **nouns, adjectives and nominal modifiers**,\" while also allowing propositions to nest so contextual information is captured. ([paper](https://aclanthology.org/D16-1006.pdf))\n- **\"Boosting Open Information Extraction with Noun-Based Relations\"** (Xavier & Lima; LREC 2014). A dedicated pre-processing approach targeting exactly noun compounds (\"olive oil\" → ⟨oil, extracted from, olive⟩) and adjective-noun pairs (\"gorgeous moon\" → ⟨moon, that is, gorgeous⟩), designed to enrich a corpus so existing verb-focused extractors can pick up the non-verbal relations. ([paper](https://lrec.elra.info/lrec2014-main-157))\n- **TRIPLEX — \"The Triplex Approach for Recognizing Semantic Relations from Noun Phrases, Appositions, and Adjectives\"** (Mirrezaei, Martins, Cruz; SemWebEval 2015). Automatically bootstraps templates for noun-mediated triples from dependency paths, specifically covering noun phrases, adjectives, and appositions to complement verb-only systems like OLLIE. ([paper](https://ceur-ws.org/Vol-1365/paper6.pdf))\n- Also relevant: **\"Open Information Extraction with Tree Kernels\"** (Xu et al.; NAACL 2013), whose POS-pattern relation candidates cover both noun- and verb-mediated relations (reporting ~33% improvement on nominal relation extraction over OLLIE). ([paper](https://aclanthology.org/N13-1107.pdf))\n\nI excluded **Graphene** (Cetto et al., COLING 2018) despite surface similarity: its contribution is recursive sentence simplification plus rhetorical linking, and it delegates the actual relation extraction to an underlying OIE system rather than broadening relation-phrase coverage itself.\n\n```json\n{\n  \"recommended_ids\": [\"aclanthology:D12-1048\", \"aclanthology:D16-1006\", \"aclanthology:L14-1157\", \"aclanthology:N13-1107\", \"ceur-ws:Vol-1365/paper6\"],\n  \"excluded_or_uncertain\": [{\"paper_id\": \"aclanthology:C18-1195\", \"reason\": \"Graphene's contribution is recursive sentence simplification and rhetorical linking; its final relation-extraction step delegates to any underlying Open IE system rather than expanding relation-phrase coverage beyond verbs itself.\"}],\n  \"evidence_by_paper\": {\n    \"aclanthology:D12-1048\": {\"fit\": \"OLLIE abstract: prior systems 'extract only relations that are mediated by verbs'; OLLIE 'extracts relations mediated by nouns, adjectives, and more' by 'expanding the syntactic scope of relation phrases' via learned open pattern templates over dependency paths.\"},\n    \"aclanthology:D16-1006\": {\"fit\": \"NESTIE paper text: 'expanding the syntactic scope of relation phrases to allow relations mediated by other syntactic entities like nouns, adjectives and nominal modifiers,' plus nested propositions for context.\"},\n    \"aclanthology:L14-1157\": {\"fit\": \"LREC 2014 paper: 'Work in this area has focused mainly on verbal relations... we present a novel Open IE approach that extracts relations expressed in noun compounds' and 'adjective-noun pairs,' used as corpus enrichment to boost two existing Open IE extractors.\"},\n    \"aclanthology:N13-1107\": {\"fit\": \"Tree-kernel OIE extracts 'both noun and verb relations' via POS pattern sets extending ReVerb's, reporting 33% improvement on nominal relation extraction over OLLIE.\"},\n    \"ceur-ws:Vol-1365/paper6\": {\"fit\": \"TRIPLEX 'concentrat[es] on triples related to nouns, adjectives, and appositions,' auto-bootstrapping templates for noun-mediated triples from dependency paths; positioned as a complement to verb-only extractors like OLLIE.\"}\n  },\n  \"notes\": \"The canonical answer is OLLIE (2012), which introduced expanded-syntactic-scope relation phrases (nouns, adjectives, and more). NESTIE and Triplex extend the same idea (nominal modifiers, appositions); Xavier & Lima offer a dedicated noun-compound/adjective-noun preprocessing route; Tree Kernels covers noun+verb patterns. Graphene was excluded because it delegates relation extraction to other OIE systems.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n12_open_ie_beyond_verbs.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 95585,
+    "api_completion_tokens": 9311,
+    "api_total_tokens": 104896,
+    "api_cached_tokens": 70656,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.7861423999999998,
+    "api_usage_turns_covered": 9,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "aclanthology:D12-1048",
+      "aclanthology:D16-1006",
+      "aclanthology:L14-1157",
+      "aclanthology:N13-1107",
+      "ceur-ws:Vol-1365/paper6"
+    ],
+    "excluded_or_uncertain_ids": [
+      "aclanthology:C18-1195"
+    ],
+    "evidence_by_paper": {
+      "aclanthology:D12-1048": {
+        "fit": "OLLIE abstract: prior systems 'extract only relations that are mediated by verbs'; OLLIE 'extracts relations mediated by nouns, adjectives, and more' by 'expanding the syntactic scope of relation phrases' via learned open pattern templates over dependency paths."
+      },
+      "aclanthology:D16-1006": {
+        "fit": "NESTIE paper text: 'expanding the syntactic scope of relation phrases to allow relations mediated by other syntactic entities like nouns, adjectives and nominal modifiers,' plus nested propositions for context."
+      },
+      "aclanthology:L14-1157": {
+        "fit": "LREC 2014 paper: 'Work in this area has focused mainly on verbal relations... we present a novel Open IE approach that extracts relations expressed in noun compounds' and 'adjective-noun pairs,' used as corpus enrichment to boost two existing Open IE extractors."
+      },
+      "aclanthology:N13-1107": {
+        "fit": "Tree-kernel OIE extracts 'both noun and verb relations' via POS pattern sets extending ReVerb's, reporting 33% improvement on nominal relation extraction over OLLIE."
+      },
+      "ceur-ws:Vol-1365/paper6": {
+        "fit": "TRIPLEX 'concentrat[es] on triples related to nouns, adjectives, and appositions,' auto-bootstrapping templates for noun-mediated triples from dependency paths; positioned as a complement to verb-only extractors like OLLIE."
+      }
+    },
+    "tool_call_count": 8,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 8,
+    "native_tool_counts": {
+      "WebSearch": 4,
+      "WebFetch": 4
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-30T00:35:48.957Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "open information extraction beyond verbs nouns adjectives relational phrases"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13088,
+        "payload_tokens": 2709,
+        "cumulative_payload_tokens": 2709,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-30T00:35:56.650Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/D16-1006.pdf",
+          "prompt": "What does this paper propose? Specifically: does it expand the syntactic scope of relation phrases in open information extraction beyond verbs to include nouns, adjectives, and nominal modifiers? Quote the relevant sentences. Also give the paper title, authors, and how it expands relation phrases (e.g., what part-of-speech patterns it uses), plus how it evaluates this."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 2447,
+        "payload_tokens": 586,
+        "cumulative_payload_tokens": 3295,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-30T00:36:29.247Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/D16-1006/",
+          "prompt": "Give the paper title, authors, year, venue, and full abstract. Does the abstract or description mention expanding relation phrases beyond verbs to nouns, adjectives, or other syntactic entities?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1059,
+        "payload_tokens": 233,
+        "cumulative_payload_tokens": 3528,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-30T00:36:38.057Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://lrec.elra.info/lrec2014-main-157",
+          "prompt": "Give the paper title, authors, year, venue, and abstract. Does it extend Open IE beyond verbs to relations expressed in noun compounds and adjective-noun pairs? Quote relevant sentences."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1402,
+        "payload_tokens": 303,
+        "cumulative_payload_tokens": 3831,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-30T00:36:47.855Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "Graphene \"Semantically-Linked Propositions in Open Information Extraction\" relation phrases verbs nouns adjectives"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 7992,
+        "payload_tokens": 1612,
+        "cumulative_payload_tokens": 5443,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 6,
+        "timestamp_utc": "2026-11-30T00:36:56.303Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "OLLIE \"Open Language Learning for Information Extraction\" expands syntactic scope relation phrases noun adjective"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6577,
+        "payload_tokens": 1618,
+        "cumulative_payload_tokens": 7061,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 7,
+        "timestamp_utc": "2026-11-30T00:37:11.214Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/N13-1107/",
+          "prompt": "Give the paper title, authors, year, venue, and abstract. Does it extract relations mediated by nouns as well as verbs?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 883,
+        "payload_tokens": 186,
+        "cumulative_payload_tokens": 7247,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 8,
+        "timestamp_utc": "2026-11-30T00:37:18.393Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Boosting Open Information Extraction with Noun-Based Relations\" aclanthology Xavier Lima"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6765,
+        "payload_tokens": 1530,
+        "cumulative_payload_tokens": 8777,
+        "truncated": true,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

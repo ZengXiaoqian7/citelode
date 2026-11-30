@@ -1,0 +1,325 @@
+{
+  "record": {
+    "task_id": "e4_n12_open_ie_beyond_verbs",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 21,
+    "elapsed_ms": 281431.92,
+    "payload_tokens_total": 24679,
+    "payload_tokens_exploration": 17373,
+    "payload_tokens_verification": 7306,
+    "cumulative_conversation_tokens": 514058,
+    "recommended_ids": [
+      "oa:W2129842875",
+      "oa:W2251370197",
+      "oa:W2509043545",
+      "oa:W3092383198",
+      "oa:W2295434202",
+      "oa:W2620968868",
+      "oa:W2839799228",
+      "oa:W2808121837",
+      "oa:W2807448824",
+      "oa:W2890045624",
+      "oa:W4292419621"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n12_open_ie_beyond_verbs.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "## Research Brief — Open IE beyond verb-mediated relations\n\n**The gap being addressed:** early Open IE (TextRunner, ReVerb, WOE) treated verbs as the only relation triggers. As the 2018 survey puts it (verified quote, §3 Evaluation): *\"their scope is often limited to the extraction of verbal predicates, while ignoring relations mediated by more complex syntactic constructs, such as nouns or adjectives.\"* The following works attack that limitation directly.\n\n### 1. Sub-direction map\n\n**A. Pattern/learned-expansion of relation triggers (rule & learning era)**\n- **Ollie** [oa:W2129842875] — the foundational expansion. Abstract (verified): *\"state-of-the-art Open IE systems such as REVERB and WOE ... extract only relations that are mediated by verbs ... OLLIE achieves high yield by extracting relations mediated by nouns, adjectives, and more.\"* Bootstraps generalized relation patterns from ReVerb seed tuples. **Start here.**\n- **Xavier & Lima, \"Boosting OIE with Noun-Based Relations\"** [oa:W2251370197] (LREC 2014, [L14-1157](https://aclanthology.org/L14-1157/)) — most literal match to your question. Abstract: *\"extend Open IE to extract relationships that are not expressed by verbs ... relations expressed in noun compounds ... or in adjective-noun pairs.\"* Three-step pipeline: detect NCs/ANs → interpret compounds into explanatory sentences (corpus enrichment) → re-run standard Open IE.\n- **Pal & Mausam, \"Demonyms and Compound Relational Nouns in Nominal Open IE\"** [oa:W2509043545] ([W16-1307](https://aclanthology.org/W16-1307/)) — dedicated nominal-Open IE. Abstract: *\"Extracting open relational tuples that are mediated by nouns (instead of verbs) is important since titles and entity attributes are often expressed nominally\"*; releases RELNOUN 2.2 handling demonyms and compound relational nouns.\n- **Mausam, \"Open IE systems and downstream applications\"** [oa:W2620968868] (IJCAI 2016) — retrospective of the UW line ending in OpenIE4: *\"outputs relations mediated by nouns in addition to verbs\"* — shows how ReNoun-type components integrate into a full extractor.\n\n**B. Proposition/representation-level coverage of non-verbal predicates**\n- **PropS** [arxiv:1603.01648] — representation \"designed to explicitly and uniformly express much of the proposition structure\" from dependency trees. Corroborating verified text (D16-1086): PropS does *\"re-ordering of non-verbal predicates (adjectival, conditional, non-lexical, etc.) such that each predicate is the direct head of its respective arguments\"* and *\"explicates implicit propositions, such as indicated by possessives or appositions.\"*\n- **Graphene** [arxiv:1807.11276] — discourse-preserving extraction. Own method (§3): *\"disembedding clausal and phrasal constituents out of a source sentence\"*; the phrasal layer surfaces NP-internal relations, and (§5) improves downstream OpenIE systems' AUC by up to 63%.\n\n**C. Neural-era coverage**\n- **OpenIE6** [arxiv:2010.03147] — iterative grid labeling with explicit POS coverage constraint (§4 Grid Constraints): *\"All words with POS tags as nouns (N), verbs (V), adjectives (JJ), and adverbs (RB) should be part of at least one extraction\"*; it inserts non-verbal relation tokens — *\"our model can introduce [is], [of], [from] in relations\"* — and analyzes \"Noun-based relations\" errors (§8).\n\n**D. Resources & evaluation**\n- **\"Constructing a Lexicon of Relational Nouns\"** [oa:W2807448824] — *\"no dedicated lexical resources for relational nouns ... a lexicon of 6,224 labeled nouns which includes 1,446 relational nouns.\"*\n- **WiRe57** [arxiv:1809.08962] — benchmark whose annotation guidelines split adjectives into separate tuples and treat nominal relations (§3.3, verified examples).\n\n**E. Surveys for orientation**\n- **Niklaus et al. 2018** [arxiv:1806.05599] — the survey most aligned with your question; documents Ollie as *\"the first Open IE approach to identify not only verb-based relations, but also relationships mediated by nouns and adjectives\"* and points to **ReNoun** as a system *\"entirely focuses on the extraction of noun-mediated relations.\"*\n- **Zhou et al. 2022/2024** [arxiv:2208.08690] — rule-based-to-LLM survey; chronological pre-neural review including clause-based models.\n\n### 2. Blind-spot check\nCoupling expansion from Ollie/ReNoun/Xavier-Lima surfaced mostly adjacent areas (KB canonicalization, multilingual OIE, KrakeN's n-ary focus) rather than additional POS-expansion methods — suggesting the verified set above is close to exhaustive for this specific dimension.\n\n### 3. Verified claims vs. caveats\n- All quotes above are from the papers' own abstracts/method sections or clearly-attributed third-party descriptions (noted for PropS).\n- **Stanford OpenIE** [oa:W2251913848]: verified only as clause-based (classifier + natural logic + 14 patterns, per survey/Graphene Related Work). Its own text was not retrievable (abstract-only search; PDF binary), so its noun/adjective-mediated coverage is plausible but **unverified here**.\n- ClausIE, MinIE, NESTIE: abstract-only searchable, no confirming text for non-verb scope.\n\n### Suggested reading order\nOllie → Xavier & Lima → Pal & Mausam (ReNoun) → PropS → OpenIE6, with the Niklaus survey as map and Graphene/Stanford OIE for the clause/proposition perspective.\n\n```json\n{\n  \"recommended_ids\": [\n    \"oa:W2129842875\",\n    \"oa:W2251370197\",\n    \"oa:W2509043545\",\n    \"arxiv:2010.03147\",\n    \"arxiv:1603.01648\",\n    \"oa:W2620968868\",\n    \"arxiv:1807.11276\",\n    \"arxiv:1806.05599\",\n    \"oa:W2807448824\",\n    \"arxiv:1809.08962\",\n    \"arxiv:2208.08690\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"oa:W2251913848\", \"reason\": \"Stanford OpenIE: verified as clause-based via survey/related-work quotes, but its own text was abstract-only in search tools and the PDF was not machine-readable; noun/adjective-mediated relation coverage not confirmed in retrieved text.\"},\n    {\"paper_id\": \"oa:W1529731474\", \"reason\": \"ClausIE: abstract-only searchable; clause-type approach likely covers copular/adjectival predication but no retrieved text confirms non-verb scope.\"},\n    {\"paper_id\": \"oa:W2757101400\", \"reason\": \"MinIE: abstract-only searchable; minimization modes unverified for noun/adjective-mediated relations.\"},\n    {\"paper_id\": \"oa:W2562589451\", \"reason\": \"NESTIE: nested propositions (higher-order relations), not confirmed as POS-scope expansion; abstract-only.\"},\n    {\"paper_id\": \"oa:W2997827534\", \"reason\": \"SpanOIE: fulltext searched; no lexical match on noun/adjective/nominal-relation conditions — span flexibility not shown to target non-verb mediation.\"},\n    {\"paper_id\": \"arxiv:2309.03433\", \"reason\": \"LLM-based OpenIE prompting study; improves OpenIE generally but POS-scope expansion to nouns/adjectives not its contribution.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"oa:W2129842875\": {\"fit\": \"Ollie abstract: extracts 'relations mediated by nouns, adjectives, and more'; explicitly contrasts ReVerb/WOE which 'extract only relations that are mediated by verbs'. Foundational POS-expansion work.\"},\n    \"oa:W2251370197\": {\"fit\": \"Xavier & Lima (LREC 2014): method 'to extract relationships that are not expressed by verbs' via noun compounds and adjective-noun pairs (interpretation + corpus enrichment pipeline, §3).\"},\n    \"oa:W2509043545\": {\"fit\": \"Pal & Mausam (ReNoun): 'open relational tuples ... mediated by nouns (instead of verbs)'; handles demonyms and compound relational nouns; releases RELNOUN 2.2 nominal Open IE system.\"},\n    \"arxiv:2010.03147\": {\"fit\": \"OpenIE6 grid constraint POSC requires nouns, verbs, adjectives, adverbs in extractions; inserts [is]/[of]/[from] relation tokens; dedicated 'Noun-based relations' error analysis (§8).\"},\n    \"arxiv:1603.01648\": {\"fit\": \"PropS: uniform proposition representation from dependency trees; verified via corroborating quotes that it re-orders 'non-verbal predicates (adjectival, conditional, non-lexical)' and explicates possessive/appositive propositions; used directly as an OIE system.\"},\n    \"oa:W2620968868\": {\"fit\": \"Mausam (IJCAI 2016): OpenIE4 'outputs relations mediated by nouns in addition to verbs'; integrates SRLIE+ReNoun components; decade retrospective with downstream applications.\"},\n    \"arxiv:1807.11276\": {\"fit\": \"Graphene: own method (§3) disembeds clausal AND phrasal constituents, exposing NP-internal (appositive/adjectival) relations; up to 63% AUC gain for downstream OpenIE systems (§5).\"},\n    \"arxiv:1806.05599\": {\"fit\": \"Niklaus et al. survey: frames the verbal-predicate limitation vs. 'nouns or adjectives' constructs (§3); documents Ollie's noun/adjective expansion and ReNoun's noun-mediated focus (§2.1).\"},\n    \"oa:W2807448824\": {\"fit\": \"Lexical resource: 6,224 labeled nouns incl. 1,446 relational nouns + classifier; fills gap of 'no dedicated lexical resources for relational nouns'.\"},\n    \"arxiv:1809.08962\": {\"fit\": \"WiRe57 benchmark: guidelines split adjectives into tuples and annotate nominal relations ('Ollie adds be auxiliaries to otherwise nominal relations'); evaluates whether systems cover non-verb relations.\"},\n    \"arxiv:2208.08690\": {\"fit\": \"Rule-based-to-LLM survey: chronological review of clause-based models (incl. Angeli et al. 2015) and shallow-syntax (POS/NP-chunk) pattern techniques underlying early non-verb extraction.\"}\n  },\n  \"notes\": \"Coverage: strong on rule/learning-era expansions (Ollie, Xavier&Lima, ReNoun/OpenIE4), representation-level (PropS, Graphene), neural (OpenIE6), plus resource, benchmark, and two surveys. Excluded: Stanford OpenIE/ClausIE/MinIE (non-verb scope unverifiable in retrieved text), SpanOIE (no textual evidence for POS expansion), LLM-prompting OIE (orthogonal contribution). 152 coupling candidates were mostly canonicalization/multilingual work — no additional verified POS-expansion methods found.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n12_open_ie_beyond_verbs.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 17,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 8,
+      "abstract_fallback": 9,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 494622,
+    "api_completion_tokens": 19436,
+    "api_total_tokens": 514058,
+    "api_cached_tokens": 459712,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 1.0527656,
+    "api_usage_turns_covered": 21,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "oa:W2129842875",
+      "oa:W2251370197",
+      "oa:W2509043545",
+      "arxiv:2010.03147",
+      "arxiv:1603.01648",
+      "oa:W2620968868",
+      "arxiv:1807.11276",
+      "arxiv:1806.05599",
+      "oa:W2807448824",
+      "arxiv:1809.08962",
+      "arxiv:2208.08690"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W2251913848",
+      "oa:W1529731474",
+      "oa:W2757101400",
+      "oa:W2562589451",
+      "oa:W2997827534",
+      "oa:W4386554968"
+    ],
+    "evidence_by_paper": {
+      "oa:W2129842875": {
+        "fit": "Ollie abstract: extracts 'relations mediated by nouns, adjectives, and more'; explicitly contrasts ReVerb/WOE which 'extract only relations that are mediated by verbs'. Foundational POS-expansion work."
+      },
+      "oa:W2251370197": {
+        "fit": "Xavier & Lima (LREC 2014): method 'to extract relationships that are not expressed by verbs' via noun compounds and adjective-noun pairs (interpretation + corpus enrichment pipeline, §3)."
+      },
+      "oa:W2509043545": {
+        "fit": "Pal & Mausam (ReNoun): 'open relational tuples ... mediated by nouns (instead of verbs)'; handles demonyms and compound relational nouns; releases RELNOUN 2.2 nominal Open IE system."
+      },
+      "arxiv:2010.03147": {
+        "fit": "OpenIE6 grid constraint POSC requires nouns, verbs, adjectives, adverbs in extractions; inserts [is]/[of]/[from] relation tokens; dedicated 'Noun-based relations' error analysis (§8)."
+      },
+      "arxiv:1603.01648": {
+        "fit": "PropS: uniform proposition representation from dependency trees; verified via corroborating quotes that it re-orders 'non-verbal predicates (adjectival, conditional, non-lexical)' and explicates possessive/appositive propositions; used directly as an OIE system."
+      },
+      "oa:W2620968868": {
+        "fit": "Mausam (IJCAI 2016): OpenIE4 'outputs relations mediated by nouns in addition to verbs'; integrates SRLIE+ReNoun components; decade retrospective with downstream applications."
+      },
+      "arxiv:1807.11276": {
+        "fit": "Graphene: own method (§3) disembeds clausal AND phrasal constituents, exposing NP-internal (appositive/adjectival) relations; up to 63% AUC gain for downstream OpenIE systems (§5)."
+      },
+      "arxiv:1806.05599": {
+        "fit": "Niklaus et al. survey: frames the verbal-predicate limitation vs. 'nouns or adjectives' constructs (§3); documents Ollie's noun/adjective expansion and ReNoun's noun-mediated focus (§2.1)."
+      },
+      "oa:W2807448824": {
+        "fit": "Lexical resource: 6,224 labeled nouns incl. 1,446 relational nouns + classifier; fills gap of 'no dedicated lexical resources for relational nouns'."
+      },
+      "arxiv:1809.08962": {
+        "fit": "WiRe57 benchmark: guidelines split adjectives into tuples and annotate nominal relations ('Ollie adds be auxiliaries to otherwise nominal relations'); evaluates whether systems cover non-verb relations."
+      },
+      "arxiv:2208.08690": {
+        "fit": "Rule-based-to-LLM survey: chronological review of clause-based models (incl. Angeli et al. 2015) and shallow-syntax (POS/NP-chunk) pattern techniques underlying early non-verb extraction."
+      }
+    },
+    "tool_call_count": 20,
+    "mcp_tool_call_count": 9,
+    "native_tool_call_count": 11,
+    "native_tool_counts": {
+      "WebFetch": 9,
+      "WebSearch": 2
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-30T00:32:12.614Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/P15-1034/",
+          "prompt": "Give the full abstract of this paper. Does it describe extracting relations mediated by non-verb parts of speech (nouns, adjectives, prepositions)? Quote exact phrases."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 659,
+        "payload_tokens": 132,
+        "cumulative_payload_tokens": 132,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-30T00:32:12.645Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/1603.01648",
+          "prompt": "Give the abstract. Does the paper describe extracting propositions where predicates can be verbs, adjectives, nouns, or prepositions? Quote exact phrases about which parts of speech can be predicates."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 759,
+        "payload_tokens": 145,
+        "cumulative_payload_tokens": 277,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-30T00:32:12.680Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Boosting Open Information Extraction with Noun-Based Relations\" Yahya EMNLP aclanthology"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6849,
+        "payload_tokens": 1583,
+        "cumulative_payload_tokens": 1860,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-30T00:32:32.042Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/P15-1034.pdf",
+          "prompt": "Quote the abstract verbatim. Also find and quote sentences in the paper that say which parts of speech can head/mediate a relation phrase (verbs, nouns, adjectives, prepositions)."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1102,
+        "payload_tokens": 317,
+        "cumulative_payload_tokens": 2177,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-30T00:32:32.072Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Getting More Out Of Syntax with PropS\" Stanovsky EMNLP aclanthology proposition predicates adjectives nouns"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13054,
+        "payload_tokens": 3069,
+        "cumulative_payload_tokens": 5246,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 6,
+        "timestamp_utc": "2026-11-30T00:32:48.703Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.3115/v1/P15-1034?fields=title,abstract,externalIds",
+          "prompt": "Quote the title and abstract verbatim from this JSON."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 615,
+        "payload_tokens": 119,
+        "cumulative_payload_tokens": 5365,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 7,
+        "timestamp_utc": "2026-11-30T00:32:56.012Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.3115/v1/P15-1034?fields=title,abstract",
+          "prompt": "Does the abstract mention extracting relations or propositions that are not mediated by verbs, or relation phrases headed by nouns, adjectives, or other parts of speech? Paraphrase the relevant sentences fully, word for word if possible."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 679,
+        "payload_tokens": 122,
+        "cumulative_payload_tokens": 5487,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 8,
+        "timestamp_utc": "2026-11-30T00:33:25.416Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://nlp.stanford.edu/pubs/2015openie.pdf",
+          "prompt": "Quote sentences from the paper describing which parts of speech can head or mediate a relation phrase (verbs, nouns, adjectives). Also quote the abstract."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 38,
+        "payload_tokens": 15,
+        "cumulative_payload_tokens": 5502,
+        "truncated": false,
+        "error": true
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 9,
+        "timestamp_utc": "2026-11-30T00:33:48.269Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.3115/v1/P15-1034?fields=title,openAccessPdf,externalIds",
+          "prompt": "Report the openAccessPdf URL and externalIds verbatim."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 197,
+        "payload_tokens": 82,
+        "cumulative_payload_tokens": 5584,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 10,
+        "timestamp_utc": "2026-11-30T00:33:59.070Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/2015.acl-long.34/",
+          "prompt": "Quote the abstract of this paper. Does it mention relation phrases or extractions mediated by nouns, adjectives, or other non-verb parts of speech? Quote any relevant sentences."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 215,
+        "payload_tokens": 49,
+        "cumulative_payload_tokens": 5633,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 11,
+        "timestamp_utc": "2026-11-30T00:34:05.889Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://api.openalex.org/works/doi:10.3115/v1/P15-1034?select=id,title,abstract_inverted_index",
+          "prompt": "Reconstruct and quote the full abstract text from the inverted index. Does it mention relations or propositions mediated by nouns, adjectives, or non-verb parts of speech?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 234,
+        "payload_tokens": 45,
+        "cumulative_payload_tokens": 5678,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

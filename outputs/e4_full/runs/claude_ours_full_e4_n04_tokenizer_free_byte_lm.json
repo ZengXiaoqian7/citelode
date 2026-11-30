@@ -1,0 +1,108 @@
+{
+  "record": {
+    "task_id": "e4_n04_tokenizer_free_byte_lm",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 5,
+    "elapsed_ms": 124291.49,
+    "payload_tokens_total": 11188,
+    "payload_tokens_exploration": 4543,
+    "payload_tokens_verification": 6645,
+    "cumulative_conversation_tokens": 68640,
+    "recommended_ids": [
+      "oa:W7133234821",
+      "oa:W4385572488",
+      "oa:W4405433019",
+      "oa:W4415795367",
+      "oa:W4391244998",
+      "oa:W4401058225",
+      "oa:W4414942650",
+      "oa:W4415312724"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n04_tokenizer_free_byte_lm.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "**Yes — this is a well-established line of work.** Several decoder-only (autoregressive, GPT-style) language models operate directly on raw UTF-8 bytes with no tokenizer at all. Verified examples:\n\n**Canonical / explicitly verified matches**\n\n- **MEGABYTE** (arXiv:2305.07185, Yu et al., Meta 2023) — The most explicit match: both its global and local models are described in §2.2 as \"a decoder-only Transformer … with causal masking,\" chunking raw bytes into fixed patches and predicting bytes autoregressively. No tokenizer anywhere in the pipeline.\n- **ByGPT5** (arXiv:2212.10474, 2023) — Claims to be \"the first decoder-only transformer for character-level language modeling\" (§1); token-free, trained with a causal LM objective. (Character-level rather than byte-level, but same tokenizer-free, raw-text paradigm.)\n- **Byte Latent Transformer (BLT)** (arXiv:2412.09871, Meta 2024) — \"A tokenizer-free architecture that learns from raw byte data\" (§1); a byte-level LLM with block-causal attention and next-byte entropy-based dynamic patching, scaled to Llama-3-competitive sizes.\n- **SpaceByte** (arXiv:2404.14408, 2024) — \"A byte-level decoder architecture\" (§1) that deletes tokenization by grouping bytes into patches at \"spacelike\" byte boundaries; autoregressive LM on UTF-8 text.\n- **MambaByte** (arXiv:2401.13660, 2024) — Token-free byte-level selective state-space model; autoregressive byte prediction without tokenizer or attention. (SSM rather than transformer, but functionally a decoder-style causal LM.)\n- **bGPT** (arXiv:2402.19155, 2024) — Byte-level generative pretrained transformer; only decoder modules (patch-level + byte-level decoders), trained purely by next-byte prediction over raw binary/text data.\n- **H-Net** (arXiv:2507.07955, 2025) — Tokenizer-free byte-level LM using *learned* dynamic chunking instead of fixed rules; trained end-to-end with a next-byte loss.\n- **Autoregressive U-Nets** (arXiv:2506.14761, 2025) — Tokenizer-free byte-level autoregressive model that learns multi-scale pooling over the byte stream.\n\n**Nuance worth knowing:** BLT, H-Net, and Autoregressive U-Nets internally contain *local* byte encoder/decoder modules to move between bytes and patches — but the overall model is a single autoregressive next-byte predictor, not an encoder-decoder in the T5 sense.\n\n**Explicitly not matching** (tokenizer-free but the wrong architecture): **ByT5** (arXiv:2105.13626) and **MrT5** (arXiv:2410.20771) are byte-level/token-merging but encoder–decoder; **CANINE** is encoder-only; **Charformer** still uses a learned subword tokenizer (GBST).\n\n```json\n{\n  \"recommended_ids\": [\n    \"arxiv:2305.07185\",\n    \"arxiv:2212.10474\",\n    \"arxiv:2412.09871\",\n    \"arxiv:2404.14408\",\n    \"arxiv:2401.13660\",\n    \"arxiv:2402.19155\",\n    \"arxiv:2507.07955\",\n    \"arxiv:2506.14761\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2105.13626\", \"reason\": \"ByT5 is token-free byte-level but encoder-decoder (mT5-based), not decoder-only\"},\n    {\"paper_id\": \"arxiv:2410.20771\", \"reason\": \"MrT5 merges tokens dynamically but is T5 encoder-decoder architecture\"},\n    {\"paper_id\": \"arxiv:2501.10322\", \"reason\": \"HAT avoids a trained tokenizer but internally segments words and has char-level encoder/decoder components; partial fit for 'raw bytes decoder-only'\"},\n    {\"paper_id\": \"arxiv:2209.11035\", \"reason\": \"MonoByte models are ByT5-family (likely encoder-decoder); decoder-only status not verified in available text\"},\n    {\"paper_id\": \"arxiv:2106.12672\", \"reason\": \"Charformer uses a learned gradient-based subword tokenizer (GBST) and is encoder-decoder\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2305.07185\": {\"fit\": \"§2.2: 'Global Model is a decoder-only Transformer… causal masking'; local decoder predicts patch bytes autoregressively; byte-level inputs throughout\"},\n    \"arxiv:2212.10474\": {\"fit\": \"§1: 'first decoder-only transformer for character-level language modeling'; token-free, causal LM objective on raw text\"},\n    \"arxiv:2412.09871\": {\"fit\": \"§1: 'tokenizer-free architecture that learns from raw byte data'; byte-level LLM with block-causal attention and next-byte entropy patching\"},\n    \"arxiv:2404.14408\": {\"fit\": \"§1/§7: 'new byte-level Transformer decoder architecture'; autoregressive LM on UTF-8 bytes, deletes tokenization\"},\n    \"arxiv:2401.13660\": {\"fit\": \"Token-free byte-level selective SSM; autoregressive byte generation without tokenizer ('mapping from raw data to predictions without any intermediate tokenization')\"},\n    \"arxiv:2402.19155\": {\"fit\": \"bGPT uses only patch-level and byte-level decoders; trained via next-byte prediction over raw bytes\"},\n    \"arxiv:2507.07955\": {\"fit\": \"H-Net: tokenizer-free byte-level LM with learned dynamic chunking, trained end-to-end with next-byte prediction loss\"},\n    \"arxiv:2506.14761\": {\"fit\": \"Tokenizer-free byte-level LM; autoregressive generation with the byte-level stage active at every step\"}\n  },\n  \"notes\": \"Yes — multiple decoder-only tokenizer-free byte-level LMs exist. Strongest verified matches: MEGABYTE, ByGPT5, BLT, SpaceByte, MambaByte, bGPT, H-Net, Autoregressive U-Nets. Excluded ByT5/MrT5/CANINE/Charformer family (tokenizer-free but encoder-decoder or encoder-only). Note: BLT/H-Net/U-Net contain internal byte encoder/decoder submodules but are overall autoregressive next-byte decoders, not encoder-decoder models.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n04_tokenizer_free_byte_lm.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 12,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 12,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 61307,
+    "api_completion_tokens": 7333,
+    "api_total_tokens": 68640,
+    "api_cached_tokens": 41472,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.2342944,
+    "api_usage_turns_covered": 5,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2305.07185",
+      "arxiv:2212.10474",
+      "arxiv:2412.09871",
+      "arxiv:2404.14408",
+      "arxiv:2401.13660",
+      "arxiv:2402.19155",
+      "arxiv:2507.07955",
+      "arxiv:2506.14761"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3164045210",
+      "oa:W4404314393",
+      "oa:W4406604561",
+      "oa:W4296961631",
+      "oa:W3174418826"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2305.07185": {
+        "fit": "§2.2: 'Global Model is a decoder-only Transformer… causal masking'; local decoder predicts patch bytes autoregressively; byte-level inputs throughout"
+      },
+      "arxiv:2212.10474": {
+        "fit": "§1: 'first decoder-only transformer for character-level language modeling'; token-free, causal LM objective on raw text"
+      },
+      "arxiv:2412.09871": {
+        "fit": "§1: 'tokenizer-free architecture that learns from raw byte data'; byte-level LLM with block-causal attention and next-byte entropy patching"
+      },
+      "arxiv:2404.14408": {
+        "fit": "§1/§7: 'new byte-level Transformer decoder architecture'; autoregressive LM on UTF-8 bytes, deletes tokenization"
+      },
+      "arxiv:2401.13660": {
+        "fit": "Token-free byte-level selective SSM; autoregressive byte generation without tokenizer ('mapping from raw data to predictions without any intermediate tokenization')"
+      },
+      "arxiv:2402.19155": {
+        "fit": "bGPT uses only patch-level and byte-level decoders; trained via next-byte prediction over raw bytes"
+      },
+      "arxiv:2507.07955": {
+        "fit": "H-Net: tokenizer-free byte-level LM with learned dynamic chunking, trained end-to-end with next-byte prediction loss"
+      },
+      "arxiv:2506.14761": {
+        "fit": "Tokenizer-free byte-level LM; autoregressive generation with the byte-level stage active at every step"
+      }
+    },
+    "tool_call_count": 4,
+    "mcp_tool_call_count": 4,
+    "native_tool_call_count": 0,
+    "native_tool_counts": {},
+    "native_tool_events": []
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

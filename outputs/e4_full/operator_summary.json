@@ -1,0 +1,857 @@
+{
+  "budget_policy": "unbounded_agentic_budget",
+  "max_turns": null,
+  "timeout_sec": null,
+  "allow_native_web": true,
+  "system_prompt_sha256": "8d7497a6b17c4b9ec1095a4350028330bc8f3fcf1590893c9fae0094493462d0",
+  "summary_path": "outputs/e4_full/agentic_summary.json",
+  "arms": {
+    "bare_agent": {
+      "completion_rate": 1.0,
+      "avg_elapsed_ms": 157990.68,
+      "avg_api_total_tokens": 94518.9,
+      "avg_api_cost_usd": 0.421434,
+      "avg_tool_calls": 8.06,
+      "avg_mcp_tool_calls": 0.0,
+      "avg_native_tool_calls": 8.06,
+      "native_tool_counts": {
+        "WebFetch": 46,
+        "WebSearch": 83
+      },
+      "runs": [
+        {
+          "task_id": "e4_n01_singable_lyrics_melody",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 95860.97,
+          "api_total_tokens": 49267,
+          "api_prompt_tokens": 43150,
+          "api_completion_tokens": 6117,
+          "api_cost_usd": 0.35590879999999997,
+          "cli_num_turns": 6,
+          "tool_call_count": 5,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 5,
+          "native_tool_counts": {
+            "WebSearch": 2,
+            "WebFetch": 3
+          },
+          "recommended_ids": [
+            "oa:W4378945694",
+            "oa:W4383472944",
+            "oa:W2804809828"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n02_long_history_reading_comprehension",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 1039959.35,
+          "api_total_tokens": 206565,
+          "api_prompt_tokens": 185991,
+          "api_completion_tokens": 20574,
+          "api_cost_usd": 0.8231896000000001,
+          "cli_num_turns": 18,
+          "tool_call_count": 17,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 17,
+          "native_tool_counts": {
+            "WebSearch": 15,
+            "WebFetch": 2
+          },
+          "recommended_ids": [
+            "oa:W4389524449",
+            "oa:W4224938976",
+            "oa:W7140114724",
+            "oa:W4399354709",
+            "oa:W2779681640",
+            "oa:W4416035039",
+            "oa:W4393027562",
+            "oa:W4402671334",
+            "oa:W4287888039"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n03_multi_constraint_retrieval_queries",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 61548.15,
+          "api_total_tokens": 23050,
+          "api_prompt_tokens": 19094,
+          "api_completion_tokens": 3956,
+          "api_cost_usd": 0.1650976,
+          "cli_num_turns": 4,
+          "tool_call_count": 3,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 3,
+          "native_tool_counts": {
+            "WebSearch": 2,
+            "WebFetch": 1
+          },
+          "recommended_ids": [
+            "oa:W4385570281",
+            "oa:W4416034679"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n04_tokenizer_free_byte_lm",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 165686.55,
+          "api_total_tokens": 128173,
+          "api_prompt_tokens": 118838,
+          "api_completion_tokens": 9335,
+          "api_cost_usd": 0.5231047999999999,
+          "cli_num_turns": 9,
+          "tool_call_count": 8,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 8,
+          "native_tool_counts": {
+            "WebSearch": 6,
+            "WebFetch": 2
+          },
+          "recommended_ids": [
+            "oa:W4385572488",
+            "oa:W4415795367",
+            "oa:W7133234821",
+            "oa:W4405433019",
+            "oa:W4401058225",
+            "oa:W4391244998"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n05_sequential_solver_configuration",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 109890.82,
+          "api_total_tokens": 29748,
+          "api_prompt_tokens": 25180,
+          "api_completion_tokens": 4568,
+          "api_cost_usd": 0.3804519999999999,
+          "cli_num_turns": 5,
+          "tool_call_count": 4,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 4,
+          "native_tool_counts": {
+            "WebSearch": 2,
+            "WebFetch": 2
+          },
+          "recommended_ids": [
+            "oa:W4387356445"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n06_retrieved_code_position_completion",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 46799.45,
+          "api_total_tokens": 30719,
+          "api_prompt_tokens": 27360,
+          "api_completion_tokens": 3359,
+          "api_cost_usd": 0.2576144,
+          "cli_num_turns": 5,
+          "tool_call_count": 4,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 4,
+          "native_tool_counts": {
+            "WebSearch": 2,
+            "WebFetch": 2
+          },
+          "recommended_ids": [
+            "oa:W4379548473"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n07_lipschitz_dynamics_model",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 132180.89,
+          "api_total_tokens": 100410,
+          "api_prompt_tokens": 92881,
+          "api_completion_tokens": 7529,
+          "api_cost_usd": 0.6019672,
+          "cli_num_turns": 12,
+          "tool_call_count": 11,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 11,
+          "native_tool_counts": {
+            "WebSearch": 5,
+            "WebFetch": 6
+          },
+          "recommended_ids": [
+            "oa:W2797811993",
+            "oa:W3083490811",
+            "oa:W4413393807",
+            "oa:W4387839288",
+            "oa:W2618318883",
+            "oa:W3134132640",
+            "oa:W4285549009",
+            "oa:W7225165156"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n08_emulated_tool_execution_agent_risk",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 53619.02,
+          "api_total_tokens": 27501,
+          "api_prompt_tokens": 24204,
+          "api_completion_tokens": 3297,
+          "api_cost_usd": 0.1750536,
+          "cli_num_turns": 5,
+          "tool_call_count": 4,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 4,
+          "native_tool_counts": {
+            "WebSearch": 2,
+            "WebFetch": 2
+          },
+          "recommended_ids": [
+            "oa:W4387164935"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n09_rl_multihop_spurious_success",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 103747.92,
+          "api_total_tokens": 44562,
+          "api_prompt_tokens": 38055,
+          "api_completion_tokens": 6507,
+          "api_cost_usd": 0.323648,
+          "cli_num_turns": 8,
+          "tool_call_count": 7,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 7,
+          "native_tool_counts": {
+            "WebSearch": 2,
+            "WebFetch": 5
+          },
+          "recommended_ids": [
+            "oa:W4386566682",
+            "oa:W2889344053",
+            "oa:W7126249609",
+            "oa:W7222984432",
+            "oa:W4379089709",
+            "oa:W7221820719"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n10_contrastive_sentence_false_negatives",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 108605.27,
+          "api_total_tokens": 104139,
+          "api_prompt_tokens": 92242,
+          "api_completion_tokens": 11897,
+          "api_cost_usd": 0.49246639999999997,
+          "cli_num_turns": 12,
+          "tool_call_count": 11,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 11,
+          "native_tool_counts": {
+            "WebSearch": 9,
+            "WebFetch": 2
+          },
+          "recommended_ids": [
+            "oa:W4225385501",
+            "oa:W3156636935",
+            "oa:W4385570670",
+            "oa:W3197112563",
+            "oa:W4386794616",
+            "oa:W7162492431",
+            "oa:W3039465721"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 23373.28,
+          "api_total_tokens": 15762,
+          "api_prompt_tokens": 13025,
+          "api_completion_tokens": 2737,
+          "api_cost_usd": 0.1052736,
+          "cli_num_turns": 4,
+          "tool_call_count": 3,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 3,
+          "native_tool_counts": {
+            "WebSearch": 2,
+            "WebFetch": 1
+          },
+          "recommended_ids": [
+            "oa:W4385574135"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n12_open_ie_beyond_verbs",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 142284.59,
+          "api_total_tokens": 104896,
+          "api_prompt_tokens": 95585,
+          "api_completion_tokens": 9311,
+          "api_cost_usd": 0.7861423999999998,
+          "cli_num_turns": 9,
+          "tool_call_count": 8,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 8,
+          "native_tool_counts": {
+            "WebSearch": 4,
+            "WebFetch": 4
+          },
+          "recommended_ids": [
+            "aclanthology:D12-1048",
+            "aclanthology:D16-1006",
+            "aclanthology:L14-1157",
+            "aclanthology:N13-1107",
+            "ceur-ws:Vol-1365/paper6"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n13_incontext_example_order",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 66265.17,
+          "api_total_tokens": 59192,
+          "api_prompt_tokens": 52231,
+          "api_completion_tokens": 6961,
+          "api_cost_usd": 0.2828176,
+          "cli_num_turns": 11,
+          "tool_call_count": 10,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 10,
+          "native_tool_counts": {
+            "WebSearch": 8,
+            "WebFetch": 2
+          },
+          "recommended_ids": [
+            "oa:W3156470785",
+            "oa:W3132736064",
+            "oa:W3169130206",
+            "oa:W4385571076",
+            "oa:W4401042970",
+            "oa:W4402684062",
+            "oa:W4402670080",
+            "oa:W6891828556",
+            "oa:W4321649030"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n14_backdoor_epochs_accuracy_tradeoff",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 42386.38,
+          "api_total_tokens": 18477,
+          "api_prompt_tokens": 14380,
+          "api_completion_tokens": 4097,
+          "api_cost_usd": 0.1460656,
+          "cli_num_turns": 3,
+          "tool_call_count": 2,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 2,
+          "native_tool_counts": {
+            "WebSearch": 1,
+            "WebFetch": 1
+          },
+          "recommended_ids": [
+            "oa:W3158635868"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n15_integrated_gradients_interpolation",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 130638.65,
+          "api_total_tokens": 138118,
+          "api_prompt_tokens": 129819,
+          "api_completion_tokens": 8299,
+          "api_cost_usd": 0.48754720000000007,
+          "cli_num_turns": 10,
+          "tool_call_count": 9,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 9,
+          "native_tool_counts": {
+            "WebSearch": 6,
+            "WebFetch": 3
+          },
+          "recommended_ids": [
+            "oa:W4385080055",
+            "oa:W4403936622",
+            "oa:W4393159356",
+            "https://aclanthology.org/2024.eacl-srw.22"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n16_relaxed_l0_structured_pruning",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 205004.39,
+          "api_total_tokens": 431724,
+          "api_prompt_tokens": 413792,
+          "api_completion_tokens": 17932,
+          "api_cost_usd": 0.8365943999999998,
+          "cli_num_turns": 24,
+          "tool_call_count": 23,
+          "mcp_tool_call_count": 0,
+          "native_tool_call_count": 23,
+          "native_tool_counts": {
+            "WebSearch": 15,
+            "WebFetch": 8
+          },
+          "recommended_ids": [
+            "oa:W2979691890",
+            "oa:W4387561365",
+            "oa:W4226126941",
+            "oa:W2946794439"
+          ],
+          "error_or_failure_reason": null
+        }
+      ]
+    },
+    "ours_full": {
+      "completion_rate": 1.0,
+      "avg_elapsed_ms": 132410.38,
+      "avg_api_total_tokens": 115778.1,
+      "avg_api_cost_usd": 0.351665,
+      "avg_tool_calls": 6.38,
+      "avg_mcp_tool_calls": 4.69,
+      "avg_native_tool_calls": 1.69,
+      "native_tool_counts": {
+        "WebFetch": 21,
+        "WebSearch": 6
+      },
+      "runs": [
+        {
+          "task_id": "e4_n01_singable_lyrics_melody",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 72398.64,
+          "api_total_tokens": 34691,
+          "api_prompt_tokens": 30945,
+          "api_completion_tokens": 3746,
+          "api_cost_usd": 0.21320080000000002,
+          "cli_num_turns": 4,
+          "tool_call_count": 3,
+          "mcp_tool_call_count": 2,
+          "native_tool_call_count": 1,
+          "native_tool_counts": {
+            "WebFetch": 1
+          },
+          "recommended_ids": [
+            "oa:W4378945694",
+            "oa:W4383472944"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n02_long_history_reading_comprehension",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 127037.14,
+          "api_total_tokens": 80297,
+          "api_prompt_tokens": 73468,
+          "api_completion_tokens": 6829,
+          "api_cost_usd": 0.2640648,
+          "cli_num_turns": 7,
+          "tool_call_count": 6,
+          "mcp_tool_call_count": 5,
+          "native_tool_call_count": 1,
+          "native_tool_counts": {
+            "WebFetch": 1
+          },
+          "recommended_ids": [
+            "oa:W4391800940",
+            "oa:W4402683973",
+            "oa:W4385572449",
+            "oa:W2779681640",
+            "oa:W4287888039",
+            "oa:W4393027562"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n03_multi_constraint_retrieval_queries",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 144854.71,
+          "api_total_tokens": 81598,
+          "api_prompt_tokens": 75295,
+          "api_completion_tokens": 6303,
+          "api_cost_usd": 0.26770079999999996,
+          "cli_num_turns": 6,
+          "tool_call_count": 5,
+          "mcp_tool_call_count": 5,
+          "native_tool_call_count": 0,
+          "native_tool_counts": {},
+          "recommended_ids": [
+            "oa:W4416034679",
+            "oa:W4385570281",
+            "oa:W4416065682",
+            "oa:W4416716394",
+            "oa:W7225129434"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n04_tokenizer_free_byte_lm",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 124291.49,
+          "api_total_tokens": 68640,
+          "api_prompt_tokens": 61307,
+          "api_completion_tokens": 7333,
+          "api_cost_usd": 0.2342944,
+          "cli_num_turns": 5,
+          "tool_call_count": 4,
+          "mcp_tool_call_count": 4,
+          "native_tool_call_count": 0,
+          "native_tool_counts": {},
+          "recommended_ids": [
+            "oa:W7133234821",
+            "oa:W4385572488",
+            "oa:W4405433019",
+            "oa:W4415795367",
+            "oa:W4391244998",
+            "oa:W4401058225",
+            "oa:W4414942650",
+            "oa:W4415312724"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n05_sequential_solver_configuration",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 220562.59,
+          "api_total_tokens": 164584,
+          "api_prompt_tokens": 153958,
+          "api_completion_tokens": 10626,
+          "api_cost_usd": 0.6601400000000001,
+          "cli_num_turns": 10,
+          "tool_call_count": 9,
+          "mcp_tool_call_count": 5,
+          "native_tool_call_count": 4,
+          "native_tool_counts": {
+            "WebFetch": 4
+          },
+          "recommended_ids": [
+            "oa:W4387356445",
+            "oa:W4283067320"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n06_retrieved_code_position_completion",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 65698.12,
+          "api_total_tokens": 33417,
+          "api_prompt_tokens": 30003,
+          "api_completion_tokens": 3414,
+          "api_cost_usd": 0.1370576,
+          "cli_num_turns": 5,
+          "tool_call_count": 4,
+          "mcp_tool_call_count": 3,
+          "native_tool_call_count": 1,
+          "native_tool_counts": {
+            "WebFetch": 1
+          },
+          "recommended_ids": [
+            "oa:W4379548473"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n07_lipschitz_dynamics_model",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 179845.6,
+          "api_total_tokens": 137216,
+          "api_prompt_tokens": 126779,
+          "api_completion_tokens": 10437,
+          "api_cost_usd": 0.4493088,
+          "cli_num_turns": 8,
+          "tool_call_count": 7,
+          "mcp_tool_call_count": 7,
+          "native_tool_call_count": 0,
+          "native_tool_counts": {},
+          "recommended_ids": [
+            "oa:W2901402208",
+            "oa:W2797811993",
+            "oa:W3083490811",
+            "oa:W4413393807",
+            "oa:W3091076647",
+            "oa:W3192144420",
+            "oa:W7108205679",
+            "oa:W4411507771",
+            "oa:W4285549009",
+            "oa:W3090403486",
+            "oa:W3035985817",
+            "oa:W2995128461",
+            "oa:W7238556526"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n08_emulated_tool_execution_agent_risk",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 55921.73,
+          "api_total_tokens": 19751,
+          "api_prompt_tokens": 17431,
+          "api_completion_tokens": 2320,
+          "api_cost_usd": 0.106396,
+          "cli_num_turns": 3,
+          "tool_call_count": 2,
+          "mcp_tool_call_count": 2,
+          "native_tool_call_count": 0,
+          "native_tool_counts": {},
+          "recommended_ids": [
+            "oa:W4387164935"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n09_rl_multihop_spurious_success",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 110094.93,
+          "api_total_tokens": 58673,
+          "api_prompt_tokens": 51030,
+          "api_completion_tokens": 7643,
+          "api_cost_usd": 0.25386319999999996,
+          "cli_num_turns": 5,
+          "tool_call_count": 4,
+          "mcp_tool_call_count": 4,
+          "native_tool_call_count": 0,
+          "native_tool_counts": {},
+          "recommended_ids": [
+            "oa:W4386566682",
+            "oa:W2889344053",
+            "oa:W3174267585",
+            "oa:W4416248842",
+            "oa:W7133216801",
+            "oa:W7137998953",
+            "oa:W4417357116",
+            "oa:W7124716614",
+            "oa:W7125159527"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n10_contrastive_sentence_false_negatives",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 147732.3,
+          "api_total_tokens": 184669,
+          "api_prompt_tokens": 175471,
+          "api_completion_tokens": 9198,
+          "api_cost_usd": 0.3566408,
+          "cli_num_turns": 11,
+          "tool_call_count": 10,
+          "mcp_tool_call_count": 7,
+          "native_tool_call_count": 3,
+          "native_tool_counts": {
+            "WebFetch": 2,
+            "WebSearch": 1
+          },
+          "recommended_ids": [
+            "oa:W4225385501",
+            "oa:W4385570670",
+            "oa:W4385392860",
+            "oa:W4386794616",
+            "oa:W4382202605",
+            "oa:W4388141694",
+            "oa:W4385830460",
+            "oa:W7162492431",
+            "oa:W3156636935"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n11_compositional_generalization_semantic_parsing",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 49833.8,
+          "api_total_tokens": 31672,
+          "api_prompt_tokens": 28912,
+          "api_completion_tokens": 2760,
+          "api_cost_usd": 0.14750080000000002,
+          "cli_num_turns": 4,
+          "tool_call_count": 3,
+          "mcp_tool_call_count": 3,
+          "native_tool_call_count": 0,
+          "native_tool_counts": {},
+          "recommended_ids": [
+            "oa:W4385574135",
+            "oa:W3104739822",
+            "oa:W4389519462"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n12_open_ie_beyond_verbs",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 281431.92,
+          "api_total_tokens": 514058,
+          "api_prompt_tokens": 494622,
+          "api_completion_tokens": 19436,
+          "api_cost_usd": 1.0527656,
+          "cli_num_turns": 21,
+          "tool_call_count": 20,
+          "mcp_tool_call_count": 9,
+          "native_tool_call_count": 11,
+          "native_tool_counts": {
+            "WebFetch": 9,
+            "WebSearch": 2
+          },
+          "recommended_ids": [
+            "oa:W2129842875",
+            "oa:W2251370197",
+            "oa:W2509043545",
+            "oa:W3092383198",
+            "oa:W2295434202",
+            "oa:W2620968868",
+            "oa:W2839799228",
+            "oa:W2808121837",
+            "oa:W2807448824",
+            "oa:W2890045624",
+            "oa:W4292419621"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n13_incontext_example_order",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 99183.42,
+          "api_total_tokens": 64650,
+          "api_prompt_tokens": 58662,
+          "api_completion_tokens": 5988,
+          "api_cost_usd": 0.194504,
+          "cli_num_turns": 6,
+          "tool_call_count": 5,
+          "mcp_tool_call_count": 5,
+          "native_tool_call_count": 0,
+          "native_tool_counts": {},
+          "recommended_ids": [
+            "oa:W3156470785",
+            "oa:W3169130206",
+            "oa:W4401042970",
+            "oa:W4402670080",
+            "oa:W4416034460",
+            "oa:W4416240523",
+            "oa:W4385571076",
+            "oa:W3132736064",
+            "oa:W4415795552",
+            "oa:W4402670348",
+            "oa:W7140188080",
+            "oa:W7134191800",
+            "oa:W6891828556"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n14_backdoor_epochs_accuracy_tradeoff",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 56073.23,
+          "api_total_tokens": 29862,
+          "api_prompt_tokens": 25614,
+          "api_completion_tokens": 4248,
+          "api_cost_usd": 0.1271024,
+          "cli_num_turns": 4,
+          "tool_call_count": 3,
+          "mcp_tool_call_count": 2,
+          "native_tool_call_count": 1,
+          "native_tool_counts": {
+            "WebSearch": 1
+          },
+          "recommended_ids": [
+            "oa:W3158635868"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n15_integrated_gradients_interpolation",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 179785.37,
+          "api_total_tokens": 108750,
+          "api_prompt_tokens": 94965,
+          "api_completion_tokens": 13785,
+          "api_cost_usd": 0.36542240000000004,
+          "cli_num_turns": 8,
+          "tool_call_count": 7,
+          "mcp_tool_call_count": 6,
+          "native_tool_call_count": 1,
+          "native_tool_counts": {
+            "WebSearch": 1
+          },
+          "recommended_ids": [
+            "oa:W4385080055",
+            "oa:W7125405104",
+            "oa:W4415254647",
+            "oa:W3212603771",
+            "oa:W4385571276",
+            "oa:W4404910831",
+            "oa:W3035180228",
+            "oa:W3177204494",
+            "oa:W4320206385",
+            "oa:W7165662648",
+            "oa:W4397048977",
+            "oa:W7160600989"
+          ],
+          "error_or_failure_reason": null
+        },
+        {
+          "task_id": "e4_n16_relaxed_l0_structured_pruning",
+          "repeat_index": 0,
+          "completed": true,
+          "elapsed_ms": 203821.11,
+          "api_total_tokens": 239922,
+          "api_prompt_tokens": 225727,
+          "api_completion_tokens": 14195,
+          "api_cost_usd": 0.7966824,
+          "cli_num_turns": 11,
+          "tool_call_count": 10,
+          "mcp_tool_call_count": 6,
+          "native_tool_call_count": 4,
+          "native_tool_counts": {
+            "WebFetch": 3,
+            "WebSearch": 1
+          },
+          "recommended_ids": [
+            "arxiv:2204.00408",
+            "arxiv:1910.04732",
+            "arxiv:2310.06694",
+            "arxiv:1910.06360",
+            "arxiv:1905.09418",
+            "arxiv:2310.10054",
+            "arxiv:2603.08065",
+            "arxiv:2311.06382"
+          ],
+          "error_or_failure_reason": null
+        }
+      ]
+    }
+  }
+}

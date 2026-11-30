@@ -1,0 +1,404 @@
+{
+  "record": {
+    "task_id": "e4_n02_long_history_reading_comprehension",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 18,
+    "elapsed_ms": 1039959.35,
+    "payload_tokens_total": 31468,
+    "payload_tokens_exploration": 30899,
+    "payload_tokens_verification": 569,
+    "cumulative_conversation_tokens": 206565,
+    "recommended_ids": [
+      "oa:W4389524449",
+      "oa:W4224938976",
+      "oa:W7140114724",
+      "oa:W4399354709",
+      "oa:W2779681640",
+      "oa:W4416035039",
+      "oa:W4393027562",
+      "oa:W4402671334",
+      "oa:W4287888039"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n02_long_history_reading_comprehension.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "Yes — several datasets target exactly this setup: a snippet/scene/question from a long narrative that can only be resolved by integrating the preceding text. Here are the best-verified ones, roughly in order of how closely they match \"integrate the long history *before* the snippet\":\n\n## Closest matches to your description\n\n- **NarrativeXL** ([arXiv:2305.13877](https://arxiv.org/html/2305.13877v2)) — ~1M questions over ~1,500 Project Gutenberg books (avg >50K words). Crucially, it contains **\"read-along\" questions asked at intermediate points of a book** (\"In what you've read so far, was there a scene where …\"), with an explicit \"retention demand\" / memory load indicating how far back the needed scene is. This is essentially \"understanding the current point requires the preceding history.\"\n- **ChapterBreak** ([arXiv:2204.10878](https://arxiv.org/abs/2204.10878), NAACL 2022) — given a long prefix (up to 8K tokens) ending at a chapter boundary, pick the true next-chapter snippet among 5 hard negatives drawn from the *same* narrative; the authors note disambiguation \"requires a deep understanding of the context.\"\n- **ChronoQA** ([arXiv:2506.05939](https://arxiv.org/abs/2506.05939), EACL 2026) — passage-grounded QA over novels/scripts where each query hinges on a character's time-specific state (e.g., \"after the troll incident\"), so \"retrieving an early-story snippet fails\"; designed for temporal/causal consistency across story progression.\n- **Long-Span QA** ([arXiv:2406.00179](https://doi.org/10.48550/arxiv.2406.00179)) — LLM-generated RC data over **entire books**, explicitly targeting \"character arcs, broader themes, or the consequences of early actions later in the story\"; shows full-book context beats retrieval baselines.\n\n## Whole-book RC benchmarks (integrate across the full story)\n\n- **NarrativeQA** ([arXiv:1712.07040](https://arxiv.org/abs/1712.07040) / [TACL](https://doi.org/10.1162/tacl_a_00023)) — canonical dataset: questions about entire books/movie scripts, designed so answers require integrating information across the full document rather than local matching.\n- **LiteraryQA** ([arXiv:2510.13494](https://arxiv.org/abs/2510.13494), EMNLP 2025) — a cleaned, human/LLM-validated literary subset of NarrativeQA fixing noisy documents and QA pairs.\n- **NovelQA** ([arXiv:2403.12766](https://arxiv.org/abs/2403.12766), ICLR 2025) — 89 novels averaging >200K tokens; multi-hop/detail questions where \"solving requires knowledge across all over the book.\"\n- **∞Bench (InfiniteBench)** ([arXiv:2402.13718](https://arxiv.org/html/2402.13718)) — En.QA/En.MC on a ~190K-token book; designed so \"retrieving a limited number of passages is not sufficient.\"\n- **QuALITY** ([NAACL 2022](https://aclanthology.org/2022.naacl-main.391/)) — ~5K-token passages incl. Gutenberg stories; validated so most questions need most/all of the passage (smaller scale than the above).\n\n## Related but not quite your setting\n\n- **NoLiMa** ([arXiv:2502.05167](https://arxiv.org/abs/2502.05167)) — book snippets serve as a *haystack/distractor* for a planted fact; the narrative history is not needed to answer.\n- **BABILong** ([arXiv:2406.10149](https://arxiv.org/abs/2406.10149)) — bAbI facts scattered inside PG-19 books as background; requires integrating the planted facts, not the story.\n- **LooGLE** ([arXiv:2311.04939](https://arxiv.org/abs/2311.04939)) — has long-dependency QA incl. movie/TV scripts, but is a generic multi-domain benchmark.\n- **MuSR** ([arXiv:2310.16049](https://arxiv.org/abs/2310.16049)) — integrative reasoning over synthetic murder mysteries, but only ~1K words.\n- **FANToM** ([EMNLP 2023](https://aclanthology.org/2023.emnlp-main.890.pdf)) — requires tracking who-knows-what through dialogue history; conversations, not book snippets.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2305.13877\", \"arxiv:2204.10878\", \"arxiv:2506.05939\", \"arxiv:2406.00179\", \"arxiv:1712.07040\", \"arxiv:2510.13494\", \"arxiv:2403.12766\", \"arxiv:2402.13718\", \"doi:10.18653/v1/2022.naacl-main.391\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2502.05167\", \"reason\": \"NoLiMa uses book text as irrelevant haystack for a planted needle; answering does not require integrating preceding narrative history.\"},\n    {\"paper_id\": \"arxiv:2406.10149\", \"reason\": \"BABILong scatters synthetic bAbI facts inside PG-19 books used as distractor background; integration is over planted facts, not story history.\"},\n    {\"paper_id\": \"arxiv:2311.04939\", \"reason\": \"LooGLE long-dependency QA is generic multi-domain (arXiv, Wikipedia, scripts); story-snippet fit only partial.\"},\n    {\"paper_id\": \"arxiv:2310.16049\", \"reason\": \"MuSR narratives (~1K-word synthetic mysteries) require integrative reasoning but are far shorter than 'long story book'.\"},\n    {\"paper_id\": \"doi:10.18653/v1/2023.emnlp-main.890\", \"reason\": \"FANToM tracks information asymmetry through multi-party dialogue history; not a book/snippet RC dataset.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2305.13877\": {\"fit\": \"Abstract + Sec 5.1: read-along questions 'In what you've read so far, was there a scene where...' with defined memory load; ~990K questions on 1,500 Gutenberg books avg >50K words.\"},\n    \"arxiv:2204.10878\": {\"fit\": \"Abstract/task def: prefix up to 8K tokens ending at chapter break; choose true 128-token next-chapter snippet vs 5 same-narrative negatives requiring 'deep understanding of the context'.\"},\n    \"arxiv:2506.05939\": {\"fit\": \"Abstract + Sec 3: ChronoQA built from novels/scripts; queries hinge on temporal facets so 'retrieving an early-story snippet fails'; passage-level evidence for temporal/causal consistency.\"},\n    \"arxiv:2406.00179\": {\"fit\": \"Abstract: synthetic RC from entire books; questions on 'character arcs, broader themes, or the consequences of early actions later in the story'; full-book context outperforms retrieval.\"},\n    \"arxiv:1712.07040\": {\"fit\": \"Abstract: RC 'requires integrating information...across a full document'; questions must be answered by reading entire books or movie scripts.\"},\n    \"arxiv:2510.13494\": {\"fit\": \"Abstract: curated subset of NarrativeQA restricted to books for reliable long-document narrative QA evaluation.\"},\n    \"arxiv:2403.12766\": {\"fit\": \"Abstract/HF card: 89 novels avg >200K tokens; 'mh' questions 'require knowledge across all over the book'; multi-hop/detail/single-hop types.\"},\n    \"arxiv:2402.13718\": {\"fit\": \"Table/abstract: En.QA & En.MC on ~190K-token book; tasks designed so retrieving limited passages is insufficient.\"},\n    \"doi:10.18653/v1/2022.naacl-main.391\": {\"fit\": \"Abstract: MCQA on ~5K-token passages (incl. Gutenberg fiction); questions written/validated by readers of the entire passage; annotation records how much of the passage is needed.\"}\n  },\n  \"notes\": \"The closest match to 'snippet comprehension requiring the preceding long history' is NarrativeXL's read-along setup, followed by ChapterBreak and ChronoQA. The remaining recommended datasets operationalize the same need at whole-book scale (answers unanswerable without integrating earlier text). NoLiMa/BABILong were excluded because book text is a distractor there, not required history; LooGLE/MuSR/FANToM are adjacent (integrative reasoning but different domain/scale). A long-context 'EchoQA' dataset was not verified (name collision with other papers), so it was omitted.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n02_long_history_reading_comprehension.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 185991,
+    "api_completion_tokens": 20574,
+    "api_total_tokens": 206565,
+    "api_cached_tokens": 99584,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.8231896000000001,
+    "api_usage_turns_covered": 18,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2305.13877",
+      "arxiv:2204.10878",
+      "arxiv:2506.05939",
+      "arxiv:2406.00179",
+      "arxiv:1712.07040",
+      "arxiv:2510.13494",
+      "arxiv:2403.12766",
+      "arxiv:2402.13718",
+      "doi:10.18653/v1/2022.naacl-main.391"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4407310644",
+      "oa:W4415795958",
+      "oa:W4402671258",
+      "oa:W4387947619",
+      "oa:W4389524345"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2305.13877": {
+        "fit": "Abstract + Sec 5.1: read-along questions 'In what you've read so far, was there a scene where...' with defined memory load; ~990K questions on 1,500 Gutenberg books avg >50K words."
+      },
+      "arxiv:2204.10878": {
+        "fit": "Abstract/task def: prefix up to 8K tokens ending at chapter break; choose true 128-token next-chapter snippet vs 5 same-narrative negatives requiring 'deep understanding of the context'."
+      },
+      "arxiv:2506.05939": {
+        "fit": "Abstract + Sec 3: ChronoQA built from novels/scripts; queries hinge on temporal facets so 'retrieving an early-story snippet fails'; passage-level evidence for temporal/causal consistency."
+      },
+      "arxiv:2406.00179": {
+        "fit": "Abstract: synthetic RC from entire books; questions on 'character arcs, broader themes, or the consequences of early actions later in the story'; full-book context outperforms retrieval."
+      },
+      "arxiv:1712.07040": {
+        "fit": "Abstract: RC 'requires integrating information...across a full document'; questions must be answered by reading entire books or movie scripts."
+      },
+      "arxiv:2510.13494": {
+        "fit": "Abstract: curated subset of NarrativeQA restricted to books for reliable long-document narrative QA evaluation."
+      },
+      "arxiv:2403.12766": {
+        "fit": "Abstract/HF card: 89 novels avg >200K tokens; 'mh' questions 'require knowledge across all over the book'; multi-hop/detail/single-hop types."
+      },
+      "arxiv:2402.13718": {
+        "fit": "Table/abstract: En.QA & En.MC on ~190K-token book; tasks designed so retrieving limited passages is insufficient."
+      },
+      "doi:10.18653/v1/2022.naacl-main.391": {
+        "fit": "Abstract: MCQA on ~5K-token passages (incl. Gutenberg fiction); questions written/validated by readers of the entire passage; annotation records how much of the passage is needed."
+      }
+    },
+    "tool_call_count": 17,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 17,
+    "native_tool_counts": {
+      "WebSearch": 15,
+      "WebFetch": 2
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T15:03:24.553Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "reading comprehension dataset snippet from novel requires earlier context long story book benchmark"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13134,
+        "payload_tokens": 2780,
+        "cumulative_payload_tokens": 2780,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-29T15:03:24.645Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "NovelQA benchmark question answering long novels multi-hop arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6764,
+        "payload_tokens": 1504,
+        "cumulative_payload_tokens": 4284,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-29T15:03:24.647Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "NoLiMa long-context evaluation beyond literal matching benchmark arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6397,
+        "payload_tokens": 1467,
+        "cumulative_payload_tokens": 5751,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-29T15:03:24.650Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "NarrativeQA reading comprehension challenge Kočiský dataset books movie scripts"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 8539,
+        "payload_tokens": 1752,
+        "cumulative_payload_tokens": 7503,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-29T15:46:40.258Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "LiteraryQA benchmark long-document narrative QA NarrativeQA refinement arxiv 2025"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6643,
+        "payload_tokens": 1427,
+        "cumulative_payload_tokens": 8930,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 6,
+        "timestamp_utc": "2026-11-29T15:46:40.313Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "EchoQA instruction tuning data long-context question answering arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 8705,
+        "payload_tokens": 1832,
+        "cumulative_payload_tokens": 10762,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 7,
+        "timestamp_utc": "2026-11-29T15:46:40.316Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "ChapterBreak challenge dataset long-range language models chapter boundary NAACL"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10047,
+        "payload_tokens": 2222,
+        "cumulative_payload_tokens": 12984,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 8,
+        "timestamp_utc": "2026-11-29T15:46:40.318Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "BABILong benchmark scattered facts PG-19 books needle questions arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 7941,
+        "payload_tokens": 1895,
+        "cumulative_payload_tokens": 14879,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 9,
+        "timestamp_utc": "2026-11-29T15:47:47.706Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2406.00179",
+          "prompt": "Summarize this paper's contribution: what dataset is introduced, what is the task setup (does it involve understanding parts of whole books, questions requiring integrating earlier parts of the story, e.g., consequences of early actions, character arcs)? What are the documents, question types, and evaluation? Give the title, authors if shown, and arxiv id."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1699,
+        "payload_tokens": 348,
+        "cumulative_payload_tokens": 15227,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 10,
+        "timestamp_utc": "2026-11-29T15:47:47.732Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "ChronoQA benchmark retrieval augmented generation novels chronological causal reasoning paper arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10383,
+        "payload_tokens": 2104,
+        "cumulative_payload_tokens": 17331,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 11,
+        "timestamp_utc": "2026-11-29T15:47:47.771Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "InfiniteBench benchmark 100K+ tokens novel question answering retrieval dialogue arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 8356,
+        "payload_tokens": 2504,
+        "cumulative_payload_tokens": 19835,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 12,
+        "timestamp_utc": "2026-11-29T15:47:47.773Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "QuALITY question answering long context benchmark Pang ACL 2022 Project Gutenberg"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12308,
+        "payload_tokens": 2937,
+        "cumulative_payload_tokens": 22772,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 13,
+        "timestamp_utc": "2026-11-29T15:50:00.398Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"EchoQA\" long-context question answering collection instruction tuning books Choi"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 9834,
+        "payload_tokens": 2111,
+        "cumulative_payload_tokens": 24883,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 14,
+        "timestamp_utc": "2026-11-29T15:50:00.415Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "MuSR multistep soft reasoning murder mystery narrative benchmark Sprague NeurIPS"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12251,
+        "payload_tokens": 2841,
+        "cumulative_payload_tokens": 27724,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 15,
+        "timestamp_utc": "2026-11-29T15:50:00.419Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "FANToM benchmark theory of mind fanfiction character knowledge states long stories"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 9616,
+        "payload_tokens": 2069,
+        "cumulative_payload_tokens": 29793,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 16,
+        "timestamp_utc": "2026-11-29T15:50:00.422Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "LooGLE benchmark long-dependency question answering fiction long context arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6351,
+        "payload_tokens": 1454,
+        "cumulative_payload_tokens": 31247,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 17,
+        "timestamp_utc": "2026-11-29T15:58:35.477Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2502.16190",
+          "prompt": "What is this paper's title and what dataset does it introduce? Does it involve question answering on long documents/books where answers require integrating information from across the document? Describe the source documents and question types briefly."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1069,
+        "payload_tokens": 221,
+        "cumulative_payload_tokens": 31468,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

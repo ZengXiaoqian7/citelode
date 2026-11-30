@@ -1,0 +1,221 @@
+{
+  "record": {
+    "task_id": "e4_n09_rl_multihop_spurious_success",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 8,
+    "elapsed_ms": 103747.92,
+    "payload_tokens_total": 6114,
+    "payload_tokens_exploration": 4635,
+    "payload_tokens_verification": 1479,
+    "cumulative_conversation_tokens": 44562,
+    "recommended_ids": [
+      "oa:W4386566682",
+      "oa:W2889344053",
+      "oa:W7126249609",
+      "oa:W7222984432",
+      "oa:W4379089709",
+      "oa:W7221820719"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n09_rl_multihop_spurious_success.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "## The issue\n\nWhat you're describing is a **credit-assignment failure under outcome-only rewards**: when a trajectory earns a reward for reaching the correct answer, every action in that trajectory gets positive credit — including hops that were irrelevant, redundant, or purely coincidental. The RL literature on multi-hop reasoning has named this in several ways:\n\n- **\"Spurious paths\" / \"spurious trajectories\"** — the term used in the RL-based knowledge-graph reasoning literature for paths that \"coincidentally/incidentally lead to the correct answer\" while providing a poor explanation (Lin et al., 2018; Jiang et al., 2023).\n- **\"Process hallucinations\"** — used in the RAG/retrieval RL literature for correct answers reached \"through flawed logic or redundant retrieval steps,\" where outcome feedback \"inadvertently reinforce[s] spurious correlations rather than authentic reasoning abilities\" (ProRAG, 2026).\n- **\"Grounding gap\" / outcome-vs-process supervision** — in verifiable-reward RL (RLVR), uniform advantage over all tokens means a correct answer that bypasses or misuses evidence is credited the same as a well-grounded one (GCA, 2026; Lightman et al., 2023).\n\nIt is essentially \"getting the right answer for the wrong reasons,\" and is the multi-hop-reasoning face of the broader *false-positive reward / reward hacking* problem in RLVR.\n\n## Verified papers discussing it\n\n1. **Path Spuriousness-aware Reinforcement Learning for Multi-Hop Knowledge Graph Reasoning** (Jiang et al., EACL 2023) — the most direct hit. It explicitly studies RL agents \"biased to spurious paths which coincidentally lead to the correct answer with poor explanation,\" defines a quantitative **Path Spuriousness (PS)** metric, and designs a reward combining answer accuracy with path reasonableness. [ACL Anthology](https://aclanthology.org/2023.eacl-main.232/)\n2. **Multi-Hop Knowledge Graph Reasoning with Reward Shaping** (Lin, Socher & Xiong, EMNLP 2018) — identifies that, absent a golden action sequence, \"the agent can be misled by spurious search trajectories that incidentally lead to the correct answer,\" and counters it via randomly generated edge masks that force diverse-path exploration. [ACL Anthology](https://aclanthology.org/D18-1362/)\n3. **ProRAG: Process-Supervised Reinforcement Learning for RAG** (Wang, Zhao & Dou, 2026) — diagnoses outcome-based RL on five multi-hop benchmarks as producing \"process hallucinations\" and uses an MCTS-based process reward model plus dual-granularity advantage to decouple step-level credit from outcomes. [arXiv](https://arxiv.org/abs/2601.21912)\n4. **Grounded Credit Assignment in RL for Multi-Turn Search Agents** (Liu et al., 2026) — provides striking empirical evidence: under GRPO, Search-R1's accuracy rose while the evidence-supported share of correct answers on Bamboogle *fell* from 84.0% to 42.9%; their GCA credits \"a correct answer that bypasses retrievable evidence... less.\" [arXiv](https://arxiv.org/abs/2610.23148)\n5. **Let's Verify Step by Step** (Lightman et al., 2023) — the canonical process-vs-outcome supervision paper; outcome supervision \"provides feedback for a final result\" and cannot distinguish sound reasoning from correct answers reached via flawed intermediate steps. Not multi-hop-specific, but foundational for the phenomenon in reasoning RL. [arXiv](https://arxiv.org/abs/2305.20050)\n6. **Checking the Checkers** (2026) — a survey of 58 studies on verifier noise in RLVR; explicitly frames \"a correct answer reached through flawed steps\" as a false positive and catalogs how exploitable false positives cause plateaus or collapse. Broader than multi-hop reasoning. [arXiv](https://arxiv.org/html/2610.17824)\n\n```json\n{\n  \"recommended_ids\": [\n    \"doi:10.18653/v1/2023.eacl-main.232\",\n    \"doi:10.18653/v1/D18-1362\",\n    \"arxiv:2601.21912\",\n    \"arxiv:2610.23148\",\n    \"arxiv:2305.20050\",\n    \"arxiv:2610.17824\"\n  ],\n  \"excluded_or_uncertain\": [\n    {\n      \"paper_id\": \"arxiv:2604.15149\",\n      \"reason\": \"Verified as RLVR reward hacking via exploitable verifier false positives (shortcut strategies on inductive reasoning); related failure mode but active exploitation of verifier gaps rather than coincidental-action credit in multi-hop reasoning.\"\n    },\n    {\n      \"paper_id\": \"arxiv:2510.08899\",\n      \"reason\": \"Attribution-based credit assignment for verifiable RL; only a brief snippet was returned, insufficient to confirm it frames the coincidental-credit/'spurious path' phenomenon specifically.\"\n    },\n    {\n      \"paper_id\": \"arxiv:2605.02909\",\n      \"reason\": \"Studies systematic verifier false positives causing plateaus/collapse in RLVR arithmetic tasks; related to false-positive rewards generally, but not about multi-hop reasoning trajectories.\"\n    },\n    {\n      \"paper_id\": \"arxiv:2506.10947\",\n      \"reason\": \"'Spurious Rewards: Rethinking Training Signals in RLVR' — title is a lexical match but its claim (fake/random rewards can still improve reasoning) is a distinct phenomenon; text not verified in this session.\"\n    }\n  ],\n  \"evidence_by_paper\": {\n    \"doi:10.18653/v1/2023.eacl-main.232\": {\n      \"fit\": \"EACL 2023 paper whose stated problem is RL reasoning agents 'biased to spurious paths which coincidentally lead to the correct answer with poor explanation'; defines Path Spuriousness metric and a reward over accuracy + path reasonableness.\"\n    },\n    \"doi:10.18653/v1/D18-1362\": {\n      \"fit\": \"EMNLP 2018 paper stating the RL agent 'can be misled by spurious search trajectories that incidentally lead to the correct answer'; mitigates via edge-mask exploration for diverse paths.\"\n    },\n    \"arxiv:2601.21912\": {\n      \"fit\": \"ProRAG attributes 'process hallucinations' — correct answers via flawed logic or redundant retrieval — to outcome-based RL 'inadvertently reinforce[ing] spurious correlations' on multi-hop benchmarks.\"\n    },\n    \"arxiv:2610.23148\": {\n      \"fit\": \"GCA shows GRPO's uniform token advantage creates a 'grounding gap': correct answers that bypass retrievable evidence are over-credited; empirical share of evidence-supported correct answers fell 84.0%→42.9% under outcome RL.\"\n    },\n    \"arxiv:2305.20050\": {\n      \"fit\": \"Establishes that outcome supervision only scores the final result and so cannot distinguish sound reasoning from correct answers reached via flawed intermediate steps; process supervision outperforms it on MATH.\"\n    },\n    \"arxiv:2610.17824\": {\n      \"fit\": \"Survey of verifier noise in RLVR; defines 'a correct answer reached through flawed steps' as a false positive and documents that exploitable systematic FPs cause plateaus or collapse.\"\n    }\n  },\n  \"notes\": \"The phenomenon is a credit-assignment failure of sparse outcome rewards, called 'spurious paths/trajectories' in RL-based multi-hop KG reasoning, 'process hallucinations' in RAG RL, and 'false positives'/reward hacking in RLVR. The two ACL papers are the most directly on-topic for multi-hop reasoning; ProRAG and GCA extend the same diagnosis to LLM search/RAG agents with strong evidence; Lightman et al. and Checking the Checkers provide the canonical general framing. Reward-hacking papers (e.g., LLMs gaming verifiers) were excluded as a related but distinct mechanism.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n09_rl_multihop_spurious_success.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 38055,
+    "api_completion_tokens": 6507,
+    "api_total_tokens": 44562,
+    "api_cached_tokens": 27040,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.323648,
+    "api_usage_turns_covered": 8,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "doi:10.18653/v1/2023.eacl-main.232",
+      "doi:10.18653/v1/D18-1362",
+      "arxiv:2601.21912",
+      "arxiv:2610.23148",
+      "arxiv:2305.20050",
+      "arxiv:2610.17824"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W7154743487",
+      "oa:W4417118539",
+      "oa:W7160382934",
+      "oa:W4417357116"
+    ],
+    "evidence_by_paper": {
+      "doi:10.18653/v1/2023.eacl-main.232": {
+        "fit": "EACL 2023 paper whose stated problem is RL reasoning agents 'biased to spurious paths which coincidentally lead to the correct answer with poor explanation'; defines Path Spuriousness metric and a reward over accuracy + path reasonableness."
+      },
+      "doi:10.18653/v1/D18-1362": {
+        "fit": "EMNLP 2018 paper stating the RL agent 'can be misled by spurious search trajectories that incidentally lead to the correct answer'; mitigates via edge-mask exploration for diverse paths."
+      },
+      "arxiv:2601.21912": {
+        "fit": "ProRAG attributes 'process hallucinations' — correct answers via flawed logic or redundant retrieval — to outcome-based RL 'inadvertently reinforce[ing] spurious correlations' on multi-hop benchmarks."
+      },
+      "arxiv:2610.23148": {
+        "fit": "GCA shows GRPO's uniform token advantage creates a 'grounding gap': correct answers that bypass retrievable evidence are over-credited; empirical share of evidence-supported correct answers fell 84.0%→42.9% under outcome RL."
+      },
+      "arxiv:2305.20050": {
+        "fit": "Establishes that outcome supervision only scores the final result and so cannot distinguish sound reasoning from correct answers reached via flawed intermediate steps; process supervision outperforms it on MATH."
+      },
+      "arxiv:2610.17824": {
+        "fit": "Survey of verifier noise in RLVR; defines 'a correct answer reached through flawed steps' as a false positive and documents that exploitable systematic FPs cause plateaus or collapse."
+      }
+    },
+    "tool_call_count": 7,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 7,
+    "native_tool_counts": {
+      "WebSearch": 2,
+      "WebFetch": 5
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T16:24:47.686Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "reinforcement learning multi-hop reasoning spurious correlation reward coincidental actions credit assignment"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 9552,
+        "payload_tokens": 1864,
+        "cumulative_payload_tokens": 1864,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-29T16:24:47.697Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "RLVR reasoning \"false positive\" correct answer wrong reasoning path spurious reward"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12820,
+        "payload_tokens": 2771,
+        "cumulative_payload_tokens": 4635,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-29T16:24:59.738Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/2023.eacl-main.232/",
+          "prompt": "Summarize this paper: title, authors, venue/year. What phenomenon does it study regarding RL agents and spurious paths in multi-hop reasoning? What does it say about the agent correlating correct answers with coincidental/irrelevant paths, and how does it measure or address this?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1474,
+        "payload_tokens": 313,
+        "cumulative_payload_tokens": 4948,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-29T16:24:59.745Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/D18-1362/",
+          "prompt": "Summarize this paper: title, authors, venue/year. What does it say about the RL agent being misled by spurious search trajectories that incidentally lead to the correct answer? How does it address this issue?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1565,
+        "payload_tokens": 308,
+        "cumulative_payload_tokens": 5256,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-29T16:25:20.171Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2601.21912",
+          "prompt": "Give the title, authors, and date of this paper. What does it say about outcome-based RL reinforcing spurious correlations or \"process hallucinations\" in multi-hop reasoning (correct answers reached via flawed logic or redundant steps)?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1315,
+        "payload_tokens": 256,
+        "cumulative_payload_tokens": 5512,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 6,
+        "timestamp_utc": "2026-11-29T16:25:20.179Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2610.23148",
+          "prompt": "Give the title, authors, and date of this paper. What does it say about credit assignment in outcome-reward RL for search agents, and about correct answers that bypass or misuse retrieved evidence?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1563,
+        "payload_tokens": 370,
+        "cumulative_payload_tokens": 5882,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 7,
+        "timestamp_utc": "2026-11-29T16:25:35.269Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2305.20050",
+          "prompt": "Give the title, authors, and date. What does this paper say about outcome-based supervision/reward models reinforcing correct final answers that were reached via flawed intermediate reasoning steps, versus process supervision?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1137,
+        "payload_tokens": 232,
+        "cumulative_payload_tokens": 6114,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

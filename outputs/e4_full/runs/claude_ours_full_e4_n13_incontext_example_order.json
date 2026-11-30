@@ -1,0 +1,130 @@
+{
+  "record": {
+    "task_id": "e4_n13_incontext_example_order",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 6,
+    "elapsed_ms": 99183.42,
+    "payload_tokens_total": 9738,
+    "payload_tokens_exploration": 5784,
+    "payload_tokens_verification": 3954,
+    "cumulative_conversation_tokens": 64650,
+    "recommended_ids": [
+      "oa:W3156470785",
+      "oa:W3169130206",
+      "oa:W4401042970",
+      "oa:W4402670080",
+      "oa:W4416034460",
+      "oa:W4416240523",
+      "oa:W4385571076",
+      "oa:W3132736064",
+      "oa:W4415795552",
+      "oa:W4402670348",
+      "oa:W7140188080",
+      "oa:W7134191800",
+      "oa:W6891828556"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n13_incontext_example_order.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "All candidates verified. Here is my research brief.\n\n## Sub-directions found\n\n**Foundational order-sensitivity studies.** *Fantastically Ordered Prompts and Where to Find Them* (Lu et al., arXiv:2104.08786) is the canonical work — its own Section 2 concludes \"order sensitivity is likely to be a fundamental issue of In-context Learning regardless of the number of training samples.\" *Reordering Examples Helps during Priming-based Few-Shot Learning* (Kumar & Talukdar, arXiv:2106.01751) independently studied \"the impact of the order in which examples are presented in a prompt,\" showing ordering search yields significant gains. *Calibrate Before Use* (Zhao et al., arXiv:2102.09690) documents that example order alone swings accuracy \"from near chance to near state-of-the-art\" — ordering is one of several instability factors it examines.\n\n**Ordering as an optimization/selection problem.** *Self-Adaptive ICL* (arXiv:2212.10375) addresses selection *and* ordering via information compression; *In-Context Example Ordering Guided by Label Distributions* (arXiv:2402.11447) formalizes ordering as an optimization problem across three label-availability settings; *OptiSeq* (arXiv:2501.15030) dedicates Section 2 to order sensitivity and orders examples on the fly; *PLR* (arXiv:2603.21373) isolates ordering effects by holding the example set fixed; *EASE* (arXiv:2405.16122) and *Se2* (arXiv:2402.13874) do ordering-aware exemplar optimization.\n\n**Explaining / robustifying order effects.** *Batch-ICL* (arXiv:2401.06469) explains why order matters (ICL as meta-optimization) and is order-agnostic by design; *Order Matters* (arXiv:2511.09700) quantifies ordering vs. selection sensitivity in isolation; *DemoShapley* (arXiv:2410.07523) averages over prompt permutations specifically to factor out order sensitivity in demonstration valuation.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2104.08786\", \"arxiv:2106.01751\", \"arxiv:2402.11447\", \"arxiv:2401.06469\", \"arxiv:2501.15030\", \"arxiv:2511.09700\", \"arxiv:2212.10375\", \"arxiv:2102.09690\", \"arxiv:2405.16122\", \"arxiv:2402.13874\", \"arxiv:2603.21373\", \"arxiv:2410.07523\", \"arxiv:2507.22887\"],\n  \"excluded_or_uncertain\": [{\"paper_id\": \"arxiv:2303.13217\", \"reason\": \"Fairness-guided Few-shot Prompting quantifies example-order instability only as an appendix ablation (Fig. 6, App. A.4); its main contribution is predictive-bias mitigation, not the study of ordering effects on ICL.\"}],\n  \"evidence_by_paper\": {\n    \"arxiv:2104.08786\": {\"fit\": \"Canonical study of few-shot prompt order sensitivity; own Section 2 'Order Sensitivity and Prompt Design' concludes order sensitivity is a fundamental ICL issue, and explores label orderings too.\"},\n    \"arxiv:2106.01751\": {\"fit\": \"Own contribution: 'we study the impact of the order in which examples are presented in a prompt and show that searching over them can lead to significant gains in few-shot performance.'\"},\n    \"arxiv:2402.11447\": {\"fit\": \"Own contribution: 'we aim to optimize in-context example ordering to improve ICL performance... rigorously examine three problem settings' based on labeled-data availability.\"},\n    \"arxiv:2401.06469\": {\"fit\": \"Explains order sensitivity via ICL-as-meta-optimization (Sec. 3.2) and analyzes it in 'The Effect of ICL Example Order' (Sec. 5.3); proposes order-agnostic Batch-ICL.\"},\n    \"arxiv:2501.15030\": {\"fit\": \"Dedicated study 'Sensitivity of ICL to Example Ordering' (Sec. 2); conclusion: 'This study highlights the impact of in-context example ordering on LLM performance.'\"},\n    \"arxiv:2511.09700\": {\"fit\": \"Quantifies ordering vs. selection sensitivity with fixed default permutations: 'the ordering of the demonstrations in ICL can be as important as the selection of the examples.'\"},\n    \"arxiv:2212.10375\": {\"fit\": \"Self-adaptive ICL covering both selection and ordering of in-context examples via an information-compression principle.\"},\n    \"arxiv:2102.09690\": {\"fit\": \"Documents order sensitivity empirically ('high importance on example order', App. A 'sensitivity to ordering'); ordering is one of several prompt-instability factors studied.\"},\n    \"arxiv:2405.16122\": {\"fit\": \"Ordering-aware exemplar optimization: embeddings 'capture both the content and the ordering of the exemplars'; optimizes exemplar sequences via NeuralUCB.\"},\n    \"arxiv:2402.13874\": {\"fit\": \"Sequential-aware selection modeling example inter-relationships; permutation analysis (Sec. 4.3) shows its sequences beat alternative orderings.\"},\n    \"arxiv:2603.21373\": {\"fit\": \"Isolates ordering effects by fixing the example set ('effects of ordering can be isolated'); learns Plackett-Luce distributions over orderings.\"},\n    \"arxiv:2410.07523\": {\"fit\": \"Accounts for order sensitivity in demonstration valuation: 'account for the order sensitivity of ICL by averaging contributions across multiple prompt permutations.'\"},\n    \"arxiv:2507.22887\": {\"fit\": \"Studies positional placement of demonstrations within the prompt (DPP bias) and its effect on performance — order-adjacent: demo position relative to prompt structure rather than permutation among examples.\"}\n  },\n  \"notes\": \"13 papers verified via section-labeled quotes as genuinely examining in-context example order effects. Top picks: Lu et al. 2104.08786 and Kumar & Talukdar 2106.01751 (foundational sensitivity studies), Zhang et al. 2402.11447 (ordering as optimization), Batch-ICL 2401.06469 (explains the cause). Zhao et al. 2102.09690 covers ordering as one of several instability factors; arxiv:2507.22887 studies demo placement position rather than mutual example ordering. Fairness-guided prompting (2303.13217) excluded — order appears only as an appendix ablation. Selection-only papers (e.g., KATE doi:10.18653/v1/2022.deelio-1.10) and long-context position-bias work (e.g., Lost in the Middle) are adjacent but were not verified as studying ICL example ordering.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n13_incontext_example_order.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 14,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 14,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 58662,
+    "api_completion_tokens": 5988,
+    "api_total_tokens": 64650,
+    "api_cached_tokens": 42080,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.194504,
+    "api_usage_turns_covered": 6,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2104.08786",
+      "arxiv:2106.01751",
+      "arxiv:2402.11447",
+      "arxiv:2401.06469",
+      "arxiv:2501.15030",
+      "arxiv:2511.09700",
+      "arxiv:2212.10375",
+      "arxiv:2102.09690",
+      "arxiv:2405.16122",
+      "arxiv:2402.13874",
+      "arxiv:2603.21373",
+      "arxiv:2410.07523",
+      "arxiv:2507.22887"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W7133207585"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2104.08786": {
+        "fit": "Canonical study of few-shot prompt order sensitivity; own Section 2 'Order Sensitivity and Prompt Design' concludes order sensitivity is a fundamental ICL issue, and explores label orderings too."
+      },
+      "arxiv:2106.01751": {
+        "fit": "Own contribution: 'we study the impact of the order in which examples are presented in a prompt and show that searching over them can lead to significant gains in few-shot performance.'"
+      },
+      "arxiv:2402.11447": {
+        "fit": "Own contribution: 'we aim to optimize in-context example ordering to improve ICL performance... rigorously examine three problem settings' based on labeled-data availability."
+      },
+      "arxiv:2401.06469": {
+        "fit": "Explains order sensitivity via ICL-as-meta-optimization (Sec. 3.2) and analyzes it in 'The Effect of ICL Example Order' (Sec. 5.3); proposes order-agnostic Batch-ICL."
+      },
+      "arxiv:2501.15030": {
+        "fit": "Dedicated study 'Sensitivity of ICL to Example Ordering' (Sec. 2); conclusion: 'This study highlights the impact of in-context example ordering on LLM performance.'"
+      },
+      "arxiv:2511.09700": {
+        "fit": "Quantifies ordering vs. selection sensitivity with fixed default permutations: 'the ordering of the demonstrations in ICL can be as important as the selection of the examples.'"
+      },
+      "arxiv:2212.10375": {
+        "fit": "Self-adaptive ICL covering both selection and ordering of in-context examples via an information-compression principle."
+      },
+      "arxiv:2102.09690": {
+        "fit": "Documents order sensitivity empirically ('high importance on example order', App. A 'sensitivity to ordering'); ordering is one of several prompt-instability factors studied."
+      },
+      "arxiv:2405.16122": {
+        "fit": "Ordering-aware exemplar optimization: embeddings 'capture both the content and the ordering of the exemplars'; optimizes exemplar sequences via NeuralUCB."
+      },
+      "arxiv:2402.13874": {
+        "fit": "Sequential-aware selection modeling example inter-relationships; permutation analysis (Sec. 4.3) shows its sequences beat alternative orderings."
+      },
+      "arxiv:2603.21373": {
+        "fit": "Isolates ordering effects by fixing the example set ('effects of ordering can be isolated'); learns Plackett-Luce distributions over orderings."
+      },
+      "arxiv:2410.07523": {
+        "fit": "Accounts for order sensitivity in demonstration valuation: 'account for the order sensitivity of ICL by averaging contributions across multiple prompt permutations.'"
+      },
+      "arxiv:2507.22887": {
+        "fit": "Studies positional placement of demonstrations within the prompt (DPP bias) and its effect on performance — order-adjacent: demo position relative to prompt structure rather than permutation among examples."
+      }
+    },
+    "tool_call_count": 5,
+    "mcp_tool_call_count": 5,
+    "native_tool_call_count": 0,
+    "native_tool_counts": {},
+    "native_tool_events": []
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

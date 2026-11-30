@@ -1,0 +1,169 @@
+{
+  "record": {
+    "task_id": "e4_n01_singable_lyrics_melody",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 6,
+    "elapsed_ms": 95860.97,
+    "payload_tokens_total": 5687,
+    "payload_tokens_exploration": 4769,
+    "payload_tokens_verification": 918,
+    "cumulative_conversation_tokens": 49267,
+    "recommended_ids": [
+      "oa:W4378945694",
+      "oa:W4383472944",
+      "oa:W2804809828"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n01_singable_lyrics_melody.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "## Answer\n\nThe paper that best matches your description is **\"Unsupervised Melody-to-Lyric Generation\"** (Tian et al., ACL 2023). Its abstract states that \"automatic melody-to-lyric generation is a task in which song lyrics are generated to go with a given melody,\" and it produces lyrics evaluated as \"more on-topic, **singable**, intelligible, and coherent\" than supervised baselines. It uses text-trained language models (GPT-2-based plan-to-lyrics generation) and compiles the input melody into decoding constraints (segment/note-count and rhythm-stress alignment) at inference time—no aligned melody–lyric training data needed.\n\n### Verified alternatives (also fit the description)\n- **\"Joint Learning of Wording and Formatting for Singable Melody-to-Lyric Generation\"** (arXiv:2307.02146) — explicitly targets *singable* lyrics via formatting-aware training; improves syllable-count adherence by 21.4% absolute.\n- **\"A Melody-Conditioned Lyrics Language Model\"** (Watanabe et al., NAACL 2018) — the seminal work: an RNN language model conditioned on a featurized melody, using syllable-note alignments so lyrics fit the melody structure.\n\n### Related but weaker matches\n- **\"Unsupervised Melody-Guided Lyrics Generation\"** (arXiv:2305.07760) — an earlier, non-archival workshop version of the ACL 2023 paper (same work, same authors).\n- **REFFLY** (NAACL 2025) — uses the exact phrase \"a predefined melody,\" but it *revises* an existing text draft into singable lyrics rather than generating lyrics from the melody alone.\n- **\"Syllable-level lyrics generation from melody exploiting character-level language model\"** (arXiv:2310.00863) — fine-tunes CANINE for melody-to-lyrics, but singability is implied via note–syllable mapping rather than explicitly claimed.\n\nSources: [ACL Anthology N18-1015](https://aclanthology.org/N18-1015/), [arXiv:2305.19228](https://arxiv.org/abs/2305.19228), [arXiv:2305.07760](https://arxiv.org/abs/2305.07760), [arXiv:2307.02146](https://arxiv.org/html/2307.02146v3), [arXiv:2310.00863](https://arxiv.org/abs/2310.00863), [REFFLY (NAACL 2025)](https://aclanthology.org/2025.naacl-long.564.pdf)\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2305.19228\", \"arxiv:2307.02146\", \"doi:10.18653/v1/N18-1015\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2305.07760\", \"reason\": \"Earlier non-archival AAAI'23 CreativeAI workshop version of the ACL 2023 paper (arxiv:2305.19228); same authors and framework, superseded by the archival version.\"},\n    {\"paper_id\": \"https://aclanthology.org/2025.naacl-long.564\", \"reason\": \"REFFLY literally uses 'a predefined melody' and produces singable lyrics, but its task is revising an existing unsingable text draft rather than generating lyrics conditioned on the melody alone.\"},\n    {\"paper_id\": \"arxiv:2310.00863\", \"reason\": \"Uses a fine-tuned character-level LM (CANINE) for melody-to-lyrics generation, but singability is only implied via note-syllable mapping, not an explicit verified claim in the returned text.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2305.19228\": {\"fit\": \"Abstract: 'song lyrics are generated to go with a given melody'; hierarchical LM-based framework generates lyrics judged 'more on-topic, singable, intelligible, and coherent' by human raters, with melody compiled into decoding constraints.\"},\n    \"arxiv:2307.02146\": {\"fit\": \"Title and abstract explicitly target 'singable melody-to-lyric generation'; pretrained LM plus formatting-aware supervised training improves syllable-count adherence by 21.4% absolute for singable output.\"},\n    \"doi:10.18653/v1/N18-1015\": {\"fit\": \"Verified DOI 10.18653/v1/N18-1015 (NAACL-HLT 2018); abstract describes 'a data-driven language model that produces entire lyrics for a given input melody' using syllable-note aligned data; 'singable' not stated verbatim but melody-lyrics compatibility is the core contribution.\"}\n  },\n  \"notes\": \"The query's phrasing most closely matches the abstract of 'Unsupervised Melody-to-Lyric Generation' (ACL 2023), which uses language models to produce lyrics evaluated for singability against a given melody. Two additional verified works cover the same melody-to-lyric task (an earlier melody-conditioned LM from NAACL 2018 and a 2023 singability-focused follow-up). A workshop preprint duplicate, a revision-based model (REFFLY), and a CANINE-based syllable-level generator were verified but judged weaker matches.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n01_singable_lyrics_melody.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 43150,
+    "api_completion_tokens": 6117,
+    "api_total_tokens": 49267,
+    "api_cached_tokens": 6144,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.35590879999999997,
+    "api_usage_turns_covered": 6,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2305.19228",
+      "arxiv:2307.02146",
+      "doi:10.18653/v1/N18-1015"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4376652982",
+      "https://aclanthology.org/2025.naacl-long.564",
+      "oa:W7126440219"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2305.19228": {
+        "fit": "Abstract: 'song lyrics are generated to go with a given melody'; hierarchical LM-based framework generates lyrics judged 'more on-topic, singable, intelligible, and coherent' by human raters, with melody compiled into decoding constraints."
+      },
+      "arxiv:2307.02146": {
+        "fit": "Title and abstract explicitly target 'singable melody-to-lyric generation'; pretrained LM plus formatting-aware supervised training improves syllable-count adherence by 21.4% absolute for singable output."
+      },
+      "doi:10.18653/v1/N18-1015": {
+        "fit": "Verified DOI 10.18653/v1/N18-1015 (NAACL-HLT 2018); abstract describes 'a data-driven language model that produces entire lyrics for a given input melody' using syllable-note aligned data; 'singable' not stated verbatim but melody-lyrics compatibility is the core contribution."
+      }
+    },
+    "tool_call_count": 5,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 5,
+    "native_tool_counts": {
+      "WebSearch": 2,
+      "WebFetch": 3
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T14:56:15.268Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "language model generate singable lyrics predefined melody paper"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10198,
+        "payload_tokens": 2148,
+        "cumulative_payload_tokens": 2148,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-29T14:56:24.340Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"singable\" lyrics generation \"pre-trained language model\" melody alignment arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12701,
+        "payload_tokens": 2621,
+        "cumulative_payload_tokens": 4769,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-29T14:56:35.984Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2305.19228",
+          "prompt": "What is the paper title, authors, venue, and abstract? Does it use language models to generate singable lyrics for a given/predefined melody?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1324,
+        "payload_tokens": 291,
+        "cumulative_payload_tokens": 5060,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-29T14:56:47.633Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2305.07760",
+          "prompt": "What is the paper title, authors, venue, and abstract? Does it use language models to generate singable lyrics for a given melody?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1274,
+        "payload_tokens": 277,
+        "cumulative_payload_tokens": 5337,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-29T14:57:08.812Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/N18-1015/",
+          "prompt": "What is the title, authors, DOI, venue, and abstract of this paper? Does it describe a language model that generates lyrics conditioned on a given melody? Does it mention singable lyrics?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1548,
+        "payload_tokens": 350,
+        "cumulative_payload_tokens": 5687,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

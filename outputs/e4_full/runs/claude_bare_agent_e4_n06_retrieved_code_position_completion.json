@@ -1,0 +1,139 @@
+{
+  "record": {
+    "task_id": "e4_n06_retrieved_code_position_completion",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 5,
+    "elapsed_ms": 46799.45,
+    "payload_tokens_total": 5670,
+    "payload_tokens_exploration": 5127,
+    "payload_tokens_verification": 543,
+    "cumulative_conversation_tokens": 30719,
+    "recommended_ids": [
+      "oa:W4379548473"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n06_retrieved_code_position_completion.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "The paper you're describing is **RepoBench: Benchmarking Repository-Level Code Auto-Completion Systems** by Tianyang Liu, Canwen Xu, and Julian McAuley (arXiv:2306.03091; published at ICLR 2024).\n\n**Verified evidence** (from the paper's own experiments in Section 4.3, \"RepoBench-P\"):\n\n- The authors explicitly varied the placement of the most relevant snippet: *\"we employ two variant strategies for the placement of the 'gold snippet': Gold-Filled-Head, where the 'gold snippet' is positioned at the beginning; and Gold-Filled-Tail, where it is positioned at the tail-end.\"*\n- They also varied the ordering of retrieved snippets by relevance — UniXcoder-H2L (most-to-least relevant) vs. UniXcoder-L2H (least-to-most relevant). Since retrieved snippets precede the in-file context, tail placement / L2H ordering puts the most pertinent snippet nearest the line being completed.\n- Their stated finding: *\"The positioning of related code snippets influences code completion effectiveness. Positioning higher similar code snippets adjacent to or in close proximity to the line requiring completion tends to improve code completion performance.\"* Table 4 supports this (e.g., UniXcoder-L2H beats H2L; Gold-Filled-Tail edges out Gold-Filled-Head).\n\nA near-miss I considered: *Evaluating Long Range Dependency Handling in Code Generation LLMs* (arXiv:2407.21049) also analyzes position effects of relevant code snippets, but it does so on a synthetic long-range-dependency benchmark rather than retrieved-snippet position in repository-level code completion, so it doesn't match your description as precisely.\n\nSources: [RepoBench (arXiv:2306.03091)](https://arxiv.org/abs/2306.03091), [RepoBench full text (ar5iv)](https://ar5iv.labs.arxiv.org/html/2306.03091), [Evaluating Long Range Dependency Handling in Code Generation LLMs](https://arxiv.org/html/2407.21049v2), [Relative Positioning Based Code Chunking](https://arxiv.org/abs/2510.08610), [Beyond More Context (arXiv:2510.06606)](https://arxiv.org/html/2510.06606)\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2306.03091\"],\n  \"excluded_or_uncertain\": [{\"paper_id\": \"arxiv:2407.21049\", \"reason\": \"Analyzes position of task-relevant snippets and spread, but on a synthetic long-range-dependency code-generation benchmark rather than the position of retrieved snippets in repository-level code completion.\"}],\n  \"evidence_by_paper\": {\n    \"arxiv:2306.03091\": {\"fit\": \"RepoBench's own RepoBench-P experiments (Sec. 4.3) vary the placement of the most relevant snippet (Gold-Filled-Head vs. Gold-Filled-Tail) and rank retrieved snippets by relevance (UniXcoder-H2L vs. L2H); the paper reports that 'Positioning higher similar code snippets adjacent to or in close proximity to the line requiring completion tends to improve code completion performance,' backed by Table 4.\"}\n  },\n  \"notes\": \"RepoBench (Liu, Xu, McAuley; ICLR 2024) directly matches the question: it empirically investigated whether placing the most pertinent retrieved/gold code snippet closer to vs. further from the completion point affects repository-level code completion, finding closer placement helps. One related position-analysis paper was excluded as it targets synthetic long-range dependency evaluation, not retrieved-context ordering.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n06_retrieved_code_position_completion.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 27360,
+    "api_completion_tokens": 3359,
+    "api_total_tokens": 30719,
+    "api_cached_tokens": 19968,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.2576144,
+    "api_usage_turns_covered": 5,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2306.03091"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4401306287"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2306.03091": {
+        "fit": "RepoBench's own RepoBench-P experiments (Sec. 4.3) vary the placement of the most relevant snippet (Gold-Filled-Head vs. Gold-Filled-Tail) and rank retrieved snippets by relevance (UniXcoder-H2L vs. L2H); the paper reports that 'Positioning higher similar code snippets adjacent to or in close proximity to the line requiring completion tends to improve code completion performance,' backed by Table 4."
+      }
+    },
+    "tool_call_count": 4,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 4,
+    "native_tool_counts": {
+      "WebSearch": 2,
+      "WebFetch": 2
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T16:16:13.830Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "repository-level code completion position of retrieved code snippets closer further away effect paper"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 13603,
+        "payload_tokens": 2970,
+        "cumulative_payload_tokens": 2970,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-29T16:16:13.846Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"repository-level code completion\" retrieval context position \"lost in the middle\" study"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10884,
+        "payload_tokens": 2157,
+        "cumulative_payload_tokens": 5127,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-29T16:16:19.389Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2306.03091",
+          "prompt": "What is this paper's title, authors, venue? Does it study the effect of where relevant/gold retrieved code snippets are placed in the prompt (closer vs further from the line to be completed) for repository-level code completion? Quote relevant sentences about snippet placement or position experiments (e.g., Gold-Filled-Head vs Gold-Filled-Tail)."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 760,
+        "payload_tokens": 192,
+        "cumulative_payload_tokens": 5319,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-29T16:16:30.841Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://ar5iv.labs.arxiv.org/html/2306.03091",
+          "prompt": "Find the section about RepoBench-P prompt construction and retrieval strategies. Does the paper vary where the gold/most relevant retrieved snippet is placed (e.g., Gold-Filled-Head at the beginning vs Gold-Filled-Tail at the end, closer to the line to complete)? Quote the exact sentences describing these strategies and the findings about whether positioning relevant snippets closer to the line requiring completion improves performance."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1482,
+        "payload_tokens": 351,
+        "cumulative_payload_tokens": 5670,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

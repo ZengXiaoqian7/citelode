@@ -1,0 +1,29 @@
+{
+  "schema": "citelode-e4-run-incidents-v1",
+  "run": "outputs/e4_full",
+  "recorded_at_local": "2026-11-30",
+  "incidents": [
+    {
+      "type": "harness-ordering-defect",
+      "effect": "The first launch was stopped before any session completed because the legacy arm-major order violated the preregistered interleaving requirement. No result from that launch entered the dataset.",
+      "resolution": "Latin-square/interleaved task-major ordering was implemented and tested before restarting."
+    },
+    {
+      "type": "openalex-keyless-daily-budget-429",
+      "effect": "After 17/32 sessions, evaluation-side OpenAlex postprocessing hit HTTP 429 under the keyless daily budget. The host session for ours_full/e4_n09 had completed but the process crashed before checkpointing; its raw stdout was lost.",
+      "resolution": "A user-supplied OpenAlex API key was stored only in the user-local secret file outside the repository and injected via environment variable. The harness was hardened to pre-write run artifacts and convert postprocessing failures into nonfatal warnings."
+    },
+    {
+      "type": "warm-cache-retry-discarded",
+      "effect": "The first successful retry of ours_full/e4_n09 reused the partial per-session cache left by the failed infrastructure attempt, so it was not a cold-cache product run.",
+      "resolution": "That warm-cache checkpoint was moved out of the committed results and ours_full/e4_n09 was rerun with a fresh per-session cache. The committed checkpoint is the fresh-cache run."
+    },
+    {
+      "type": "postprocess-warning",
+      "effect": "ours_full/e4_n16 canonicalization reported AmbiguousPaperError for an exact-title lookup. The session itself completed; recommended IDs remain stable arXiv identifiers rather than all being resolved to OpenAlex IDs.",
+      "resolution": "Retained as a transparent postprocessing warning; raw and recommended identifiers are present in the run record for later adjudication."
+    }
+  ],
+  "secret_handling": "OpenAlex API key is not committed. outputs only record openalex_api_key_configured=true.",
+  "cache_policy": "Per-session live caches and raw network/session artifacts remain ignored under logs/e4_full/ and data/cache/. Committed outputs contain no native tool output_text payloads."
+}

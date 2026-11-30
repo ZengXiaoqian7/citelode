@@ -1,0 +1,139 @@
+{
+  "record": {
+    "task_id": "e4_n05_sequential_solver_configuration",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 5,
+    "elapsed_ms": 109890.82,
+    "payload_tokens_total": 4608,
+    "payload_tokens_exploration": 3559,
+    "payload_tokens_verification": 1049,
+    "cumulative_conversation_tokens": 29748,
+    "recommended_ids": [
+      "oa:W4387356445"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n05_sequential_solver_configuration.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "**Yes.** The closest, verified match is:\n\n**\"Learning to Relax: Setting Solver Parameters Across a Sequence of Linear System Instances\"** — Mikhail Khodak, Edmond Chow, Maria-Florina Balcan, Ameet Talwalkar (ICLR 2024 Spotlight; [arXiv:2310.02246](https://arxiv.org/abs/2310.02246)).\n\nWhat it establishes, per the abstract and Section 3:\n\n- **Setting.** At each step \\(t=1,\\dots,T\\) a linear system \\((\\mathbf{A}_t,\\mathbf{b}_t)\\) arrives (e.g., during a numerical simulation), and a solver parameter must be chosen for that instance, using only the observed iteration count as bandit feedback—no extra matrix computations. Matrices are assumed symmetric positive-definite and consistently ordered (standard for SOR analysis).\n- **Distributional assumption on target vectors.** In the paper's \"semi-stochastic\" setting, each \\(\\mathbf{b}_t\\) is drawn i.i.d. from a **radially truncated Gaussian** — \\(\\mathbf{b}_t = m_t \\mathbf{u}_t\\) with \\(\\mathbf{u}_t\\) uniform on the unit sphere and \\(m_t^2\\) a \\(\\chi^2\\) variable with \\(n\\) degrees of freedom truncated to \\([0,n]\\) — while no extra assumptions are placed on \\(\\mathbf{A}_t\\).\n- **Key regularity result.** The expected cost of Symmetric SOR (SSOR), \\(\\mathbb{E}_{\\mathbf{b}}\\,\\mathrm{SSOR}(\\mathbf{A},\\mathbf{b},\\omega)\\), is \\(\\mathcal{O}(\\sqrt{n})\\mathrm{polylog}(n/\\varepsilon)\\)-Lipschitz in the relaxation parameter \\(\\omega\\), enabling competition against the true optimal iteration count rather than an upper bound.\n- **Sequential guarantees.** (a) Theorem 3.1: the Tsallis-INF bandit algorithm achieves \\(\\tilde{\\mathcal{O}}(\\sqrt[3]{T^2\\sqrt{n}})\\) regret against the best fixed \\(\\omega\\). (b) Theorem 3.2: a novel contextual-bandit method **ChebCB** (SquareCB with a follow-the-leader oracle and Chebyshev polynomial regressors in the diagonal shift) achieves \\(\\tilde{\\mathcal{O}}(T^{9/11}\\sqrt{n})\\) regret against the **instance-optimal** policy in the diagonally shifted setting.\n- The authors describe this as \"the first learning-theoretic treatment of high-precision linear system solvers\" and \"the first end-to-end guarantees for data-driven scientific computing.\"\n\nRelated but not a fit for \"sequential\" guarantees: Bartlett, Indyk & Wagner's [Generalization Bounds for Data-Driven Numerical Linear Algebra](https://proceedings.mlr.press/v178/bartlett22a) (COLT 2022) gives PAC-style batch generalization bounds (fat-shattering dimension) for data-driven NLA algorithms, not sequential regret guarantees for solver parameter configuration conditioned on a distribution over \\(\\mathbf{b}\\).\n\nSources:\n- [arXiv:2310.02246 — Learning to Relax](https://arxiv.org/abs/2310.02246)\n- [arXiv HTML v2 — Section 3 details](https://arxiv.org/html/2310.02246v2)\n- [PMLR v178 — Bartlett, Indyk & Wagner](https://proceedings.mlr.press/v178/bartlett22a)\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2310.02246\"],\n  \"excluded_or_uncertain\": [{\"paper_id\": \"arxiv:2206.07886\", \"reason\": \"Provides PAC/batch generalization bounds for data-driven numerical linear algebra (e.g., learned sketching for low-rank approximation), not sequential online/bandit guarantees for configuring a solver under a distributional assumption on target vectors b.\"}],\n  \"evidence_by_paper\": {\n    \"arxiv:2310.02246\": {\"fit\": \"Directly answers the question: sequential configuration of the SOR/SSOR relaxation parameter across T linear systems Ax=b. Semi-stochastic setting has b_t i.i.d. from a radially truncated Gaussian; expected SSOR cost is O(sqrt(n))polylog(n/eps)-Lipschitz in omega; Theorem 3.1 gives O~(T^{2/3} n^{1/6}) bandit regret vs. best fixed omega; Theorem 3.2 gives O~(T^{9/11} sqrt(n)) contextual-bandit (ChebCB) regret vs. the instance-optimal policy in the diagonally shifted setting. ICLR 2024 Spotlight.\"}\n  },\n  \"notes\": \"One strongly verified match for sequential (bandit/contextual-bandit) guarantees on solver configuration under a distributional assumption on target vectors. Bartlett-Indyk-Wagner (COLT 2022) is related data-driven NLA theory but uses batch PAC generalization rather than sequential regret, so it is excluded rather than recommended.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n05_sequential_solver_configuration.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 25180,
+    "api_completion_tokens": 4568,
+    "api_total_tokens": 29748,
+    "api_cached_tokens": 0,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.3804519999999999,
+    "api_usage_turns_covered": 5,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2310.02246"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W4283067320"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2310.02246": {
+        "fit": "Directly answers the question: sequential configuration of the SOR/SSOR relaxation parameter across T linear systems Ax=b. Semi-stochastic setting has b_t i.i.d. from a radially truncated Gaussian; expected SSOR cost is O(sqrt(n))polylog(n/eps)-Lipschitz in omega; Theorem 3.1 gives O~(T^{2/3} n^{1/6}) bandit regret vs. best fixed omega; Theorem 3.2 gives O~(T^{9/11} sqrt(n)) contextual-bandit (ChebCB) regret vs. the instance-optimal policy in the diagonally shifted setting. ICLR 2024 Spotlight."
+      }
+    },
+    "tool_call_count": 4,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 4,
+    "native_tool_counts": {
+      "WebSearch": 2,
+      "WebFetch": 2
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T16:09:22.555Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "sequential learning guarantees configuring linear system solver distribution target vectors"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6608,
+        "payload_tokens": 1710,
+        "cumulative_payload_tokens": 1710,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-29T16:09:32.191Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2310.02246",
+          "prompt": "Summarize this paper: title, authors, venue/publication info, main problem setting, what \"sequential learning guarantees\" it proves for configuring linear system solvers, what distributional assumption is made on target vectors b_t, key regret/sample complexity bounds, and which solver is studied."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1922,
+        "payload_tokens": 407,
+        "cumulative_payload_tokens": 2117,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-29T16:09:53.448Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/html/2310.02246v2",
+          "prompt": "Describe the paper's second/semi-stochastic setting: what distributional assumption is made on the target vectors b_t (e.g., Gaussian, radially truncated)? What solver variant (SSOR)? What are the regret bounds for (a) competing with the best fixed omega and (b) competing with the instance-optimal policy in the diagonally-shifted setting? What algorithms are used (bandit online learning, contextual bandit, Chebyshev regression-based CB)? Quote exact bound expressions if available."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 2050,
+        "payload_tokens": 642,
+        "cumulative_payload_tokens": 2759,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-29T16:10:27.130Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "Bartlett Indyk Wagner \"generalization bounds\" data-driven numerical linear algebra gradient descent conjugate"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6675,
+        "payload_tokens": 1849,
+        "cumulative_payload_tokens": 4608,
+        "truncated": true,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

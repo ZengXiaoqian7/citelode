@@ -1,0 +1,94 @@
+{
+  "record": {
+    "task_id": "e4_n06_retrieved_code_position_completion",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 5,
+    "elapsed_ms": 65698.12,
+    "payload_tokens_total": 5526,
+    "payload_tokens_exploration": 2543,
+    "payload_tokens_verification": 2983,
+    "cumulative_conversation_tokens": 33417,
+    "recommended_ids": [
+      "oa:W4379548473"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n06_retrieved_code_position_completion.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "## Answer: **RepoBench** (ICLR 2024)\n\n**\"RepoBench: Benchmarking Repository-Level Code Auto-Completion Systems\"** — Liu et al., `arxiv:2306.03091` ([oa:W4379548473](https://arxiv.org/abs/2306.03091)).\n\nIn its **RepoBench-P** pipeline experiments (§4.3), RepoBench explicitly varied the *placement order* of retrieved cross-file snippets to test whether the most relevant snippet should sit closer to or further from the line to complete:\n\n- **UniXcoder-H2L (High-to-Low)**: snippets ranked most → least relevant, so the *most pertinent snippet is farthest* from the completion line.\n- **UniXcoder-L2H (Low-to-High)**: reverse order, so the *most pertinent snippet is placed adjacent* to the line being completed.\n\nTheir reported finding:\n\n> \"(3) Placement Order of Retrieved Code Snippets Matters: The positioning of related code snippets influences code completion effectiveness. Positioning higher similar code snippets adjacent to or in close proximity to the line requiring completion tends to improve code completion performance.\" — §4.3 Results\n\nThe numbers back this up: L2H ordering slightly outperformed H2L overall (e.g., avg. EM 37.11 vs. 36.61 on RepoBench-P), i.e., the model benefits when the most relevant retrieved snippet is closest to the completion point — consistent with recency bias in decoder-only code LMs.\n\n**Related but distinct:** *\"Beyond More Context: How Granularity and Order Drive Code Completion Quality\"* (arXiv:2510.06606) also reports ordering effects (reversing file order gave a small gain), but it studies file/snippet *ordering* generally, not a controlled closer-vs-further manipulation of the top snippet — kept as a secondary reference, not the answer.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2306.03091\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2510.06606\", \"reason\": \"Studies snippet/file ordering effects in general (reversal gave small gain); does not isolate position of the most relevant snippet relative to the completion line.\"},\n    {\"paper_id\": \"arxiv:2601.23254\", \"reason\": \"'Closer to the completion site' refers to retrieval granularity/coverage of grep-like retrieval, not ordering of retrieved snippets in the prompt.\"},\n    {\"paper_id\": \"arxiv:2510.08610\", \"reason\": \"'Relative positioning' refers to a code chunking method, not an experiment on prompt position of the top snippet.\"},\n    {\"paper_id\": \"arxiv:2408.05026\", \"reason\": \"RAG code completion study; no verified experiment varying the position of the most relevant snippet.\"},\n    {\"paper_id\": \"arxiv:2605.04763\", \"reason\": \"Controlled study of chunking strategies; no position/placement manipulation of top snippet found in fulltext.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2306.03091\": {\"fit\": \"RepoBench-P (§4.3) explicitly compares UniXcoder-H2L (most relevant snippet farthest from completion line) vs. UniXcoder-L2H (most relevant adjacent to it) and concludes: 'Placement Order of Retrieved Code Snippets Matters... Positioning higher similar code snippets adjacent to or in close proximity to the line requiring completion tends to improve code completion performance.' L2H scored higher avg. EM (37.11 vs 36.61).\"}\n  },\n  \"notes\": \"RepoBench (ICLR 2024) is the verified paper: it ran a controlled H2L-vs-L2H ordering experiment on retrieved cross-file snippets and found placing the most pertinent snippet closer to the completion line improves results. Other candidates either study ordering at a coarser granularity or use 'position' in unrelated senses.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n06_retrieved_code_position_completion.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 8,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 7,
+      "abstract_fallback": 1,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 30003,
+    "api_completion_tokens": 3414,
+    "api_total_tokens": 33417,
+    "api_cached_tokens": 17408,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.1370576,
+    "api_usage_turns_covered": 5,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2306.03091"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W7124835252",
+      "oa:W7127083551",
+      "oa:W7125001484",
+      "oa:W4411297567",
+      "oa:W7160536460"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2306.03091": {
+        "fit": "RepoBench-P (§4.3) explicitly compares UniXcoder-H2L (most relevant snippet farthest from completion line) vs. UniXcoder-L2H (most relevant adjacent to it) and concludes: 'Placement Order of Retrieved Code Snippets Matters... Positioning higher similar code snippets adjacent to or in close proximity to the line requiring completion tends to improve code completion performance.' L2H scored higher avg. EM (37.11 vs 36.61)."
+      }
+    },
+    "tool_call_count": 4,
+    "mcp_tool_call_count": 3,
+    "native_tool_call_count": 1,
+    "native_tool_counts": {
+      "WebFetch": 1
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T16:15:36.170Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2306.03091",
+          "prompt": "Does this paper's abstract or description mention studying the position/placement order of retrieved code snippets relative to the line to complete? Report any findings about placing more relevant snippets closer to or further from the completion point."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 470,
+        "payload_tokens": 95,
+        "cumulative_payload_tokens": 95,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

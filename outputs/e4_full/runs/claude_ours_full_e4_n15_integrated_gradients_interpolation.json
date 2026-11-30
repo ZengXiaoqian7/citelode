@@ -1,0 +1,151 @@
+{
+  "record": {
+    "task_id": "e4_n15_integrated_gradients_interpolation",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 8,
+    "elapsed_ms": 179785.37,
+    "payload_tokens_total": 15274,
+    "payload_tokens_exploration": 9244,
+    "payload_tokens_verification": 6030,
+    "cumulative_conversation_tokens": 108750,
+    "recommended_ids": [
+      "oa:W4385080055",
+      "oa:W7125405104",
+      "oa:W4415254647",
+      "oa:W3212603771",
+      "oa:W4385571276",
+      "oa:W4404910831",
+      "oa:W3035180228",
+      "oa:W3177204494",
+      "oa:W4320206385",
+      "oa:W7165662648",
+      "oa:W4397048977",
+      "oa:W7160600989"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n15_integrated_gradients_interpolation.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "Yes — this is an active line of work. IG's original straight-line uniform interpolation from baseline to input has been attacked from several angles: **changing where samples are placed along the path**, **changing the path's geometry**, and **adapting interpolation for discrete (text) inputs**. Here's what I verified:\n\n## 1. Interpolation *schedule* — sampling smarter along the straight path\n\n- **Non-Uniform Interpolation in IG (NUI-IG)** ([arXiv:2302.11107](https://arxiv.org/abs/2302.11107)) — the most literal match. *\"We propose a non-uniform interpolation scheme to replace the baseline uniform interpolation along the IG path\"* [III Methodology]; it concentrates samples where gradients change rapidly to *\"reduce the discretization steps required while maintaining similar convergence accuracy\"* [I Introduction] — i.e., better integral accuracy per gradient evaluation.\n- **Path-Sampled IG (PS-IG)** ([arXiv:2604.14338](https://arxiv.org/abs/2604.14338)) — samples the path under a density *p* with an induced weighting function *G(α)* that *\"acts as a variance-reducing filter\"*; *\"PS-IG consistently reduces variance by a factor of ≈1/3 compared to standard IG\"* under stochastic gradient noise [§3.3, §4].\n- **Path-Weighted IG (PWIG)** ([arXiv:2509.17491](https://arxiv.org/abs/2509.17491)) — *\"introduces a weight function g(α) into the path integral... modulates the contribution of gradients computed at different points along the interpolation path\"* [I Intro], motivated by path segments traversing regions that yield *\"noisy or uninformative gradients.\"*\n\n## 2. Interpolation *path geometry* — replacing the straight line\n\n- **BlurIG / \"Attribution in Scale and Space\"** ([arXiv:2004.03383](https://arxiv.org/abs/2004.03383)) — replaces the baseline→input pixel interpolation with a Gaussian scale-space (blur) path, giving perturbations \"free of artifacts\" and removing the baseline hyperparameter (CVPR 2020).\n- **Guided IG (GIG)** ([arXiv:2106.09788](https://arxiv.org/abs/2106.09788)) — the canonical \"adaptive path method for removing noise\"; replaces the fixed linear path with an adaptively constructed one.\n- **Geometrically Guided IG (GGIG)** ([arXiv:2206.05903](https://arxiv.org/abs/2206.05903)) — *\"GGIG starts with a linearly interpolated path as IG and uses gradient ascent to explore how the model interacts with input in the neighborhood\"* [§6 Conclusion]; explicitly aims to *improve the gradients* by \"leveraging more aspects of the model space than... a linear interpolation\" [§1].\n- **Manifold IG** ([arXiv:2405.09800](https://arxiv.org/abs/2405.09800)) — geodesic paths on the data manifold via Riemannian geometry instead of Euclidean interpolation.\n- **FRInGe** ([arXiv:2605.06404](https://arxiv.org/abs/2605.06404)) — Fisher–Rao geodesics (spherical linear interpolation) in predictive-distribution space rather than input space.\n- **Diffusion IG** ([arXiv:2606.22314](https://arxiv.org/abs/2606.22314)) — uses a learned CDF to *\"define a non-linear interpolation between the baseline x′ and the input x\"* [§3.2] plus diffusion-generated multi-path sampling.\n\n## 3. Interpolation for discrete inputs (NLP)\n\n- **DIG (Discretized IG)** ([arXiv:2108.13654](https://arxiv.org/abs/2108.13654)) — relaxes the straight-line constraint to *\"interpolations along non-linear paths\"* [§2.1] constrained to be monotonic between input and baseline embeddings; *\"DIG-RandomAnchor improves upon IG on all three datasets\"* [§4.3].\n- **SIG (Sequential IG)** ([arXiv:2305.15853](https://arxiv.org/abs/2305.15853)) — fixes DIG's meaning-drift by interpolating only between the baseline and the word of interest while holding other words fixed; also notes a Riemann–Stieltjes integral frees the monotonicity requirement.\n- **UDIG** ([arXiv:2412.03886](https://arxiv.org/abs/2412.03886)) — *\"a new interpolation strategy where we choose a favorable nonlinear path\"* for LLMs, reporting better results than prior approaches (abstract verified; fulltext not indexed).\n\n## Adjacent work that does *not* use an interpolation strategy (excluded)\n\n- **Expected Gradients** ([arXiv:1906.10670](https://arxiv.org/abs/1906.10670)) improves IG by averaging over a *baseline distribution*, not by changing the interpolation — a baseline-selection fix.\n- **IDGI** ([arXiv:2303.14242](https://arxiv.org/abs/2303.14242)) filters non-important gradient *directions*; works on top of any Riemann-summed IG method.\n- **IG²** ([arXiv:2406.10852](https://arxiv.org/abs/2406.10852)) builds an *iterative gradient path* (counterfactual-guided), i.e., learned path construction rather than an interpolation scheme.\n- **\"The Impact of Integration Step on IG\"** ([EACL-SRW 2024](https://doi.org/10.18653/v1/2024.eacl-srw.22)) analyzes how step count affects attributions — analysis, not a new method (abstract-only text, no condition matches).\n- **Spectral IG** ([arXiv:2605.19607](https://arxiv.org/abs/2605.19607)) and **Saturation-effects IG variant** ([arXiv:2010.12697](https://arxiv.org/abs/2010.12697)) look plausibly relevant (SVD-based paths; capturing gradients only in unsaturated path regions) but I only verified abstract-level snippets.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2302.11107\", \"arxiv:2604.14338\", \"arxiv:2509.17491\", \"arxiv:2108.13654\", \"arxiv:2305.15853\", \"arxiv:2412.03886\", \"arxiv:2004.03383\", \"arxiv:2106.09788\", \"arxiv:2206.05903\", \"arxiv:2606.22314\", \"arxiv:2405.09800\", \"arxiv:2605.06404\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:1906.10670\", \"reason\": \"Expected Gradients improves IG via a baseline distribution, not via an interpolation strategy; verified but off the requested mechanism.\"},\n    {\"paper_id\": \"arxiv:2303.14242\", \"reason\": \"IDGI filters non-important gradient directions for any Riemann-integrated IG method; not an interpolation-scheme modification.\"},\n    {\"paper_id\": \"arxiv:2406.10852\", \"reason\": \"IG2 improves attribution via an iterative gradient-constructed path (counterfactual matching) rather than an interpolation strategy; adjacent but not the requested mechanism.\"},\n    {\"paper_id\": \"doi:10.18653/v1/2024.eacl-srw.22\", \"reason\": \"Analyzes the effect of integration step size on IG; an analysis paper, not a new method; abstract-only coverage, all conditions missed.\"},\n    {\"paper_id\": \"arxiv:2010.12697\", \"reason\": \"Proposes an IG variant capturing gradients only in unsaturated path regions; relevant to where on the path gradients are trusted, but verified only at abstract level.\"},\n    {\"paper_id\": \"arxiv:2605.19607\", \"reason\": \"Spectral IG builds SVD-based integration paths; plausible fit but only an abstract-level snippet was verified.\"},\n    {\"paper_id\": \"doi:10.1186/s13059-020-02055-7\", \"reason\": \"Enhanced IG: abstract-only coverage with no lexical match on interpolation/path conditions; improvements appear to concern baseline/step tuning in a genomics case study.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2302.11107\": {\"fit\": \"Proposes 'a non-uniform interpolation scheme to replace the baseline uniform interpolation along the IG path' (III Methodology) to 'reduce the discretization steps required while maintaining similar convergence accuracy' (I Introduction).\"},\n    \"arxiv:2604.14338\": {\"fit\": \"Defines path-sampled IG with sampling density p (Def 3.1); weight function 'acts as a variance-reducing filter' and 'PS-IG consistently reduces variance by a factor of ~1/3 compared to standard IG' (3.3, 4 Numerical Experiments).\"},\n    \"arxiv:2509.17491\": {\"fit\": \"PWIG 'introduces a weight function g(alpha) into the path integral... modulates the contribution of gradients computed at different points along the interpolation path' (I Introduction).\"},\n    \"arxiv:2108.13654\": {\"fit\": \"DIG relaxes the straight-line constraint to 'interpolations along non-linear paths' monotonic between input and baseline embeddings (2.1); 'improves upon IG on all three datasets' (4.3).\"},\n    \"arxiv:2305.15853\": {\"fit\": \"SIG interpolates only between baseline and the word of interest with other words fixed (abstract); comparison Fig 1 shows DIG-path meaning drift that SIG avoids.\"},\n    \"arxiv:2412.03886\": {\"fit\": \"Abstract: 'a new interpolation strategy where we choose a favorable nonlinear path' for LLMs yielding 'better results than existing approaches' (abstract-only coverage).\"},\n    \"arxiv:2004.03383\": {\"fit\": \"BlurIG extends IG by replacing the straight-line input path with a Gaussian scale-space path; perturbations are 'free of artifact' and baseline-free (arXiv abstract verified).\"},\n    \"arxiv:2106.09788\": {\"fit\": \"Guided IG is an 'Adaptive Path Method for Removing Noise' — replaces the fixed linear interpolation path with an adaptively constructed path (title/abstract; path-attribution mechanics in 5.1).\"},\n    \"arxiv:2206.05903\": {\"fit\": \"'GGIG starts with a linearly interpolated path as IG and uses gradient ascent' to improve attribution quality (6 Conclusion); aims to improve gradients beyond 'a linear interpolation of the sample as is found in IG' (1 Introduction).\"},\n    \"arxiv:2606.22314\": {\"fit\": \"Uses a CDF 'to define a non-linear interpolation between the baseline and the input' (3.2) and samples N distinct diffusion-generated attribution paths (3.4).\"},\n    \"arxiv:2405.09800\": {\"fit\": \"Manifold IG replaces the Euclidean interpolation path with Riemannian-geodesic paths on the data manifold, citing path/baseline choice as affecting attribution quality (1 Introduction, 2.1).\"},\n    \"arxiv:2605.06404\": {\"fit\": \"FRInGe defines reference and integration paths in predictive-distribution space using Fisher-Rao geodesics, i.e., spherical linear interpolation (3 Background).\"}\n  },\n  \"notes\": \"Covered three families: interpolation schedule (NUI-IG, PS-IG, PWIG), path geometry (BlurIG, Guided IG, GGIG, Manifold IG, FRInGe, Diffusion IG), and discrete-input interpolation (DIG, SIG, UDIG). All 12 recommended papers have verified quotes or verified abstracts tying them to interpolation/path modifications of IG. Excluded: baseline-distribution methods (Expected Gradients), gradient-direction filters (IDGI), learned gradient paths (IG2), step-size analyses (EACL-SRW 2024), and abstract-only/uncertain candidates (Spectral IG, saturation-effects variant, Enhanced IG).\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n15_integrated_gradients_interpolation.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 18,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 15,
+      "abstract_fallback": 3,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 94965,
+    "api_completion_tokens": 13785,
+    "api_total_tokens": 108750,
+    "api_cached_tokens": 76352,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.36542240000000004,
+    "api_usage_turns_covered": 8,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2302.11107",
+      "arxiv:2604.14338",
+      "arxiv:2509.17491",
+      "arxiv:2108.13654",
+      "arxiv:2305.15853",
+      "arxiv:2412.03886",
+      "arxiv:2004.03383",
+      "arxiv:2106.09788",
+      "arxiv:2206.05903",
+      "arxiv:2606.22314",
+      "arxiv:2405.09800",
+      "arxiv:2605.06404"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3105856249",
+      "oa:W4386083153",
+      "oa:W4394744926",
+      "oa:W4411638708",
+      "oa:W3094084754",
+      "oa:W7161794153",
+      "oa:W3036652698"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2302.11107": {
+        "fit": "Proposes 'a non-uniform interpolation scheme to replace the baseline uniform interpolation along the IG path' (III Methodology) to 'reduce the discretization steps required while maintaining similar convergence accuracy' (I Introduction)."
+      },
+      "arxiv:2604.14338": {
+        "fit": "Defines path-sampled IG with sampling density p (Def 3.1); weight function 'acts as a variance-reducing filter' and 'PS-IG consistently reduces variance by a factor of ~1/3 compared to standard IG' (3.3, 4 Numerical Experiments)."
+      },
+      "arxiv:2509.17491": {
+        "fit": "PWIG 'introduces a weight function g(alpha) into the path integral... modulates the contribution of gradients computed at different points along the interpolation path' (I Introduction)."
+      },
+      "arxiv:2108.13654": {
+        "fit": "DIG relaxes the straight-line constraint to 'interpolations along non-linear paths' monotonic between input and baseline embeddings (2.1); 'improves upon IG on all three datasets' (4.3)."
+      },
+      "arxiv:2305.15853": {
+        "fit": "SIG interpolates only between baseline and the word of interest with other words fixed (abstract); comparison Fig 1 shows DIG-path meaning drift that SIG avoids."
+      },
+      "arxiv:2412.03886": {
+        "fit": "Abstract: 'a new interpolation strategy where we choose a favorable nonlinear path' for LLMs yielding 'better results than existing approaches' (abstract-only coverage)."
+      },
+      "arxiv:2004.03383": {
+        "fit": "BlurIG extends IG by replacing the straight-line input path with a Gaussian scale-space path; perturbations are 'free of artifact' and baseline-free (arXiv abstract verified)."
+      },
+      "arxiv:2106.09788": {
+        "fit": "Guided IG is an 'Adaptive Path Method for Removing Noise' — replaces the fixed linear interpolation path with an adaptively constructed path (title/abstract; path-attribution mechanics in 5.1)."
+      },
+      "arxiv:2206.05903": {
+        "fit": "'GGIG starts with a linearly interpolated path as IG and uses gradient ascent' to improve attribution quality (6 Conclusion); aims to improve gradients beyond 'a linear interpolation of the sample as is found in IG' (1 Introduction)."
+      },
+      "arxiv:2606.22314": {
+        "fit": "Uses a CDF 'to define a non-linear interpolation between the baseline and the input' (3.2) and samples N distinct diffusion-generated attribution paths (3.4)."
+      },
+      "arxiv:2405.09800": {
+        "fit": "Manifold IG replaces the Euclidean interpolation path with Riemannian-geodesic paths on the data manifold, citing path/baseline choice as affecting attribution quality (1 Introduction, 2.1)."
+      },
+      "arxiv:2605.06404": {
+        "fit": "FRInGe defines reference and integration paths in predictive-distribution space using Fisher-Rao geodesics, i.e., spherical linear interpolation (3 Background)."
+      }
+    },
+    "tool_call_count": 7,
+    "mcp_tool_call_count": 6,
+    "native_tool_call_count": 1,
+    "native_tool_counts": {
+      "WebSearch": 1
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-30T00:47:20.010Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Attribution in Scale and Space\" BlurIG arxiv Xu Venugopalan Sundararajan"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6469,
+        "payload_tokens": 1578,
+        "cumulative_payload_tokens": 1578,
+        "truncated": true,
+        "error": null
+      }
+    ]
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

@@ -1,0 +1,185 @@
+{
+  "record": {
+    "task_id": "e4_n16_relaxed_l0_structured_pruning",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 11,
+    "elapsed_ms": 203821.11,
+    "payload_tokens_total": 16528,
+    "payload_tokens_exploration": 8092,
+    "payload_tokens_verification": 8436,
+    "cumulative_conversation_tokens": 239922,
+    "recommended_ids": [
+      "arxiv:2204.00408",
+      "arxiv:1910.04732",
+      "arxiv:2310.06694",
+      "arxiv:1910.06360",
+      "arxiv:1905.09418",
+      "arxiv:2310.10054",
+      "arxiv:2603.08065",
+      "arxiv:2311.06382"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n16_relaxed_l0_structured_pruning.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "## Research Brief: Relaxed L0 Regularization for Structured Pruning of Transformer LMs\n\n### Verified recommendations (own-method evidence)\n\n**1. CoFi — \"Structured Pruning Learns Compact and Accurate Models\"** (Xia et al., EMNLP 2022) — `arxiv:2204.00408`\nThe canonical paper in this line. §3.1 states: *\"To learn these mask variables, we use l₀ regularization modeled with hard concrete distributions following Louizos et al. (2018). We also follow Wang et al. (2020b) to replace the vanilla l₀ objective with a Lagrangian multiplier to better control the desired sparsity.\"* Jointly prunes layers, attention heads, FFN units, and hidden dims on BERT/RoBERTa. [paper](https://arxiv.org/abs/2204.00408)\n\n**2. FLOP — \"Structured Pruning of Large Language Models\"** (Wang et al., EMNLP 2020) — `arxiv:1910.04732`\n§3: *\"we choose the Hard Concrete distribution for the random variables z\"*; §4.3 uses an augmented Lagrangian against expected model size; §4 introduces *\"FLOP, an improved structured pruning method\"* with low-rank factorization. Evaluated on language modeling (Transformer-XL/Enwik8) and BERT fine-tuning. [paper](https://arxiv.org/abs/1910.04732)\n\n**3. Sheared LLaMA** (Xia et al., ICLR 2024) — `arxiv:2310.06694`\n§2.1 \"Targeted Structured Pruning\" + App. A: *\"The mask is parameterized using a hard concrete distribution introduced in Louizos et al. (2018)... a continuous relaxation of the binary mask.\"* Learns masks over layers, hidden dims, attention heads, and FFN intermediate dims to shear LLaMA2-7B into 1.3B/2.7B LMs. [paper](https://arxiv.org/abs/2310.06694)\n\n**4. McCarley et al. — \"Structured Pruning of a BERT-based Question Answering Model\"** (2019) — `arxiv:1910.06360`\n§3.2 \"Determining Gate Values\" samples gates *\"from a hard-concrete distribution\"*; §3.1 places gate masks on attention heads and FFN hidden units of BERT/RoBERTa for SQuAD. [paper](https://arxiv.org/abs/1910.06360)\n\n**5. Voita et al. — \"Analyzing Multi-Head Self-Attention: Specialized Heads Do the Heavy Lifting, the Rest Can Be Pruned\"** (ACL 2019) — `arxiv:1905.09418`\n§6.1 \"Pruning Attention Heads\" applies stretched/rectified Hard Concrete gates to Transformer encoder heads. Caveat: a machine-translation Transformer rather than a pretrained LM, but it is the foundational use of relaxed-L0 head pruning in this literature. [paper](https://arxiv.org/abs/1905.09418)\n\n**6. NASH — \"A Simple Unified Framework of Structured Pruning for Accelerating Encoder-Decoder Language Models\"** (EMNLP 2023) — `arxiv:2310.10054`\nAppendix B \"Pruning with L0 Regularization\": *\"Structured pruning through L0 regularization (Louizos et al., 2018)...\"* with learnable Lagrange multipliers, applied to encoder-decoder LMs. [paper](https://arxiv.org/abs/2310.10054)\n\n**7. DDP — \"Deterministic Differentiable Structured Pruning for Large Language Models\"** (2026) — `arxiv:2603.08065`\nOptimizes *\"a deterministic soft surrogate of the discrete l₀ objective\"* for structured LLM pruning — fits under a broad reading of \"relaxed L0,\" though it deliberately replaces stochastic hard-concrete relaxation (§2.3 \"Drawbacks of Hard-Concrete Relaxation\"). [paper](https://arxiv.org/abs/2603.08065)\n\n**8. \"Transfer Learning for Structured Pruning under Limited Task Data\"** (2023) — `arxiv:2311.06382`\nAn empirical study that *employs* CoFi's mechanism — §3.1: *\"{z} are learned by applying the reparameterisation trick on the hard concrete distribution (Louizos et al., 2018)\"* — to prune BERT under data scarcity. Applies rather than originates the method. [paper](https://arxiv.org/abs/2311.06382)\n\n### Excluded / uncertain\n\n- **Louizos et al. 2018** (`arxiv:1712.01312`): verified origin of the hard-concrete L0 relaxation, but transformer/LM terms are FT_MISS — applied to CNNs/MLPs, not transformers. It is the shared foundation of every recommended paper.\n- **Diff Pruning** (`arxiv:2012.07463`): relaxed L0 verified, but the goal is storage-efficient per-task \"diff\" vectors for transfer learning, not downsizing the deployed model.\n- **DPHuBERT** (`arxiv:2305.17651`) and **Conformer-ASR pruning** (`arxiv:2305.19549`): both verified to use hard-concrete mask learning for structured pruning, but on **speech** transformers (HuBERT/Conformer), not language models.\n- **SIMPLE / Tao et al.** (`doi:10.18653/v1/2023.findings-acl.692`): learnable masks over compressible components of generative PLMs confirmed, but a secondary summary indicates an L1 penalty rather than L0; relaxed-L0 mechanism unverified in available text ([ACL Anthology](https://aclanthology.org/2023.findings-acl.692/), [Lacuna summary](https://lacuna.tiptreesystems.com/work/structured-pruning-for-efficient-generative-pre-trained)).\n- **Movement Pruning** (`arxiv:2005.07683`): explicitly contrasts itself with L0 pruning — uses straight-through/top-v masks, not hard-concrete.\n- **LEAP** (`arxiv:2105.14636`), **Single-Shot Meta-Pruning** (`arxiv:2011.03770`), **\"What Matters in Structured Pruning of Generative LMs\"** (`arxiv:2302.03773`), **MaskPrune** (`arxiv:2502.14008`): structured transformer pruning but FT_MISS on L0/hard-concrete conditions (learned thresholds, meta-networks, importance criteria, minimax masks).\n- ZipLM, LLM-Pruner, Wanda, SlimGPT, Block Pruning, Optimal BERT Surgeon: transformer downsizing via OBS/Fisher/activation-based criteria — no L0 evidence found.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2204.00408\", \"arxiv:1910.04732\", \"arxiv:2310.06694\", \"arxiv:1910.06360\", \"arxiv:1905.09418\", \"arxiv:2310.10054\", \"arxiv:2603.08065\", \"arxiv:2311.06382\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:1712.01312\", \"reason\": \"Origin of hard-concrete relaxed L0, but applied to CNNs/MLPs; transformer/LM conditions FT_MISS. Foundational reference, not a transformer LM.\"},\n    {\"paper_id\": \"arxiv:2012.07463\", \"reason\": \"Uses relaxed L0 (hard-concrete) but for parameter-efficient task-specific diff vectors, not model downsizing; structured variant is secondary.\"},\n    {\"paper_id\": \"arxiv:2305.17651\", \"reason\": \"Verified hard-concrete L0 structured pruning, but target is speech SSL model HuBERT, not a language model.\"},\n    {\"paper_id\": \"arxiv:2305.19549\", \"reason\": \"Verified hard-concrete masks for structured pruning, but on Conformer ASR (speech), not an LM.\"},\n    {\"paper_id\": \"doi:10.18653/v1/2023.findings-acl.692\", \"reason\": \"Learnable masks over generative PLM components confirmed, but available text indicates L1 penalty; relaxed-L0 mechanism unverified (abstract-only coverage, PDF unreadable).\"},\n    {\"paper_id\": \"arxiv:2005.07683\", \"reason\": \"Explicitly contrasts its straight-through/top-v masking with L0 hard-concrete pruning; does not employ relaxed L0.\"},\n    {\"paper_id\": \"arxiv:2105.14636\", \"reason\": \"LEAP learns pruning thresholds by gradient descent; FT_MISS on L0 and hard-concrete conditions.\"},\n    {\"paper_id\": \"arxiv:2011.03770\", \"reason\": \"Meta-pruning of attention heads via a learned meta-network; FT_MISS on L0/hard-concrete.\"},\n    {\"paper_id\": \"arxiv:2302.03773\", \"reason\": \"Empirical study of importance criteria for generative LM pruning; FT_MISS on all L0/mask-learning conditions.\"},\n    {\"paper_id\": \"arxiv:2502.14008\", \"reason\": \"MaskPrune uses minimax mask optimization for uniform structures; FT_MISS on L0 conditions.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2204.00408\": {\"fit\": \"CoFi §3.1: 'we use l0 regularization modeled with hard concrete distributions... replace the vanilla l0 objective with a Lagrangian multiplier'; prunes layers/heads/FFN of BERT/RoBERTa.\"},\n    \"arxiv:1910.04732\": {\"fit\": \"FLOP §3: 'we choose the Hard Concrete distribution for the random variables z'; §4 introduces structured pruning method; evaluated on Transformer-XL LM and BERT.\"},\n    \"arxiv:2310.06694\": {\"fit\": \"Sheared LLaMA App.A: masks parameterized by hard concrete distribution; §2.1 learns masks over layers/hidden dims/heads/FFN dims to downsize LLaMA2.\"},\n    \"arxiv:1910.06360\": {\"fit\": \"§3.2 gates sampled from hard-concrete distribution; §3.1 masks on attention heads and FFN hidden units of BERT-based QA models.\"},\n    \"arxiv:1905.09418\": {\"fit\": \"§6 'Pruning Attention Heads' uses stretched/rectified Hard Concrete gates on Transformer heads; MT rather than pretrained LM is the caveat.\"},\n    \"arxiv:2310.10054\": {\"fit\": \"NASH App.B 'Pruning with L0 Regularization' (Louizos et al. 2018) with learnable Lagrange multipliers; structured pruning of encoder-decoder LMs.\"},\n    \"arxiv:2603.08065\": {\"fit\": \"DDP optimizes a 'deterministic soft surrogate of the discrete l0 objective' for structured LLM pruning; relaxed-L0 in the deterministic sense.\"},\n    \"arxiv:2311.06382\": {\"fit\": \"Employs CoFi's hard-concrete reparameterized masks (§3.1) for structured BERT pruning under limited task data; an application study, not the origin.\"}\n  },\n  \"notes\": \"Core verified lineage: Louizos et al. 2018 (hard-concrete L0 relaxation, CNN/MLP) -> Voita 2019 + McCarley 2019 (Transformer heads/FFN) -> Wang et al. FLOP 2020 -> CoFi 2022 -> Sheared-LLaMA 2024 and NASH 2023 (modern encoder-decoder/decoder-only LLMs). DDP is a borderline fit as a deterministic L0 surrogate. Same-technique papers on speech transformers (DPHuBERT, Conformer-ASR) excluded on the LM criterion; SIMPLE excluded as unverified L0 (likely L1 masks).\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n16_relaxed_l0_structured_pruning.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": "AmbiguousPaperError: Exact title matches multiple works; use an identifier",
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {},
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 225727,
+    "api_completion_tokens": 14195,
+    "api_total_tokens": 239922,
+    "api_cached_tokens": 207232,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.7966824,
+    "api_usage_turns_covered": 11,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2204.00408",
+      "arxiv:1910.04732",
+      "arxiv:2310.06694",
+      "arxiv:1910.06360",
+      "arxiv:1905.09418",
+      "arxiv:2310.10054",
+      "arxiv:2603.08065",
+      "arxiv:2311.06382"
+    ],
+    "excluded_or_uncertain_ids": [
+      "arxiv:1712.01312",
+      "arxiv:2012.07463",
+      "arxiv:2305.17651",
+      "arxiv:2305.19549",
+      "doi:10.18653/v1/2023.findings-acl.692",
+      "arxiv:2005.07683",
+      "arxiv:2105.14636",
+      "arxiv:2011.03770",
+      "arxiv:2302.03773",
+      "arxiv:2502.14008"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2204.00408": {
+        "fit": "CoFi §3.1: 'we use l0 regularization modeled with hard concrete distributions... replace the vanilla l0 objective with a Lagrangian multiplier'; prunes layers/heads/FFN of BERT/RoBERTa."
+      },
+      "arxiv:1910.04732": {
+        "fit": "FLOP §3: 'we choose the Hard Concrete distribution for the random variables z'; §4 introduces structured pruning method; evaluated on Transformer-XL LM and BERT."
+      },
+      "arxiv:2310.06694": {
+        "fit": "Sheared LLaMA App.A: masks parameterized by hard concrete distribution; §2.1 learns masks over layers/hidden dims/heads/FFN dims to downsize LLaMA2."
+      },
+      "arxiv:1910.06360": {
+        "fit": "§3.2 gates sampled from hard-concrete distribution; §3.1 masks on attention heads and FFN hidden units of BERT-based QA models."
+      },
+      "arxiv:1905.09418": {
+        "fit": "§6 'Pruning Attention Heads' uses stretched/rectified Hard Concrete gates on Transformer heads; MT rather than pretrained LM is the caveat."
+      },
+      "arxiv:2310.10054": {
+        "fit": "NASH App.B 'Pruning with L0 Regularization' (Louizos et al. 2018) with learnable Lagrange multipliers; structured pruning of encoder-decoder LMs."
+      },
+      "arxiv:2603.08065": {
+        "fit": "DDP optimizes a 'deterministic soft surrogate of the discrete l0 objective' for structured LLM pruning; relaxed-L0 in the deterministic sense."
+      },
+      "arxiv:2311.06382": {
+        "fit": "Employs CoFi's hard-concrete reparameterized masks (§3.1) for structured BERT pruning under limited task data; an application study, not the origin."
+      }
+    },
+    "tool_call_count": 10,
+    "mcp_tool_call_count": 6,
+    "native_tool_call_count": 4,
+    "native_tool_counts": {
+      "WebFetch": 3,
+      "WebSearch": 1
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-30T00:50:45.341Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/2023.findings-acl.692/",
+          "prompt": "Does this paper use L0 regularization, hard concrete distribution, or learnable masks for structured pruning of language models? What models does it prune (e.g., BART, T5)? Quote relevant text about the pruning method."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1029,
+        "payload_tokens": 206,
+        "cumulative_payload_tokens": 206,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-30T00:50:54.179Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://aclanthology.org/2023.findings-acl.692.pdf",
+          "prompt": "Does the pruning method use L0 regularization or the hard concrete distribution (Louizos et al.) to learn pruning masks? Quote the relevant sentences describing the mask parameterization or sparse training objective."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1012,
+        "payload_tokens": 281,
+        "cumulative_payload_tokens": 487,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-30T00:51:15.476Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Structured Pruning for Efficient Generative Pre-trained Language Models\" Tao arxiv L0 mask"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 7004,
+        "payload_tokens": 1704,
+        "cumulative_payload_tokens": 2191,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-30T00:51:20.105Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://lacuna.tiptreesystems.com/work/structured-pruning-for-efficient-generative-pre-trained",
+          "prompt": "Describe the sparse training / mask learning objective in this paper. Does it use L0 regularization or the hard concrete distribution (Louizos et al. 2018) to learn the masks? Quote relevant text."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1111,
+        "payload_tokens": 222,
+        "cumulative_payload_tokens": 2413,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

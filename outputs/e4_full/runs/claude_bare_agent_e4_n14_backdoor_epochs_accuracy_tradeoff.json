@@ -1,0 +1,104 @@
+{
+  "record": {
+    "task_id": "e4_n14_backdoor_epochs_accuracy_tradeoff",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 3,
+    "elapsed_ms": 42386.38,
+    "payload_tokens_total": 2344,
+    "payload_tokens_exploration": 2196,
+    "payload_tokens_verification": 148,
+    "cumulative_conversation_tokens": 18477,
+    "recommended_ids": [
+      "oa:W3158635868"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n14_backdoor_epochs_accuracy_tradeoff.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "The work you're looking for is:\n\n**\"Concealed Data Poisoning Attacks on NLP Models\"** — Eric Wallace, Tony Z. Zhao, Shi Feng, Sameer Singh (NAACL 2021; arXiv:2010.12563).\n\n**Verification:** In Section 6 (\"Mitigating Data Poisoning → Early Stopping as a Defense\"), the authors' own experiments show exactly this trade-off. From the paper's text:\n\n> \"One simple way to limit the impact of poisoning is to reduce the number of training epochs. As shown in Figure 5, the success rate of with-overlap poisoning attacks on RoBERTa … gradually increases as training progresses. On the other hand, the model's regular validation accuracy … rises much quicker and then largely plateaus. … stopping training earlier than usual can achieve a moderate defense against poisoning **at the cost of some prediction accuracy**.\"\n\nThis is the paper's own finding (Figure 5, sentiment-analysis poisoning on RoBERTa / SST-2): attack success grows slowly with training epochs while clean validation accuracy plateaus early, so early stopping blunts the backdoor/poisoning attack but sacrifices prediction accuracy. The abstract likewise states they propose defenses that mitigate the attack \"at some cost in prediction accuracy.\" The paper also notes a practical caveat: the defender cannot measure attack success, so there's no good criterion for *when* to stop.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2010.12563\", \"doi:10.18653/v1/2021.naacl-main.13\"],\n  \"excluded_or_uncertain\": [],\n  \"evidence_by_paper\": {\n    \"arxiv:2010.12563\": {\n      \"fit\": \"Wallace et al. (NAACL 2021), 'Concealed Data Poisoning Attacks on NLP Models': Section 6 'Early Stopping as a Defense' states 'one simple way to limit the impact of poisoning is to reduce the number of training epochs' and that 'stopping training earlier than usual can achieve a moderate defense against poisoning at the cost of some prediction accuracy' — the paper's own experiment (Figure 5, RoBERTa on SST-2) shows attack success rises slowly over epochs while clean accuracy plateaus early.\"\n    }\n  },\n  \"notes\": \"Single high-confidence match: the quoted early-stopping defense text in the paper's own experiments section matches the question nearly verbatim (epochs limit backdoor/poisoning impact but reduce prediction accuracy). No competing candidates found.\"\n}\n```\n\nSources:\n- [Concealed Data Poisoning Attacks on NLP Models (arXiv HTML, Section 6)](https://arxiv.org/html/2010.12563v2)\n- [Concealed Data Poisoning Attacks on NLP Models (arXiv abstract)](https://arxiv.org/abs/2010.12563)\n- [Concealed Data Poisoning Attacks on NLP Models (ACL Anthology, NAACL 2021)](https://aclanthology.org/2021.naacl-main.13.pdf)",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n14_backdoor_epochs_accuracy_tradeoff.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 14380,
+    "api_completion_tokens": 4097,
+    "api_total_tokens": 18477,
+    "api_cached_tokens": 3584,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.1460656,
+    "api_usage_turns_covered": 3,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2010.12563",
+      "doi:10.18653/v1/2021.naacl-main.13"
+    ],
+    "excluded_or_uncertain_ids": [],
+    "evidence_by_paper": {
+      "arxiv:2010.12563": {
+        "fit": "Wallace et al. (NAACL 2021), 'Concealed Data Poisoning Attacks on NLP Models': Section 6 'Early Stopping as a Defense' states 'one simple way to limit the impact of poisoning is to reduce the number of training epochs' and that 'stopping training earlier than usual can achieve a moderate defense against poisoning at the cost of some prediction accuracy' — the paper's own experiment (Figure 5, RoBERTa on SST-2) shows attack success rises slowly over epochs while clean accuracy plateaus early."
+      }
+    },
+    "tool_call_count": 2,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 2,
+    "native_tool_counts": {
+      "WebSearch": 1,
+      "WebFetch": 1
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-30T00:42:26.229Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"reducing the number of training epochs\" backdoor attack defense \"accuracy\""
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10360,
+        "payload_tokens": 2196,
+        "cumulative_payload_tokens": 2196,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-30T00:42:30.687Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2010.12563",
+          "prompt": "What is the title, authors, venue, and year of this paper? Does the paper discuss early stopping / reducing training epochs as a defense against poisoning/backdoor attacks, and does it mention a cost to prediction accuracy?"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 693,
+        "payload_tokens": 148,
+        "cumulative_payload_tokens": 2344,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

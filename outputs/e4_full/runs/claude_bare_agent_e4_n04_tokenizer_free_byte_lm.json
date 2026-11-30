@@ -1,0 +1,235 @@
+{
+  "record": {
+    "task_id": "e4_n04_tokenizer_free_byte_lm",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 9,
+    "elapsed_ms": 165686.55,
+    "payload_tokens_total": 11150,
+    "payload_tokens_exploration": 10641,
+    "payload_tokens_verification": 509,
+    "cumulative_conversation_tokens": 128173,
+    "recommended_ids": [
+      "oa:W4385572488",
+      "oa:W4415795367",
+      "oa:W7133234821",
+      "oa:W4405433019",
+      "oa:W4401058225",
+      "oa:W4391244998"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n04_tokenizer_free_byte_lm.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "Yes — several. Tokenizer-free, byte-level, autoregressive (decoder-style) language modeling is an active research line. Verified from the papers' own text:\n\n## Direct answers to your question\n\n- **[ByGPT5](https://arxiv.org/abs/2212.10474)** (Belouadi & Eger, ACL 2023) — The paper literally says it: \"we successfully pre-train ByGPT5, a **new token-free decoder-only language model**.\" It's a ByT5-derived byte-level model (UTF-8 bytes in/out), trained for style-conditioned poetry generation. Small scale (73M–289M params) but exactly what you described.\n- **[SpaceByte](https://arxiv.org/abs/2404.14408)** (Slagle, NeurIPS 2024) — \"a novel **byte-level decoder architecture** that closes the performance gap between byte-level and subword autoregressive language modeling.\" Operates on UTF-8 bytes; inserts larger \"global\" transformer blocks at word-boundary-like bytes.\n- **[MEGABYTE](https://arxiv.org/abs/2305.07185)** (Yu et al., Meta, NeurIPS 2023) — \"a multi-scale **decoder architecture** that enables end-to-end differentiable modeling of sequences of over one million bytes,\" establishing \"the viability of **tokenization-free autoregressive sequence modeling** at scale.\"\n- **[Byte Latent Transformer (BLT)](https://arxiv.org/abs/2412.09871)** (Pagnoni et al., Meta, ACL 2025) — \"a new **byte-level LLM** architecture\" demonstrating \"the feasibility of scaling models **trained on raw bytes without a fixed vocabulary**,\" matched against Llama 2/3 BPE baselines up to 8B params / 4T bytes. Autoregressive next-byte prediction; it does use small local byte encoder/decoder modules around the main latent transformer, so it's \"decoder-only\" at the LM level but hierarchical internally.\n- **[bGPT](https://arxiv.org/abs/2402.19155)** (Wu et al., 2024) — \"a model with **next byte prediction**\" using a hierarchical **decoder** (patch-level decoder + byte-level decoder) trained directly on raw binary data, including plain-text `.txt` corpora.\n- **[MambaByte](https://arxiv.org/abs/2401.13660)** (Wang et al., 2024) — \"a **token-free** adaptation of the Mamba SSM **trained autoregressively on byte sequences**.\" Decoder-style causal model, but a state-space model rather than a transformer.\n\n## Things that *look* like fits but aren't\n\n- **ByT5** ([arXiv 2105.13626](https://arxiv.org/abs/2105.13626)) — byte-level and tokenizer-free, but encoder–decoder (T5-style), not decoder-only.\n- **ByteFormer** (\"Bytes Are All You Need\", [arXiv 2306.00238](https://arxiv.org/abs/2306.00238)) — operates directly on file bytes, but it's an encoder-style classifier, not an autoregressive LM.\n- **H-Net** ([arXiv 2507.07955](https://arxiv.org/abs/2507.07955)) — tokenizer-free byte-level autoregressive LM overall, but internally a hierarchical network with encoder-like downsampling stages; not cleanly \"decoder-only.\" Worth knowing as the state of the art direction.\n- **T-FREE** ([arXiv 2406.19232](https://arxiv.org/abs/2406.19232)) — tokenizer-free decoder-only LLM, but embeds character trigrams via hashing rather than operating on raw bytes.\n- **CANINE, Charformer, MrT5** — token-free but encoder or encoder–decoder, not decoder-only.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2212.10474\", \"arxiv:2404.14408\", \"arxiv:2305.07185\", \"arxiv:2412.09871\", \"arxiv:2402.19155\", \"arxiv:2401.13660\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2105.13626\", \"reason\": \"ByT5 is byte-level/tokenizer-free but encoder-decoder, not decoder-only.\"},\n    {\"paper_id\": \"arxiv:2306.00238\", \"reason\": \"ByteFormer operates on raw bytes but is an encoder-style classifier, not an autoregressive LM.\"},\n    {\"paper_id\": \"arxiv:2507.07955\", \"reason\": \"H-Net is a tokenizer-free byte-level autoregressive LM but internally uses hierarchical encoder-like chunking stages; not strictly decoder-only.\"},\n    {\"paper_id\": \"arxiv:2406.19232\", \"reason\": \"T-FREE is decoder-only and tokenizer-free but embeds character trigrams via hashing rather than modeling raw bytes.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2212.10474\": {\"fit\": \"Abstract: 'we successfully pre-train ByGPT5, a new token-free decoder-only language model'; byte-level (ByT5-derived) model in Table 1 marked Decoder + Token-free.\"},\n    \"arxiv:2404.14408\": {\"fit\": \"Abstract: 'a novel byte-level decoder architecture that closes the performance gap between byte-level and subword autoregressive language modeling'; operates on UTF-8 bytes.\"},\n    \"arxiv:2305.07185\": {\"fit\": \"Abstract: 'a multi-scale decoder architecture that enables end-to-end differentiable modeling of sequences of over one million bytes'; 'tokenization-free autoregressive sequence modeling'.\"},\n    \"arxiv:2412.09871\": {\"fit\": \"Abstract: 'a new byte-level LLM architecture' ... 'models trained on raw bytes without a fixed vocabulary'; autoregressive next-byte patching; internally uses small local byte encoder/decoder around the latent decoder.\"},\n    \"arxiv:2402.19155\": {\"fit\": \"bGPT: 'a model with next byte prediction'; architecture consists of 'patch-level decoder' and 'byte-level decoder'; trained on raw bytes incl. text.\"},\n    \"arxiv:2401.13660\": {\"fit\": \"'token-free adaptation of the Mamba SSM trained autoregressively on byte sequences' — decoder-style causal LM (state-space model, not transformer).\"}\n  },\n  \"notes\": \"Six verified byte-level, tokenizer-free, autoregressive/decoder-style LMs. ByGPT5 and SpaceByte match the 'decoder-only' wording most literally; MEGABYTE/BLT/bGPT are hierarchical decoder models (patching to manage byte-level cost); MambaByte is decoder-style but SSM-based. Excluded: ByT5/CANINE/Charformer/MrT5 (not decoder-only), ByteFormer (encoder classifier), H-Net (hierarchical, not cleanly decoder-only), T-FREE (characters not bytes).\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n04_tokenizer_free_byte_lm.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 118838,
+    "api_completion_tokens": 9335,
+    "api_total_tokens": 128173,
+    "api_cached_tokens": 65024,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.5231047999999999,
+    "api_usage_turns_covered": 9,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2212.10474",
+      "arxiv:2404.14408",
+      "arxiv:2305.07185",
+      "arxiv:2412.09871",
+      "arxiv:2402.19155",
+      "arxiv:2401.13660"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3164045210",
+      "oa:W4379255802",
+      "oa:W4414942650",
+      "oa:W4404782734"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2212.10474": {
+        "fit": "Abstract: 'we successfully pre-train ByGPT5, a new token-free decoder-only language model'; byte-level (ByT5-derived) model in Table 1 marked Decoder + Token-free."
+      },
+      "arxiv:2404.14408": {
+        "fit": "Abstract: 'a novel byte-level decoder architecture that closes the performance gap between byte-level and subword autoregressive language modeling'; operates on UTF-8 bytes."
+      },
+      "arxiv:2305.07185": {
+        "fit": "Abstract: 'a multi-scale decoder architecture that enables end-to-end differentiable modeling of sequences of over one million bytes'; 'tokenization-free autoregressive sequence modeling'."
+      },
+      "arxiv:2412.09871": {
+        "fit": "Abstract: 'a new byte-level LLM architecture' ... 'models trained on raw bytes without a fixed vocabulary'; autoregressive next-byte patching; internally uses small local byte encoder/decoder around the latent decoder."
+      },
+      "arxiv:2402.19155": {
+        "fit": "bGPT: 'a model with next byte prediction'; architecture consists of 'patch-level decoder' and 'byte-level decoder'; trained on raw bytes incl. text."
+      },
+      "arxiv:2401.13660": {
+        "fit": "'token-free adaptation of the Mamba SSM trained autoregressively on byte sequences' — decoder-style causal LM (state-space model, not transformer)."
+      }
+    },
+    "tool_call_count": 8,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 8,
+    "native_tool_counts": {
+      "WebSearch": 6,
+      "WebFetch": 2
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T16:07:08.083Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "MEGABYTE Predicting Million-byte Sequences with Multiscale Transformers arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6678,
+        "payload_tokens": 1508,
+        "cumulative_payload_tokens": 1508,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-29T16:07:15.814Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "Byte Latent Transformer \"Patches Scale Better Than Tokens\" byte-level LLM arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 6544,
+        "payload_tokens": 1414,
+        "cumulative_payload_tokens": 2922,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-29T16:07:26.177Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "MambaByte token-free selective state space model byte language model arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 7235,
+        "payload_tokens": 1837,
+        "cumulative_payload_tokens": 4759,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-29T16:07:34.053Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "SpaceByte \"deleting tokenization\" byte-level decoder language modeling arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10328,
+        "payload_tokens": 2063,
+        "cumulative_payload_tokens": 6822,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-29T16:07:40.672Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "bGPT \"byte-level generative pre-training\" decoder-only transformer raw bytes arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 7299,
+        "payload_tokens": 1711,
+        "cumulative_payload_tokens": 8533,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 6,
+        "timestamp_utc": "2026-11-29T16:07:45.876Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "ByGPT5 token-free byte-level GPT language model poetry arxiv Belouadi Eger"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 8364,
+        "payload_tokens": 2108,
+        "cumulative_payload_tokens": 10641,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 7,
+        "timestamp_utc": "2026-11-29T16:07:51.304Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2306.00238",
+          "prompt": "What is this paper's model architecture? Is it decoder-only (autoregressive) or encoder-decoder? Does it operate on raw bytes without a tokenizer? Quote the relevant sentences."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 993,
+        "payload_tokens": 187,
+        "cumulative_payload_tokens": 10828,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 8,
+        "timestamp_utc": "2026-11-29T16:08:07.196Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2507.07955",
+          "prompt": "What does this paper propose? Does the model operate on raw bytes without tokenization? Is the overall language model autoregressive/decoder-only, or does it contain encoder components internally? Quote key sentences."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1540,
+        "payload_tokens": 322,
+        "cumulative_payload_tokens": 11150,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}

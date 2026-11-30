@@ -1,0 +1,153 @@
+{
+  "record": {
+    "task_id": "e4_n05_sequential_solver_configuration",
+    "arm": "ours_full",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 10,
+    "elapsed_ms": 220562.59,
+    "payload_tokens_total": 17750,
+    "payload_tokens_exploration": 11355,
+    "payload_tokens_verification": 6395,
+    "cumulative_conversation_tokens": 164584,
+    "recommended_ids": [
+      "oa:W4387356445",
+      "oa:W4283067320"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_ours_full_e4_n05_sequential_solver_configuration.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "**Yes — there is a paper whose setup matches your question almost verbatim.**\n\n## Primary answer: \"Learning to Relax\" (Khodak, Chow, Balcan, Talwalkar — ICLR 2024 Spotlight, arXiv:2310.02246)\n\nThis paper studies sequentially tuning the **relaxation parameter ω of Successive Over-Relaxation (SOR)** while solving a stream of linear systems $A_t x = b_t$ (as arise, e.g., within a single numerical simulation). Its own framing is exactly the one you describe:\n\n> \"the framework of online learning … provides a language to reason about such sequential learning problems\" — §1\n\nVerified guarantees:\n- **Bandit setting (Theorem 2.1):** using only the observed iteration count as feedback (no extra matrix computations), a unimodality-exploiting Tsallis-INF algorithm achieves $\\mathcal{O}(T^{2/3})$ regret versus the best fixed $\\omega \\in (0,2)$ — matching the optimal Lipschitz-bandit rate despite non-Lipschitz surrogate losses.\n- **Contextual setting (Theorem 2.2):** a discretized contextual method gets $\\mathcal{O}(T^{3/4})$ regret versus the *instance-optimal* policy that picks the best ω per instance.\n- **Distributional assumption on the target vectors (§3, \"semi-stochastic\" model):** the right-hand sides are modeled as \"$b_t$ drawn i.i.d. from a (radially truncated) Gaussian\" — $b_t = m_t u_t$ with $u_t$ uniform on the unit sphere and $m_t^2$ a truncated $\\chi^2_n$. Crucially, **no distributional assumption on the matrices $A_t$** — only on the $b_t$'s. Under this, Theorem 3.1 gives $\\tilde{\\mathcal{O}}(T^{2/3} n^{1/6})$ regret versus the true expected cost with convergence to the true optimal parameter, and Theorem 3.2 (ChebCB) gives $\\mathcal{O}(T^{9/11}\\sqrt{n})$ regret, asymptotically matching instance-optimal performance. The authors describe this as \"a strong (but in our view reasonable) distributional assumption on the target vectors\" (Appendix A.1) — which buys them a theoretically efficient learning procedure.\n\n## Related foundational result: \"Generalization Bounds for Data-Driven Numerical Linear Algebra\" (Bartlett, Indyk, Wagner — COLT 2022, arXiv:2206.07886)\n\nThe distributional-but-**batch** counterpart: PAC-style generalization bounds via fat-shattering dimension for data-driven numerical-linear-algebra algorithms whose inputs are drawn i.i.d. from an unknown distribution $\\mathcal{D}$, \"covering both sketching-based and multigrid-based methods\" (multigrid being a standard linear-system solver family). Learning-to-Relax explicitly contrasts with it: Bartlett et al. addressed \"the offline setting where an algorithm is learned from a batch of samples,\" whereas Learning-to-Relax supplies the sequential/online guarantees.\n\n## Near-misses (why excluded)\n- **arXiv:2202.09312** (Khodak et al., \"Learning Predictions for Algorithms with Predictions\"): same authors' framework yielding both adversarial regret and i.i.d. sample-complexity bounds, but for learning *predictions/warm-starts*, not solver-parameter tuning under a $b$-distribution.\n- **arXiv:1711.03091** (Dispersion; Balcan–Dick–Vitercik): the general online algorithm-configuration framework giving regret bounds via dispersion; linear solvers are not among its applications.\n- **arXiv:2206.08594, arXiv:2401.02016, arXiv:2305.16368, arXiv:2508.00101**: learned acceleration/preconditioning for iterative solvers — no sequential learning-theoretic guarantees found in retrieved text.\n- **arXiv:2309.07835**: PAC generalization bounds for warm-starting fixed-point solvers under a parameter distribution — distributional, but batch rather than sequential.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2310.02246\", \"arxiv:2206.07886\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2202.09312\", \"reason\": \"Provides regret + sample-complexity guarantees but for learning algorithm predictions/warm-starts, not solver-parameter tuning under a distribution on target vectors\"},\n    {\"paper_id\": \"arxiv:1711.03091\", \"reason\": \"General online algorithm-configuration regret framework; linear system solvers are not an application (no mention in fulltext)\"},\n    {\"paper_id\": \"arxiv:2309.07835\", \"reason\": \"Distributional generalization bounds for warm-starting fixed-point solvers, but batch/PAC setting, not sequential\"},\n    {\"paper_id\": \"arxiv:2206.08594\", \"reason\": \"Framework for ML-accelerated iterative solvers; no sequential/regret guarantees found in retrieved text\"},\n    {\"paper_id\": \"arxiv:2401.02016\", \"reason\": \"Learned preconditioners for parametric linear systems; empirical, no learning-theoretic sequential guarantees\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2310.02246\": {\"fit\": \"Direct match: sequential online tuning of SOR relaxation parameter omega across linear system instances; bandit regret O(T^{2/3}) vs best fixed omega (Thm 2.1), contextual O(T^{3/4}) vs instance-optimal (Thm 2.2); semi-stochastic model with target vectors b_t i.i.d. from radially truncated Gaussian (Sec 3, Thms 3.1-3.2); quote: 'a strong (but in our view reasonable) distributional assumption on the target vectors'\"},\n    \"arxiv:2206.07886\": {\"fit\": \"PAC generalization/sample-complexity bounds (fat-shattering dimension) for data-driven NLA algorithms with inputs drawn i.i.d. from unknown distribution D, covering sketching- and multigrid-based linear-system solvers; distributional but offline/batch rather than sequential\"}\n  },\n  \"notes\": \"The user's question is answered affirmatively and essentially verbatim by arXiv:2310.02246 (ICLR 2024), which proves bandit regret guarantees for online configuration of SOR's relaxation parameter under an i.i.d. (truncated-Gaussian) distributional model on the right-hand-side target vectors b_t, with no assumption needed on the matrices. arXiv:2206.07886 is the closely related distributional PAC-learning precursor for data-driven numerical linear algebra in the batch setting. Related learned-preconditioner and warm-start work lacks sequential learning guarantees.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_ours_full_e4_n05_sequential_solver_configuration.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "verified_paper_count": 5,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 5,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 153958,
+    "api_completion_tokens": 10626,
+    "api_total_tokens": 164584,
+    "api_cached_tokens": 126400,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.6601400000000001,
+    "api_usage_turns_covered": 10,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2310.02246",
+      "arxiv:2206.07886"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W7133220603",
+      "oa:W2799013664",
+      "oa:W4386794421",
+      "oa:W4283210706",
+      "oa:W4407794248"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2310.02246": {
+        "fit": "Direct match: sequential online tuning of SOR relaxation parameter omega across linear system instances; bandit regret O(T^{2/3}) vs best fixed omega (Thm 2.1), contextual O(T^{3/4}) vs instance-optimal (Thm 2.2); semi-stochastic model with target vectors b_t i.i.d. from radially truncated Gaussian (Sec 3, Thms 3.1-3.2); quote: 'a strong (but in our view reasonable) distributional assumption on the target vectors'"
+      },
+      "arxiv:2206.07886": {
+        "fit": "PAC generalization/sample-complexity bounds (fat-shattering dimension) for data-driven NLA algorithms with inputs drawn i.i.d. from unknown distribution D, covering sketching- and multigrid-based linear-system solvers; distributional but offline/batch rather than sequential"
+      }
+    },
+    "tool_call_count": 9,
+    "mcp_tool_call_count": 5,
+    "native_tool_call_count": 4,
+    "native_tool_counts": {
+      "WebFetch": 4
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-29T16:12:57.055Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2310.02246",
+          "prompt": "State the title, authors, and abstract. What solver parameter is being tuned, what is assumed about the sequence/distribution of right-hand side vectors b, and what learning guarantees are proved (regret bounds, rates)? Quote key sentences."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 2205,
+        "payload_tokens": 464,
+        "cumulative_payload_tokens": 464,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-29T16:12:57.063Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2206.07886",
+          "prompt": "State the title, authors, and abstract. Does the paper provide generalization/sample-complexity bounds for learning algorithm hyperparameters for solving linear systems Ax=b or related numerical linear algebra problems, when inputs (e.g., right-hand side vectors) are drawn from a distribution? Quote key sentences."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1758,
+        "payload_tokens": 350,
+        "cumulative_payload_tokens": 814,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-29T16:13:27.681Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2310.02246",
+          "prompt": "From the paper's main theorems: what exact distributional assumption is placed on the target vectors (right-hand sides b of Ax=b)? What regret rates are proved for (a) the bandit algorithm over the relaxation parameter omega and (b) the contextual method? Quote the theorem statements or the sentences describing them."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1339,
+        "payload_tokens": 294,
+        "cumulative_payload_tokens": 1108,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-29T16:13:43.115Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://ar5iv.labs.arxiv.org/html/2310.02246",
+          "prompt": "Find: (1) the exact distributional assumption placed on the target vectors / right-hand side vectors b (e.g., i.i.d. from a distribution, bounded, symmetric, low-dimensional?); quote the sentence. (2) The regret bound statements: what rate (e.g., O(sqrt T)) for the bandit algorithm and what convergence guarantee for the contextual method? Quote the theorem/informal statement sentences and their section numbers."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1989,
+        "payload_tokens": 620,
+        "cumulative_payload_tokens": 1728,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": [
+    "search_and_cluster",
+    "expand_by_coupling",
+    "locate_evidence"
+  ]
+}

@@ -1015,12 +1015,15 @@ def _build_isolated_mcp_server_spec(
     for key in (
         "CITELODE_SQLITE_PATH",
         "CITELODE_OPENALEX_MAILTO",
-        "OPENALEX_API_KEY",
         "CITELODE_FIXTURE_CITING_CAP",
     ):
         val = env_map.get(key, "").strip()
         if val:
             srv_env[key] = val
+    if settings.backend.mode == "live":
+        key = env_map.get("OPENALEX_API_KEY", "").strip()
+        if key:
+            srv_env["OPENALEX_API_KEY"] = key
     if (
         settings.backend.mode == "live"
         and env_map.get("CITELODE_LIVE_CACHE_ISOLATION", "").strip().lower() in {"1", "true", "per-session"}
@@ -1955,7 +1958,16 @@ def evaluate_four_arms(
             },
         )
 
-    work_items = build_latin_square_work_items(selected_arms, task_list, repeats)
+    if allow_native_web:
+        work_items = build_latin_square_work_items(selected_arms, task_list, repeats)
+    else:
+        work_items = []
+        idx_counter = 0
+        for arm in selected_arms:
+            for repeat_index in range(repeats):
+                for task in task_list:
+                    work_items.append((idx_counter, arm, repeat_index, task))
+                    idx_counter += 1
 
     total_jobs = len(work_items)
     progress_lock = threading.Lock()

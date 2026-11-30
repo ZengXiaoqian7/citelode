@@ -1,0 +1,245 @@
+{
+  "record": {
+    "task_id": "e4_n15_integrated_gradients_interpolation",
+    "arm": "bare_agent",
+    "driver": "claude",
+    "backend_name": "live",
+    "completed": true,
+    "turns": 10,
+    "elapsed_ms": 130638.65,
+    "payload_tokens_total": 14778,
+    "payload_tokens_exploration": 14034,
+    "payload_tokens_verification": 744,
+    "cumulative_conversation_tokens": 138118,
+    "recommended_ids": [
+      "oa:W4385080055",
+      "oa:W4403936622",
+      "oa:W4393159356",
+      "https://aclanthology.org/2024.eacl-srw.22"
+    ],
+    "gold_recall": null,
+    "hit_trap_ids": [],
+    "truncated_any": true,
+    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/trace_claude_bare_agent_e4_n15_integrated_gradients_interpolation.jsonl",
+    "model_id": "swe-2-max",
+    "model_ids": [
+      "swe-2-max"
+    ],
+    "final_text": "Yes — there is a line of work that specifically improves Integrated Gradients (IG) by changing how the path integral is sampled/interpolated, i.e., improving the Riemann-sum approximation rather than changing the path itself. The most relevant papers I verified:\n\n**Directly on-point**\n\n1. **Non-Uniform Interpolation in Integrated Gradients for Low-Latency Explainable-AI** (Bhat et al., ISCAS 2023; [arXiv:2302.11107](https://arxiv.org/abs/2302.11107), [IEEE DOI](https://doi.org/10.1109/iscas46773.2023.10181829)). Replaces IG's uniform interpolation with a non-uniform scheme: the path is split into intervals and more discretization steps are allocated where the classification probability changes most (steps ∝ √|Δf|). This reaches the same convergence delta (completeness error) with far fewer gradient evaluations — a reported 2.6–3.6× GPU speedup at iso-convergence on ImageNet/InceptionV3.\n\n2. **Riemann Sum Optimization for Accurate Integrated Gradients Computation** (\"RiemannOpt,\" [arXiv:2410.04118](https://arxiv.org/abs/2410.04118)). Directly targets the numerical error of IG's Riemann sum. It derives an error bound for the left Riemann sum via Taylor expansion and optimizes *where* to place sample points (estimating average |g′(α)| on ~1% of validation data), rather than increasing their number. It reports consistent reduction of the completeness relative error and up to ~20% insertion-score improvement, and is applicable to IG, BlurIG, and Guided IG.\n\n3. **Integrated Decision Gradients (IDG)** (Walker et al., AAAI 2024; [arXiv:2305.20052](https://arxiv.org/abs/2305.20052), [AAAI](https://ojs.aaai.org/index.php/AAAI/article/view/28336)). Primarily addresses IG's saturation problem by weighting gradients by ∂F/∂α, but it also contributes an **adaptive sampling algorithm** that pre-characterizes the logit-α curve and concentrates non-uniform subdivisions in the \"decision region,\" explicitly to minimize Riemann-sum approximation error — matching 600-uniform-step quality with only 50 steps. (The authors note the adaptive sampling benefits IDG much more than vanilla IG.)\n\n4. **The Impact of Integration Step on Integrated Gradients** (EACL 2024 SRW; [ACL Anthology](https://aclanthology.org/2024.eacl-srw.22)). An analysis (not a new algorithm) showing IG approximation error does *not* decrease monotonically with step count and that the ideal step count is instance-dependent; it recommends per-instance adaptive step selection and compares Riemann sums vs. Gauss–Legendre quadrature (Riemann performed better in their setup). Relevant if you want evidence/motivation for adaptive interpolation strategies.\n\n**Related but *not* about interpolation/numerical-accuracy** (excluded): Guided IG ([arXiv:2106.09788](https://arxiv.org/abs/2106.09788)) and GGIG ([arXiv:2206.05903](https://arxiv.org/abs/2206.05903)) adapt the *path*, IDGI ([arXiv:2303.14242](https://arxiv.org/abs/2303.14242)) removes *explanation* noise per Riemann step, Greedy PIG ([arXiv:2311.06192](https://arxiv.org/abs/2311.06192)) does greedy feature ordering, and Sequential IG ([arXiv:2305.15853](https://arxiv.org/abs/2305.15853)) changes the path for NLP. Also note that [Captum](https://captum.ai/api/integrated_gradients.html) already offers Gauss–Legendre quadrature as an alternative to Riemann sums in practice.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2302.11107\", \"arxiv:2410.04118\", \"arxiv:2305.20052\", \"https://aclanthology.org/2024.eacl-srw.22\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2106.09788\", \"reason\": \"Guided IG adapts the path (which features move at each step) to remove noise; it is not a strategy for improving interpolation/numerical accuracy of the integral.\"},\n    {\"paper_id\": \"arxiv:2206.05903\", \"reason\": \"GGIG modifies path geometry guided by model activations; not a sampling/quadrature-accuracy improvement.\"},\n    {\"paper_id\": \"arxiv:2303.14242\", \"reason\": \"IDGI targets explanation noise introduced at each Riemann step, not numerical approximation error of the integral.\"},\n    {\"paper_id\": \"arxiv:2311.06192\", \"reason\": \"Greedy PIG is greedy/adaptive feature ordering along the path (subset selection), verified via abstract; not about interpolation or quadrature accuracy.\"},\n    {\"paper_id\": \"arxiv:2305.15853\", \"reason\": \"Sequential IG alters the path (per-token accumulation for LMs); goal is capturing word interactions, not improving integral approximation accuracy.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2302.11107\": {\"fit\": \"Abstract/method text: proposes 'a novel non-uniform interpolation scheme to compute the IG attribution scores which replaces the baseline uniform interpolation,' allocating more steps where classification probability changes most; reduces steps 'without adversely impacting convergence' with 2.6-3.6x iso-convergence speedup.\"},\n    \"arxiv:2410.04118\": {\"fit\": \"RiemannOpt 'minimizes these errors by optimizing the sample point selection for the Riemann Sum'; derives Taylor-series error bound on left Riemann sum, estimates |g'(alpha)| to pick optimal interpolation points; reduces completeness relative error, up to 20% insertion-score gain, works with IG/BlurIG/GuidedIG.\"},\n    \"arxiv:2305.20052\": {\"fit\": \"IDG's main method weights gradients by dF/dα (saturation fix), but Section 4 is an 'adaptive sampling technique to minimize the approximation errors using non-uniform subdivisions' concentrated in the decision region; 50 adaptive steps match 600 uniform steps. Partial fit: adaptive sampling shown to help IDG much more than plain IG.\"},\n    \"https://aclanthology.org/2024.eacl-srw.22\": {\"fit\": \"Quantitative study of IG approximation error vs. step count; finds error non-monotonic and ideal steps instance-dependent, advocating per-instance step customization; compares Riemann vs. Gauss-Legendre. Analysis rather than a new algorithm.\"}\n  },\n  \"notes\": \"Found a clear sub-literature on improving IG's Riemann-sum/interpolation accuracy: non-uniform step allocation (arXiv:2302.11107), optimized sample-point placement (arXiv:2410.04118), and adaptive sampling inside IDG (arXiv:2305.20052), plus supporting analysis on step-count effects (EACL 2024 SRW). Path-modification IG variants (Guided IG, GGIG, SIG, Greedy PIG) and noise-removal IDGI were excluded as they do not target interpolation/quadrature accuracy. Captum's Gauss-Legendre quadrature option is a practical, non-paper alternative.\"\n}\n```",
+    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_full/host_runs/claude_bare_agent_e4_n15_integrated_gradients_interpolation.json",
+    "repeat_index": 0,
+    "error_or_failure_reason": null,
+    "postprocess_warning": null,
+    "verified_paper_count": 0,
+    "unavailable_paper_ids": [],
+    "text_scope_counts": {
+      "fulltext": 0,
+      "abstract_fallback": 0,
+      "unavailable": 0
+    },
+    "token_count_method": "provider_api_usage",
+    "payload_token_count_method": "tiktoken:cl100k_base",
+    "conversation_token_count_method": "provider_api_usage",
+    "api_prompt_tokens": 129819,
+    "api_completion_tokens": 8299,
+    "api_total_tokens": 138118,
+    "api_cached_tokens": 73216,
+    "api_reasoning_tokens": 0,
+    "api_cost_usd": 0.48754720000000007,
+    "api_usage_turns_covered": 10,
+    "local_estimated_conversation_tokens": null,
+    "raw_recommended_ids": [
+      "arxiv:2302.11107",
+      "arxiv:2410.04118",
+      "arxiv:2305.20052",
+      "https://aclanthology.org/2024.eacl-srw.22"
+    ],
+    "excluded_or_uncertain_ids": [
+      "oa:W3177204494",
+      "oa:W4320206385",
+      "oa:W4386083153",
+      "oa:W4388651077",
+      "oa:W4385571276"
+    ],
+    "evidence_by_paper": {
+      "arxiv:2302.11107": {
+        "fit": "Abstract/method text: proposes 'a novel non-uniform interpolation scheme to compute the IG attribution scores which replaces the baseline uniform interpolation,' allocating more steps where classification probability changes most; reduces steps 'without adversely impacting convergence' with 2.6-3.6x iso-convergence speedup."
+      },
+      "arxiv:2410.04118": {
+        "fit": "RiemannOpt 'minimizes these errors by optimizing the sample point selection for the Riemann Sum'; derives Taylor-series error bound on left Riemann sum, estimates |g'(alpha)| to pick optimal interpolation points; reduces completeness relative error, up to 20% insertion-score gain, works with IG/BlurIG/GuidedIG."
+      },
+      "arxiv:2305.20052": {
+        "fit": "IDG's main method weights gradients by dF/dα (saturation fix), but Section 4 is an 'adaptive sampling technique to minimize the approximation errors using non-uniform subdivisions' concentrated in the decision region; 50 adaptive steps match 600 uniform steps. Partial fit: adaptive sampling shown to help IDG much more than plain IG."
+      },
+      "https://aclanthology.org/2024.eacl-srw.22": {
+        "fit": "Quantitative study of IG approximation error vs. step count; finds error non-monotonic and ideal steps instance-dependent, advocating per-instance step customization; compares Riemann vs. Gauss-Legendre. Analysis rather than a new algorithm."
+      }
+    },
+    "tool_call_count": 9,
+    "mcp_tool_call_count": 0,
+    "native_tool_call_count": 9,
+    "native_tool_counts": {
+      "WebSearch": 6,
+      "WebFetch": 3
+    },
+    "native_tool_events": [
+      {
+        "session_id": "native_web_stream",
+        "step_index": 1,
+        "timestamp_utc": "2026-11-30T00:43:01.615Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "integrated gradients attribution improve numerical approximation interpolation quadrature"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 9122,
+        "payload_tokens": 2200,
+        "cumulative_payload_tokens": 2200,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 2,
+        "timestamp_utc": "2026-11-30T00:43:06.266Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "integrated gradients attribution Gauss-Legendre quadrature improve accuracy saliency"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 12050,
+        "payload_tokens": 2593,
+        "cumulative_payload_tokens": 4793,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 3,
+        "timestamp_utc": "2026-11-30T00:43:12.285Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"integrated gradients\" adaptive step size OR trapezoid OR \"non-uniform\" approximation error attribution paper"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10486,
+        "payload_tokens": 2387,
+        "cumulative_payload_tokens": 7180,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 4,
+        "timestamp_utc": "2026-11-30T00:43:23.960Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2303.14242",
+          "prompt": "Summarize this paper (IDGI). Does it propose a method that improves Integrated Gradients via a different interpolation/sampling strategy along the path to improve the accuracy of gradients/attributions? What exactly does it do to the Riemann sum approximation or interpolation? Is it about numerical accuracy of the integral, or about explanation noise? Quote key sentences."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1686,
+        "payload_tokens": 358,
+        "cumulative_payload_tokens": 7538,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 5,
+        "timestamp_utc": "2026-11-30T00:43:43.999Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"integrated gradients\" efficient OR fast approximation fewer steps accuracy explainability arxiv"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10377,
+        "payload_tokens": 2228,
+        "cumulative_payload_tokens": 9766,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 6,
+        "timestamp_utc": "2026-11-30T00:44:00.386Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://ojs.aaai.org/index.php/AAAI/article/view/28336",
+          "prompt": "What is the full title, authors, publication venue/year, and DOI of this paper? Confirm whether it proposes adaptive non-uniform sampling/interpolation to reduce Riemann sum approximation error for Integrated Gradients-style attributions."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 502,
+        "payload_tokens": 124,
+        "cumulative_payload_tokens": 9890,
+        "truncated": false,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 7,
+        "timestamp_utc": "2026-11-30T00:44:10.065Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"Integrated Decision Gradients\" arxiv Walker attribution adaptive sampling"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 10396,
+        "payload_tokens": 2479,
+        "cumulative_payload_tokens": 12369,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 8,
+        "timestamp_utc": "2026-11-30T00:44:18.923Z",
+        "tool_name": "WebSearch",
+        "phase": "exploration",
+        "backend_name": "claude_native",
+        "inputs": {
+          "query": "\"integrated gradients\" improved \"spline\" OR \"quadrature\" OR \"adaptive sampling\" attribution method better approximation"
+        },
+        "elapsed_ms": null,
+        "payload_chars": 8884,
+        "payload_tokens": 2147,
+        "cumulative_payload_tokens": 14516,
+        "truncated": true,
+        "error": null
+      },
+      {
+        "session_id": "native_web_stream",
+        "step_index": 9,
+        "timestamp_utc": "2026-11-30T00:44:24.004Z",
+        "tool_name": "WebFetch",
+        "phase": "verification",
+        "backend_name": "claude_native",
+        "inputs": {
+          "url": "https://arxiv.org/abs/2311.06192",
+          "prompt": "Summarize Greedy PIG (Adaptive Integrated Gradients). Does it improve Integrated Gradients by changing the interpolation/sampling scheme along the integration path (e.g., non-uniform step placement, quadrature) to improve numerical accuracy of the integral/gradients? Or is it about adaptive path selection (which features to move)? Quote key sentences from the abstract/method."
+        },
+        "elapsed_ms": null,
+        "payload_chars": 1379,
+        "payload_tokens": 262,
+        "cumulative_payload_tokens": 14778,
+        "truncated": false,
+        "error": null
+      }
+    ]
+  },
+  "tools": []
+}
