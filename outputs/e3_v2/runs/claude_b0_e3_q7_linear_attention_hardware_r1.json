@@ -15,13 +15,13 @@
     "gold_recall": null,
     "hit_trap_ids": [],
     "truncated_any": true,
-    "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/trace_claude_b0_e3_q7_linear_attention_hardware_r1.jsonl",
+    "trace_path": "<repo>/logs/e3_v2/trace_claude_b0_e3_q7_linear_attention_hardware_r1.jsonl",
     "model_id": "swe-2-max",
     "model_ids": [
       "swe-2-max"
     ],
     "final_text": "",
-    "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e3_v2/host_runs/claude_b0_e3_q7_linear_attention_hardware_r1.json",
+    "run_artifact_path": "<repo>/logs/e3_v2/host_runs/claude_b0_e3_q7_linear_attention_hardware_r1.json",
     "repeat_index": 1,
     "error_or_failure_reason": "claude exited with code 1: [claude-code:unrecognized_model] {\"model\":\"swe-2-max\",\"query_source\":\"sdk\"}",
     "verified_paper_count": 7,

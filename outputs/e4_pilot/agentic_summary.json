@@ -15,10 +15,10 @@
   "driver": "claude",
   "runtime": {
     "schema_version": "0.2",
-    "config_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/configs/default.toml",
+    "config_path": "<repo>/configs/default.toml",
     "backend": {
       "mode": "live",
-      "cache_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/data/cache/e4_live.sqlite3",
+      "cache_path": "<repo>/data/cache/e4_live.sqlite3",
       "mailto": null,
       "default_citing_cap": 6,
       "snapshot_dir": null,
@@ -26,7 +26,7 @@
       "cutoff_date": null
     },
     "tracing": {
-      "directory": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot"
+      "directory": "<repo>/logs/e4_pilot"
     },
     "evidence": {
       "section_weighting": true
@@ -34,7 +34,7 @@
     "group": null,
     "openalex_api_key_configured": false
   },
-  "evaluation_config_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/configs/evaluation.toml",
+  "evaluation_config_path": "<repo>/configs/evaluation.toml",
   "token_accounting": {
     "payload_token_count_method": "tiktoken:cl100k_base",
     "conversation_token_count_methods": [
@@ -140,13 +140,13 @@
       "gold_recall": null,
       "hit_trap_ids": [],
       "truncated_any": true,
-      "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/trace_claude_bare_agent_e4_n01_singable_lyrics_melody.jsonl",
+      "trace_path": "<repo>/logs/e4_pilot/trace_claude_bare_agent_e4_n01_singable_lyrics_melody.jsonl",
       "model_id": "swe-2-max",
       "model_ids": [
         "swe-2-max"
       ],
       "final_text": "## Answer\n\nThe best match is **\"Unsupervised Melody-to-Lyrics Generation\"** (a.k.a. **Lyra**) by Yufei Tian, Anjali Narayan-Chen, Nanyun Peng, and colleagues — **ACL 2023** ([ACL Anthology](https://aclanthology.org/2023.acl-long.513/), [arXiv:2305.19228](https://arxiv.org/html/2305.19228)).\n\nWhy it fits nearly verbatim:\n\n- **\"Predefined melody\"** — the paper's task formulation states literally: *\"we assume that the input melody M is predefined\"*, and the task is defined as *\"song lyrics are generated to go with a given melody.\"*\n- **\"Utilizes language models\"** — Lyra criticizes prior work as *\"neural models trained from scratch without leveraging large pre-trained language models (PTLMs)\"* and instead **fine-tunes GPT-2 large** (text-only) as its plan-to-lyrics generator, with BART for the input-to-plan stage.\n- **\"Singable lyrics\"** — it compiles the given melody into segmentation and rhythm decoding constraints, and reports lyrics that are *\"more on-topic, singable, intelligible, and coherent than strong baselines.\"*\n\nA close second is **XAI-Lyricist** (Liang et al., IJCAI 2024, [DOI](https://doi.org/10.24963/ijcai.2024/872)), whose abstract says it *\"leverag[es] musical prosody to guide LMs in generating singable lyrics\"* — at inference it converts a given melody's rhythm into a prosody template so output lyrics align with that melody.\n\nRelated but weaker fits: [REFFLY](https://arxiv.org/abs/2409.00292) uses a \"predefined melody\" verbatim and an LLM (LLaMA2-13b), but is a *revision* framework needing a draft; [Watanabe et al. 2018](https://aclanthology.org/N18-1015/) proposed a melody-conditioned lyrics *language model* for a given melody (singability only implied); [SongMASS](https://arxiv.org/abs/2012.05168) uses MASS pre-training for melody-to-lyric.\n\nSources: [ACL 2023 paper](https://aclanthology.org/2023.acl-long.513/), [arXiv HTML](https://arxiv.org/html/2305.19228v2), [IJCAI 2024](https://www.ijcai.org/proceedings/2024/872), [REFFLY](https://arxiv.org/abs/2409.00292), [Watanabe et al.](https://aclanthology.org/N18-1015/), [SongMASS](https://arxiv.org/abs/2012.05168).\n\n```json\n{\n  \"recommended_ids\": [\"doi:10.18653/v1/2023.acl-long.513\", \"doi:10.24963/ijcai.2024/872\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"doi:10.18653/v1/2025.naacl-long.564\", \"reason\": \"REFFLY uses the exact phrase 'predefined melody' and a fine-tuned LLaMA2-13b to produce singable lyrics, but its core contribution is revising a plain-text draft, not generating lyrics directly from melody alone.\"},\n    {\"paper_id\": \"doi:10.18653/v1/N18-1015\", \"reason\": \"Watanabe et al. 2018 is a 'language model that produces entire lyrics for a given input melody' (fits LM + melody), but does not claim 'singable' lyrics — only boundary compatibility.\"},\n    {\"paper_id\": \"arxiv:2012.05168\", \"reason\": \"SongMASS uses MASS pre-training for melody-to-lyric generation but frames contributions around alignment and data scarcity rather than singable lyrics for a predefined melody.\"},\n    {\"paper_id\": \"arxiv:2310.00863\", \"reason\": \"Zhang et al. (EACL 2024 Findings) exploit a character-level LM to improve coherence of melody-conditioned syllable-level generation; 'singable' for a predefined melody is not its stated claim.\"}\n  ],\n  \"evidence_by_paper\": {\n    \"doi:10.18653/v1/2023.acl-long.513\": {\"fit\": \"Tian et al. (Lyra), ACL 2023. Abstract: 'song lyrics are generated to go with a given melody'; task formulation: 'the input melody M is predefined'; contrasts with prior work 'trained from scratch without leveraging large pre-trained language models (PTLMs)' and fine-tunes GPT-2 large; reported output is 'more... singable' lyrics.\"},\n    \"doi:10.24963/ijcai.2024/872\": {\"fit\": \"XAI-Lyricist, IJCAI 2024. Abstract verbatim: 'leveraging musical prosody to guide LMs in generating singable lyrics'; at inference 'the model can take the rhythm of a melody to create the input prosody template' so lyrics align with the given melody's rhythm.\"}\n  },\n  \"notes\": \"The query most closely paraphrases Lyra (ACL 2023): it is the only candidate where 'predefined' melody, leveraging pre-trained language models (GPT-2), and 'singable' lyrics all appear as its own contributions. XAI-Lyricist is a strong secondary match ('guide LMs in generating singable lyrics'). REFFLY shares the 'predefined melody' wording but is a lyrics-revision framework; Watanabe 2018 and SongMASS are melody-to-lyric LM papers without explicit singability claims.\"\n}\n```",
-      "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/host_runs/claude_bare_agent_e4_n01_singable_lyrics_melody.json",
+      "run_artifact_path": "<repo>/logs/e4_pilot/host_runs/claude_bare_agent_e4_n01_singable_lyrics_melody.json",
       "repeat_index": 0,
       "error_or_failure_reason": null,
       "verified_paper_count": 0,
@@ -508,13 +508,13 @@
       "gold_recall": null,
       "hit_trap_ids": [],
       "truncated_any": true,
-      "trace_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/trace_claude_ours_full_e4_n01_singable_lyrics_melody.jsonl",
+      "trace_path": "<repo>/logs/e4_pilot/trace_claude_ours_full_e4_n01_singable_lyrics_melody.jsonl",
       "model_id": "swe-2-max",
       "model_ids": [
         "swe-2-max"
       ],
       "final_text": "## Answer: **\"Unsupervised Melody-to-Lyric Generation\" (Lyra)** — ACL 2023\n\nThe best-verified match is **[Unsupervised Melody-to-Lyric Generation](https://arxiv.org/abs/2305.19228)** (Tian et al., ACL 2023, `arxiv:2305.19228`), which proposes **Lyra**, a melody-conditioned lyric generator that *leverages pre-trained language models* (BART, GPT-2, and black-box LLMs via in-context learning). Verified fits to your description:\n\n- **Language models:** \"Our method works with most PTLMs, including those black-box large language models (LLMs) when finetuning is replaced by in-context learning.\" — §1 Introduction\n- **Predefined/given melody:** \"Melody-to-lyric (M2L) generation, in which lyrics are generated based on a given melody…\" — §1; the companion version states the input melody is assumed *predefined* and is compiled into phrase-segment and rhythm decoding constraints at inference.\n- **Singable lyrics that fit the melody:** \"Lyra with soft and hard rhythm control are the only two models that can generate **highly singable lyrics**\" — §6.2; \"our models … produce singable lyrics\" — §6.4.\n\n### Also verified matches\n- **[LOAF-M2L: Joint Learning of Wording and Formatting for Singable Melody-to-Lyric Generation](https://arxiv.org/abs/2307.02146)** (`arxiv:2307.02146`) — explicitly targets \"generating singable lyrics\" for a given melody section, built on a pre-trained language model (BART backbone) with a text-only pretraining stage.\n- **[A Melody-Conditioned Lyrics Language Model](https://doi.org/10.18653/v1/n18-1015)** (Watanabe & Goto, NAACL 2018) — \"a data-driven language model that produces entire lyrics for a given input melody\"; an earlier RNN-based lyrics LM, though \"singable\" is not explicitly claimed in the abstract.\n\n```json\n{\n  \"recommended_ids\": [\"arxiv:2305.19228\", \"arxiv:2307.02146\", \"doi:10.18653/v1/n18-1015\"],\n  \"excluded_or_uncertain\": [\n    {\"paper_id\": \"arxiv:2305.07760\", \"reason\": \"Earlier workshop version of the same Lyra system; superseded by the ACL 2023 paper\"},\n    {\"paper_id\": \"arxiv:2409.00292\", \"reason\": \"REFFLY revises an existing text draft into singable lyrics for a predefined melody — a revision/editing task rather than from-scratch generation\"},\n    {\"paper_id\": \"arxiv:2010.14709\", \"reason\": \"Generates 'mostly singable' melody-conditioned lyrics, but via a SeqGAN; 'language model' mentions occur in Related Work, not the method\"},\n    {\"paper_id\": \"arxiv:2310.00863\", \"reason\": \"Uses a fine-tuned character-level language model for melody-to-lyrics, but no explicit 'singable' claim found in available text (FT_MISS)\"},\n    {\"paper_id\": \"arxiv:2305.16816\", \"reason\": \"Songs Across Borders is a singable lyric *translation* system, not generation conditioned only on a melody\"}\n  ],\n  \"evidence_by_paper\": {\n    \"arxiv:2305.19228\": {\"fit\": \"Lyra (ACL 2023): 'lyrics are generated to go with a given melody' (abstract); 'leverages PTLMs' incl. BART/GPT-2/LLMs (§1); 'generate highly singable lyrics' (§6.2, §6.4)\"},\n    \"arxiv:2307.02146\": {\"fit\": \"LOAF-M2L: title/abstract target 'generating singable lyrics'; 'After general-domain pretraining' LM backbone; 'Given the melody of a particular music section, the model generates a multi-line lyric paragraph' (§3.1)\"},\n    \"doi:10.18653/v1/n18-1015\": {\"fit\": \"Abstract: 'data-driven language model that produces entire lyrics for a given input melody'; 'RNN-based lyrics language model conditioned on a featurized melody' maintaining lyrics–melody structural compatibility\"}\n  },\n  \"notes\": \"Primary answer is Lyra (arxiv:2305.19228), the canonical LM-based system generating singable lyrics for a predefined melody. LOAF-M2L is a strong second match explicitly targeting 'singable' M2L generation; the 2018 paper is the earlier melody-conditioned lyrics LM. Exclusions: SeqGAN (not LM-based), REFFLY (draft revision, not from-scratch), Songs Across Borders (translation), and the earlier Lyra workshop preprint (duplicate of the ACL version).\"\n}\n```",
-      "run_artifact_path": "/Users/zzzz/Downloads/大三上课程/数据挖掘/作业/Final/citelode/logs/e4_pilot/host_runs/claude_ours_full_e4_n01_singable_lyrics_melody.json",
+      "run_artifact_path": "<repo>/logs/e4_pilot/host_runs/claude_ours_full_e4_n01_singable_lyrics_melody.json",
       "repeat_index": 0,
       "error_or_failure_reason": null,
       "verified_paper_count": 10,
