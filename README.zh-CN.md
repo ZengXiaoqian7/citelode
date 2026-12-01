@@ -166,7 +166,7 @@ $citelode arxiv:2306.14048 arxiv:2410.16179 查找共享基础方法但无直接
 </p>
 
 ```bash
-citelode inspector --port 8765
+uvx --from git+https://github.com/ZengXiaoqian7/citelode citelode inspector --port 8765
 # 浏览器访问 http://127.0.0.1:8765
 ```
 

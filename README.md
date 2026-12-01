@@ -166,7 +166,7 @@ A local, zero-CDN web viewer for inspecting MCP tool traces, replaying citation/
 </p>
 
 ```bash
-citelode inspector --port 8765
+uvx --from git+https://github.com/ZengXiaoqian7/citelode citelode inspector --port 8765
 # Open http://127.0.0.1:8765
 ```
 
